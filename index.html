@@ -475,6 +475,16 @@ input[type=color]{width:58px;height:48px;border:1.5px solid var(--line);border-r
 .oline .varpick select{width:auto;min-height:42px;padding:7px 10px;font-size:14.5px;max-width:100%}
 @media(max-width:520px){.swpreset{width:57px}}
 .prodcard .pill{white-space:normal}
+/* second-hand condition: Neuf / Occasion */
+.pill.condused{background:#F1E6FF;color:#6B21A8;border:1px solid #D9BFF5}
+@media(prefers-color-scheme:dark){.pill.condused{background:#2E1A47;color:#D8B4FE;border-color:#5B3A8A}}
+.seg.condseg{margin-top:9px}
+.seg.condseg button{min-height:54px;font-size:16px}
+.seg.condseg button.on-used{background:#7C3AED;color:#fff}
+.condline{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.condnote{overflow-wrap:break-word}
+.paper .pill{white-space:normal}
+.paper td{overflow-wrap:break-word}
 .formsec .row{flex-wrap:wrap}
 .formsec input[type=text]{min-width:0}
 #of_lines .oline{flex-wrap:wrap}
@@ -929,6 +939,145 @@ function variantLineHtml(sel,lang){
   var short=variantShort(sel,lang);
   if(!short) return "";
   return '<span class="varline">'+(sel.colour?swDotHtml(sel.colour):"")+esc(short)+"</span>";
+}
+/* ---- second-hand condition: Neuf / Occasion ----
+   A product is new unless marked used. Used products carry a grade
+   (like_new / good / fair) and an honest condition note. The fields
+   travel everywhere the product goes: merchant list, shop link (#s=),
+   product link (#p=), marketplace (Supabase condition columns, with
+   graceful fallback until sama-biz-condition.sql is run), cart,
+   WhatsApp order, merchant sale line and receipt (screen/text/PDF/QR).
+   Old products, links and orders without the fields read as new. */
+var COND_I18N={
+ en:{condition:"Condition",new:"New",used:"Second-hand",all:"All",
+   like_new:"Like new",good:"Good",fair:"Fair",
+   formHint:"Is this product brand new or second-hand? Customers see it clearly everywhere — shop, marketplace, order and receipt.",
+   gradeHint:"How is its condition, honestly?",
+   noteLabel:"Condition note (honest details)",notePh:"Scratches, battery health, what works / doesn't work…",
+   honestHint:"📸 Honest photos sell faster and avoid disputes: show scratches and wear, not only the best angle.",
+   tip:"🛡️ Second-hand tip: check the item carefully before paying, meet in a safe public place, and ask for your Sama Biz receipt."},
+ fr:{condition:"État",new:"Neuf",used:"Occasion",all:"Tous",
+   like_new:"Comme neuf",good:"Bon état",fair:"État correct",
+   formHint:"Ce produit est-il neuf ou d'occasion ? Le client le voit clairement partout — boutique, marché, commande et reçu.",
+   gradeHint:"Quel est son état, honnêtement ?",
+   noteLabel:"Note sur l'état (détails honnêtes)",notePh:"Rayures, batterie, ce qui marche / ne marche pas…",
+   honestHint:"📸 Des photos honnêtes vendent plus vite et évitent les disputes : montrez les rayures et l'usure, pas seulement le meilleur angle.",
+   tip:"🛡️ Occasion : vérifiez bien l'article avant de payer, retrouvez-vous dans un lieu public sûr, et demandez votre reçu Sama Biz."},
+ wo:{condition:"État bi",new:"Bees",used:"Jëfandikoo nañu ko",all:"Yépp",
+   like_new:"Mel ni bees",good:"Baax na",fair:"Doy na",
+   formHint:"Produit bi bees la walla jëfandikoo nañu ko ? Client bi dina ko gis bu baax fépp — boutique, marché, commande ak reçu.",
+   gradeHint:"Nan la état bi mel, ci dëgg ?",
+   noteLabel:"Note ci état bi (détails yu dëgg)",notePh:"Rayures, batterie, lu dox / lu doxul…",
+   honestHint:"📸 Photos yu dëgg moo gën a jaay te moytu xuloo : wonal rayures ak usure bi, du angle bu gën a rafet rekk.",
+   tip:"🛡️ Jëfandikoo nañu ko : xoolal produit bi bu baax laata fey, dajeleen ci bërëb bu wóor, te laajal sa reçu Sama Biz."}
+};
+function condT(k,lang){ var d=COND_I18N[lang||state.lang]||COND_I18N.en; return d[k]||COND_I18N.en[k]||k; }
+function normCondition(x,lang){
+  var out={condition:"new",grade:"",note:""};
+  if(!x||typeof x!=="object") return out;
+  var c=String(x.condition||x.cn||"").trim().toLowerCase();
+  if(c==="used"||c==="occasion"||c==="second-hand"||c==="secondhand"||c==="second_hand")
+    out.condition="used";
+  if(out.condition==="used"){
+    var g=String(x.conditionGrade||x.condition_grade||x.cg||x.grade||"")
+      .trim().toLowerCase().replace(/[\s-]+/g,"_");
+    if(g==="like_new"||g==="likenew"||g==="comme_neuf") out.grade="like_new";
+    else if(g==="fair"||g==="correct"||g==="etat_correct") out.grade="fair";
+    else out.grade="good";
+    var note=x.conditionNote!=null?x.conditionNote:
+      (x.condition_note!=null?x.condition_note:(x.ct!=null?x.ct:""));
+    if(note&&typeof note==="object")
+      note=note[lang||state.lang]||note.fr||note.en||note.wo||"";
+    out.note=String(note||"").trim().slice(0,300);
+  }
+  return out;
+}
+function conditionOf(x,lang){ return normCondition(x,lang); }
+function isUsed(x){ return normCondition(x).condition==="used"; }
+function condLabel(x,lang){
+  var c=normCondition(x,lang);
+  if(c.condition!=="used") return condT("new",lang);
+  return condT("used",lang)+(c.grade?" · "+condT(c.grade,lang):"");
+}
+function condText(x,lang){ return condT("condition",lang)+" : "+condLabel(x,lang); }
+function condBadgeHtml(x,lang){
+  var c=normCondition(x,lang);
+  if(c.condition==="used")
+    return '<span class="pill condused">♻️ '+esc(condLabel(x,lang))+"</span>";
+  return '<span class="pill grey">✨ '+esc(condT("new",lang))+"</span>";
+}
+function condDetailHtml(x,lang){
+  var c=normCondition(x,lang);
+  if(c.condition!=="used") return "";
+  return (c.note?'<p class="condnote" style="margin:6px 0 0">📝 '+esc(c.note)+"</p>":"")+
+    '<p class="notice amber mt8">'+condT("tip",lang)+"</p>";
+}
+function condSearchText(x){
+  var c=normCondition(x);
+  var words=[c.condition,condLabel(x,"en"),condLabel(x,"fr"),condLabel(x,"wo"),c.note];
+  if(c.condition==="used") words.push("occasion second-hand secondhand used jëfandikoo");
+  else words.push("neuf new bees");
+  return words.join(" ");
+}
+function compactCondition(x){
+  var c=normCondition(x);
+  if(c.condition!=="used") return null;
+  var out={cn:"used",cg:c.grade||"good"};
+  if(c.note) out.ct=c.note.slice(0,200);
+  return out;
+}
+/* merchant product form: Neuf / Occasion toggle + grade + note */
+var _pfCondition={condition:"new",grade:"good",note:""};
+function pfCaptureCondition(){
+  var n=$("pf_cond_note");
+  if(n) _pfCondition.note=n.value.trim().slice(0,300);
+}
+function pfConditionHtml(){
+  var used=_pfCondition.condition==="used";
+  return '<div class="seg condseg" role="group" aria-label="'+esc(condT("condition"))+'">'+
+    '<button type="button" class="'+(!used?"on":"")+'" aria-pressed="'+(!used)+
+      '" onclick="pfSetCondition(\'new\')">✨ '+condT("new")+"</button>"+
+    '<button type="button" class="'+(used?"on-used":"")+'" aria-pressed="'+used+
+      '" onclick="pfSetCondition(\'used\')">♻️ '+condT("used")+"</button></div>"+
+    (used
+      ? '<p class="small" style="margin-top:10px">'+condT("gradeHint")+"</p>"+
+        '<div class="catchips" role="group" aria-label="'+esc(condT("condition"))+'">'+
+        ["like_new","good","fair"].map(function(g){
+          var on=_pfCondition.grade===g;
+          return '<button type="button" class="catchip'+(on?" on":"")+'" aria-pressed="'+on+
+            '" onclick="pfSetGrade(\''+g+'\')">'+condT(g)+"</button>";
+        }).join("")+"</div>"+
+        '<label class="f mt8" style="margin-bottom:0"><span>'+condT("noteLabel")+
+        ' <span class="hintopt">'+varT("optional")+"</span></span>"+
+        '<textarea id="pf_cond_note" maxlength="300" placeholder="'+esc(condT("notePh"))+'">'+
+        esc(_pfCondition.note)+"</textarea></label>"+
+        '<p class="small" style="margin-top:8px">'+condT("honestHint")+"</p>"
+      : "");
+}
+function pfRenderCondition(){
+  pfCaptureCondition();
+  var box=$("pf_condition");
+  if(box) box.innerHTML=pfConditionHtml();
+}
+function pfSetCondition(c){
+  pfCaptureCondition();
+  _pfCondition.condition=c==="used"?"used":"new";
+  if(_pfCondition.condition==="used"&&!_pfCondition.grade) _pfCondition.grade="good";
+  pfRenderCondition();
+}
+function pfSetGrade(g){
+  pfCaptureCondition();
+  _pfCondition.grade=["like_new","good","fair"].indexOf(g)>=0?g:"good";
+  pfRenderCondition();
+}
+function pfCollectCondition(){
+  pfCaptureCondition();
+  if(_pfCondition.condition!=="used")
+    return {condition:"new",conditionGrade:"",conditionNote:""};
+  return {condition:"used",
+    conditionGrade:["like_new","good","fair"].indexOf(_pfCondition.grade)>=0
+      ?_pfCondition.grade:"good",
+    conditionNote:_pfCondition.note.slice(0,300)};
 }
 function colourSelectorHtml(v,selColour,handler,lang,missing){
   if(!v.colours.length) return "";
@@ -1603,7 +1752,7 @@ function viewProducts(){
     if(p.archived) return false;
     if(ui.prodFilter==="low") return p.stock!=null&&p.stock<=3;
     return true;
-  }).filter(function(p){return !q||(p.name+" "+(p.sku||"")+" "+(p.serial||"")+" "+(p.category||"")+" "+variantSearchText(p)).toLowerCase().indexOf(q)>=0;});
+  }).filter(function(p){return !q||(p.name+" "+(p.sku||"")+" "+(p.serial||"")+" "+(p.category||"")+" "+variantSearchText(p)+" "+condSearchText(p)).toLowerCase().indexOf(q)>=0;});
   var h='<div class="row between wrapflex"><div><h1>'+t("products")+'</h1><p class="small">'+
     state.products.filter(function(p){return !p.archived;}).length+' '+t("active")+' · '+t("stockValue")+' '+
     fmt(state.products.filter(function(p){return !p.archived;}).reduce(function(s,p){return s+p.price*(p.stock||0);},0))+'</p></div>'+
@@ -1624,7 +1773,7 @@ function productListHtml(list){
       '<span class="pb" style="display:block"><span class="t" style="font-weight:800;color:var(--navy)">'+esc(p.name)+"</span><br>"+
       '<b style="color:var(--blue)">'+fmt(p.price)+"</b>"+
       (p.stock!=null?' · <span class="pill '+(p.stock<=0?"red":p.stock<=3?"amber":"grey")+'">'+p.stock+" "+t("inStock")+"</span>":"")+
-      (p.category?'<br><span class="pill grey">🏷️ '+esc(p.category)+"</span>":"")+
+      (p.category?'<br><span class="pill grey">🏷️ '+esc(p.category)+"</span> ":"<br>")+condBadgeHtml(p)+
       (hasVariants(p)?"<br>"+variantsSummaryHtml(p):"")+
       (p.sku?'<br><span class="small">SKU '+esc(p.sku)+"</span>":"")+"</span></button>"+
       '<button class="prodshare" onclick="openShare(\'product\',\''+p.id+'\')" aria-label="Share '+esc(p.name)+'" title="Share">'+icon("share")+"</button></div>";
@@ -1635,7 +1784,7 @@ function refreshList(){
     el.innerHTML=productListHtml(state.products.filter(function(p){
       if(ui.prodFilter==="archived")return p.archived; if(p.archived)return false;
       if(ui.prodFilter==="low")return p.stock!=null&&p.stock<=3; return true;
-    }).filter(function(p){return !q||(p.name+" "+(p.sku||"")+" "+(p.serial||"")+" "+(p.category||"")+" "+variantSearchText(p)).toLowerCase().indexOf(q)>=0;})); } }
+    }).filter(function(p){return !q||(p.name+" "+(p.sku||"")+" "+(p.serial||"")+" "+(p.category||"")+" "+variantSearchText(p)+" "+condSearchText(p)).toLowerCase().indexOf(q)>=0;})); } }
   if(ui.view==="customers"){ var c=$("clist"); if(c)c.innerHTML=customerListHtml(); }
   if(ui.view==="orders"){ var o=$("olist"); if(o)o.innerHTML=orderListHtml(); }
   if(ui.view==="receipts"){ var r=$("rlist"); if(r)r.innerHTML=receiptListHtml(); }
@@ -2180,6 +2329,8 @@ function productForm(id){
   var p=id?productById(id):null;
   ui.editId=id||null;
   _pfVariants=variantsOf(p);
+  var _pc=normCondition(p);
+  _pfCondition={condition:_pc.condition,grade:_pc.grade||"good",note:_pc.note};
   _pfCustomColour=""; _pfCustomHex="#1557B0"; _pfCustomSize="";
   openSheet(p?t("editProduct"):t("addProduct"),
     photoField(p?p.photo:"",t("productPhoto"),true)+
@@ -2189,6 +2340,8 @@ function productForm(id){
     '<label class="f mt8" style="margin-bottom:0"><span>'+varT("customCat")+'</span>'+
     '<input type="text" id="pf_cat" list="pf_cats" value="'+esc(p?p.category||"":"")+'" placeholder="'+esc(t("catPh"))+'" oninput="pfCatInput()">'+
     '<datalist id="pf_cats">'+productCategories().map(function(c){return '<option value="'+esc(c)+'">';}).join("")+"</datalist></label></div>"+
+    '<div class="formsec"><h3>♻️ '+condT("condition")+" — "+condT("new")+" / "+condT("used")+'</h3><p class="small">'+condT("formHint")+"</p>"+
+    '<div id="pf_condition">'+pfConditionHtml()+"</div></div>"+
     '<div class="f2"><label class="f"><span>'+t("price")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+') *</span><input type="number" inputmode="decimal" min="0" step="any" id="pf_price" value="'+(p?moneyInput(p.price):"")+'" placeholder="0"></label>'+
     '<label class="f"><span>'+t("stockQty")+'</span><input type="number" inputmode="numeric" min="0" id="pf_stock" value="'+(p&&p.stock!=null?p.stock:"")+'" placeholder="—"></label></div>'+
     '<div class="formsec"><h3>🎨 '+varT("colours")+' <span class="hintopt">'+varT("optional")+"</span></h3>"+
@@ -2216,10 +2369,12 @@ function saveProduct(){
   var name=val("pf_name"), price=parseMoney(val("pf_price"));
   if(!name){toast("Enter a product name");return;}
   if(price<=0){toast("Enter a price above 0");return;}
-  var stockRaw=val("pf_stock");
+  var stockRaw=val("pf_stock"), cond=pfCollectCondition();
   var data={name:name,price:price,stock:stockRaw===""?null:Math.max(0,parseInt(stockRaw,10)||0),
     sku:val("pf_sku"),serial:val("pf_serial"),description:val("pf_desc"),category:val("pf_cat").slice(0,40),
     variants:pfCollectVariants(),
+    condition:cond.condition,conditionGrade:cond.conditionGrade,
+    conditionNote:cond.conditionNote,
     warrantyMonths:Math.max(0,parseInt(val("pf_war"),10)||0),photo:_photo};
   if(ui.editId){ var p=productById(ui.editId); Object.assign(p,data); }
   else state.products.unshift(Object.assign({id:uid(),archived:false,createdAt:Date.now()},data));
@@ -2261,6 +2416,8 @@ function sharePayload(){
     if(p) return {title:"Share product",
       url:_share.url||SHARE_URL, displayUrl:"getsamabiz.com/#p=…",
       body:"🛍️ "+p.name+" — "+fmt(p.price)+
+        "\n♻️ "+condText(p)+
+        (isUsed(p)&&normCondition(p).note?"\n📝 "+normCondition(p).note:"")+
         (p.category?"\n🏷️ "+p.category:"")+
         (hasVariants(p)?"\n🎨 "+[variantsOf(p).colours.map(function(c){return colourName(c);}).join(", "),
           variantsOf(p).sizes.join(", ")].filter(Boolean).join(" · "):"")+
@@ -2396,6 +2553,8 @@ function productMeta(p){
     wa:b.publicPhone===false?"":String(b.whatsapp||b.phone||"").slice(0,24)};
   var cv=compactVariants(p);
   if(cv) meta.vr=cv;
+  var cc=compactCondition(p);
+  if(cc){ meta.cn=cc.cn; meta.cg=cc.cg; if(cc.ct) meta.ct=cc.ct; }
   return meta;
 }
 var PRODUCT_LINK_MAX=16000;
@@ -2480,6 +2639,8 @@ function parseProductHash(){
   return {ok:true,data:{name:m.n.slice(0,160),price:Math.round(m.pr),
     cur:m.cur==="XOF"?"XOF":"GMD",desc:str(m.d,400),cat:str(m.cat,60),
     variants:normVariants(m.vr),
+    condition:m.cn==="used"?"used":"new",
+    conditionGrade:str(m.cg,20),conditionNote:str(m.ct,300),
     stock:m.st===0?0:(m.st===1?1:null),biz:str(m.biz,100)||"Sama Biz seller",
     town:str(m.tw,60),wa:wa,photo:photo,logo:logo}};
 }
@@ -2515,6 +2676,8 @@ function landingOrder(){
   }
   var vt=variantText(_landingSel,state.lang);
   var msg="Hello "+d.biz+", I saw *"+d.name+"* ("+price+") on Sama Biz and I want to order it."+
+    "\n"+condText(d,state.lang)+
+    (isUsed(d)&&normCondition(d).note?"\n📝 "+normCondition(d).note:"")+
     (vt?"\n"+vt:"")+" Is it available?";
   window.open(waLink(d.wa,msg),"_blank","noopener");
 }
@@ -2534,11 +2697,13 @@ function viewProductLanding(landing){
     '<div class="pbody">'+
     '<div class="chips">'+
       (d.cat?'<span class="pill">'+esc(d.cat)+"</span>":"")+
+      condBadgeHtml(d,state.lang)+
       (d.stock===1?'<span class="pill green">✓ In stock</span>':d.stock===0?'<span class="pill red">Out of stock</span>':"")+
     "</div>"+
     '<h1 class="mt8">'+esc(d.name)+"</h1>"+
     '<div class="pprice">'+esc(price)+"</div>"+
     (d.desc?"<p>"+esc(d.desc)+"</p>":"")+
+    condDetailHtml(d,state.lang)+
     '<div id="landingVar">'+landingVarHtml(d)+"</div>"+
     '<div class="shoprow">'+(d.logo
       ? '<img class="bizavatar sm" src="'+d.logo+'" alt="'+esc(d.biz)+' logo">'
@@ -2668,6 +2833,8 @@ function shopMetaBase(items){
       if(p.category) it.c=String(p.category).slice(0,40);
       var cv=compactVariants(p);
       if(cv) it.vr=cv;
+      var cc=compactCondition(p);
+      if(cc){ it.cn=cc.cn; it.cg=cc.cg; if(cc.ct) it.ct=cc.ct; }
       it.st=p.stock==null?null:(p.stock>0?1:0);
       if(p.stock!=null) it.sq=Math.max(0,p.stock);
       if(p.warrantyMonths) it.war=p.warrantyMonths;
@@ -2761,7 +2928,10 @@ function normalizeShop(m){
     if(!it||typeof it.n!=="string"||!it.n.trim()||typeof it.pr!=="number"||
        !isFinite(it.pr)||it.pr<0||it.pr>1e12) return;
     items.push({name:it.n.slice(0,140),price:Math.round(it.pr),desc:str(it.d,300),
-      cat:str(it.c,50),variants:normVariants(it.vr),stock:it.st===0?0:(it.st===1?1:null),
+      cat:str(it.c,50),variants:normVariants(it.vr),
+      condition:it.cn==="used"?"used":"new",
+      conditionGrade:str(it.cg,20),conditionNote:str(it.ct,300),
+      stock:it.st===0?0:(it.st===1?1:null),
       stockQty:(typeof it.sq==="number"&&isFinite(it.sq)&&it.sq>=0)?Math.floor(it.sq):null,
       warranty:(typeof it.war==="number"&&it.war>0)?Math.floor(it.war):0,
       photo:photoOf(it.ph,24000)});
@@ -2784,7 +2954,7 @@ function parseShopHash(){
   return normalizeShop(m);
 }
 function resetShopState(){
-  ui.shopCart={}; ui.shopQ=""; ui.shopCat=""; ui.shopScreen="store";
+  ui.shopCart={}; ui.shopQ=""; ui.shopCat=""; ui.shopCond=""; ui.shopScreen="store";
   ui.shopForm={name:"",phone:"",addr:""};
 }
 function openShopPreview(meta){
@@ -2881,7 +3051,8 @@ function shopGridHtml(){
   var d=ui.shop.data,q=(ui.shopQ||"").toLowerCase();
   var list=d.items.map(function(it,i){return {it:it,i:i};}).filter(function(x){
     if(ui.shopCat&&x.it.cat.toLowerCase()!==ui.shopCat.toLowerCase()) return false;
-    if(q&&(x.it.name+" "+x.it.cat+" "+x.it.desc+" "+variantSearchText(x.it)).toLowerCase().indexOf(q)<0) return false;
+    if(ui.shopCond&&normCondition(x.it).condition!==ui.shopCond) return false;
+    if(q&&(x.it.name+" "+x.it.cat+" "+x.it.desc+" "+variantSearchText(x.it)+" "+condSearchText(x.it)).toLowerCase().indexOf(q)<0) return false;
     return true;
   });
   if(!d.items.length)
@@ -2895,7 +3066,7 @@ function shopGridHtml(){
       (it.photo?'<img src="'+it.photo+'" alt="'+esc(it.name)+'">'
                :'<span class="pini">'+esc(initials(it.name))+"</span>")+
       '<span class="pb" style="display:block"><span class="t">'+esc(it.name)+"</span>"+
-      (it.cat?'<br><span class="pill grey">🏷️ '+esc(it.cat)+"</span>":"")+
+      (it.cat?'<br><span class="pill grey">🏷️ '+esc(it.cat)+"</span> ":"<br>")+condBadgeHtml(it,shopLang())+
       '<br><b style="color:var(--blue);font-size:17px">'+fmtCur(it.price,d.cur)+"</b>"+
       (hasVariants(it)?"<br>"+variantsSummaryHtml(it,shopLang()):"")+
       (shopStockPill(it)?"<br>"+shopStockPill(it):"")+"</span></button>"+
@@ -2946,8 +3117,10 @@ function shopDetailHtml(){
              :'<div class="pini2">'+esc(initials(it.name))+"</div>")+
     '<div class="row between wrapflex mt"><span style="font-size:27px;font-weight:900;color:var(--blue)">'+
       fmtCur(it.price,d.cur)+"</span>"+shopStockPill(it)+"</div>"+
-    (it.cat?'<p style="margin:4px 0"><span class="pill grey">🏷️ '+esc(it.cat)+"</span></p>":"")+
+    '<p style="margin:4px 0">'+(it.cat?'<span class="pill grey">🏷️ '+esc(it.cat)+"</span> ":"")+
+      condBadgeHtml(it,shopLang())+"</p>"+
     (it.desc?"<p>"+esc(it.desc)+"</p>":"")+
+    condDetailHtml(it,shopLang())+
     (it.warranty?'<p class="notice green">🛡️ '+shopT("warranty").replace("{n}",it.warranty)+"</p>":"")+
     (out
       ? (hasVariants(it)?variantsSummaryHtml(it,shopLang()):"")+
@@ -3019,6 +3192,7 @@ function shopCartHtml(){
       (l.item.photo?'<img class="thumb" src="'+l.item.photo+'" alt="">'
                    :'<span class="thumbini">'+esc(initials(l.item.name))+"</span>")+
       '<span class="grow"><b style="color:var(--navy)">'+esc(l.item.name)+"</b>"+
+      "<br>"+condBadgeHtml(l.item,shopLang())+
       (variantShort(l.sel,shopLang())?"<br>"+variantLineHtml(l.sel,shopLang()):"")+"<br>"+
       '<span class="small">'+fmtCur(l.item.price,d.cur)+" "+shopT("each")+"</span></span>"+
       '<span style="text-align:right"><span class="stepper" style="justify-content:flex-end">'+
@@ -3063,6 +3237,7 @@ function shopOrderText(){
   shopCartLines().forEach(function(l){
     lines.push("• "+l.qty+" × "+l.item.name+" — "+fmtCur(l.item.price,d.cur)+
       " = *"+fmtCur(l.item.price*l.qty,d.cur)+"*");
+    lines.push("  "+condText(l.item,shopLang()));
     var vt=variantText(l.sel,shopLang());
     if(vt) lines.push("  "+vt);
   });
@@ -3122,6 +3297,12 @@ function viewShop(){
           '" onclick="shopSetCatIdx('+idx+')">'+esc(c)+"</button>";
       }).join("")+"</div>";
   }
+  h+='<div class="chips mt8" role="group" aria-label="'+esc(condT("condition",shopLang()))+'">'+
+    [["",condT("all",shopLang())],["new","✨ "+condT("new",shopLang())],
+     ["used","♻️ "+condT("used",shopLang())]].map(function(c){
+      return '<button class="chip'+((ui.shopCond||"")===c[0]?" on":"")+
+        '" onclick="ui.shopCond=\''+c[0]+'\';render()">'+c[1]+"</button>";
+    }).join("")+"</div>";
   h+='<div id="shopgrid" class="mt">'+shopGridHtml()+"</div>"+
     '<p class="notice mt">ℹ️ '+shopT("honestNote")+"</p>";
   if(!ui.shop.preview){
@@ -3186,7 +3367,8 @@ var CLOUD_I18N={
   magicSent:"Sign-in link sent ✓ Open your email and tap the link — it brings you back here signed in. Check spam if you don't see it.",
   googleSoon:"Google sign-in is being set up — use email below for now.",
   tooMany:"Too many emails sent — wait a few minutes and try again.",
-  variantsSqlNote:"🎨 Colours/sizes are live in your shop & product links. To show them on the marketplace too, the Sama Biz team must run one small database update (sama-biz-variants.sql), then tap Update again."},
+  variantsSqlNote:"🎨 Colours/sizes are live in your shop & product links. To show them on the marketplace too, the Sama Biz team must run one small database update (sama-biz-variants.sql), then tap Update again.",
+  conditionSqlNote:"♻️ Neuf/Occasion is live in your shop & product links. To show it on the marketplace too, the Sama Biz team must run one small database update (sama-biz-condition.sql), then tap Update again."},
  fr:{title:"☁️ Compte commerçant & marché",sub:"Créez un compte gratuit, puis publiez votre boutique : les clients voient vos vrais produits sur le marché Sama Biz et commandent sur votre WhatsApp. Aucun compte n'est nécessaire pour utiliser Sama Biz sur ce téléphone — vos données restent ici dans tous les cas.",
   email:"E-mail",password:"Mot de passe",passwordHint:"Au moins 6 caractères. Ne le partagez jamais — Sama Biz ne vous le demandera jamais sur WhatsApp.",
   signIn:"Se connecter",signUp:"Créer un compte gratuit",forgot:"Mot de passe oublié ?",signOut:"Se déconnecter",
@@ -3219,7 +3401,8 @@ var CLOUD_I18N={
   magicSent:"Lien de connexion envoyé ✓ Ouvrez votre e-mail et touchez le lien — il vous ramène ici connecté. Vérifiez les spams si vous ne le voyez pas.",
   googleSoon:"La connexion Google est en cours de configuration — utilisez l'e-mail ci-dessous pour l'instant.",
   tooMany:"Trop d'e-mails envoyés — attendez quelques minutes et réessayez.",
-  variantsSqlNote:"🎨 Les couleurs/tailles sont actives dans votre boutique et vos liens produit. Pour les afficher aussi sur le marché, l'équipe Sama Biz doit lancer une petite mise à jour de la base (sama-biz-variants.sql), puis touchez Mettre à jour."},
+  variantsSqlNote:"🎨 Les couleurs/tailles sont actives dans votre boutique et vos liens produit. Pour les afficher aussi sur le marché, l'équipe Sama Biz doit lancer une petite mise à jour de la base (sama-biz-variants.sql), puis touchez Mettre à jour.",
+  conditionSqlNote:"♻️ Neuf/Occasion est actif dans votre boutique et vos liens produit. Pour l'afficher aussi sur le marché, l'équipe Sama Biz doit lancer une petite mise à jour de la base (sama-biz-condition.sql), puis touchez Mettre à jour."},
  wo:{title:"☁️ Compte commerçant & marché bi",sub:"Sos compte bu gratuit, ginnaaw bi publier sa boutique : clients yi dinañu gis sa produits yu dëgg ci marché Sama Biz te commande ci sa WhatsApp. Amul compte bu ñu soxla ngir jëfandikoo Sama Biz ci telefon bii — sa données des nañu fii.",
   email:"E-mail",password:"Mot de passe",passwordHint:"Au moins 6 caractères. Bul ko séddale mukk — Sama Biz du la ko laaj mukk ci WhatsApp.",
   signIn:"Dugg",signUp:"Sos compte gratuit",forgot:"Fàtte nga sa mot de passe ?",signOut:"Génn",
@@ -3252,7 +3435,8 @@ var CLOUD_I18N={
   magicSent:"Lien connexion bi yónnee nañu ko ✓ Ubbi sa e-mail te tëral lien bi — dina la dellu fii dugg nga. Xoolal spam yi su nga gisul ko.",
   googleSoon:"Connexion Google bi ñu ngi ko tegal — jëfandikoo e-mail bi ci suuf léegi.",
   tooMany:"E-mail yu bare yónnee nañu — xaaral ay simili te jéemaat.",
-  variantsSqlNote:"🎨 Couleurs/tailles yi am nañu ci sa boutique ak sa liens produit. Ngir won leen ci marché bi itam, équipe Sama Biz war na def benn mise à jour bu ndaw (sama-biz-variants.sql), ginnaaw bi tëral Yeesal."}
+  variantsSqlNote:"🎨 Couleurs/tailles yi am nañu ci sa boutique ak sa liens produit. Ngir won leen ci marché bi itam, équipe Sama Biz war na def benn mise à jour bu ndaw (sama-biz-variants.sql), ginnaaw bi tëral Yeesal.",
+  conditionSqlNote:"♻️ Bees/Jëfandikoo nañu ko am na ci sa boutique ak sa liens produit. Ngir won ko ci marché bi itam, équipe Sama Biz war na def benn mise à jour bu ndaw (sama-biz-condition.sql), ginnaaw bi tëral Yeesal."}
 };
 function sbT(k){ var d=CLOUD_I18N[state.lang]||CLOUD_I18N.en; return d[k]||CLOUD_I18N.en[k]||k; }
 function sbSession(){
@@ -3510,6 +3694,9 @@ function sbProductPayload(p,bizId,photoThumb){
     sku:(p.sku||"").trim()||null,serial_number:null,
     stock_quantity:(p.stock==null?null:Math.max(0,parseInt(p.stock,10)||0)),
     variants:normVariants(p.variants),
+    condition:normCondition(p).condition,
+    condition_grade:normCondition(p).condition==="used"?normCondition(p).grade:null,
+    condition_note:normCondition(p).condition==="used"?(normCondition(p).note||null):null,
     image_url:photoThumb||null,is_public:true,is_archived:false};
 }
 function sbPublish(){
@@ -3519,7 +3706,7 @@ function sbPublish(){
   if(!items.length){ toast(sbT("noProducts")); return; }
   if(!sbSession()){ go("settings"); setTimeout(function(){toast(sbT("signInFirst"));},80); return; }
   sbSetBusy(true);
-  var sess=null,bizId=null,slug=null,map={},variantsDropped=false;
+  var sess=null,bizId=null,slug=null,map={},variantsDropped=false,conditionDropped=false;
   sbEnsureSession().then(function(s){ sess=s; return sbUpsertProfile(sess); })
   .then(function(){ return sbThumbData(bizLogo(),256,0.8); })
   .then(function(logoThumb){
@@ -3587,17 +3774,30 @@ function sbPublish(){
                   {method:"PATCH",token:sess.access_token,prefer:"return=representation",body:pl2})
                   .then(function(rows){ return rows&&rows[0]; }); } throw e; });
         }
-        /* Graceful fallback: until sama-biz-variants.sql has been run
-           in Supabase, publish without variants instead of failing. */
-        var req=attempt(payload).catch(function(e){
-          var m=String(e&&e.message||"").toLowerCase();
-          if(payload.variants&&(m.indexOf("variants")>=0||m.indexOf("schema cache")>=0)){
-            variantsDropped=true;
-            var pl3=Object.assign({},payload); delete pl3.variants;
-            return attempt(pl3);
-          }
-          throw e;
-        });
+        /* Graceful fallback: until sama-biz-variants.sql /
+           sama-biz-condition.sql have been run in Supabase, publish
+           without the missing columns instead of failing, and tell
+           the merchant in the success toast. */
+        function tryPayload(pl){
+          return attempt(pl).catch(function(e){
+            var m=String(e&&e.message||"").toLowerCase();
+            var schema=m.indexOf("schema cache")>=0||m.indexOf("42703")>=0||
+              m.indexOf("pgrst204")>=0;
+            var pl2=Object.assign({},pl),dropped=false;
+            if(pl2.variants&&(m.indexOf("variants")>=0||
+                (schema&&m.indexOf("condition")<0))){
+              delete pl2.variants; variantsDropped=true; dropped=true;
+            }
+            if(("condition" in pl2)&&(m.indexOf("condition")>=0||
+                (schema&&m.indexOf("variants")<0))){
+              delete pl2.condition; delete pl2.condition_grade;
+              delete pl2.condition_note; conditionDropped=true; dropped=true;
+            }
+            if(dropped) return tryPayload(pl2);
+            throw e;
+          });
+        }
+        var req=tryPayload(payload);
         return req.then(function(row){
           if(row&&row.id){ map[p.id]=row.id; publishedIds[row.id]=1; }
           return next();
@@ -3625,7 +3825,8 @@ function sbPublish(){
       productIds:map,ownerId:sess.user.id,publishedCount:items.length};
     save(); sbSetBusy(false); render();
     toast(sbT("publishedOk").replace("{n}",items.length)+
-      (variantsDropped?"\n"+sbT("variantsSqlNote"):""));
+      (variantsDropped?"\n"+sbT("variantsSqlNote"):"")+
+      (conditionDropped?"\n"+sbT("conditionSqlNote"):""));
     sbLoadMarket(true);
   })
   .catch(function(e){
@@ -3746,13 +3947,15 @@ function sbLoadMarket(force){
   _mkReal.status="loading";
   var bizQ="/rest/v1/businesses?select=id,name,slug,category,phone,whatsapp,address,description,logo_url,currency_code,locale,updated_at"+
     "&is_public=eq.true&status=eq.active&order=updated_at.desc&limit=100";
-  function prodQ(withVariants){
+  function prodQ(mode){ /* 2 = variants+condition, 1 = variants, 0 = plain */
     return "/rest/v1/products?select=id,business_id,name,description,category,price_minor,currency_code,stock_quantity,image_url,updated_at"+
-      (withVariants?",variants":"")+
+      (mode>=1?",variants":"")+
+      (mode>=2?",condition,condition_grade,condition_note":"")+
       "&is_public=eq.true&is_archived=eq.false&order=updated_at.desc&limit=500";
   }
   Promise.all([sbFetch(bizQ),
-    sbFetch(prodQ(true)).catch(function(){ return sbFetch(prodQ(false)); })
+    sbFetch(prodQ(2)).catch(function(){ return sbFetch(prodQ(1)); })
+      .catch(function(){ return sbFetch(prodQ(0)); })
   ]).then(function(res){
     var businesses=res[0]||[],products=res[1]||[];
     var byBiz={};
@@ -3774,6 +3977,9 @@ function sbLoadMarket(force){
               catLabel:String(p.category||"").slice(0,60),em:SB_CAT_EMOJI[cat]||"🛍️",
               stock:(p.stock_quantity==null?null:Math.max(0,parseInt(p.stock_quantity,10)||0)),
               variants:normVariants(p.variants),
+              condition:p.condition==="used"?"used":"new",
+              conditionGrade:String(p.condition_grade||"").slice(0,20),
+              conditionNote:String(p.condition_note||"").slice(0,300),
               war:0,photo:sbSafeImg(p.image_url),
               d:{en:String(p.description||"").slice(0,400),fr:String(p.description||"").slice(0,400)}};
           }).filter(function(it){return it.n;})};
@@ -3904,7 +4110,7 @@ var MK_SHOPS=[
  {id:"senegambia",name:"Senegambia Électronique",town:"Mbour",country:"SN",cur:"XOF",items:[
    {n:"Samsung Galaxy A16",pr:92000*100,cat:"electronics",em:"📱",stock:8,war:12,variants:{c:[["Noir","#111111","black"],["Bleu nuit","#0B2447","navy"],["Argenté","#C0C4CC","silver"]],s:["128 Go","256 Go"]},d:{en:"128 GB, dual SIM, 50 MP camera.",fr:"128 Go, double SIM, appareil photo 50 MP."}},
    {n:"Tecno Spark 20",pr:68500*100,cat:"electronics",em:"📱",stock:12,war:12,variants:{c:[["Noir","#111111","black"],["Blanc","#FFFFFF","white"],["Bleu","#1557B0","blue"]],s:["128 Go","256 Go"]},d:{en:"128 GB, big battery, dual SIM.",fr:"128 Go, grande batterie, double SIM."}},
-   {n:"Infinix Hot 40i",pr:62000*100,cat:"electronics",em:"📱",stock:5,war:12,variants:{c:[["Noir","#111111","black"],["Doré","#C9A227","gold"],["Vert","#1E8E5A","green"]],s:["128 Go"]},d:{en:"128 GB, 90 Hz screen.",fr:"128 Go, écran 90 Hz."}},
+   {n:"Infinix Hot 40i",pr:45000*100,cat:"electronics",em:"📱",stock:2,war:3,condition:"used",conditionGrade:"good",conditionNote:{en:"Screen protector since day one, small scratch on the back. Battery holds the full day.",fr:"Protège-écran depuis le premier jour, petite rayure au dos. La batterie tient toute la journée."},variants:{c:[["Noir","#111111","black"],["Doré","#C9A227","gold"],["Vert","#1E8E5A","green"]],s:["128 Go"]},d:{en:"128 GB, 90 Hz screen.",fr:"128 Go, écran 90 Hz."}},
    {n:"Écouteurs Bluetooth Oraimo FreePods",pr:12500*100,cat:"accessories",em:"🎧",stock:24,war:6,variants:{c:[["Blanc","#FFFFFF","white"],["Noir","#111111","black"]]},d:{en:"Wireless earbuds with charging case.",fr:"Écouteurs sans fil avec boîtier de charge."}},
    {n:"Power bank 20 000 mAh",pr:9500*100,cat:"accessories",em:"🔋",stock:30,war:6,d:{en:"Fast charge, two USB ports.",fr:"Charge rapide, deux ports USB."}},
    {n:"Chargeur rapide 25W + câble",pr:4500*100,cat:"accessories",em:"🔌",stock:40,war:3,d:{en:"USB-C fast charger with cable.",fr:"Chargeur rapide USB-C avec câble."}},
@@ -3913,7 +4119,7 @@ var MK_SHOPS=[
  {id:"banjul-electronics",name:"Banjul Electronics",town:"Banjul",country:"GM",cur:"GMD",items:[
    {n:"Samsung Galaxy A15",pr:9500*100,cat:"electronics",em:"📱",stock:6,war:12,variants:{c:[["Black","#111111","black"],["Blue","#1557B0","blue"],["Yellow","#F2C200","yellow"]],s:["128GB","256GB"]},d:{en:"128 GB, dual SIM, 50 MP camera.",fr:"128 Go, double SIM, appareil photo 50 MP."}},
    {n:"Tecno Camon 30",pr:12500*100,cat:"electronics",em:"📱",stock:4,war:12,variants:{c:[["Black","#111111","black"],["White","#FFFFFF","white"]],s:["256GB","512GB"]},d:{en:"256 GB, 50 MP selfie camera.",fr:"256 Go, caméra selfie 50 MP."}},
-   {n:"iPhone 11",pr:18500*100,cat:"electronics",em:"📱",stock:3,war:6,variants:{c:[["Black","#111111","black"],["White","#FFFFFF","white"],["Purple","#7B3FA0","purple"],["Red","#C1272D","red"]],s:["64GB","128GB","256GB"]},d:{en:"128 GB, Face ID, dual camera.",fr:"128 Go, Face ID, double appareil photo."}},
+   {n:"iPhone 11",pr:14500*100,cat:"electronics",em:"📱",stock:2,war:3,condition:"used",conditionGrade:"like_new",conditionNote:{en:"Battery health 89%, no scratches, charger included.",fr:"Batterie à 89 %, aucune rayure, chargeur inclus."},variants:{c:[["Black","#111111","black"],["White","#FFFFFF","white"],["Purple","#7B3FA0","purple"],["Red","#C1272D","red"]],s:["64GB","128GB","256GB"]},d:{en:"128 GB, Face ID, dual camera.",fr:"128 Go, Face ID, double appareil photo."}},
    {n:"Wireless earbuds",pr:850*100,cat:"accessories",em:"🎧",stock:20,war:3,variants:{c:[["White","#FFFFFF","white"],["Black","#111111","black"]]},d:{en:"Bluetooth earbuds with charging case.",fr:"Écouteurs Bluetooth avec boîtier de charge."}},
    {n:"Power bank 10,000 mAh",pr:750*100,cat:"accessories",em:"🔋",stock:25,war:3,d:{en:"Two USB ports, LED indicator.",fr:"Deux ports USB, indicateur LED."}},
    {n:"Bluetooth speaker",pr:1250*100,cat:"accessories",em:"🔊",stock:10,war:6,d:{en:"Portable speaker, FM radio, USB.",fr:"Enceinte portable, radio FM, USB."}},
@@ -3923,8 +4129,8 @@ var MK_SHOPS=[
    {n:"Boubou wax premium",pr:18500*100,cat:"clothing",em:"👘",stock:14,war:0,variants:{c:[["Multicolore","multi","multi"],["Rouge","#C1272D","red"],["Bleu","#1557B0","blue"],["Vert","#1E8E5A","green"]],s:["M","L","XL","XXL"]},d:{en:"Premium wax fabric, several colours.",fr:"Tissu wax premium, plusieurs couleurs."}},
    {n:"Robe wax",pr:15000*100,cat:"clothing",em:"👗",stock:11,war:0,variants:{c:[["Multicolore","multi","multi"],["Jaune","#F2C200","yellow"],["Rose","#E87AA1","pink"]],s:["S","M","L","XL"]},d:{en:"Wax dress, sizes S to XL.",fr:"Robe en wax, tailles S à XL."}},
    {n:"Ensemble bazin homme",pr:25000*100,cat:"clothing",em:"👔",stock:8,war:0,variants:{c:[["Blanc","#FFFFFF","white"],["Bleu nuit","#0B2447","navy"],["Doré","#C9A227","gold"]],s:["M","L","XL","XXL"]},d:{en:"Bazin outfit, embroidered.",fr:"Ensemble bazin brodé."}},
-   {n:"Sneakers",pr:14500*100,cat:"clothing",em:"👟",stock:16,war:0,variants:{c:[["Noir","#111111","black"],["Blanc","#FFFFFF","white"],["Rouge","#C1272D","red"]],s:["40","41","42","43","44","45"]},d:{en:"Sizes 40 to 45.",fr:"Pointures 40 à 45."}},
-   {n:"Sac à main",pr:9500*100,cat:"clothing",em:"👜",stock:9,war:0,variants:{c:[["Noir","#111111","black"],["Marron","#7A4A21","brown"],["Rouge","#C1272D","red"],["Beige","#D9C7A5","beige"]]},d:{en:"Handbag, several colours.",fr:"Sac à main, plusieurs couleurs."}},
+   {n:"Sneakers",pr:8000*100,cat:"clothing",em:"👟",stock:4,war:0,condition:"used",conditionGrade:"fair",conditionNote:{en:"Worn one season, soles still solid, cleaned and ready.",fr:"Portées une saison, semelles encore solides, nettoyées et prêtes."},variants:{c:[["Noir","#111111","black"],["Blanc","#FFFFFF","white"],["Rouge","#C1272D","red"]],s:["40","41","42","43","44","45"]},d:{en:"Sizes 40 to 45.",fr:"Pointures 40 à 45."}},
+   {n:"Sac à main",pr:6000*100,cat:"clothing",em:"👜",stock:3,war:0,condition:"used",conditionGrade:"good",conditionNote:{en:"Light wear on the corners, zip and lining perfect.",fr:"Légère usure aux coins, fermeture et doublure parfaites."},variants:{c:[["Noir","#111111","black"],["Marron","#7A4A21","brown"],["Rouge","#C1272D","red"],["Beige","#D9C7A5","beige"]]},d:{en:"Handbag, several colours.",fr:"Sac à main, plusieurs couleurs."}},
    {n:"T-shirt coton",pr:3500*100,cat:"clothing",em:"👕",stock:50,war:0,variants:{c:[["Blanc","#FFFFFF","white"],["Noir","#111111","black"],["Rouge","#C1272D","red"],["Bleu","#1557B0","blue"]],s:["M","L","XL","XXL"]},d:{en:"Cotton t-shirt, sizes M to XXL.",fr:"T-shirt coton, tailles M à XXL."}},
    {n:"Casquette",pr:3000*100,cat:"clothing",em:"🧢",stock:35,war:0,variants:{c:[["Noir","#111111","black"],["Rouge","#C1272D","red"],["Bleu","#1557B0","blue"]]},d:{en:"Adjustable cap.",fr:"Casquette réglable."}}
  ]},
@@ -3938,7 +4144,7 @@ var MK_SHOPS=[
    {n:"Hair oil",pr:400*100,cat:"beauty",em:"🌿",stock:22,war:0,d:{en:"Nourishing hair oil.",fr:"Huile capillaire nourrissante."}}
  ]}
 ];
-var _mk={screen:"home",q:"",cat:"",country:"all",shopId:"",cart:{},form:{name:"",phone:"",addr:""}};
+var _mk={screen:"home",q:"",cat:"",cond:"",country:"all",shopId:"",cart:{},form:{name:"",phone:"",addr:""}};
 var _mkDetail={key:"",qty:1,colour:null,size:"",missing:""};
 function enterAsBiz(){
   var el=$("ob_country");
@@ -4022,8 +4228,9 @@ function mkFiltered(){
     if(_mk.country!=="all"&&x.shop.country!==_mk.country) return false;
     if(_mk.shopId&&x.shop.id!==_mk.shopId) return false;
     if(_mk.cat&&x.item.cat!==_mk.cat) return false;
+    if(_mk.cond&&normCondition(x.item).condition!==_mk.cond) return false;
     if(q){
-      var hay=(x.item.n+" "+x.shop.name+" "+x.shop.town+" "+(x.item.catLabel||"")+" "+variantSearchText(x.item)+" "+mkT("cat_"+x.item.cat)+" "+
+      var hay=(x.item.n+" "+x.shop.name+" "+x.shop.town+" "+(x.item.catLabel||"")+" "+variantSearchText(x.item)+" "+condSearchText(x.item)+" "+mkT("cat_"+x.item.cat)+" "+
         MARKET_I18N.en["cat_"+x.item.cat]+" "+MARKET_I18N.fr["cat_"+x.item.cat]+" "+mkDesc(x.item)).toLowerCase();
       if(hay.indexOf(q)<0) return false;
     }
@@ -4049,7 +4256,7 @@ function mkGridHtml(){
       '<br><span class="small">'+countryCfg(x.shop.country).flag+" "+esc(x.shop.name)+
         (x.shop.town?" · "+esc(x.shop.town):"")+"</span> "+mkShopBadge(x.shop)+
       '<br><b style="color:var(--blue);font-size:17px">'+fmtCur(it.pr,x.shop.cur)+"</b>"+
-      (it.catLabel?'<br><span class="pill grey">🏷️ '+esc(it.catLabel)+"</span>":"")+
+      (it.catLabel?'<br><span class="pill grey">🏷️ '+esc(it.catLabel)+"</span> ":"<br>")+condBadgeHtml(it,state.lang)+
       (hasVariants(it)?"<br>"+variantsSummaryHtml(it,state.lang):"")+
       "<br>"+mkStockPill(it)+
       (it.war?' <span class="pill green">🛡️ '+mkT("warranty").replace("{n}",it.war)+"</span>":"")+
@@ -4112,8 +4319,9 @@ function mkAdd(key,delta){
 }
 function mkSetCountry(c){ _mk.country=c; render(); }
 function mkSetCat(c){ _mk.cat=c; render(); }
+function mkSetCond(c){ _mk.cond=c; render(); }
 function mkSetShop(id){ _mk.shopId=(_mk.shopId===id?"":id); render(); }
-function mkClearFilters(){ _mk.q=""; _mk.cat=""; _mk.country="all"; _mk.shopId=""; render(); }
+function mkClearFilters(){ _mk.q=""; _mk.cat=""; _mk.cond=""; _mk.country="all"; _mk.shopId=""; render(); }
 function mkGoCart(){ _mk.screen="cart"; render(); window.scrollTo(0,0); }
 function mkGoHome(){ _mk.screen="home"; render(); window.scrollTo(0,0); }
 function mkDetail(key){
@@ -4137,8 +4345,10 @@ function mkDetailHtml(){
   return '<div class="shopdetail mkdetail">'+mkThumbHtml(x)+
     '<div class="row between wrapflex mt"><span style="font-size:27px;font-weight:900;color:var(--blue)">'+
       fmtCur(it.pr,s.cur)+"</span>"+mkStockPill(it)+"</div>"+
-    '<p style="margin:4px 0"><span class="pill grey">🏷️ '+esc(it.catLabel||mkT("cat_"+it.cat))+"</span></p>"+
+    '<p style="margin:4px 0"><span class="pill grey">🏷️ '+esc(it.catLabel||mkT("cat_"+it.cat))+"</span> "+
+      condBadgeHtml(it,state.lang)+"</p>"+
     (mkDesc(it)?"<p>"+esc(mkDesc(it))+"</p>":"")+
+    condDetailHtml(it,state.lang)+
     (it.war?'<p class="notice green">🛡️ '+mkT("warranty").replace("{n}",it.war)+"</p>":"")+
     '<div class="landing"><div class="shoprow" style="margin:14px 0">'+
       mkShopAvatar(s)+
@@ -4237,6 +4447,7 @@ function mkCartHtml(){
           ? '<img class="thumb" src="'+esc(l.item.photo)+'" alt="">'
           : '<span class="thumbini" aria-hidden="true">'+(l.item.em||"🛍️")+"</span>")+
           '<span class="grow"><b style="color:var(--navy)">'+esc(l.item.n)+"</b>"+
+          "<br>"+condBadgeHtml(l.item,state.lang)+
           (variantShort(l.sel,state.lang)?"<br>"+variantLineHtml(l.sel,state.lang):"")+"<br>"+
           '<span class="small">'+fmtCur(l.item.pr,s.cur)+" "+mkT("each")+"</span></span>"+
           '<span style="text-align:right"><span class="stepper" style="justify-content:flex-end">'+
@@ -4276,6 +4487,7 @@ function mkOrderText(shopId){
   g.lines.forEach(function(l){
     lines.push("• "+l.qty+" × "+l.item.n+" — "+fmtCur(l.item.pr,s.cur)+
       " = *"+fmtCur(l.item.pr*l.qty,s.cur)+"*");
+    lines.push("  "+condText(l.item,state.lang));
     var vt=variantText(l.sel,state.lang);
     if(vt) lines.push("  "+vt);
   });
@@ -4344,6 +4556,11 @@ function viewMarket(){
       cats.map(function(c){
         return '<button class="chip'+(_mk.cat===c?" on":"")+'" onclick="mkSetCat(\''+c+'\')">'+mkT("cat_"+c)+"</button>";
       }).join("")+"</div>";
+  h+='<div class="chips mt8" role="group" aria-label="'+esc(condT("condition"))+'">'+
+    [["",condT("all")],["new","✨ "+condT("new")],["used","♻️ "+condT("used")]].map(function(c){
+      return '<button class="chip'+((_mk.cond||"")===c[0]?" on":"")+
+        '" onclick="mkSetCond(\''+c[0]+'\')">'+c[1]+"</button>";
+    }).join("")+"</div>";
   if(realN){
     h+='<div class="secttl"><h2>✓ '+mkT("realShops")+"</h2>"+
       '<button class="btn ghost sm" onclick="sbLoadMarket(true)">↻</button></div>'+
@@ -4493,7 +4710,9 @@ function orderFormHtml(){
     return '<option value="'+c.id+'"'+(d.customerId===c.id?" selected":"")+">"+esc(c.name)+(c.phone?" · "+esc(c.phone):"")+"</option>";}).join("")+
     '<option value="__new"'+(d.customerId==="__new"?" selected":"")+">"+t("newCustomerOpt")+"</option>";
   var prodOpts='<option value="">'+t("addProductOpt")+'</option>'+state.products.filter(function(p){return !p.archived;}).map(function(p){
-    return '<option value="'+p.id+'">'+esc(p.name)+" — "+fmt(p.price)+(p.stock!=null?" ("+p.stock+" "+t("inStock")+")":"")+"</option>";}).join("");
+    return '<option value="'+p.id+'">'+esc(p.name)+" — "+fmt(p.price)+
+      (isUsed(p)?" · ♻️ "+esc(condLabel(p)):"")+
+      (p.stock!=null?" ("+p.stock+" "+t("inStock")+")":"")+"</option>";}).join("");
   return '<label class="f"><span>'+t("customer")+'</span><select id="of_cust">'+custOpts+"</select></label>"+
     '<div id="of_newcust" style="display:'+(d.customerId==="__new"?"block":"none")+'"><div class="f2">'+
     '<label class="f"><span>'+t("fullName")+' *</span><input type="text" id="of_newname" value="'+esc(d.newName)+'"></label>'+
@@ -4538,7 +4757,10 @@ function bindOrderForm(){
     if(ex)ex.qty++;
     else ui.orderDraft.items.push({productId:p.id,name:p.name,price:p.price,qty:1,serial:p.serial||"",
       variants:v,colour:v.colours.length===1?v.colours[0]:null,
-      size:v.sizes.length===1?v.sizes[0]:""});
+      size:v.sizes.length===1?v.sizes[0]:"",
+      condition:normCondition(p).condition,
+      conditionGrade:normCondition(p).grade,
+      conditionNote:normCondition(p).note});
     if(p.warrantyMonths&&!ui.orderDraft.warrantyMonths){ui.orderDraft.warrantyMonths=p.warrantyMonths;$("of_war").value=p.warrantyMonths;}
     if(p.serial&&!ui.orderDraft.serial){ui.orderDraft.serial=p.serial;$("of_serial").value=p.serial;}
     drawOrderLines();
@@ -4610,7 +4832,8 @@ function drawOrderLines(){
             return '<option value="'+esc(sz)+'"'+(i.size===sz?" selected":"")+">"+esc(sz)+"</option>";
           }).join("")+"</select>":"")+"</span>";
     }
-    return '<div class="oline"><span class="grow"><b>'+esc(i.name)+'</b><br><span class="small">'+fmt(i.price)+" "+t("each")+"</span>"+pick+"</span>"+
+    return '<div class="oline"><span class="grow"><b>'+esc(i.name)+'</b><br>'+condBadgeHtml(i)+
+      '<br><span class="small">'+fmt(i.price)+" "+t("each")+"</span>"+pick+"</span>"+
       '<span class="qty"><button onclick="chgQty('+idx+',-1)" aria-label="Less">−</button>'+
       '<input type="number" min="1" value="'+i.qty+'" onchange="setQty('+idx+',this.value)" aria-label="Quantity">'+
       '<button onclick="chgQty('+idx+',1)" aria-label="More">+</button></span>'+
@@ -4667,7 +4890,10 @@ function saveOrder(){
   } else if(d.customerId){ customerId=d.customerId; var c=customerById(customerId); customerName=c?c.name:customerName; }
   var o={id:uid(),receiptNo:nextReceiptNo(),customerId:customerId,customerName:customerName,
     items:d.items.map(function(i){return {productId:i.productId,name:i.name,price:i.price,qty:i.qty,serial:i.serial||"",
-      colour:i.colour||null,size:i.size||""};}),
+      colour:i.colour||null,size:i.size||"",
+      condition:normCondition(i).condition,
+      conditionGrade:normCondition(i).grade,
+      conditionNote:normCondition(i).note};}),
     discount:d.discount,amountPaid:tt.paid,method:val("of_method")||"cash",
     provider:val("of_method")==="mobile"?val("of_provider"):"",ref:val("of_ref"),
     status:val("of_status")||"completed",payStatus:tt.paid>=tt.total?"paid":tt.paid>0?"partial":"unpaid",
@@ -4696,6 +4922,7 @@ function orderDetail(id){
     '<span class="small">'+fmtDate(o.createdAt)+"</span></div>"+
     '<div class="card mt"><div class="kv"><span>'+t("customer")+'</span><b>'+esc(cust?cust.name:o.customerName)+"</b></div>"+
     o.items.map(function(i){return '<div class="kv"><span>'+esc(i.name)+" × "+i.qty+
+      "<br>"+condBadgeHtml(i)+
       (variantShort(i,state.lang)?"<br>"+variantLineHtml(i,state.lang):"")+
       '</span><b>'+fmt(i.price*i.qty)+"</b></div>";}).join("")+
     (o.discount?'<div class="kv"><span>'+t("discount")+'</span><b>− '+fmt(o.discount)+"</b></div>":"")+
@@ -4753,7 +4980,8 @@ function orderConfirmText(o){
   return "Hello "+(cust?cust.name:o.customerName)+", your order at *"+state.biz.name+"* is confirmed ✅\n"+
     o.items.map(function(i){
       var vt=variantText(i,state.lang);
-      return "• "+i.name+" × "+i.qty+" — "+fmt(i.price*i.qty)+(vt?"\n  "+vt:"");
+      return "• "+i.name+" × "+i.qty+" — "+fmt(i.price*i.qty)+
+        "\n  "+condText(i,state.lang)+(vt?"\n  "+vt:"");
     }).join("\n")+
     "\nTotal: *"+fmt(orderTotal(o))+"* · Paid: "+fmt(o.amountPaid)+
     (orderBalance(o)>0?" · Balance: "+fmt(orderBalance(o)):"")+
@@ -5051,7 +5279,7 @@ function receiptPayload(o){
     "Customer: "+(cust?cust.name:o.customerName),
     o.items.map(function(i){
       var vt=variantText(i,state.lang);
-      return i.name+(vt?" ("+vt+")":"")+" x"+i.qty+" = "+fmt(i.price*i.qty);
+      return i.name+" ("+condText(i,state.lang)+(vt?"; "+vt:"")+") x"+i.qty+" = "+fmt(i.price*i.qty);
     }).join("; "),
     "Total: "+fmt(orderTotal(o)),"Paid: "+fmt(o.amountPaid),"Balance: "+fmt(orderBalance(o))]
     .concat(o.dueDate?["Due: "+fmtDay(o.dueDate)]:[]).join("\n");
@@ -5083,7 +5311,7 @@ function receiptDetail(id,justCreated){
     (cust&&cust.address?'<div class="small muted">'+esc(cust.address)+"</div>":"")+"</div>"+
     "<table><tr><th></th><th>"+t("item")+"</th><th class='r'>"+t("qty")+"</th><th class='r'>"+t("amount")+"</th></tr>"+
     o.items.map(function(i){return "<tr><td class='thumbcell'>"+itemThumbHtml(i)+"</td>"+
-      "<td><b>"+esc(i.name)+"</b>"+
+      "<td><b>"+esc(i.name)+"</b><br>"+condBadgeHtml(i)+
       (variantShort(i,state.lang)?"<br>"+variantLineHtml(i,state.lang):"")+
       '<br><span class="small muted">'+t("unitPriceShort")+" : "+fmt(i.price)+"</span>"+
       (i.serial?'<br><span class="small muted">S/N '+esc(i.serial)+"</span>":"")+
@@ -5140,7 +5368,8 @@ function receiptText(o){
     t("customer")+": "+(cust?cust.name:o.customerName)+"\n"+
     o.items.map(function(i){
       var vt=variantText(i,state.lang);
-      return "• "+i.name+" × "+i.qty+" — "+fmt(i.price*i.qty)+(vt?"\n  "+vt:"");
+      return "• "+i.name+" × "+i.qty+" — "+fmt(i.price*i.qty)+
+        "\n  "+condText(i,state.lang)+(vt?"\n  "+vt:"");
     }).join("\n")+
     (o.discount?"\n"+t("discount")+": − "+fmt(o.discount):"")+
     "\n*"+t("total")+": "+fmt(orderTotal(o))+"* · "+t("paid")+": "+fmt(o.amountPaid)+
@@ -5489,6 +5718,7 @@ function receiptPdfBlob(o,imgs){
     var nameLines=wrapPdfText(i.name,32);
     var sub=[];
     nameLines.slice(1).forEach(function(s){ sub.push({t:s,size:11,color:NAVY}); });
+    sub.push({t:condText(i,state.lang),size:9.5,color:MUTED});
     var vtPdf=variantText(i,state.lang);
     if(vtPdf)sub.push({t:vtPdf,size:9.5,color:MUTED});
     if(i.serial)sub.push({t:"S/N "+i.serial,size:9.5,color:MUTED});
@@ -5945,7 +6175,9 @@ function loadDemo(){
     variants:{colours:[{id:"black",name:sn?"Noir":"Black",hex:"#111111"},{id:"blue",name:sn?"Bleu":"Blue",hex:"#1557B0"},{id:"yellow",name:sn?"Jaune":"Yellow",hex:"#F2C200"}],
       sizes:sn?["128 Go","256 Go"]:["128GB","256GB"]},
     warrantyMonths:12,photo:"",archived:false,createdAt:now-20*day};
-  var p2={id:uid(),name:"Tecno Spark 20",price:prices[1],stock:2,sku:"PH-SP20",serial:"",description:"128GB, 8GB RAM",category:sn?"Téléphones":"Phones",warrantyMonths:12,photo:"",archived:false,createdAt:now-20*day};
+  var p2={id:uid(),name:"Tecno Spark 20",price:prices[1],stock:2,sku:"PH-SP20",serial:"",description:"128GB, 8GB RAM",
+    condition:"used",conditionGrade:"good",
+    conditionNote:sn?"Petite rayure au dos, batterie en bon état, chargeur inclus.":"Small scratch on the back, battery in good health, charger included.",category:sn?"Téléphones":"Phones",warrantyMonths:12,photo:"",archived:false,createdAt:now-20*day};
   var p3={id:uid(),name:sn?"Écouteurs sans fil Pro":"Wireless earbuds Pro",price:prices[2],stock:24,sku:"AC-EBP",serial:"",description:"Bluetooth 5.3, charging case",category:sn?"Accessoires":"Accessories",
     variants:{colours:[{id:"white",name:sn?"Blanc":"White",hex:"#FFFFFF"},{id:"black",name:sn?"Noir":"Black",hex:"#111111"}],sizes:[]},
     warrantyMonths:6,photo:"",archived:false,createdAt:now-18*day};
@@ -5967,7 +6199,8 @@ function loadDemo(){
   var o1=ord(c1,[{productId:p1.id,name:p1.name,price:p1.price,qty:1,serial:"358240051111110",
       colour:{id:"black",name:sn?"Noir":"Black",hex:"#111111"},size:sn?"128 Go":"128GB"}],
     sn?250000:50000,sn?7250000:1100000,"mobile","Wave",2,"completed",12,"358240051111110");
-  var o2=ord(c2,[{productId:p2.id,name:p2.name,price:p2.price,qty:1,serial:""}],0,sn?3000000:400000,"cash","",1,"completed",12,"");
+  var o2=ord(c2,[{productId:p2.id,name:p2.name,price:p2.price,qty:1,serial:"",
+      condition:"used",conditionGrade:"good",conditionNote:p2.conditionNote}],0,sn?3000000:400000,"cash","",1,"completed",12,"");
   var o3=ord(c3,[{productId:p3.id,name:p3.name,price:p3.price,qty:2,serial:""},{productId:p4.id,name:p4.name,price:p4.price,qty:1,serial:""}],
     0,sn?1700000:195000,"mobile",sn?"Orange Money":"Afrimoney",0,"completed",6,"");
   var o4=ord(c2,[{productId:p4.id,name:p4.name,price:p4.price,qty:3,serial:""}],0,0,"cash","",0,"pending",0,"");
