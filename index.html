@@ -111,6 +111,10 @@ nav.bottom .fab svg{width:26px;height:26px}
 .btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
 .btn.danger{color:var(--red);border-color:var(--red)}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--blue)}
+.btn.google{background:#fff;color:#1f1f1f;border-color:#dadce0;width:100%;min-height:50px;font-size:15.5px}
+.btn.google svg{width:20px;height:20px}
+.ordiv{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12.5px;font-weight:700;margin:14px 0}
+.ordiv:before,.ordiv:after{content:"";flex:1;height:1px;background:var(--line)}
 .btn.sm{min-height:40px;padding:7px 12px;font-size:14px;border-radius:10px}
 .btn.block{width:100%}
 .btn:disabled{opacity:.55}
@@ -2612,7 +2616,12 @@ var CLOUD_I18N={
   failed:"Something went wrong: {msg}",sessionExpired:"Your session expired — please sign in again.",
   confirmUnpublish:"Hide your shop?",confirmUnpublishMsg:"Customers will no longer see your shop or products on the marketplace. You can publish again anytime.",
   dashTitle:"🌐 Sell on the marketplace",dashSub:"Create a free merchant account and publish your products — customers across Senegal 🇸🇳 and The Gambia 🇬🇲 see them and order on your WhatsApp.",
-  dashBtn:"Create account / sign in"},
+  dashBtn:"Create account / sign in",
+  google:"Continue with Google",orEmail:"or with email",
+  magic:"✉️ Email me a sign-in link (no password)",
+  magicSent:"Sign-in link sent ✓ Open your email and tap the link — it brings you back here signed in. Check spam if you don't see it.",
+  googleSoon:"Google sign-in is being set up — use email below for now.",
+  tooMany:"Too many emails sent — wait a few minutes and try again."},
  fr:{title:"☁️ Compte commerçant & marché",sub:"Créez un compte gratuit, puis publiez votre boutique : les clients voient vos vrais produits sur le marché Sama Biz et commandent sur votre WhatsApp. Aucun compte n'est nécessaire pour utiliser Sama Biz sur ce téléphone — vos données restent ici dans tous les cas.",
   email:"E-mail",password:"Mot de passe",passwordHint:"Au moins 6 caractères. Ne le partagez jamais — Sama Biz ne vous le demandera jamais sur WhatsApp.",
   signIn:"Se connecter",signUp:"Créer un compte gratuit",forgot:"Mot de passe oublié ?",signOut:"Se déconnecter",
@@ -2639,7 +2648,12 @@ var CLOUD_I18N={
   failed:"Une erreur s'est produite : {msg}",sessionExpired:"Votre session a expiré — veuillez vous reconnecter.",
   confirmUnpublish:"Masquer votre boutique ?",confirmUnpublishMsg:"Les clients ne verront plus votre boutique ni vos produits sur le marché. Vous pourrez publier à nouveau à tout moment.",
   dashTitle:"🌐 Vendez sur le marché",dashSub:"Créez un compte commerçant gratuit et publiez vos produits — les clients du Sénégal 🇸🇳 et de Gambie 🇬🇲 les voient et commandent sur votre WhatsApp.",
-  dashBtn:"Créer un compte / se connecter"},
+  dashBtn:"Créer un compte / se connecter",
+  google:"Continuer avec Google",orEmail:"ou avec e-mail",
+  magic:"✉️ Envoyez-moi un lien de connexion (sans mot de passe)",
+  magicSent:"Lien de connexion envoyé ✓ Ouvrez votre e-mail et touchez le lien — il vous ramène ici connecté. Vérifiez les spams si vous ne le voyez pas.",
+  googleSoon:"La connexion Google est en cours de configuration — utilisez l'e-mail ci-dessous pour l'instant.",
+  tooMany:"Trop d'e-mails envoyés — attendez quelques minutes et réessayez."},
  wo:{title:"☁️ Compte commerçant & marché bi",sub:"Sos compte bu gratuit, ginnaaw bi publier sa boutique : clients yi dinañu gis sa produits yu dëgg ci marché Sama Biz te commande ci sa WhatsApp. Amul compte bu ñu soxla ngir jëfandikoo Sama Biz ci telefon bii — sa données des nañu fii.",
   email:"E-mail",password:"Mot de passe",passwordHint:"Au moins 6 caractères. Bul ko séddale mukk — Sama Biz du la ko laaj mukk ci WhatsApp.",
   signIn:"Dugg",signUp:"Sos compte gratuit",forgot:"Fàtte nga sa mot de passe ?",signOut:"Génn",
@@ -2666,7 +2680,12 @@ var CLOUD_I18N={
   failed:"Am na erreur : {msg}",sessionExpired:"Sa session jeex na — duggal waat.",
   confirmUnpublish:"Nëbb sa boutique ?",confirmUnpublishMsg:"Clients yi duñu gisati sa boutique walla sa produits ci marché bi. Mën nga publier waat saa su nekk.",
   dashTitle:"🌐 Jaay ci marché bi",dashSub:"Sos compte commerçant bu gratuit te publier sa produits — clients Sénégal 🇸🇳 ak Gambia 🇬🇲 dinañu leen gis te commande ci sa WhatsApp.",
-  dashBtn:"Sos compte / dugg"}
+  dashBtn:"Sos compte / dugg",
+  google:"Continuer ak Google",orEmail:"walla ak e-mail",
+  magic:"✉️ Yónnee ma lien connexion (amul mot de passe)",
+  magicSent:"Lien connexion bi yónnee nañu ko ✓ Ubbi sa e-mail te tëral lien bi — dina la dellu fii dugg nga. Xoolal spam yi su nga gisul ko.",
+  googleSoon:"Connexion Google bi ñu ngi ko tegal — jëfandikoo e-mail bi ci suuf léegi.",
+  tooMany:"E-mail yu bare yónnee nañu — xaaral ay simili te jéemaat."}
 };
 function sbT(k){ var d=CLOUD_I18N[state.lang]||CLOUD_I18N.en; return d[k]||CLOUD_I18N.en[k]||k; }
 function sbSession(){
@@ -2689,6 +2708,7 @@ function sbErrMsg(data,status){
   if(low.indexOf("already registered")>=0||low.indexOf("already exists")>=0) return sbT("alreadyReg");
   if(low.indexOf("password")>=0&&(low.indexOf("least")>=0||low.indexOf("short")>=0||low.indexOf("weak")>=0)) return sbT("weakPass");
   if(low.indexOf("not confirmed")>=0) return sbT("notConfirmed");
+  if(low.indexOf("rate limit")>=0||low.indexOf("too many")>=0) return sbT("tooMany");
   if(low.indexOf("jwt")>=0||low.indexOf("token")>=0&&status===401) return sbT("sessionExpired");
   return String(m).slice(0,220);
 }
@@ -2767,9 +2787,101 @@ function sbForgot(){
   var email=val("sb_email").toLowerCase();
   if(!email||email.indexOf("@")<1){ toast(sbT("enterEmail")); var e=$("sb_email"); if(e)e.focus(); return; }
   sbSetBusy(true);
-  sbFetch("/auth/v1/recover",{method:"POST",body:{email:email}})
+  sbFetch("/auth/v1/recover?redirect_to="+encodeURIComponent(sbRedirectTo()),
+      {method:"POST",body:{email:email}})
     .then(function(){ sbSetBusy(false); toast(sbT("resetSent")); })
     .catch(function(e){ sbSetBusy(false); toast(sbT("failed").replace("{msg}",e.message)); });
+}
+/* ---- more sign-in options: Google + email magic link ----
+   Both return to this page with the session in the URL hash
+   (#access_token=…), handled by sbHandleAuthReturn() at startup.
+   Google needs the provider enabled in Supabase (Google Cloud OAuth
+   client + Supabase Authentication → Providers → Google) and this
+   page's URL allowlisted in Supabase Auth URL Configuration. Until
+   then the preflight below fails cleanly and email options keep
+   working — no dead-end redirect to an error page. */
+function sbRedirectTo(){
+  /* One canonical return URL: the only address to allowlist in
+     Supabase Auth → URL Configuration, and the origin whose
+     localStorage holds the merchant session. */
+  return "https://getsamabiz.com/";
+}
+var GOOGLE_G_SVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>';
+function sbGoogle(){
+  if(_sbBusy)return;
+  var url=SB_URL+"/auth/v1/authorize?provider=google&redirect_to="+
+    encodeURIComponent(sbRedirectTo());
+  sbSetBusy(true);
+  /* Preflight: provider enabled → redirect response; not yet enabled
+     → JSON error we can show without leaving the page. */
+  fetch(url,{method:"GET",redirect:"manual"}).then(function(r){
+    if(r.type==="opaqueredirect"||r.status===0||r.ok){
+      var st=$("sb_status"); if(st)st.textContent=sbT("working");
+      try{ if(window.top&&window.top!==window.self){ window.top.location.assign(url); return; } }catch(e){}
+      window.location.assign(url);
+      return;
+    }
+    sbSetBusy(false); toast(sbT("googleSoon"));
+  },function(){
+    if(navigator.onLine===false){ sbSetBusy(false); toast(sbT("offline")); return; }
+    window.location.assign(url); /* preflight inconclusive — let the browser try */
+  });
+}
+function sbMagicLink(){
+  if(_sbBusy)return;
+  var email=val("sb_email").toLowerCase();
+  if(!email||email.indexOf("@")<1){ toast(sbT("enterEmail")); var e=$("sb_email"); if(e)e.focus(); return; }
+  sbSetBusy(true);
+  sbFetch("/auth/v1/otp?redirect_to="+encodeURIComponent(sbRedirectTo()),
+      {method:"POST",body:{email:email,create_user:true,
+        data:{business_name:state.biz?state.biz.name:""}}})
+    .then(function(){ sbSetBusy(false); toast(sbT("magicSent")); })
+    .catch(function(e){ sbSetBusy(false); toast(sbT("failed").replace("{msg}",e.message)); });
+}
+function sbJwtClaims(token){
+  try{
+    var part=String(token).split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+    while(part.length%4) part+="=";
+    return JSON.parse(decodeURIComponent(escape(atob(part))));
+  }catch(e){ return null; }
+}
+function sbHandleAuthReturn(){
+  var h=location.hash||"";
+  if(h.indexOf("access_token=")<0&&h.indexOf("error=")<0) return;
+  var params={};
+  h.replace(/^#/,"").split("&").forEach(function(kv){
+    var i=kv.indexOf("="); if(i<1)return;
+    try{ params[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1).replace(/\+/g," ")); }catch(e){}
+  });
+  /* Strip tokens from the address bar/history right away. */
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+  if(params.error){
+    setTimeout(function(){
+      toast(sbT("failed").replace("{msg}",
+        String(params.error_description||params.error).slice(0,160)));
+    },60);
+    return;
+  }
+  if(!params.access_token) return;
+  var claims=sbJwtClaims(params.access_token)||{};
+  var sess=sbSaveSession({access_token:params.access_token,
+    refresh_token:params.refresh_token||"",
+    expires_in:parseInt(params.expires_in,10)||3600,
+    user:{id:claims.sub||"",email:claims.email||""}});
+  if(state.biz){ ui.view="settings"; ui.landing=null; ui.shop=null; ui.market=null; }
+  if(sess&&sess.user.id){
+    sbUpsertProfile(sess).catch(function(){ return null; });
+    setTimeout(function(){ render(); toast(sbT("welcome")); },60);
+  } else {
+    /* Token without readable claims: ask the server who it belongs to. */
+    sbFetch("/auth/v1/user",{token:params.access_token}).then(function(u){
+      var s2=sbSaveSession({access_token:params.access_token,
+        refresh_token:params.refresh_token||"",
+        expires_in:parseInt(params.expires_in,10)||3600,user:u||{}});
+      if(s2) sbUpsertProfile(s2).catch(function(){ return null; });
+      render(); toast(sbT("welcome"));
+    },function(){ toast(sbT("failed").replace("{msg}",sbT("sessionExpired"))); });
+  }
 }
 function sbSignOut(){
   if(_sbBusy)return; sbSetBusy(true);
@@ -2971,11 +3083,14 @@ function cloudCardHtml(){
   var h='<div class="card mt cloudcard"><h2>'+sbT("title")+'</h2><p class="small">'+sbT("sub")+"</p>";
   if(b&&b.demo) h+='<p class="notice amber">ℹ️ '+sbT("demoBlock")+"</p>";
   if(!sess){
-    h+='<label class="f"><span>'+sbT("email")+'</span><input type="email" id="sb_email" autocomplete="email" placeholder="you@example.com"></label>'+
+    h+='<button class="btn google sbbtn" onclick="sbGoogle()">'+GOOGLE_G_SVG+sbT("google")+"</button>"+
+      '<div class="ordiv" aria-hidden="true">'+sbT("orEmail")+"</div>"+
+      '<label class="f"><span>'+sbT("email")+'</span><input type="email" id="sb_email" autocomplete="email" placeholder="you@example.com"></label>'+
       '<label class="f"><span>'+sbT("password")+'</span><input type="password" id="sb_pass" autocomplete="current-password" placeholder="••••••••">'+
       '<span class="hint">'+sbT("passwordHint")+"</span></label>"+
       '<div class="row wrapflex"><button class="btn primary grow sbbtn" onclick="sbSignIn()">'+sbT("signIn")+"</button>"+
       '<button class="btn grow sbbtn" onclick="sbSignUp()">'+sbT("signUp")+"</button></div>"+
+      '<button class="btn block sbbtn mt8" onclick="sbMagicLink()">'+sbT("magic")+"</button>"+
       '<button class="btn ghost sbbtn" onclick="sbForgot()">'+sbT("forgot")+"</button>";
   } else {
     var cloud=state.cloud||{},live=!!(cloud.published&&cloud.businessId);
@@ -5827,6 +5942,7 @@ function bytesToHex(bytes){
 
 
 
+sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
