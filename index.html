@@ -404,10 +404,11 @@ button.item{font:inherit;color:inherit}
 .paydisc{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;
   font-size:19px;letter-spacing:.02em;box-shadow:var(--shadow);flex:none}
 .payamtin{font-size:30px!important;font-weight:900;text-align:center;padding:16px 13px!important;color:var(--navy)}
-.qrbig{width:min(80vw,340px);aspect-ratio:1;margin:0 auto;background:#fff;border:1px solid var(--line);
-  border-radius:18px;padding:14px;box-shadow:var(--shadow)}
-.qrbig svg{width:100%;height:100%;display:block}
-.qrbig img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
+.qrbig{width:min(100%,440px);margin:0 auto;background:#fff;border:1px solid var(--line);
+  border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.qrbig svg{width:100%;height:auto;display:block;background:#fff}
+.qrbig img{width:100%;height:auto;max-height:72vh;object-fit:contain;display:block;background:#fff}
+.payqrcard{padding:16px 12px}
 .paynumbig{font-size:34px;padding:14px 10px;background:var(--light);border:2px dashed var(--blue);border-radius:16px;margin-top:6px}
 .samaref{width:104px;height:104px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;opacity:.92}
 .samaref svg{width:100%;height:100%;display:block}
@@ -416,7 +417,7 @@ button.item{font:inherit;color:inherit}
 .payqrbox.warn{border-color:var(--amber);background:var(--amberbg)}
 .payqrbox.ok{border-color:var(--green);background:var(--greenbg)}
 .payqrbox .grow{min-width:0}
-.payqrthumb{width:76px;height:76px;flex:none;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px}
+.payqrthumb{width:92px;height:92px;flex:none;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px}
 .payqrthumb.empty{display:grid;place-items:center;font-size:28px;color:var(--muted)}
 .payprovset{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
 .payprovset label.f{margin-bottom:10px}
@@ -1976,7 +1977,7 @@ function openCropEditor(session){
   img.onload=function(){
     if((!sess&&token!==_photoToken)||_crop) return;
     var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
-    if(!w||!h){ toast("Could not open that photo for cropping"); return; }
+    if(!w||!h){ toast(sess&&sess.errorLabel?sess.errorLabel:"Could not open that photo for cropping"); return; }
     $("cropModal").innerHTML=
       '<div class="overlay crop-overlay" onclick="if(event.target===this)closeCropEditor()">'+
       '<div class="sheet" role="dialog" aria-modal="true" aria-label="Crop photo">'+
@@ -2000,7 +2001,9 @@ function openCropEditor(session){
       '<div class="crop-actions">'+
       '<button type="button" class="btn" onclick="closeCropEditor()">'+t("cancel")+'</button>'+
       '<button type="button" class="btn primary" onclick="applyCrop()">'+(sess?esc(sess.applyLabel||"✓ Apply crop"):"✓ Apply crop")+'</button>'+
-      "</div></div></div>";
+      "</div>"+
+      (sess&&sess.skipLabel?'<div class="crop-actions"><button type="button" class="btn ghost" onclick="applyCropSkip()">'+esc(sess.skipLabel)+"</button></div>":"")+
+      "</div></div>";
     var saved=sess?sess.savedRect:_photoCrop, ratioKey=sess?(sess.ratioKey||"free"):(_photoMode==="logo"?"1:1":"free"); /* square for logos + provider QRs */
     if(saved&&saved.ratioKey&&CROP_RATIOS.some(function(r){return r[0]===saved.ratioKey;}))
       ratioKey=saved.ratioKey;
@@ -2016,7 +2019,7 @@ function openCropEditor(session){
     try{ _crop.stage.focus({preventScroll:true}); }catch(e){ _crop.stage.focus(); }
   };
   img.onerror=function(){
-    if(sess||token===_photoToken) toast("Could not open that photo for cropping");
+    if(sess||token===_photoToken) toast(sess&&sess.errorLabel?sess.errorLabel:"Could not open that photo for cropping");
   };
   img.src=source;
 }
@@ -2208,46 +2211,78 @@ function closeCropEditor(){
   $("cropModal").innerHTML="";
   if(sess&&sess.onCancel&&!sess._applied) sess.onCancel();
 }
+function cropOutputData(src){
+  /* Render a source rect to a data URL. Product/logo crops keep the old
+     behaviour (max 800/512px JPEG). Provider-QR sessions (sess.sharp)
+     are different: a QR module must stay a hard black/white square or
+     Wave/Orange Money reject the scan, so we keep at least sess.minOut
+     px (1200) on the long edge and at most sess.maxOut (1600), add a
+     white quiet-zone border (sess.quiet, fraction of the long edge)
+     around the crop, never smooth an upscale (nearest-neighbour keeps
+     module edges hard; smoothing is only for downscales, where it
+     averages instead of dropping module lines), never enhance/sharpen,
+     and save lossless PNG — JPEG quality 0.95 only if a busy photo
+     background makes the PNG too big for on-device storage. */
+  var c=_crop, sess=c.session||null;
+  var maxOut=sess?(sess.maxOut||800):(_photoMode==="logo"?512:800);
+  var minOut=sess?(sess.minOut||0):0;
+  var longEdge=Math.max(src.w,src.h);
+  var target=cropClampVal(longEdge,minOut,maxOut);
+  var scale=target/longEdge;
+  var outW=Math.max(1,Math.round(src.w*scale));
+  var outH=Math.max(1,Math.round(src.h*scale));
+  var pad=sess&&sess.quiet?Math.round(Math.max(outW,outH)*sess.quiet):0;
+  var cv=document.createElement("canvas");
+  cv.width=outW+pad*2; cv.height=outH+pad*2;
+  var ctx=cv.getContext("2d");
+  ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.imageSmoothingEnabled=!(sess&&sess.sharp&&scale>=1);
+  try{ ctx.imageSmoothingQuality="high"; }catch(e){}
+  ctx.drawImage(c.img,src.x,src.y,src.w,src.h,pad,pad,outW,outH);
+  var data;
+  if(sess&&sess.png){
+    data=cv.toDataURL("image/png");
+    if(data.length>900000){
+      var jpg=cv.toDataURL("image/jpeg",0.95);
+      if(jpg.length<data.length) data=jpg;
+    }
+  } else {
+    data=cv.toDataURL("image/jpeg",0.85);
+  }
+  return {data:data,w:cv.width,h:cv.height};
+}
 function applyCrop(){
   var c=_crop; if(!c||!c.rect) return;
   var src={x:cropClampVal(c.rect.x/c.scale,0,c.w),
            y:cropClampVal(c.rect.y/c.scale,0,c.h),
            w:Math.min(c.rect.w/c.scale,c.w),h:Math.min(c.rect.h/c.scale,c.h)};
   src.w=Math.min(src.w,c.w-src.x); src.h=Math.min(src.h,c.h-src.y);
-  var sess=c.session||null;
-  var outScale=Math.min(1,(sess?(sess.maxOut||800):(_photoMode==="logo"?512:800))/Math.max(src.w,src.h));
-  var outW=Math.max(1,Math.round(src.w*outScale));
-  var outH=Math.max(1,Math.round(src.h*outScale));
-  var cv=document.createElement("canvas");
-  cv.width=outW; cv.height=outH;
-  var ctx=cv.getContext("2d");
-  ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,outW,outH);
-  ctx.imageSmoothingEnabled=true;
-  try{ ctx.imageSmoothingQuality="high"; }catch(e){}
-  ctx.drawImage(c.img,src.x,src.y,src.w,src.h,0,0,outW,outH);
-  var data;
-  try{
-    /* Provider QRs stay PNG (sharp modules scan reliably); fall back to
-       high-quality JPEG only if a busy background makes the PNG huge. */
-    data=(sess&&sess.png)?cv.toDataURL("image/png"):cv.toDataURL("image/jpeg",0.85);
-    if(sess&&sess.png&&data.length>700000){
-      var jpg=cv.toDataURL("image/jpeg",0.92);
-      if(jpg.length<data.length) data=jpg;
-    }
-  }
+  var sess=c.session||null, out;
+  try{ out=cropOutputData(src); }
   catch(e){ toast("Crop failed — your photo is unchanged"); return; }
   if(sess){
     sess._applied=true;
     closeCropEditor();
-    if(sess.onApply) sess.onApply(data,{x:src.x,y:src.y,w:src.w,h:src.h,ratioKey:c.ratioKey});
+    if(sess.onApply) sess.onApply(out.data,{x:src.x,y:src.y,w:src.w,h:src.h,ratioKey:c.ratioKey},{w:out.w,h:out.h});
     return;
   }
   _photoCrop={x:src.x,y:src.y,w:src.w,h:src.h,ratioKey:c.ratioKey};
-  _photoOriginal=data;   /* cropped photo becomes the Original that ✨ Enhance works on */
-  _photoEnhanced=""; _photoChoice="original"; _photo=data; _photoDirty=true;
+  _photoOriginal=out.data;   /* cropped photo becomes the Original that ✨ Enhance works on */
+  _photoEnhanced=""; _photoChoice="original"; _photo=out.data; _photoDirty=true;
   closeCropEditor();
   renderPhotoEnhUI();
   toast(_photoMode==="logo"?"Logo cropped ✓ Now tap Save profile":"Photo cropped ✓ Now tap ✨ Enhance photo");
+}
+function applyCropSkip(){
+  /* Crop is optional for provider QRs: save the full uploaded image
+     through the same high-resolution + quiet-zone pipeline. */
+  var c=_crop; if(!c||!c.session||!c.session.onSkip) return;
+  var sess=c.session, out;
+  try{ out=cropOutputData({x:0,y:0,w:c.w,h:c.h}); }
+  catch(e){ toast(sess.errorLabel||"Crop failed — your photo is unchanged"); return; }
+  sess._applied=true;
+  closeCropEditor();
+  sess.onSkip(out.data,{w:out.w,h:out.h});
 }
 function pickPhoto(input){
   var f=input.files&&input.files[0];
@@ -6292,8 +6327,15 @@ function loadDemo(){
    accept their OWN proprietary QR format — Sama Biz CANNOT create a
    Wave/Orange Money/Afrimoney/QMoney QR. So the merchant uploads a
    photo/screenshot of their own provider QR (Settings, or right in
-   Encaisser; cropped square, saved per provider on biz.payQrImages,
-   on this phone + in backups, never published). With an uploaded QR
+   Encaisser; saved per provider on biz.payQrImages, on this phone +
+   in backups, never published). The receive QR is the one under
+   Scanner -> "Ma carte" in the provider app, NOT the scanner screen.
+   Upload keeps the original screenshot bytes untouched (no JPEG
+   re-encode), cropping is optional, and the saved QR is at least
+   1200px, PNG (JPEG q95 fallback), with a white quiet-zone border and
+   no enhancer/sharpening — earlier downscale+compression blurred the
+   modules and Wave rejected the scan. QRs saved by that old method
+   (no biz.payQrMeta v23) are flagged for re-upload. With an uploaded QR
    the payment screen shows it big: customer scans it in the provider
    app and types the amount. Without one, the screen shows the number
    + amount big with honest manual-pay instructions and only a small
@@ -6349,15 +6391,18 @@ var PAY_I18N={
     manualNote:"Customer: open your {p} app, tap Send, type the number below, then type {amt} and confirm. Sama Biz cannot create a {p} QR code, so there is no {p} QR to scan here yet — please do not scan any other code in {p}.",
     merchantCheck:"Merchant: check your {p} app or SMS that the money arrived before tapping \u201cPayment received\u201d. Sama Biz cannot see the payment.",
     addQrBtn:"📷 Add my {p} QR photo",changeQrBtn:"📷 Change QR photo",cropQrBtn:"✂️ Crop QR",removeQrBtn:"Remove QR",
-    qrSavedStatus:"✓ Your real {p} QR is saved. In Encaisser the customer scans it with {p} and types the amount.",
-    qrMissingStatus:"⚠️ No {p} QR saved yet — the customer must pay manually to your number. Sama Biz cannot create a {p} QR code. Add a photo or screenshot of your own {p} QR (from your {p} app) so customers can scan it.",
+    qrSavedStatus:"✓ Your real {p} QR is saved in high quality ({w}×{h}). Test it now: with another phone, scan it in {p}, check your name and number appear, type an amount, then cancel before the PIN.",
+    qrOldStatus:"⚠️ This {p} QR was saved with the old method and may be rejected as blurry. Please re-upload it: in {p} open Scanner, tap « Ma carte », screenshot your receive QR, then tap Change QR photo. Do not use the scanner/camera screen.",
+    qrMissingStatus:"⚠️ No {p} QR saved yet — customers must pay manually to your number. Sama Biz cannot create a {p} QR code. In {p}, open Scanner, tap « Ma carte » (your receive card), screenshot that QR and add it here. Do NOT screenshot the scanner/camera screen.",
     qrSettingsLabel:"Your {p} QR code photo",
-    qrSettingsHint:"Open your {p} app, show your own QR code, screenshot it, then upload it here and crop tightly around the QR — keep its white border. Test it with another phone before using it with customers. Saved on this phone and in your backup; it is not published to the marketplace.",
-    qrSavedToast:"{p} QR saved ✓ Test it with another phone before using it with customers",
+    qrSettingsHint:"How to get the right QR: 1) Open {p}. 2) Tap Scanner / QR. 3) Tap « Ma carte » — your receive card, the QR other people scan to pay you. 4) Screenshot it and upload the original screenshot here (not a photo of another phone, not a WhatsApp-forwarded copy). Frame only the black-and-white QR, leave a little white margin, exclude any coloured border, text and buttons — or use the full image. Sama Biz keeps it high-resolution and adds a white border. Test with another phone before customers: scan, check your name/number, type an amount, cancel before the PIN. Saved on this phone and in your backup; it is not published to the marketplace.",
+    qrSavedToast:"{p} QR saved in high quality ✓ Test: scan with another phone in {p}, check your name, cancel before the PIN",
     qrRemovedToast:"{p} QR removed — customers will pay manually to your number",
-    qrCropTitle:"✂️ Crop your {p} QR",
-    qrCropHint:"Drag the <b>sides or corners</b> so the frame is tight around the QR code only — keep the white border around it, cut out everything else. The bright part is what customers will scan.",
-    qrApply:"✓ Save this QR",qrUploadFail:"Could not read that photo — try another one",
+    qrCropTitle:"✂️ Frame your {p} QR",
+    qrCropHint:"Optional but recommended: drag the <b>sides or corners</b> so only the <b>black-and-white QR</b> is inside the frame, with a little white margin. Exclude the coloured border, « Scanner » / « Ma carte » text, your name and buttons. A white border is added automatically and the QR is saved in high resolution — no blur, no sharpening.",
+    qrSkipCrop:"Use full image — no crop",
+    qrScanTip:"Scan not working? Turn brightness to maximum, hold the phone steady about 15–20 cm away — or pay manually to the number below.",
+    qrApply:"✓ Save QR (high quality)",qrUploadFail:"Could not read that photo — try another one",
     samaRefLabel:"Sama Biz reference (for your records)",
     samaRefNote:"⚠️ This small code is NOT a {p} QR code. Do not scan it in {p} — pay manually to the number above.",
     typeAmount:"Type this amount in {p}:",payToNumber:"Pay to this {p} number:"},
@@ -6405,15 +6450,18 @@ var PAY_I18N={
     manualNote:"Client : ouvrez votre application {p}, touchez Envoyer, tapez le numéro ci-dessous, puis tapez {amt} et confirmez. Sama Biz ne peut pas créer un QR code {p}, donc il n'y a pas encore de QR {p} à scanner ici — ne scannez aucun autre code dans {p}.",
     merchantCheck:"Commerçant : vérifiez dans votre application {p} ou votre SMS que l'argent est arrivé avant de toucher « Paiement reçu ». Sama Biz ne peut pas voir le paiement.",
     addQrBtn:"📷 Ajouter la photo de mon QR {p}",changeQrBtn:"📷 Changer la photo du QR",cropQrBtn:"✂️ Recadrer le QR",removeQrBtn:"Retirer le QR",
-    qrSavedStatus:"✓ Votre vrai QR {p} est enregistré. Dans Encaisser, le client le scanne avec {p} et tape le montant.",
-    qrMissingStatus:"⚠️ Aucun QR {p} enregistré pour le moment — le client devra payer manuellement sur votre numéro. Sama Biz ne peut pas créer un QR code {p}. Ajoutez une photo ou capture de votre propre QR {p} (depuis votre application {p}) pour que les clients puissent le scanner.",
+    qrSavedStatus:"✓ Votre vrai QR {p} est enregistré en haute qualité ({w}×{h}). Testez-le maintenant : avec un autre téléphone, scannez-le dans {p}, vérifiez que votre nom et votre numéro s'affichent, tapez un montant, puis annulez avant le code PIN.",
+    qrOldStatus:"⚠️ Ce QR {p} a été enregistré avec l'ancienne méthode et peut être refusé car flou. Rechargez-le : dans {p}, ouvrez Scanner, touchez « Ma carte », capturez votre QR pour recevoir, puis touchez Changer la photo du QR. N'utilisez pas l'écran scanner/caméra.",
+    qrMissingStatus:"⚠️ Aucun QR {p} enregistré pour le moment — le client devra payer manuellement sur votre numéro. Sama Biz ne peut pas créer un QR code {p}. Dans {p}, ouvrez Scanner, touchez « Ma carte » (votre carte pour recevoir), capturez ce QR et ajoutez-le ici. Ne capturez PAS l'écran scanner/caméra.",
     qrSettingsLabel:"Photo de votre QR code {p}",
-    qrSettingsHint:"Ouvrez votre application {p}, affichez votre propre QR code, faites une capture d'écran, puis ajoutez-la ici et recadrez au plus près du QR — gardez sa bordure blanche. Testez-le avec un autre téléphone avant de l'utiliser avec des clients. Enregistré sur ce téléphone et dans votre sauvegarde ; il n'est pas publié sur le marché.",
-    qrSavedToast:"QR {p} enregistré ✓ Testez-le avec un autre téléphone avant de l'utiliser avec des clients",
+    qrSettingsHint:"Pour obtenir le bon QR : 1) Ouvrez {p}. 2) Touchez Scanner / QR. 3) Touchez « Ma carte » — votre carte pour recevoir, le QR que les autres scannent pour vous payer. 4) Faites une capture d'écran et ajoutez ici la capture originale (pas une photo d'un autre téléphone, pas une copie transférée par WhatsApp). Cadrez seulement le QR noir et blanc, gardez une petite marge blanche, excluez bordure colorée, textes et boutons — ou utilisez l'image entière. Sama Biz le garde en haute résolution et ajoute une bordure blanche. Testez avec un autre téléphone avant les clients : scannez, vérifiez votre nom/numéro, tapez un montant, annulez avant le PIN. Enregistré sur ce téléphone et dans votre sauvegarde ; il n'est pas publié sur le marché.",
+    qrSavedToast:"QR {p} enregistré en haute qualité ✓ Testez : scannez avec un autre téléphone dans {p}, vérifiez votre nom, annulez avant le PIN",
     qrRemovedToast:"QR {p} retiré — les clients paieront manuellement sur votre numéro",
-    qrCropTitle:"✂️ Recadrez votre QR {p}",
-    qrCropHint:"Faites glisser les <b>côtés ou les coins</b> pour serrer le cadre autour du QR code seulement — gardez la bordure blanche, coupez tout le reste. La partie claire est ce que les clients scanneront.",
-    qrApply:"✓ Enregistrer ce QR",qrUploadFail:"Impossible de lire cette photo — essayez-en une autre",
+    qrCropTitle:"✂️ Cadrez votre QR {p}",
+    qrCropHint:"Optionnel mais recommandé : faites glisser les <b>côtés ou les coins</b> pour ne garder que le <b>QR noir et blanc</b> dans le cadre, avec une petite marge blanche. Excluez la bordure colorée, les textes « Scanner » / « Ma carte », votre nom et les boutons. Une bordure blanche est ajoutée automatiquement et le QR est enregistré en haute résolution — sans flou ni accentuation.",
+    qrSkipCrop:"Utiliser l'image entière — sans recadrer",
+    qrScanTip:"Le scan ne marche pas ? Luminosité au maximum, téléphone stable à environ 15–20 cm — ou payez manuellement sur le numéro ci-dessous.",
+    qrApply:"✓ Enregistrer le QR (haute qualité)",qrUploadFail:"Impossible de lire cette photo — essayez-en une autre",
     samaRefLabel:"Référence Sama Biz (pour vos dossiers)",
     samaRefNote:"⚠️ Ce petit code n'est PAS un QR code {p}. Ne le scannez pas dans {p} — payez manuellement sur le numéro ci-dessus.",
     typeAmount:"Tapez ce montant dans {p} :",payToNumber:"Payez sur ce numéro {p} :"},
@@ -6461,15 +6509,18 @@ var PAY_I18N={
     manualNote:"Client : ubbil sa application {p}, tëral Envoyer, bindal numéro bi ci suuf, gannaaw bindal {amt} te confirmer. Sama Biz mënul sos QR code {p}, kon amul QR {p} bu ñu scanner fii léegi — bul scanner beneen code ci {p}.",
     merchantCheck:"Commerçant : xool sa application {p} walla SMS ne xaalis bi jot na bala nga tëral « Paiement reçu ». Sama Biz mënul gis fey bi.",
     addQrBtn:"📷 Yokk photo sama QR {p}",changeQrBtn:"📷 Soppi photo QR bi",cropQrBtn:"✂️ Recadrer QR bi",removeQrBtn:"Dindi QR bi",
-    qrSavedStatus:"✓ Sa QR {p} bu dëgg aar nañu ko. Ci Encaisser client bi dina ko scanner ci {p} te bind xaalis bi.",
-    qrMissingStatus:"⚠️ Amul QR {p} bu ñu aar léegi — client bi dina fey ci sa numéro ci loxo. Sama Biz mënul sos QR code {p}. Yokkal photo walla capture sa QR {p} bu sa bopp (ci sa application {p}) ngir clients yi mën ko scanner.",
+    qrSavedStatus:"✓ Sa QR {p} bu dëgg aar nañu ko ci qualité bu kawe ({w}×{h}). Jéemal ko léegi : ak beneen telefon, scanner ko ci {p}, xool ne sa tur ak sa numéro feeñ nañu, bindal xaalis, gannaaw annuler bala PIN bi.",
+    qrOldStatus:"⚠️ QR {p} bii, ancienne méthode lañu ko aar, mën nañu ko bañ ndax dafa flou. Yokkal ko waat : ci {p} ubbil Scanner, tëral « Ma carte », capture sa QR ngir jot xaalis, gannaaw tëral Soppi photo QR bi. Bul jëfandikoo écran scanner/caméra bi.",
+    qrMissingStatus:"⚠️ Amul QR {p} bu ñu aar léegi — client bi dina fey ci sa numéro ci loxo. Sama Biz mënul sos QR code {p}. Ci {p}, ubbil Scanner, tëral « Ma carte » (sa carte ngir jot xaalis), capture QR boobu te yokk ko fii. Bul capture écran scanner/caméra bi.",
     qrSettingsLabel:"Photo sa QR code {p}",
-    qrSettingsHint:"Ubbil sa application {p}, wone sa QR code bu sa bopp, def capture d\'écran, gannaaw yokk ko fii te recadrer ko ci QR bi rekk — bàyyi bordure bu weex bi. Jéemal ko ak beneen telefon bala nga jëfandikoo ko ak clients. Ñu aar ko ci telefon bii ak ci sa sauvegarde ; duñu ko publier ci marché bi.",
-    qrSavedToast:"QR {p} aar nañu ko ✓ Jéemal ko ak beneen telefon bala nga jëfandikoo ko ak clients",
+    qrSettingsHint:"Ngir am QR bu baax bi : 1) Ubbil {p}. 2) Tëral Scanner / QR. 3) Tëral « Ma carte » — sa carte ngir jot xaalis, QR bi yeneen ñi di scanner ngir fey la. 4) Def capture d'écran te yokk fii capture originale bi (du photo beneen telefon, du copie WhatsApp). Cadre QR bu ñuul ak bu weex bi rekk, bàyyi marge bu weex bu ndaw, dindi bordure bu am couleur, textes yi ak boutons yi — walla jëfandikoo image bi yépp. Sama Biz dina ko aar ci haute résolution te yokk bordure bu weex. Jéemal ko ak beneen telefon bala clients yi : scanner, xool sa tur/numéro, bind xaalis, annuler bala PIN bi. Ñu aar ko ci telefon bii ak ci sa sauvegarde ; duñu ko publier ci marché bi.",
+    qrSavedToast:"QR {p} aar nañu ko ci haute qualité ✓ Jéemal : scanner ak beneen telefon ci {p}, xool sa tur, annuler bala PIN bi",
     qrRemovedToast:"QR {p} dindi nañu ko — clients yi dinañu fey ci sa numéro ci loxo",
-    qrCropTitle:"✂️ Recadrer sa QR {p}",
-    qrCropHint:"Yëngal <b>côtés yi walla coins yi</b> ngir cadre bi serré ci QR code bi rekk — bàyyi bordure bu weex bi, dogal li des yépp. Partie bu leer bi mooy li clients yi di scanner.",
-    qrApply:"✓ Aar QR bii",qrUploadFail:"Mënul jàng photo bii — jéemal beneen",
+    qrCropTitle:"✂️ Cadre sa QR {p}",
+    qrCropHint:"Optionnel waaye ñu ngi la ko digal : yëngal <b>côtés yi walla coins yi</b> ngir <b>QR bu ñuul ak bu weex bi</b> rekk nekk ci cadre bi, ak marge bu weex bu ndaw. Dindi bordure bu am couleur, textes « Scanner » / « Ma carte », sa tur ak boutons yi. Bordure bu weex dina yokku boppam te QR bi dina aaru ci haute résolution — amul flou, amul accentuation.",
+    qrSkipCrop:"Jëfandikoo image bi yépp — sans recadrer",
+    qrScanTip:"Scan bi du dox ? Luminosité bi ci maximum, telefon bi nekk stable lu tollu 15–20 cm — walla fey ci sa loxo ci numéro bi ci suuf.",
+    qrApply:"✓ Aar QR bi (haute qualité)",qrUploadFail:"Mënul jàng photo bii — jéemal beneen",
     samaRefLabel:"Référence Sama Biz (ngir sa dossiers)",
     samaRefNote:"⚠️ Code bu ndaw bii QR {p} lañuul. Bul ko scanner ci {p} — fey ci sa loxo ci numéro bi ci kaw.",
     typeAmount:"Bindal xaalis bii ci {p} :",payToNumber:"Feyal ci numéro {p} bii :"}
@@ -6504,10 +6555,29 @@ function payQrImageFor(p){
   var v=state.biz&&state.biz.payQrImages&&state.biz.payQrImages[p];
   return (typeof v==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(v))?v:"";
 }
-function payQrSave(p,data){
+function payQrMetaFor(p){
+  var m=state.biz&&state.biz.payQrMeta&&state.biz.payQrMeta[p];
+  return (m&&typeof m==="object")?m:null;
+}
+function payQrIsOld(p){
+  /* Saved before the high-resolution pipeline (no v23 meta): the old
+     downscale + JPEG passes could blur the modules, so prompt a
+     re-upload instead of letting customers hit a rejected scan. */
+  if(!payQrImageFor(p))return false;
+  var m=payQrMetaFor(p);
+  return !(m&&m.v>=23);
+}
+function payQrSave(p,data,meta,keepOld){
   if(!state.biz)return;
   if(!state.biz.payQrImages)state.biz.payQrImages={};
-  if(data)state.biz.payQrImages[p]=data; else delete state.biz.payQrImages[p];
+  if(!state.biz.payQrMeta)state.biz.payQrMeta={};
+  if(data){
+    state.biz.payQrImages[p]=data;
+    state.biz.payQrMeta[p]={v:keepOld?22:23,w:(meta&&meta.w)||0,h:(meta&&meta.h)||0,at:Date.now()};
+  } else {
+    delete state.biz.payQrImages[p];
+    delete state.biz.payQrMeta[p];
+  }
   save();
 }
 function payQrUploadBtn(p,ctx,cls){
@@ -6516,12 +6586,13 @@ function payQrUploadBtn(p,ctx,cls){
     '<input type="file" accept="image/*" style="display:none" onchange="pickPayQrPhoto(this,\''+p+'\',\''+ctx+'\')"></label>';
 }
 function payQrStatusHtml(p,ctx){
-  var img=payQrImageFor(p);
-  return '<div class="payqrbox '+(img?"ok":"warn")+'">'+
+  var img=payQrImageFor(p), old=payQrIsOld(p), meta=payQrMetaFor(p)||{};
+  return '<div class="payqrbox '+(img&&!old?"ok":"warn")+'">'+
     (img?'<img class="payqrthumb" src="'+esc(img)+'" alt="'+esc(p)+' QR code">'
         :'<span class="payqrthumb empty" aria-hidden="true">📷</span>')+
     '<div class="grow"><p class="small" style="margin:0 0 8px;color:var(--ink)">'+
-    esc(payFill(payT(img?"qrSavedStatus":"qrMissingStatus"),{p:p}))+'</p>'+
+    esc(payFill(payT(!img?"qrMissingStatus":old?"qrOldStatus":"qrSavedStatus"),
+      {p:p,w:meta.w||"",h:meta.h||""}))+'</p>'+
     '<div class="row wrapflex">'+payQrUploadBtn(p,ctx,"sm")+
     (img?'<button type="button" class="btn sm" onclick="cropSavedPayQr(\''+p+'\',\''+ctx+'\')">'+payT("cropQrBtn")+'</button>'+
          '<button type="button" class="btn sm ghost" onclick="removePayQr(\''+p+'\',\''+ctx+'\')">'+payT("removeQrBtn")+'</button>':"")+
@@ -6535,46 +6606,44 @@ function payQrRefresh(p,ctx){
   }
   if(ctx==="collect"&&_pay) render();
 }
-function openPayQrCrop(p,source,ctx){
-  openCropEditor({source:source,ratioKey:"1:1",maxOut:900,png:true,
+function openPayQrCrop(p,source,ctx,keepOld){
+  function done(data,meta){
+    /* Re-cropping an old blurry QR cannot restore lost modules, so it
+       keeps the re-upload warning; only a fresh upload clears it. */
+    payQrSave(p,data,meta,keepOld);
+    toast(payFill(payT("qrSavedToast"),{p:p}));
+    payQrRefresh(p,ctx);
+  }
+  openCropEditor({source:source,ratioKey:"1:1",
+    /* High resolution, lossless, quiet zone: see cropOutputData. */
+    minOut:1200,maxOut:1600,quiet:0.09,sharp:true,png:true,
     title:payFill(payT("qrCropTitle"),{p:p}),
     hint:payFill(payT("qrCropHint"),{p:p}),
     applyLabel:payT("qrApply"),
-    onApply:function(data){
-      payQrSave(p,data);
-      toast(payFill(payT("qrSavedToast"),{p:p}));
-      payQrRefresh(p,ctx);
-    }});
+    skipLabel:payT("qrSkipCrop"),
+    errorLabel:payT("qrUploadFail"),
+    onApply:function(data,rect,meta){ done(data,meta); },
+    onSkip:function(data,meta){ done(data,meta); }});
 }
 function pickPayQrPhoto(input,p,ctx){
   var f=input.files&&input.files[0];
   input.value="";
   if(!f)return;
   if(ctx==="collect"&&_pay&&_pay.step==="form")payCapture(); /* keep typed amount/items */
-  var img=new Image(), url=URL.createObjectURL(f);
-  img.onload=function(){
-    URL.revokeObjectURL(url);
-    var sc=Math.min(1,1600/Math.max(img.width,img.height));
-    var cv=document.createElement("canvas");
-    cv.width=Math.max(1,Math.round(img.width*sc));
-    cv.height=Math.max(1,Math.round(img.height*sc));
-    var c2=cv.getContext("2d");
-    c2.fillStyle="#FFFFFF"; c2.fillRect(0,0,cv.width,cv.height);
-    c2.imageSmoothingEnabled=true;
-    try{ c2.imageSmoothingQuality="high"; }catch(e){}
-    c2.drawImage(img,0,0,cv.width,cv.height);
-    openPayQrCrop(p,cv.toDataURL("image/jpeg",0.92),ctx);
-  };
-  img.onerror=function(){
-    URL.revokeObjectURL(url);
-    toast(payT("qrUploadFail"));
-  };
-  img.src=url;
+  /* Pass the ORIGINAL file bytes to the crop editor untouched: the old
+     pipeline re-encoded to JPEG 0.92 and downscaled here, then again
+     on crop, which blurred the QR modules until Wave rejected them.
+     The single save-time render (cropOutputData) is now the only
+     resample, at >=1200px PNG with a white quiet zone. */
+  var rd=new FileReader();
+  rd.onload=function(){ openPayQrCrop(p,String(rd.result||""),ctx); };
+  rd.onerror=function(){ toast(payT("qrUploadFail")); };
+  rd.readAsDataURL(f);
 }
 function cropSavedPayQr(p,ctx){
   var img=payQrImageFor(p); if(!img)return;
   if(ctx==="collect"&&_pay&&_pay.step==="form")payCapture();
-  openPayQrCrop(p,img,ctx);
+  openPayQrCrop(p,img,ctx,payQrIsOld(p));
 }
 function removePayQr(p,ctx){
   if(ctx==="collect"&&_pay&&_pay.step==="form")payCapture();
@@ -6987,7 +7056,7 @@ function payRequestText(){
 }
 function payQrHtml(){
   var cash=_pay.provider==="Cash";
-  var h='<div class="card mt" style="max-width:560px;margin-left:auto;margin-right:auto;text-align:center">'+
+  var h='<div class="card mt payqrcard" style="max-width:560px;margin-left:auto;margin-right:auto;text-align:center">'+
     '<div class="row" style="justify-content:center">'+payDisc(_pay.provider)+
     '<h2 style="margin:0">'+esc(payLabel(_pay.provider))+"</h2></div>"+
     '<p class="small mt8" style="margin-bottom:2px">'+payT("amountToPay")+'</p>'+
@@ -7005,6 +7074,11 @@ function payQrHtml(){
         '<div class="qrbig"><img src="'+esc(qrImg)+'" alt="'+esc(_pay.provider)+' QR code — '+esc(state.biz.name)+'"></div>'+
         '<div class="notice green mt" style="text-align:left">'+
         esc(payFill(payT("qrRealNote"),{p:_pay.provider,amt:fmt(_pay.amount)}))+"</div>"+
+        '<p class="small mt8">'+esc(payT("qrScanTip"))+"</p>"+
+        (payQrIsOld(_pay.provider)
+          ?'<div class="notice amber mt" style="text-align:left">'+
+           esc(payFill(payT("qrOldStatus"),{p:_pay.provider}))+"</div>"
+          :"")+
         '<p class="small mt" style="margin-bottom:2px">'+esc(payFill(payT("payToNumber"),{p:_pay.provider}))+
         " · "+esc(state.biz.name)+"</p>"+
         '<div class="paynum">'+esc(payNum)+"</div>"+
