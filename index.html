@@ -557,6 +557,52 @@ input[type=color]{width:58px;height:48px;border:1.5px solid var(--line);border-r
 #of_lines .oline{flex-wrap:wrap}
 #of_lines .oline .grow{flex:1 1 150px}
 .oline .varpick select{flex:1 1 125px;min-width:0}
+
+/* grouped navigation sections */
+.navsec{font-size:12px;font-weight:850;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:16px 13px 5px}
+.navsec:first-of-type{margin-top:4px}
+.sheet .navsec{margin:18px 2px 8px}
+/* dashboard quick actions + setup checklist + monthly bars */
+.quickgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:760px){.quickgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.quickbtn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:var(--card);
+  border:1.5px solid var(--line);border-radius:var(--radius);padding:14px;min-height:92px;color:var(--ink);box-shadow:var(--shadow)}
+.quickbtn:active{border-color:var(--blue);background:var(--light)}
+.quickbtn svg{width:24px;height:24px;color:var(--blue)}
+.quickbtn .qt{font-weight:850;color:var(--navy);line-height:1.25}
+.quickbtn .qs{font-size:12.5px;color:var(--muted);line-height:1.35}
+.quickbtn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.quickbtn.primary svg,.quickbtn.primary .qt{color:#fff}
+.quickbtn.primary .qs{color:#D9E9FF}
+.setupstep{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.setupstep:last-child{border-bottom:0;padding-bottom:2px}
+.setupstep .grow{min-width:0}
+.setupstep .st{font-weight:800;color:var(--navy)}
+.setupstep.done .st{color:var(--muted)}
+.stepcheck{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;
+  background:var(--light);color:var(--blue);border:2px solid var(--line)}
+.setupstep.done .stepcheck{background:var(--green);border-color:var(--green);color:#fff}
+.monthbars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-top:14px}
+.monthbar{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.monthbar .track{width:100%;max-width:54px;height:104px;background:var(--light);border-radius:10px;
+  display:flex;align-items:flex-end;overflow:hidden}
+.monthbar .track i{display:block;width:100%;background:var(--blue);border-radius:10px 10px 0 0;min-height:3px}
+.monthbar.now .track i{background:var(--green)}
+.monthbar .mlab{font-size:12px;font-weight:800;color:var(--muted);text-transform:capitalize}
+.monthbar .mval{font-size:11.5px;font-weight:750;color:var(--navy);text-align:center;overflow-wrap:anywhere;line-height:1.25}
+/* customer journey steps */
+.custsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.custstep{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:11px 10px;text-align:center;
+  font-size:13px;font-weight:800;color:var(--muted);line-height:1.3}
+.custstep b{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 6px;border-radius:50%;
+  background:var(--light);color:var(--blue);font-size:14px}
+.custstep.on{border-color:var(--blue);color:var(--navy)}
+.custstep.on b{background:var(--blue);color:#fff}
+/* plans centre */
+.plan .limit{font-size:13px;font-weight:750;color:var(--navy);background:var(--light);border-radius:10px;padding:8px 11px;margin-top:11px}
+.plan.current{border:2px solid var(--green)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media print{
   header.top,nav.bottom,nav.side,.noprint{display:none!important}
   body{background:#fff;padding:0}
@@ -1490,9 +1536,244 @@ var ICONS={
 };
 function icon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+'</svg>'; }
 
+
+/* ---- UX centre: grouped navigation, setup checklist, dashboard,
+   Formules centre, customer steps (EN / FR / Wolof) ---- */
+var UX_I18N={
+ en:{navBusiness:"Business",navFinancial:"Financial",navGrowth:"Growth",navSettingsSec:"Settings",
+  todaySales:"Today's sales",todayOrders:"Today's orders",totalProducts:"Total products",
+  collectedToday:"collected today",lowStockN:"{n} low on stock",allStocked:"stock OK",
+  debts:"Outstanding debts",debtors:"Customers who still owe",noDebts:"No outstanding debts ✓",
+  quickActions:"Quick actions",recordSale:"Record a sale",recordSaleSub:"New order + receipt",
+  addProductSub:"Photo, price, stock, colours",createReceipt:"Create / send receipt",
+  createReceiptSub:"From a sale, PDF or WhatsApp",collectSub:"Wave, Orange Money, cash…",
+  periodSales:"Sales in period",monthPerf:"Monthly performance",thisMonth:"This month",
+  lastMonth:"Last month",vsLastMonth:"vs last month",ordersWord:"order(s)",
+  setupTitle:"Finish setting up your shop",setupSub:"Do what you can now, skip the rest and come back anytime — your progress is saved on this phone.",
+  setupProgress:"{done} of {total} done",setupLater:"Later — hide for now",setupResume:"Resume setup",
+  setupDoneTitle:"🎉 Your shop is fully set up",setupDoneSub:"Profile, products, catalogue and marketplace publishing are ready. You can change everything in Settings.",
+  setupHide:"Hide",doIt:"Do it",editStep:"Edit",
+  stepProfile:"Business name & category",stepProfileSub:"Shown on receipts and your shop",
+  stepContact:"Location & contact",stepContactSub:"Address, phone and WhatsApp for customers",
+  stepCurrency:"Currency",stepCurrencySub:"Dalasi (GMD) or franc CFA (FCFA)",
+  stepProducts:"Add your first products",stepProductsSub:"Photo, price, stock, colours & sizes",
+  stepCatalogue:"Configure your catalogue",stepCatalogueSub:"Logo, description and what customers see",
+  stepPublish:"Publish your shop",stepPublishSub:"Free account, then customers find you on the marketplace",
+  setupNext:"After this: add products → configure your catalogue → publish your shop. You can skip steps and finish later from the dashboard.",
+  newBizTitle:"Welcome — let's get your first sale recorded",
+  newBizSub:"Add a product, record a sale and Sama Biz creates the receipt automatically. Your real numbers will appear here — nothing is invented.",
+  currentPlanNote:"This is the plan recorded on this phone. Paid plans are activated manually by the Sama Biz team after payment is verified — never automatically inside the app.",
+  ordersThisMonth:"order(s) recorded this month",freeLimit:"Free soft limit: 30 orders / month. Your data is never blocked.",
+  popular:"Popular",upgradeTo:"Upgrade to {plan}",switchFree:"Switch to Free",
+  limitFree:"Limit: 30 orders / month (soft — data never blocked)",
+  limitStarter:"Limit: unlimited orders",limitBusiness:"Limit: unlimited orders + reports & warranties",
+  limitPremium:"Limit: everything unlimited + priority support",
+  featFree:["Business profile & catalogue","Products, stock, colours & sizes","Customer shop link + WhatsApp orders","Marketplace publishing"],
+  featStarter:["Everything in Free","Unlimited orders","Digital receipts & invoices with QR proof","Customer records & purchase history"],
+  featBusiness:["Everything in Starter","Warranty management & claims","Sales reports (week / month / year)","Encaisser: collect by mobile money QR"],
+  featPremium:["Everything in Business","Multiple staff accounts (coming)","Advanced reporting","Priority support"],
+  otherCountryPrice:"{price} in the other country",
+  aggTitle:"💳 Pay inside the app — coming soon",
+  aggSub:"Automatic payment through a payment aggregator ({providers}) is being prepared. It is not connected yet: nothing can be charged here, and no plan activates without verified payment confirmation.",
+  aggBtn:"Pay in app (not available yet)",
+  manualTitle:"How upgrading works today",
+  manual1:"Pay by {pay} to the Sama Biz number given by our team.",
+  manual2:"Keep your payment reference.",
+  manual3:"Send the reference + your business name ({biz}) to the Sama Biz team on WhatsApp.",
+  manual4:"We verify the payment, activate your plan manually and confirm to you.",
+  manualNote:"Until activation is confirmed, your current plan keeps working exactly as now. Sama Biz never asks for your PIN.",
+  copyRequest:"Copy my upgrade request",requestCopied:"Upgrade request copied ✓ Send it to the Sama Biz team with your payment reference.",
+  custStep1:"Discover shops & products",custStep2:"Add to cart",custStep3:"Order on WhatsApp",
+  contactWa:"Ask the shop on WhatsApp",
+  contactMsg:"Hello {shop}! I saw \"{product}\" on Sama Biz. Is it available?"},
+ fr:{navBusiness:"Commerce",navFinancial:"Finances",navGrowth:"Croissance",navSettingsSec:"Réglages",
+  todaySales:"Ventes du jour",todayOrders:"Commandes du jour",totalProducts:"Produits au total",
+  collectedToday:"encaissé aujourd'hui",lowStockN:"{n} en stock faible",allStocked:"stock OK",
+  debts:"Dettes clients restantes",debtors:"Clients qui doivent encore",noDebts:"Aucune dette restante ✓",
+  quickActions:"Actions rapides",recordSale:"Enregistrer une vente",recordSaleSub:"Nouvelle commande + reçu",
+  addProductSub:"Photo, prix, stock, couleurs",createReceipt:"Créer / envoyer un reçu",
+  createReceiptSub:"Depuis une vente, PDF ou WhatsApp",collectSub:"Wave, Orange Money, espèces…",
+  periodSales:"Ventes sur la période",monthPerf:"Performance mensuelle",thisMonth:"Ce mois-ci",
+  lastMonth:"Mois dernier",vsLastMonth:"vs mois dernier",ordersWord:"commande(s)",
+  setupTitle:"Terminez la configuration de votre boutique",setupSub:"Faites ce que vous pouvez maintenant, sautez le reste et revenez quand vous voulez — votre progression est enregistrée sur ce téléphone.",
+  setupProgress:"{done} sur {total} terminé(s)",setupLater:"Plus tard — masquer pour le moment",setupResume:"Reprendre la configuration",
+  setupDoneTitle:"🎉 Votre boutique est entièrement configurée",setupDoneSub:"Profil, produits, catalogue et publication sur le marché sont prêts. Tout peut être modifié dans les Réglages.",
+  setupHide:"Masquer",doIt:"Y aller",editStep:"Modifier",
+  stepProfile:"Nom & catégorie du commerce",stepProfileSub:"Affichés sur les reçus et votre boutique",
+  stepContact:"Adresse & contact",stepContactSub:"Adresse, téléphone et WhatsApp pour les clients",
+  stepCurrency:"Devise",stepCurrencySub:"Dalasi (GMD) ou franc CFA (FCFA)",
+  stepProducts:"Ajoutez vos premiers produits",stepProductsSub:"Photo, prix, stock, couleurs & tailles",
+  stepCatalogue:"Configurez votre catalogue",stepCatalogueSub:"Logo, description et ce que voient les clients",
+  stepPublish:"Publiez votre boutique",stepPublishSub:"Compte gratuit, puis les clients vous trouvent sur le marché",
+  setupNext:"Ensuite : ajoutez des produits → configurez votre catalogue → publiez votre boutique. Vous pouvez sauter des étapes et finir plus tard depuis le tableau de bord.",
+  newBizTitle:"Bienvenue — enregistrons votre première vente",
+  newBizSub:"Ajoutez un produit, enregistrez une vente et Sama Biz crée le reçu automatiquement. Vos vrais chiffres apparaîtront ici — rien n'est inventé.",
+  currentPlanNote:"Voici la formule enregistrée sur ce téléphone. Les formules payantes sont activées manuellement par l'équipe Sama Biz après vérification du paiement — jamais automatiquement dans l'app.",
+  ordersThisMonth:"commande(s) enregistrée(s) ce mois-ci",freeLimit:"Limite douce Gratuite : 30 commandes / mois. Vos données ne sont jamais bloquées.",
+  popular:"Populaire",upgradeTo:"Passer à {plan}",switchFree:"Revenir à Gratuit",
+  limitFree:"Limite : 30 commandes / mois (douce — données jamais bloquées)",
+  limitStarter:"Limite : commandes illimitées",limitBusiness:"Limite : commandes illimitées + rapports & garanties",
+  limitPremium:"Limite : tout illimité + support prioritaire",
+  featFree:["Profil du commerce & catalogue","Produits, stock, couleurs & tailles","Lien boutique client + commandes WhatsApp","Publication sur le marché"],
+  featStarter:["Tout Gratuit","Commandes illimitées","Reçus & factures numériques avec QR de preuve","Fiches clients & historique d'achats"],
+  featBusiness:["Tout Starter","Gestion des garanties & réclamations","Rapports de ventes (semaine / mois / année)","Encaisser : paiement par QR mobile money"],
+  featPremium:["Tout Business","Plusieurs comptes employés (à venir)","Rapports avancés","Support prioritaire"],
+  otherCountryPrice:"{price} dans l'autre pays",
+  aggTitle:"💳 Payer dans l'app — bientôt",
+  aggSub:"Le paiement automatique via un agrégateur de paiement ({providers}) est en préparation. Il n'est pas encore connecté : rien ne peut être débité ici, et aucune formule ne s'active sans confirmation de paiement vérifiée.",
+  aggBtn:"Payer dans l'app (pas encore disponible)",
+  manualTitle:"Comment passer à une formule payante aujourd'hui",
+  manual1:"Payez par {pay} au numéro Sama Biz donné par notre équipe.",
+  manual2:"Gardez votre référence de paiement.",
+  manual3:"Envoyez la référence + le nom de votre commerce ({biz}) à l'équipe Sama Biz sur WhatsApp.",
+  manual4:"Nous vérifions le paiement, activons votre formule manuellement et vous confirmons.",
+  manualNote:"Jusqu'à la confirmation d'activation, votre formule actuelle continue de fonctionner comme maintenant. Sama Biz ne demande jamais votre PIN.",
+  copyRequest:"Copier ma demande d'activation",requestCopied:"Demande copiée ✓ Envoyez-la à l'équipe Sama Biz avec votre référence de paiement.",
+  custStep1:"Découvrir boutiques & produits",custStep2:"Ajouter au panier",custStep3:"Commander sur WhatsApp",
+  contactWa:"Demander à la boutique sur WhatsApp",
+  contactMsg:"Bonjour {shop} ! J'ai vu « {product} » sur Sama Biz. Est-il disponible ?"},
+ wo:{navBusiness:"Biz bi",navFinancial:"Xaalis bi",navGrowth:"Màgg bi",navSettingsSec:"Réglages",
+  todaySales:"Jaay tay",todayOrders:"Commandes tay",totalProducts:"Produits yépp",
+  collectedToday:"xaalis bu ñu jot tay",lowStockN:"{n} stock bu néew",allStocked:"stock bi baax na",
+  debts:"Bor yu des",debtors:"Clients yu am bor",noDebts:"Amul bor bu des ✓",
+  quickActions:"Actions yu gaaw",recordSale:"Bind jaay bu bees",recordSaleSub:"Commande bu bees + reçu",
+  addProductSub:"Photo, prix, stock, couleurs",createReceipt:"Sos / yónnee reçu",
+  createReceiptSub:"Ci jaay bi, PDF walla WhatsApp",collectSub:"Wave, Orange Money, espèces…",
+  periodSales:"Jaay ci période bi",monthPerf:"Jaay weer weer",thisMonth:"Weer wii",
+  lastMonth:"Weer bu weesu",vsLastMonth:"ak weer bu weesu",ordersWord:"commande(s)",
+  setupTitle:"Jeexal configuration boutique bi",setupSub:"Def li nga mën léegi, bàyyi li des te dellu bu la neexee — sa avancement aar nañu ko ci telefon bii.",
+  setupProgress:"{done} ci {total} jeex na",setupLater:"Ginnaaw — nëbb léegi",setupResume:"Wéy configuration bi",
+  setupDoneTitle:"🎉 Sa boutique tegu na lépp",setupDoneSub:"Profil, produits, catalogue ak publication ci marché bi waajal nañu. Mën nga soppi lépp ci Réglages.",
+  setupHide:"Nëbb",doIt:"Dem",editStep:"Soppi",
+  stepProfile:"Turu biz bi & catégorie",stepProfileSub:"Ñu ngi ci reçus yi ak sa boutique",
+  stepContact:"Adresse & contact",stepContactSub:"Adresse, telefon ak WhatsApp ngir clients yi",
+  stepCurrency:"Devise bi",stepCurrencySub:"Dalasi (GMD) walla franc CFA (FCFA)",
+  stepProducts:"Yokkal sa produits yu jëkk",stepProductsSub:"Photo, prix, stock, couleurs & tailles",
+  stepCatalogue:"Tegal sa catalogue",stepCatalogueSub:"Logo, description ak li clients yi di gis",
+  stepPublish:"Publier sa boutique",stepPublishSub:"Compte gratuit, ginnaaw clients yi gis la ci marché bi",
+  setupNext:"Ginnaaw : yokkal produits → tegal sa catalogue → publier sa boutique. Mën nga bàyyi étapes yi te jeexal ginnaaw ci tableau de bord bi.",
+  newBizTitle:"Dalal ak jàmm — bind nu sa jaay bu jëkk",
+  newBizSub:"Yokkal produit, bind jaay te Sama Biz dina sos reçu bi boppam. Sa chiffres yu dëgg dinañu feeñ fii — amul dara lu ñu sos.",
+  currentPlanNote:"Formule bi ñu aar ci telefon bii la. Formules yu ñu fey, équipe Sama Biz moo leen di activer ci loxo ginnaaw ñu xool paiement bi — du automatique ci app bi.",
+  ordersThisMonth:"commande(s) ci weer wii",freeLimit:"Limite douce Gratuit : 30 commandes / weer. Sa données duñu leen blokke mukk.",
+  popular:"Populaire",upgradeTo:"Dem ci {plan}",switchFree:"Dellu ci Gratuit",
+  limitFree:"Limite : 30 commandes / weer (douce — données duñu blokke)",
+  limitStarter:"Limite : commandes amul limite",limitBusiness:"Limite : commandes amul limite + rapports & garanties",
+  limitPremium:"Limite : lépp amul limite + support prioritaire",
+  featFree:["Profil biz bi & catalogue","Produits, stock, couleurs & tailles","Lien boutique client + commandes WhatsApp","Publication ci marché bi"],
+  featStarter:["Lépp ci Gratuit","Commandes amul limite","Reçus & factures numériques ak QR preuve","Fiches clients & historique",
+  ],
+  featBusiness:["Lépp ci Starter","Gestion garanties & réclamations","Rapports jaay (ayubés / weer / at)","Encaisser : fey ci QR mobile money"],
+  featPremium:["Lépp ci Business","Comptes employés yu bari (dina ñëw)","Rapports avancés","Support prioritaire"],
+  otherCountryPrice:"{price} ci beneen réew bi",
+  aggTitle:"💳 Fey ci app bi — dina ñëw",
+  aggSub:"Paiement automatique ci agrégateur ({providers}) ñu ngi ko waajal. Connecté gul léegi : amul dara lu ñu mën a jël fii, te amul formule bu activer su paiement bi ñu xooluñu ko.",
+  aggBtn:"Fey ci app bi (amagul léegi)",
+  manualTitle:"Nan lañuy dem ci formule bu ñu fey léegi",
+  manual1:"Fey ci {pay} ci numéro Sama Biz bi équipe bi di la jox.",
+  manual2:"Aaral sa référence paiement.",
+  manual3:"Yónnee référence bi + turu sa biz ({biz}) ci équipe Sama Biz ci WhatsApp.",
+  manual4:"Dinañu xool paiement bi, activer sa formule ci loxo te confirmer la.",
+  manualNote:"Ba activation bi confirmer, sa formule bu léegi dina wéy ni mu mel léegi. Sama Biz du laaj sa PIN mukk.",
+  copyRequest:"Copier sama demande activation",requestCopied:"Demande bi copier na ✓ Yónnee ko équipe Sama Biz ak sa référence paiement.",
+  custStep1:"Gis boutiques & produits",custStep2:"Yokk ci panier bi",custStep3:"Commande ci WhatsApp",
+  contactWa:"Laaj boutique bi ci WhatsApp",
+  contactMsg:"Salaam {shop} ! Gis naa « {product} » ci Sama Biz. Am na ?"}
+};
+function uxT(k,lang){
+  var d=UX_I18N[lang||state.lang]||UX_I18N.en;
+  return d[k]!==undefined?d[k]:(UX_I18N.en[k]!==undefined?UX_I18N.en[k]:k);
+}
+function custStepsHtml(active,lang){
+  return '<div class="custsteps" aria-hidden="true">'+
+    [uxT("custStep1",lang),uxT("custStep2",lang),uxT("custStep3",lang)].map(function(s,i){
+      return '<div class="custstep'+(active===i+1?" on":"")+'"><b>'+(i+1)+"</b>"+esc(s)+"</div>";
+    }).join("")+"</div>";
+}
+/* Guided setup checklist: derived from the real business data, so it
+   resumes by itself. Dismissing only hides it (state.setupDismissed);
+   it can be resumed from the dashboard banner or Settings. */
+function setupSteps(){
+  var b=state.biz;
+  if(!b||b.demo) return [];
+  var sess=(typeof sbSession==="function")?sbSession():null;
+  var cloud=state.cloud||{};
+  var nProd=state.products.filter(function(p){return !p.archived;}).length;
+  return [
+    {id:"profile",done:!!(b.name&&b.category),action:"go('settings')"},
+    {id:"contact",done:!!((b.whatsapp||b.phone)&&b.address),action:"go('settings')"},
+    {id:"currency",done:!!b.currency,action:"go('settings')"},
+    {id:"products",done:nProd>0,action:"productForm()"},
+    {id:"catalogue",done:!!(b.description||bizLogo()||b.social),action:"go('catalogue')"},
+    {id:"publish",done:!!(cloud.published&&cloud.businessId),
+     action:sess?"sbPublish()":"openAuth('signup')"}
+  ].map(function(st){
+    st.title=uxT("step"+st.id.charAt(0).toUpperCase()+st.id.slice(1));
+    st.sub=uxT("step"+st.id.charAt(0).toUpperCase()+st.id.slice(1)+"Sub");
+    return st;
+  });
+}
+function dismissSetup(){ state.setupDismissed=true; save(); render(); }
+function resumeSetup(){ state.setupDismissed=false; save(); render(); }
+function setupCardHtml(){
+  var steps=setupSteps();
+  if(!steps.length) return "";
+  var done=steps.filter(function(s){return s.done;}).length;
+  var allDone=done===steps.length;
+  if(state.setupDismissed){
+    if(allDone) return "";
+    return '<div class="card sharecard mt"><span class="sharedisc sd-more">🧭</span>'+
+      '<div class="grow"><h3 style="margin:0">'+uxT("setupTitle")+'</h3>'+
+      '<p class="small" style="margin:2px 0 0">'+
+      uxT("setupProgress").replace("{done}",done).replace("{total}",steps.length)+"</p></div>"+
+      '<button class="btn primary" onclick="resumeSetup()">'+uxT("setupResume")+" →</button></div>";
+  }
+  var h='<div class="card mt" id="setupcard"><div class="row between wrapflex"><div class="grow">'+
+    "<h2 style='margin:0'>🧭 "+(allDone?uxT("setupDoneTitle"):uxT("setupTitle"))+"</h2>"+
+    '<p class="small" style="margin:3px 0 0">'+(allDone?uxT("setupDoneSub"):uxT("setupSub"))+"</p></div>"+
+    '<span class="pill '+(allDone?"green":"")+'">'+
+    uxT("setupProgress").replace("{done}",done).replace("{total}",steps.length)+"</span></div>"+
+    '<div class="meter mt8" role="progressbar" aria-valuenow="'+done+'" aria-valuemin="0" aria-valuemax="'+steps.length+'">'+
+    '<i style="width:'+Math.round(done/steps.length*100)+'%"></i></div>';
+  h+=steps.map(function(st,i){
+    return '<div class="setupstep'+(st.done?" done":"")+'">'+
+      '<span class="stepcheck" aria-hidden="true">'+(st.done?"✓":(i+1))+"</span>"+
+      '<span class="grow"><span class="st">'+esc(st.title)+'</span><br>'+
+      '<span class="small">'+esc(st.sub)+"</span></span>"+
+      (st.done
+        ? '<button class="btn ghost sm" onclick="'+st.action+'">'+uxT("editStep")+"</button>"
+        : '<button class="btn primary sm" onclick="'+st.action+'">'+uxT("doIt")+" →</button>")+
+      "</div>";
+  }).join("");
+  h+='<button class="btn ghost block mt8" onclick="dismissSetup()">'+
+    (allDone?uxT("setupHide"):uxT("setupLater"))+"</button></div>";
+  return h;
+}
+function quickReceipt(){
+  if(state.orders.length) go("receipts"); else newOrder();
+}
+
 /* ---- navigation / shell ---- */
-var NAV=[["home","home"],["products","box"],["customers","users"],["orders","cart"],["reports","chart"],["receipts","receipt"],
-  ["warranties","shield"],["catalogue","grid"],["plans","crown"],["settings","gear"]];
+/* Navigation in logical sections; every existing feature stays. */
+var NAV_SECTIONS=[
+  ["navBusiness",[["home","home"],["products","box"],["customers","users"],["orders","cart"]]],
+  ["navFinancial",[["collect","qr"],["receipts","receipt"],["reports","chart"]]],
+  ["navGrowth",[["catalogue","grid"],["marketplace","cart"]]],
+  ["navSettingsSec",[["warranties","shield"],["plans","crown"],["settings","gear"],["account","users"]]]
+];
+function navLabel(view){
+  if(view==="home") return t("dashboard");
+  if(view==="collect") return payT("collect");
+  if(view==="marketplace") return mkT("marketplace");
+  if(view==="account") return sbSession()?sbT("account"):sbT("signUp");
+  return t(view);
+}
+function navAction(view){
+  if(view==="collect") return "openCollect()";
+  if(view==="marketplace") return "openMarket()";
+  if(view==="account") return "openAuth('signup')";
+  return "go('"+view+"')";
+}
 function go(view){
   ui.view=view; ui.landing=null; ui.shop=null; ui.market=null;
   if(location.hash.indexOf("#p=")===0||location.hash.indexOf("#s=")===0||location.hash==="#market"||location.hash==="#admin"||location.hash==="#founder"){ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} }
@@ -1517,13 +1798,19 @@ function render(){
       "<span>"+esc(state.biz.name)+" "+countryCfg(bizCountryCode()).flag+"</span>";
     warmLogoPdf();
   } else chip.innerHTML="";
-  $("sidenav").innerHTML = NAV.map(function(n){
-    return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+t(n[0]==="home"?"dashboard":n[0])+"</a>";
-  }).join("") + '<a href="#" class="'+(ui.view==="collect"?"on":"")+'" onclick="openCollect();return false">'+icon("qr")+payT("collect")+"</a>"+
-    '<a href="#" onclick="openMarket();return false">'+icon("cart")+mkT("marketplace")+"</a>"+
-    '<a href="#" onclick="openAuth(\'signup\');return false">'+icon("users")+(sbSession()?sbT("account"):sbT("signUp"))+"</a>"+
-    ((typeof _fd!=="undefined"&&_fd.isAdmin)?'<a href="#" class="'+(ui.view==="founder"?"on":"")+'" onclick="openFounder();return false">'+icon("crown")+fdT("founder")+"</a>":"")+
-    '<button class="btn primary newbtn" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button>";
+  $("sidenav").innerHTML =
+    '<button class="btn primary newbtn" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button>"+
+    NAV_SECTIONS.map(function(sec){
+      return '<div class="navsec">'+esc(uxT(sec[0]))+"</div>"+
+        sec[1].map(function(n){
+          return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="'+navAction(n[0])+';return false">'+
+            icon(n[1])+esc(navLabel(n[0]))+"</a>";
+        }).join("");
+    }).join("")+
+    ((typeof _fd!=="undefined"&&_fd.isAdmin)
+      ? '<div class="navsec">'+esc(fdT("founder"))+"</div>"+
+        '<a href="#" class="'+(ui.view==="founder"?"on":"")+'" onclick="openFounder();return false">'+
+        icon("crown")+esc(fdT("founder"))+"</a>" : "");
   var bn=[["home","home"],["products","box"],["orders","cart"]];
   $("bottomnav").innerHTML =
     bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+t(n[0])+"</a>";}).join("")+
@@ -1573,20 +1860,26 @@ function bizAvatarHtml(cls){
 }
 function moreSheet(){
   var _sess=sbSession();
-  openSheet(t("more"),
-    '<button class="item" onclick="openAuth(\'signup\')"><span class="thumbini">👤</span><span class="grow"><span class="t">'+
+  var h='<button class="item" onclick="openAuth(\'signup\')"><span class="thumbini">👤</span><span class="grow"><span class="t">'+
       (_sess?esc(sbT("signedInAs")+" "+(_sess.user.email||"")):esc(sbT("signUp")))+'</span><br><span class="s">'+
-      (_sess?esc(sbT("account")):esc(sbT("signIn")+" · Google · "+sbT("magicShort")))+"</span></span></button>"+
-    '<div style="height:9px"></div>'+
-    ((typeof _fd!=="undefined"&&_fd.isAdmin)
-      ? '<button class="item" onclick="openFounder()"><span class="thumbini">'+icon("crown")+'</span><span class="grow"><span class="t">👑 '+fdT("founder")+'</span><br><span class="s">'+fdT("founderSub")+"</span></span></button>"+
-        '<div style="height:9px"></div>' : "")+
-    '<button class="item" onclick="openCollect()"><span class="thumbini">'+icon("qr")+'</span><span class="grow"><span class="t">💳 '+payT("collect")+'</span><br><span class="s">'+esc(activeCountry().topProviders.join(" · "))+" · "+t("cash")+"</span></span></button>"+
-    '<div style="height:9px"></div>'+
-    '<button class="item" onclick="openMarket()"><span class="thumbini">'+icon("cart")+'</span><span class="grow"><span class="t">🛒 '+mkT("shopAsCustomer")+'</span><br><span class="s">'+mkT("marketplace")+"</span></span></button>"+
-    '<div style="height:9px"></div>'+
-    [["customers","users"],["reports","chart"],["receipts","receipt"],["warranties","shield"],["catalogue","grid"],["plans","crown"],["settings","gear"]]
-    .map(function(n){return '<button class="item" onclick="go(\''+n[0]+'\')"><span class="thumbini">'+icon(n[1])+'</span><span class="grow"><span class="t">'+t(n[0])+"</span></span></button>";}).join('<div style="height:9px"></div>'));
+      (_sess?esc(sbT("account")):esc(sbT("signIn")+" · Google · "+sbT("magicShort")))+"</span></span></button>";
+  NAV_SECTIONS.forEach(function(sec){
+    h+='<div class="navsec">'+esc(uxT(sec[0]))+"</div>"+
+      sec[1].filter(function(n){return n[0]!=="account";}).map(function(n){
+        var sub=n[0]==="collect"?esc(activeCountry().topProviders.join(" · "))+" · "+t("cash")
+              :n[0]==="marketplace"?mkT("shopAsCustomer"):"";
+        return '<button class="item" onclick="'+navAction(n[0])+'"><span class="thumbini">'+icon(n[1])+
+          '</span><span class="grow"><span class="t">'+esc(navLabel(n[0]))+"</span>"+
+          (sub?'<br><span class="s">'+sub+"</span>":"")+"</span></button>";
+      }).join('<div style="height:9px"></div>');
+  });
+  if(typeof _fd!=="undefined"&&_fd.isAdmin){
+    h+='<div class="navsec">'+esc(fdT("founder"))+"</div>"+
+      '<button class="item" onclick="openFounder()"><span class="thumbini">'+icon("crown")+
+      '</span><span class="grow"><span class="t">👑 '+fdT("founder")+'</span><br><span class="s">'+
+      fdT("founderSub")+"</span></span></button>";
+  }
+  openSheet(t("more"),h);
 }
 function openSheet(title,html){
   $("modal").innerHTML='<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet" role="dialog" aria-label="'+esc(title)+'">'+
@@ -1672,7 +1965,8 @@ function viewOnboarding(){
       '<option value="GMD"'+(curSel==="GMD"?" selected":"")+'>Gambian dalasi (GMD) 🇬🇲</option>'+
       '<option value="XOF"'+(curSel==="XOF"?" selected":"")+'>Franc CFA (FCFA / XOF) 🇸🇳</option></select></label>'+
     '<p class="small">💳 '+t("payMethodsHere")+" <b>"+esc(cfg.topProviders.join(" · "))+"</b></p>"+
-    '<button class="btn primary block" onclick="createBiz()">'+t("startUsing")+' →</button>'+
+    '<p class="notice mt8">🧭 '+uxT("setupNext")+"</p>"+
+    '<button class="btn primary block mt8" onclick="createBiz()">'+t("startUsing")+' →</button>'+
     '<div class="dashed"></div><p class="small" style="text-align:center">'+t("demoText")+'</p>'+
     '<button class="btn block" onclick="loadDemo()">'+cfg.flag+" "+t("demoBtn")+"</button></div>";
   return h;
@@ -1719,65 +2013,102 @@ function payStatusOf(o){
   return "unpaid";
 }
 function viewDashboard(){
+  var now=new Date();
+  var dayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  var live=state.orders.filter(function(o){return o.status!=="cancelled";});
+  var todayOrds=live.filter(function(o){return o.createdAt>=dayStart;});
+  var todaySales=todayOrds.reduce(function(a,o){return a+orderTotal(o);},0);
+  var todayCollected=todayOrds.reduce(function(a,o){return a+Math.min(o.amountPaid,orderTotal(o));},0);
   var r=dashRange();
-  var ords=state.orders.filter(function(o){return o.createdAt>=r[0]&&o.createdAt<r[1]&&o.status!=="cancelled";});
-  var sales=ords.reduce(function(s,o){return s+orderTotal(o);},0);
-  var collected=ords.reduce(function(s,o){return s+Math.min(o.amountPaid,orderTotal(o));},0);
-  var outstanding=state.orders.filter(function(o){return o.status!=="cancelled"&&o.payStatus!=="refunded";})
-    .reduce(function(s,o){return s+orderBalance(o);},0);
+  var ords=live.filter(function(o){return o.createdAt>=r[0]&&o.createdAt<r[1];});
+  var sales=ords.reduce(function(a,o){return a+orderTotal(o);},0);
+  var collected=ords.reduce(function(a,o){return a+Math.min(o.amountPaid,orderTotal(o));},0);
+  var debtOrds=live.filter(function(o){return o.payStatus!=="refunded"&&orderBalance(o)>0;})
+    .sort(function(a,b){return orderBalance(b)-orderBalance(a);});
+  var outstanding=debtOrds.reduce(function(a,o){return a+orderBalance(o);},0);
+  var activeProducts=state.products.filter(function(p){return !p.archived;});
+  var low=activeProducts.filter(function(p){return p.stock!=null&&p.stock<=3;})
+    .sort(function(a,b){return a.stock-b.stock;});
+  var expSoon=state.warranties.filter(function(w){var d=(w.expiry-Date.now())/86400000;return d>=-1&&d<=30;})
+    .sort(function(a,b){return a.expiry-b.expiry;});
   var best={};
   ords.forEach(function(o){o.items.forEach(function(i){best[i.name]=(best[i.name]||0)+i.qty;});});
   var bestList=Object.keys(best).map(function(k){return [k,best[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,5);
   var recent=state.orders.slice().sort(function(a,b){return b.createdAt-a.createdAt;}).slice(0,6);
-  var low=state.products.filter(function(p){return !p.archived&&p.stock!=null&&p.stock<=3;});
-  var expSoon=state.warranties.filter(function(w){var d=(w.expiry-Date.now())/86400000;return d>=-1&&d<=30;})
-    .sort(function(a,b){return a.expiry-b.expiry;});
-  var monthOrders=state.orders.filter(function(o){var d=new Date(o.createdAt),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();}).length;
+  function monthAgg(offset){
+    var d=new Date(now.getFullYear(),now.getMonth()-offset,1);
+    var os=live.filter(function(o){var x=new Date(o.createdAt);
+      return x.getMonth()===d.getMonth()&&x.getFullYear()===d.getFullYear();});
+    return {date:d,orders:os.length,
+      sales:os.reduce(function(a,o){return a+orderTotal(o);},0)};
+  }
+  var thisMonth=monthAgg(0),lastMonth=monthAgg(1);
+  var months=[5,4,3,2,1,0].map(monthAgg);
+  var maxMonth=Math.max.apply(null,months.map(function(m){return m.sales;}).concat([1]));
+  var delta=lastMonth.sales>0?Math.round((thisMonth.sales-lastMonth.sales)/lastMonth.sales*100):null;
+  var isNew=!state.biz.demo&&!activeProducts.length&&!state.orders.length&&!state.customers.length;
+
   var h='<div class="row between wrapflex"><div class="row" style="min-width:0">'+bizAvatarHtml("lg")+
     '<div style="min-width:0"><h1 style="overflow-wrap:break-word">'+esc(state.biz.name)+'</h1><p class="small" style="margin:0">'+t("tagline")+
     (state.biz.demo?' · <span class="pill amber">DEMO data</span>':"")+'</p></div></div>'+
     '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>";
-  h+=cloudDashCardHtml();
-  h+='<div class="card sharecard collectcard mt"><span class="sharedisc" style="background:rgba(255,255,255,.2)">'+icon("qr")+'</span>'+
-    '<div class="grow"><h3 style="margin:0">💳 '+payT("collect")+'</h3>'+
-    '<p class="small" style="margin:2px 0 0">'+payT("dashSub")+'<br><b>'+
-    esc(activeCountry().topProviders.join(" · "))+" · "+t("cash")+'</b></p></div>'+
-    '<button class="btn primary" onclick="openCollect()">'+icon("qr")+payT("collectBtn")+"</button></div>";
-  h+='<div class="card sharecard mt"><span class="sharedisc sd-wa">'+icon("cart")+'</span>'+
-    '<div class="grow"><h3 style="margin:0">🛒 '+mkT("shopAsCustomer")+'</h3>'+
-    '<p class="small" style="margin:2px 0 0">'+mkT("dashMarketSub")+'</p></div>'+
-    '<button class="btn primary" onclick="openMarket()">'+mkT("shopNow")+"</button></div>";
-  h+=founderDashCardHtml();
-  h+='<div class="card sharecard mt"><span class="sharedisc sd-more">'+icon("share")+'</span>'+
-    '<div class="grow"><h3 style="margin:0">'+t("shareGrow")+'</h3>'+
-    '<p class="small" style="margin:2px 0 0">'+t("shareGrowSub")+'</p></div>'+
-    '<button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+t("shareBtn")+"</button></div>";
-  h+='<div class="card sharecard mt"><span class="sharedisc sd-more">'+icon("chart")+'</span>'+
-    '<div class="grow"><h3 style="margin:0">📊 '+t("reports")+'</h3>'+
-    '<p class="small" style="margin:2px 0 0">'+t("reportsSub")+'</p></div>'+
-    '<button class="btn primary" onclick="go(\'reports\')">'+icon("chart")+t("openReports")+"</button></div>";
-  if(state.plan==="free"&&monthOrders>=24){
-    h+='<div class="notice amber mt">You have recorded <b>'+monthOrders+' orders this month</b> on the Free plan (soft limit 30). '+
-      'Your data is never blocked — see <a href="#" onclick="go(\'plans\');return false">Plans</a> to upgrade from '+fmtPlanPrice("starter")+t("perMonth")+'.</div>';
-  }
-  h+='<div class="chips mt" id="dashchips">'+
-    [["today",t("today")],["7",t("d7")],["30",t("d30")],["custom",t("custom")]].map(function(c){
-      return '<button class="chip'+(ui.dashFilter===c[0]?" on":"")+'" data-f="'+c[0]+'">'+c[1]+"</button>";}).join("")+"</div>";
-  if(ui.dashFilter==="custom"){
-    h+='<div class="f2 mt8"><label class="f"><span>From</span><input type="date" id="dashFrom" value="'+esc(ui.dashFrom)+'"></label>'+
-       '<label class="f"><span>To</span><input type="date" id="dashTo" value="'+esc(ui.dashTo)+'"></label></div>';
-  }
-  h+='<div class="grid stats mt">'+
-    stat(t("totalSales"),fmt(sales),ords.length+" "+t("ordersN").toLowerCase(),"")+
-    stat(t("collected"),fmt(collected),"✓ "+t("paid"),"good")+
-    stat(t("outstanding"),fmt(outstanding),t("allOpen"),outstanding>0?"warn":"")+
-    stat(t("customersN"),state.customers.length,state.products.filter(function(p){return !p.archived;}).length+" "+t("products").toLowerCase(),"")+
+
+  /* Guided setup first for a new shop; resumable, never blocking. */
+  h+=setupCardHtml();
+
+  /* Quick actions */
+  h+='<div class="secttl"><h2>'+uxT("quickActions")+'</h2></div><div class="quickgrid">'+
+    '<button class="quickbtn primary" onclick="newOrder()">'+icon("cart")+
+      '<span class="qt">'+uxT("recordSale")+'</span><span class="qs">'+uxT("recordSaleSub")+"</span></button>"+
+    '<button class="quickbtn" onclick="productForm()">'+icon("box")+
+      '<span class="qt">'+t("addProduct")+'</span><span class="qs">'+uxT("addProductSub")+"</span></button>"+
+    '<button class="quickbtn" onclick="quickReceipt()">'+icon("receipt")+
+      '<span class="qt">'+uxT("createReceipt")+'</span><span class="qs">'+uxT("createReceiptSub")+"</span></button>"+
+    '<button class="quickbtn" onclick="openCollect()">'+icon("qr")+
+      '<span class="qt">💳 '+payT("collect")+'</span><span class="qs">'+uxT("collectSub")+"</span></button>"+
     "</div>";
-  if(!state.orders.length&&!state.products.length){
-    h+='<div class="card mt empty"><div class="big">🧾</div><h3>'+t("shopReady")+'</h3>'+
-      "<p>Add your first product, then record a sale — Sama Biz creates the receipt automatically.</p>"+
-      '<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn primary" onclick="productForm()">'+icon("plus")+t("addProduct")+
-      '</button><button class="btn" onclick="newOrder()">'+icon("cart")+t("newSale")+"</button></div></div>";
+
+  h+=cloudDashCardHtml();
+
+  if(isNew){
+    /* New empty business: onboarding, not invented statistics. */
+    h+='<div class="card mt empty"><div class="big">🧾</div><h3>'+uxT("newBizTitle")+"</h3>"+
+      "<p>"+uxT("newBizSub")+"</p>"+
+      '<div class="row" style="justify-content:center;flex-wrap:wrap">'+
+      '<button class="btn primary" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button>"+
+      '<button class="btn" onclick="newOrder()">'+icon("cart")+t("newSale")+"</button>"+
+      '<button class="btn" onclick="openMarket()">🛒 '+mkT("shopNow")+"</button></div></div>";
+    return h;
+  }
+
+  /* Today + totals — all from real records on this phone. */
+  h+='<div class="grid stats mt">'+
+    stat(uxT("todaySales"),fmt(todaySales),
+      todayOrds.length+" "+uxT("ordersWord")+" · "+fmt(todayCollected)+" "+uxT("collectedToday"),"good")+
+    stat(uxT("todayOrders"),String(todayOrds.length),t("today"),"")+
+    stat(t("customersN"),String(state.customers.length),
+      outstanding>0?uxT("debts")+": "+fmt(outstanding):uxT("noDebts"),outstanding>0?"warn":"")+
+    stat(uxT("totalProducts"),String(activeProducts.length),
+      low.length?uxT("lowStockN").replace("{n}",low.length):uxT("allStocked"),low.length?"warn":"")+
+    "</div>";
+
+  if(state.plan==="free"&&thisMonth.orders>=24){
+    h+='<div class="notice amber mt">'+thisMonth.orders+" "+uxT("ordersThisMonth")+" · "+uxT("freeLimit")+
+      ' <a href="#" onclick="go(\'plans\');return false">'+t("plans")+"</a> — "+
+      fmtPlanPrice("starter")+t("perMonth")+".</div>";
+  }
+
+  /* Alerts: debts, low stock, expiring warranties */
+  if(debtOrds.length){
+    h+='<div class="secttl"><h2>💸 '+uxT("debtors")+' · '+fmt(outstanding)+'</h2>'+
+      '<button class="btn ghost sm" onclick="go(\'orders\')">'+t("viewAll")+'</button></div><div class="list">'+
+      debtOrds.slice(0,4).map(function(o){
+        var cust=customerById(o.customerId);
+        return '<button class="item" onclick="orderDetail(\''+o.id+'\')"><span class="thumbini">💸</span>'+
+          '<span class="grow"><span class="t">'+esc(cust?cust.name:(o.customerName||t("walkIn")))+'</span><br>'+
+          '<span class="s">'+esc(o.receiptNo)+" · "+fmtDay(o.createdAt)+'</span></span>'+
+          '<span><span class="amt">'+fmt(orderBalance(o))+'</span><br>'+payPill(o)+"</span></button>";
+      }).join("")+"</div>";
   }
   if(low.length){
     h+='<div class="secttl"><h2>⚠️ '+t("lowStock")+'</h2><button class="btn ghost sm" onclick="go(\'products\')">'+t("viewAll")+'</button></div><div class="list">'+
@@ -1791,13 +2122,59 @@ function viewDashboard(){
         '<span class="grow"><span class="t">'+esc(w.productName)+'</span><br><span class="s">'+esc(w.customerName||"")+" · "+esc(w.receiptNo||"")+'</span></span>'+
         '<span class="pill amber">'+fmtDay(w.expiry)+"</span></button>";}).join("")+"</div>";
   }
+
+  /* Monthly performance: last 6 real months */
+  h+='<div class="secttl"><h2>📊 '+uxT("monthPerf")+'</h2>'+
+    '<button class="btn ghost sm" onclick="go(\'reports\')">'+t("openReports")+"</button></div>"+
+    '<div class="card"><div class="row between wrapflex"><span><b style="color:var(--navy)">'+
+      uxT("thisMonth")+": "+fmt(thisMonth.sales)+"</b>"+
+      '<br><span class="small">'+thisMonth.orders+" "+uxT("ordersWord")+"</span></span>"+
+      '<span style="text-align:right"><span class="small">'+uxT("lastMonth")+": "+fmt(lastMonth.sales)+"</span>"+
+      (delta!==null?'<br><span class="delta '+(delta>0?"up":delta<0?"down":"flat")+'">'+
+        (delta>0?"▲ +":delta<0?"▼ ":"")+delta+"% "+uxT("vsLastMonth")+"</span>":"")+
+      "</span></div>"+
+    '<div class="monthbars">'+months.map(function(m,i){
+      var lab=m.date.toLocaleDateString(dateLocale(),{month:"short"});
+      return '<div class="monthbar'+(i===5?" now":"")+'" role="img" aria-label="'+
+        esc(lab+": "+fmt(m.sales)+", "+m.orders+" "+uxT("ordersWord"))+'">'+
+        '<span class="mval">'+fmt(m.sales)+'</span>'+
+        '<span class="track"><i style="height:'+Math.max(3,Math.round(m.sales/maxMonth*100))+'%"></i></span>'+
+        '<span class="mlab">'+esc(lab)+"</span></div>";
+    }).join("")+"</div></div>";
+
+  /* Period view (existing filter) */
+  h+='<div class="chips mt" id="dashchips">'+
+    [["today",t("today")],["7",t("d7")],["30",t("d30")],["custom",t("custom")]].map(function(c){
+      return '<button class="chip'+(ui.dashFilter===c[0]?" on":"")+'" data-f="'+c[0]+'">'+c[1]+"</button>";}).join("")+"</div>";
+  if(ui.dashFilter==="custom"){
+    h+='<div class="f2 mt8"><label class="f"><span>'+t("from")+'</span><input type="date" id="dashFrom" value="'+esc(ui.dashFrom)+'"></label>'+
+       '<label class="f"><span>'+t("to")+'</span><input type="date" id="dashTo" value="'+esc(ui.dashTo)+'"></label></div>';
+  }
+  h+='<div class="grid stats mt">'+
+    stat(uxT("periodSales"),fmt(sales),ords.length+" "+uxT("ordersWord"),"")+
+    stat(t("collected"),fmt(collected),"✓ "+t("paid"),"good")+
+    stat(t("outstanding"),fmt(outstanding),t("allOpen"),outstanding>0?"warn":"")+
+    stat(t("avgOrder"),fmt(ords.length?Math.round(sales/ords.length):0),uxT("periodSales"),"")+
+    "</div>";
+
   h+='<div class="secttl"><h2>'+t("recent")+'</h2><button class="btn ghost sm" onclick="go(\'orders\')">'+t("viewAll")+'</button></div>';
   h+= recent.length?'<div class="list">'+recent.map(orderItem).join("")+"</div>"
-    :'<div class="card empty"><div class="big">🛒</div><p>No sales yet. Tap <b>'+t("newSale")+"</b> to record your first one.</p></div>";
+    :'<div class="card empty"><div class="big">🛒</div><p>'+t("noSalesYet")+" <b>"+t("newSale")+"</b></p></div>";
   if(bestList.length){
     h+='<div class="secttl"><h2>'+t("bestSellers")+"</h2></div><div class='card'>"+
       bestList.map(function(b,i){return '<div class="kv"><span>'+(i+1)+". "+esc(b[0])+"</span><b>"+b[1]+" "+t("sold")+"</b></div>";}).join("")+"</div>";
   }
+
+  /* Growth shortcuts */
+  h+='<div class="card sharecard mt"><span class="sharedisc sd-wa">'+icon("cart")+'</span>'+
+    '<div class="grow"><h3 style="margin:0">🛒 '+mkT("shopAsCustomer")+'</h3>'+
+    '<p class="small" style="margin:2px 0 0">'+mkT("dashMarketSub")+'</p></div>'+
+    '<button class="btn primary" onclick="openMarket()">'+mkT("shopNow")+"</button></div>";
+  h+='<div class="card sharecard mt"><span class="sharedisc sd-more">'+icon("share")+'</span>'+
+    '<div class="grow"><h3 style="margin:0">'+t("shareGrow")+'</h3>'+
+    '<p class="small" style="margin:2px 0 0">'+t("shareGrowSub")+'</p></div>'+
+    '<button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+t("shareBtn")+"</button></div>";
+  h+=founderDashCardHtml();
   return h;
 }
 function stat(lab,val,sub,cls){
@@ -3412,7 +3789,8 @@ function viewShop(){
   if(ui.shopScreen==="cart"){
     return (ui.shop.preview?shopPreviewBanner():"")+
       '<button class="btn ghost" onclick="shopGoStore()">← '+shopT("back")+" · "+esc(d.biz)+"</button>"+
-      "<h1>"+shopT("yourCart")+'</h1><div id="shopcartwrap" class="mt">'+shopCartHtml()+"</div>"+
+      "<h1>"+shopT("yourCart")+"</h1>"+custStepsHtml(3,shopLang())+
+      '<div id="shopcartwrap" class="mt">'+shopCartHtml()+"</div>"+
       '<p class="small mt" style="text-align:center">Shared via Sama Biz 🇬🇲🇸🇳 · getsamabiz.com</p>';
   }
   var cats=shopCats();
@@ -3428,6 +3806,7 @@ function viewShop(){
     (d.wa?'<a class="btn onhero sm" target="_blank" rel="noopener" href="'+
       waLink(d.wa,"Hello "+d.biz+"!")+'">'+icon("wa")+shopT("chatWa")+"</a>":"")+
     "</div></div></div>"+
+    custStepsHtml(1,shopLang())+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+esc(shopT("searchPh"))+'" value="'+esc(ui.shopQ)+
     '" oninput="ui.shopQ=this.value;var g=document.getElementById(\'shopgrid\');if(g)g.innerHTML=shopGridHtml()"></div></div>';
@@ -4614,7 +4993,12 @@ function mkDetailHtml(){
       mkShopAvatar(s)+
       '<span class="grow"><b style="color:var(--navy)">'+esc(s.name)+"</b> "+mkShopBadge(s)+
       '<br><span class="small">📍 '+esc(s.address||s.town)+" "+countryCfg(s.country).flag+"</span>"+
-      (s.desc?'<br><span class="small">'+esc(s.desc)+"</span>":"")+"</span></div></div>"+
+      (s.desc?'<br><span class="small">'+esc(s.desc)+"</span>":"")+"</span></div>"+
+      (s.real&&s.wa
+        ? '<a class="btn wa block" target="_blank" rel="noopener" href="'+
+          waLink(s.wa,uxT("contactMsg").replace("{shop}",s.name).replace("{product}",it.n))+'">'+
+          icon("wa")+uxT("contactWa")+"</a>"
+        : "")+"</div>"+
     (out
       ? (hasVariants(it)?variantsSummaryHtml(it,state.lang):"")+
         '<p class="notice mt">'+mkT("outOfStock")+"</p>"
@@ -4785,7 +5169,8 @@ function viewMarket(){
   if(_mkReal.status==="idle") sbLoadMarket(false);
   if(_mk.screen==="cart"){
     return '<button class="btn ghost" onclick="mkGoHome()">← '+mkT("back")+"</button>"+
-      "<h1>🛒 "+mkT("yourCart")+'</h1><div id="mkcartwrap" class="mt">'+mkCartHtml()+"</div>"+
+      "<h1>🛒 "+mkT("yourCart")+"</h1>"+custStepsHtml(3)+
+      '<div id="mkcartwrap" class="mt">'+mkCartHtml()+"</div>"+
       '<p class="small mt" style="text-align:center">Sama Biz Marketplace 🇬🇲🇸🇳 · getsamabiz.com</p>';
   }
   var cats=["electronics","accessories","clothing","beauty"];
@@ -4816,6 +5201,7 @@ function viewMarket(){
         ' <button class="btn sm" onclick="sbLoadMarket(true);render()">'+mkT("retry")+"</button></p>"
       : realN===0
       ? '<p class="notice amber mt">ℹ️ '+mkT("realEmpty")+"</p>" : "")+
+    custStepsHtml(1)+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+esc(mkT("searchPh"))+'" value="'+esc(_mk.q)+
     '" oninput="_mk.q=this.value;var g=document.getElementById(\'mkgrid\');if(g)g.innerHTML=mkGridHtml()"></div></div>'+
@@ -6251,49 +6637,98 @@ function downloadCataloguePdf(){
   });
 }
 
-/* ---- plans ---- */
-/* Plan amounts live in PLAN_PRICES (by country / currency) above. */
+/* ---- plans / Formules: subscription centre ----
+   Prices live in PLAN_PRICES (Gambia D100/D200/D350, Senegal
+   500/1 000/2 000 FCFA per month). Paid plans are NEVER activated
+   in the app: the merchant pays by mobile money, sends the
+   reference, and the Sama Biz team activates manually after
+   verifying payment. The aggregator card below is interface-only
+   preparation for a future Gambian/Senegalese payment aggregator. */
 var PLANS=[
- {id:"free",name:"Free",features:["Business profile & catalogue","Up to 30 orders / month (soft limit)","Products & stock","WhatsApp sharing"]},
- {id:"starter",name:"Starter",features:["Everything in Free","Unlimited orders","Digital receipts with QR proof","Customer records & history"]},
- {id:"business",name:"Business",pop:true,features:["Everything in Starter","Warranty management & claims","Sales reports","Higher limits"]},
- {id:"premium",name:"Premium",features:["Everything in Business","Multiple staff accounts","Advanced reporting","Priority support"]}
+ {id:"free",name:"Free"},
+ {id:"starter",name:"Starter"},
+ {id:"business",name:"Business",pop:true},
+ {id:"premium",name:"Premium"}
 ];
+function planName(id){
+  var p=PLANS.filter(function(x){return x.id===id;})[0]||PLANS[0];
+  return p.name;
+}
+function planFeatures(id){
+  return uxT("feat"+id.charAt(0).toUpperCase()+id.slice(1));
+}
 function viewPlans(){
   var n=new Date();
-  var monthOrders=state.orders.filter(function(o){var d=new Date(o.createdAt);return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();}).length;
+  var monthOrders=state.orders.filter(function(o){var d=new Date(o.createdAt);
+    return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()&&o.status!=="cancelled";}).length;
   var pct=Math.min(100,Math.round(monthOrders/30*100));
   var cfg=activeCountry();
-  return "<h1>"+t("plans")+" "+cfg.flag+'</h1><p class="small">'+
+  var otherCur=planCurrency()==="XOF"?"GMD":"XOF";
+  var providers=cfg.code==="SN"?"Wave · Orange Money":"Wave · Afrimoney · QMoney";
+  var h="<h1>👑 "+t("plans")+" "+cfg.flag+'</h1><p class="small">'+
     esc(t("plansSub").replace("{cur}",planCurrency()==="XOF"?"francs CFA (FCFA)":"dalasi (GMD)"))+"</p>"+
-    '<div class="card mt"><div class="row between"><b>Current plan: '+esc((PLANS.filter(function(p){return p.id===state.plan;})[0]||PLANS[0]).name)+
-    '</b><span class="pill">'+t("month")+'</span></div>'+
-    '<p class="small mt8">'+monthOrders+" order(s) recorded this month"+(state.plan==="free"?" · Free soft limit 30":"")+"</p>"+
-    '<div class="meter'+(pct>=80?" hot":"")+'"><i style="width:'+pct+'%"></i></div>'+
-    (state.plan==="free"&&monthOrders>=30?'<p class="small mt8">⚠️ You passed the Free soft limit — your data keeps working. Please upgrade to support Sama Biz.</p>':"")+"</div>"+
+    '<div class="card mt"><div class="row between wrapflex"><b>'+t("currentPlan")+": "+
+    esc(planName(state.plan))+" — "+fmtPlanPrice(state.plan)+t("perMonth")+
+    '</b><span class="pill green">✓ '+t("currentPlan")+"</span></div>"+
+    '<p class="small mt8">'+monthOrders+" "+uxT("ordersThisMonth")+
+    (state.plan==="free"?" · "+uxT("freeLimit"):"")+"</p>"+
+    (state.plan==="free"?'<div class="meter'+(pct>=80?" hot":"")+'"><i style="width:'+pct+'%"></i></div>':"")+
+    '<p class="small mt8">ℹ️ '+uxT("currentPlanNote")+"</p></div>"+
     '<div class="plangrid mt">'+PLANS.map(function(p){
       var cur2=state.plan===p.id;
-      return '<div class="card plan'+(p.pop?" pop":"")+'">'+
-        (p.pop?'<span class="pill" style="position:absolute;top:14px;right:14px">Popular</span>':"")+
-        "<h3>"+p.name+'</h3><div class="price">'+fmtPlanPrice(p.id)+'<span class="small"> '+t("perMonth")+'</span></div>'+
-        "<ul>"+p.features.map(function(f){return "<li>"+esc(f)+"</li>";}).join("")+"</ul>"+
-        '<button class="btn '+(cur2?"":"primary")+' block mt" '+(cur2?"disabled":"")+' onclick="choosePlan(\''+p.id+'\')">'+
-        (cur2?t("currentPlan"):t("save")+" — "+p.name)+"</button></div>";
-    }).join("")+"</div>"+
-    '<div class="notice mt">'+t("upgradeNotice").replace("{pay}",esc(cfg.payText[state.lang]||cfg.payText.en))+"</div>";
+      return '<div class="card plan'+(p.pop?" pop":"")+(cur2?" current":"")+'">'+
+        (cur2?'<span class="pill green" style="position:absolute;top:14px;right:14px">✓ '+t("currentPlan")+"</span>"
+             :p.pop?'<span class="pill" style="position:absolute;top:14px;right:14px">'+uxT("popular")+"</span>":"")+
+        "<h3>"+p.name+'</h3><div class="price">'+fmtPlanPrice(p.id)+
+        '<span class="small"> '+t("perMonth")+'</span></div>'+
+        '<p class="small" style="margin:0">'+
+        esc(uxT("otherCountryPrice").replace("{price}",
+          fmtCur(PLAN_PRICES[p.id][otherCur],otherCur)+t("perMonth")))+"</p>"+
+        "<ul>"+planFeatures(p.id).map(function(f){return "<li>"+esc(f)+"</li>";}).join("")+"</ul>"+
+        '<div class="limit">'+esc(uxT("limit"+p.id.charAt(0).toUpperCase()+p.id.slice(1)))+"</div>"+
+        '<button class="btn '+(cur2?"":"primary")+' block mt" '+(cur2?"disabled":"")+
+        ' onclick="choosePlan(\''+p.id+'\')">'+
+        (cur2?"✓ "+t("currentPlan")
+             :p.id==="free"?uxT("switchFree")
+             :uxT("upgradeTo").replace("{plan}",p.name))+"</button></div>";
+    }).join("")+"</div>";
+  /* Manual activation today + aggregator interface for tomorrow */
+  h+='<div class="card mt"><h2>'+uxT("manualTitle")+"</h2><ol style='margin:0;padding-left:20px'>"+
+    "<li>"+esc(uxT("manual1").replace("{pay}",cfg.payText[state.lang]||cfg.payText.en))+"</li>"+
+    "<li>"+esc(uxT("manual2"))+"</li>"+
+    "<li>"+esc(uxT("manual3").replace("{biz}",state.biz.name))+"</li>"+
+    "<li>"+esc(uxT("manual4"))+"</li></ol>"+
+    '<p class="notice amber mt">ℹ️ '+uxT("manualNote")+"</p></div>";
+  h+='<div class="card mt"><h2>'+uxT("aggTitle")+'</h2><p class="small">'+
+    esc(uxT("aggSub").replace("{providers}",providers))+"</p>"+
+    '<button class="btn block" disabled aria-disabled="true">💳 '+uxT("aggBtn")+"</button></div>";
+  return h;
 }
 function choosePlan(id){
-  if(id==="free"){ state.plan="free"; save(); render(); toast("Free plan"); return; }
-  var p=PLANS.filter(function(x){return x.id===id;})[0];
-  var cfg=activeCountry(), pay=cfg.payText[state.lang]||cfg.payText.en;
-  openSheet((state.lang==="fr"?"Passer à ":"Upgrade to ")+p.name,
-    "<p><b>"+p.name+" — "+fmtPlanPrice(p.id)+t("perMonth")+".</b></p>"+
-    "<p>1. "+(state.lang==="fr"?"Payez par ":"Pay by ")+esc(pay)+
-      (state.lang==="fr"?" au numéro Sama Biz donné par notre équipe.":" to the Sama Biz number given by our team.")+"<br>"+
-    "2. Keep your payment reference.<br>3. Send the reference + your business name ("+esc(state.biz.name)+") to the Sama Biz team on WhatsApp.<br>"+
-    "4. We activate your plan manually and confirm.</p>"+
-    '<div class="notice amber">Automatic activation is not connected yet. Nothing is charged inside the app, and your Free plan — including your account and marketplace publishing — keeps working meanwhile.</div>'+
-    '<button class="btn primary block mt" onclick="closeModal()">'+t("understood")+"</button>");
+  if(id==="free"){
+    confirmSheet(uxT("switchFree"),uxT("currentPlanNote"),uxT("switchFree"),function(){
+      state.plan="free"; save(); render(); toast(planName("free"));
+    });
+    return;
+  }
+  var cfg=activeCountry(),pay=cfg.payText[state.lang]||cfg.payText.en;
+  openSheet(uxT("upgradeTo").replace("{plan}",planName(id)),
+    "<p><b>"+planName(id)+" — "+fmtPlanPrice(id)+t("perMonth")+".</b></p>"+
+    "<ol style='margin:0;padding-left:20px'>"+
+    "<li>"+esc(uxT("manual1").replace("{pay}",pay))+"</li>"+
+    "<li>"+esc(uxT("manual2"))+"</li>"+
+    "<li>"+esc(uxT("manual3").replace("{biz}",state.biz.name))+"</li>"+
+    "<li>"+esc(uxT("manual4"))+"</li></ol>"+
+    '<p class="notice amber mt">ℹ️ '+uxT("manualNote")+"</p>"+
+    '<button class="btn primary block mt" onclick="copyPlanRequest(\''+id+'\')">'+
+      icon("link")+uxT("copyRequest")+"</button>"+
+    '<button class="btn block mt8" onclick="closeModal()">'+t("understood")+"</button>");
+}
+function copyPlanRequest(id){
+  var txt="Sama Biz — "+uxT("upgradeTo").replace("{plan}",planName(id))+"\n"+
+    state.biz.name+" · "+planName(id)+" · "+fmtPlanPrice(id)+t("perMonth")+"\n"+
+    uxT("manual2");
+  copyText(txt,uxT("requestCopied"));
 }
 
 /* ---- settings / business profile ---- */
@@ -6302,6 +6737,7 @@ function viewSettings(){
   var b=state.biz, cfg=countryCfg(bizCountryCode());
   _bsCountry=cfg.code;
   return "<h1>"+t("settings")+'</h1><p class="small">'+t("settingsSub")+'</p>'+
+    setupCardHtml()+
     cloudCardHtml()+
     '<div class="card mt"><h2>'+t("bizProfile")+'</h2>'+
     '<label class="f"><span>'+t("country")+" "+cfg.flag+'</span></label>'+
@@ -8967,10 +9403,10 @@ function fdForecastHtml(){
     fdFcInput("mixPremium",fdT("mixPremium"),0,100,1)+
     '<h3 class="mt">'+fdT("pricesGmd")+'</h3><div class="f2">'+
     fdFcNum("priceGmdStarter","Starter (D)")+fdFcNum("priceGmdBusiness","Business (D)")+"</div>"+
-    fdFcNum("priceGmdPremium","Premium / Business Plus (D)")+
+    fdFcNum("priceGmdPremium","Premium (D)")+
     '<h3 class="mt">'+fdT("pricesXof")+'</h3><div class="f2">'+
     fdFcNum("priceXofStarter","Starter (FCFA)")+fdFcNum("priceXofBusiness","Business (FCFA)")+"</div>"+
-    fdFcNum("priceXofPremium","Premium / Business Plus (FCFA)")+
+    fdFcNum("priceXofPremium","Premium (FCFA)")+
     '<div class="f2 stack mt">'+
     fdFcInput("growth",fdT("growth"),0,50,0.5)+
     fdFcInput("churn",fdT("churn"),0,30,0.5)+"</div>"+
