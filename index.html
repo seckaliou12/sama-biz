@@ -193,7 +193,36 @@ button.item{font:inherit;color:inherit}
 .meter.hot i{background:#D98A00}
 .prodgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(min-width:820px){.prodgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.prodcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);text-align:left;padding:0;width:100%;color:inherit;font:inherit}
+.prodcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);position:relative}
+.prodmain{display:block;width:100%;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.prodshare{position:absolute;top:10px;right:10px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--blue);display:grid;place-items:center;box-shadow:0 3px 10px rgba(11,36,71,.2);z-index:2}
+.prodshare svg{width:20px;height:20px}
+/* share sheet */
+.share-overlay{z-index:80}
+.sharepreview{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;white-space:pre-wrap;word-break:break-word;font-size:15px}
+.sharegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.shareopt{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;padding:10px 2px;border-radius:14px;color:var(--ink);font-weight:700;font-size:13px;text-decoration:none;min-height:44px;text-align:center}
+.shareopt:active{background:var(--light)}
+.sharedisc{width:54px;height:54px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:var(--shadow)}
+.sharedisc svg{width:27px;height:27px}
+.sd-wa{background:#1FA855}.sd-fb{background:#1877F2}
+.sd-ig{background:linear-gradient(45deg,#FEDA75,#FA7E1E 30%,#D62976 55%,#962FBF 80%,#4F5BD5)}
+.sd-tg{background:#229ED9}.sd-x{background:#000}.sd-copy{background:#5B6B82}.sd-more{background:var(--blue)}
+.sharecard{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.sharecard .grow{min-width:210px}
+@media(max-width:560px){.sharecard>.btn{flex:1 1 100%}}
+.catactions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+@media(min-width:700px){.catactions{grid-template-columns:repeat(4,1fr)}}
+/* shared product landing page (deep link receiver) */
+.landing{max-width:560px;margin:0 auto}
+.landing .pcard{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.landing .pphoto{width:100%;max-height:440px;object-fit:cover;display:block;background:var(--light)}
+.landing .pini2{width:100%;aspect-ratio:4/3;background:var(--light);color:var(--blue);display:grid;place-items:center;font-size:64px;font-weight:900}
+.landing .pbody{padding:20px}
+.landing .pprice{font-size:32px;font-weight:900;color:var(--blue);letter-spacing:-.02em;margin:2px 0 8px}
+.landing .shoprow{display:flex;align-items:center;gap:11px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin:14px 0}
+.landing .shoprow .ini{width:42px;height:42px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.btn.onhero{background:#fff;border-color:#fff;color:#0E4390;position:relative;z-index:1;margin-top:6px}
 .prodcard img,.prodcard .pini{width:100%;aspect-ratio:1;height:auto;object-fit:cover;background:var(--light);display:grid;place-items:center;font-size:38px;font-weight:900;color:var(--blue)}
 .prodcard .pb{padding:12px 14px}
 .kv{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -280,6 +309,7 @@ button.item{font:inherit;color:inherit}
 <nav class="bottom" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="cropModal"></div>
+<div id="shareModal"></div>
 <div id="toast" role="status"></div>
 <script>
 "use strict";
@@ -321,14 +351,15 @@ function setLang(l){ state.lang=l; save(); render(); }
 
 /* ---- money: integer minor units (bututs / centimes) ---- */
 function cur(){ return (state.biz && state.biz.currency) || "GMD"; }
-function fmt(minor){
+function fmtCur(minor,code){
   minor = Math.round(minor||0);
   var neg = minor<0; minor = Math.abs(minor);
   var whole = Math.floor(minor/100), cents = minor%100;
-  var w = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, cur()==="XOF" ? " " : ",");
+  var w = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, code==="XOF" ? " " : ",");
   var s = w + (cents ? "." + (cents<10?"0":"") + cents : "");
-  return (neg?"-":"") + (cur()==="XOF" ? s + " FCFA" : "D " + s);
+  return (neg?"-":"") + (code==="XOF" ? s + " FCFA" : "D " + s);
 }
+function fmt(minor){ return fmtCur(minor,cur()); }
 function parseMoney(s){
   if(s==null) return 0;
   var n = parseFloat(String(s).replace(/[^0-9.\-]/g,""));
@@ -366,14 +397,21 @@ var ICONS={
  wa:'<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path d="M8.8 8.2c.3-.7 1.3-.7 1.6 0l.5 1.2c.1.4 0 .8-.3 1.1l-.5.5a6.6 6.6 0 0 0 3 3l.5-.5c.3-.3.7-.4 1.1-.3l1.2.5c.7.3.7 1.3 0 1.6-4.9 2.3-9.4-2.2-7.1-7.1z"/>',
  dl:'<path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19h16"/>',
  print:'<path d="M7 8V3h10v5"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 13h10v8H7z"/>',
- share:'<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/>'
+ share:'<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/>',
+ ig:'<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/>',
+ link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 1 0-6.4-6.4l-1.5 1.5"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 1 0 6.4 6.4l1.5-1.5"/>'
 };
 function icon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+'</svg>'; }
 
 /* ---- navigation / shell ---- */
 var NAV=[["home","home"],["products","box"],["customers","users"],["orders","cart"],["receipts","receipt"],
   ["warranties","shield"],["catalogue","grid"],["plans","crown"],["settings","gear"]];
-function go(view){ ui.view=view; closeModal(); render(); window.scrollTo(0,0); }
+function go(view){
+  ui.view=view; ui.landing=null;
+  if(location.hash.indexOf("#p=")===0){ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} }
+  closeModal(); render(); window.scrollTo(0,0);
+}
+function exitLanding(){ go("home"); }
 function render(){
   $("tagline").textContent=t("tagline");
   $("langEn").className = state.lang==="en"?"on":"";
@@ -393,6 +431,11 @@ function render(){
     '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" onclick="go(\'orders\');return false">'+icon("cart")+t("orders")+"</a>"+
     '<button class="'+(["customers","receipts","warranties","catalogue","plans","settings"].indexOf(ui.view)>=0?"on":"")+'" onclick="moreSheet()">'+icon("dots")+t("more")+"</button>";
   var v=$("view");
+  if(ui.landing){
+    $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
+    v.innerHTML=viewProductLanding(ui.landing);
+    return;
+  }
   if(!state.biz){ v.innerHTML=viewOnboarding(); return; }
   var views={home:viewDashboard,products:viewProducts,customers:viewCustomers,orders:viewOrders,
     receipts:viewReceipts,warranties:viewWarranties,catalogue:viewCatalogue,plans:viewPlans,settings:viewSettings};
@@ -423,7 +466,8 @@ function viewOnboarding(){
   _cat="electronics"; _logo="";
   return '<div class="hero"><h1>'+t("welcome")+' 🇬🇲</h1>'+
     '<p class="promise">Every order recorded. Every sale documented. Every customer remembered.</p>'+
-    "<p>Sama Biz helps Gambian shops and sellers manage products, orders, customers, digital receipts and warranties — and share them on WhatsApp.</p></div>"+
+    "<p>Sama Biz helps Gambian shops and sellers manage products, orders, customers, digital receipts and warranties — and share them on WhatsApp.</p>"+
+    '<button class="btn onhero" onclick="openShare(\'app\')">'+icon("share")+"Share Sama Biz with a friend</button></div>"+
     '<div class="card mt"><h2>Set up your business</h2>'+
     '<p class="small">Takes one minute. Your data is saved on this phone — export a backup anytime in Settings. Cloud accounts for multi-phone access arrive in the next phase.</p>'+
     '<label class="f"><span>Business name *</span><input type="text" id="ob_name" placeholder="e.g. Banjul Electronics" autocomplete="organization"></label>'+
@@ -489,6 +533,10 @@ function viewDashboard(){
   var h='<div class="row between wrapflex"><div><h1>'+esc(state.biz.name)+'</h1><p class="small">'+t("tagline")+
     (state.biz.demo?' · <span class="pill amber">DEMO data</span>':"")+'</p></div>'+
     '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>";
+  h+='<div class="card sharecard mt"><span class="sharedisc sd-more">'+icon("share")+'</span>'+
+    '<div class="grow"><h3 style="margin:0">Share &amp; grow</h3>'+
+    '<p class="small" style="margin:2px 0 0">Send your shop — or Sama Biz itself — to friends and customers on WhatsApp, Facebook, Instagram and more. No copying links by hand.</p></div>'+
+    '<button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+"Share</button></div>";
   if(state.plan==="free"&&monthOrders>=24){
     h+='<div class="notice amber mt">You have recorded <b>'+monthOrders+' orders this month</b> on the Free plan (soft limit 30). '+
       'Your data is never blocked — see <a href="#" onclick="go(\'plans\');return false">Plans</a> to upgrade from D100/month.</div>';
@@ -590,12 +638,13 @@ function productListHtml(list){
   if(!list.length) return '<div class="card empty"><div class="big">📦</div><h3>No products here</h3><p>Add products with prices and stock so sales take seconds.</p>'+
     '<button class="btn primary" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button></div>";
   return '<div class="prodgrid">'+list.map(function(p){
-    return '<button class="prodcard" onclick="productForm(\''+p.id+'\')">'+
+    return '<div class="prodcard"><button class="prodmain" onclick="productForm(\''+p.id+'\')" aria-label="Edit '+esc(p.name)+'">'+
       (p.photo?'<img src="'+p.photo+'" alt="">':'<span class="pini">'+esc(initials(p.name))+"</span>")+
       '<span class="pb" style="display:block"><span class="t" style="font-weight:800;color:var(--navy)">'+esc(p.name)+"</span><br>"+
       '<b style="color:var(--blue)">'+fmt(p.price)+"</b>"+
       (p.stock!=null?' · <span class="pill '+(p.stock<=0?"red":p.stock<=3?"amber":"grey")+'">'+p.stock+" in stock</span>":"")+
-      (p.sku?'<br><span class="small">SKU '+esc(p.sku)+"</span>":"")+"</span></button>";
+      (p.sku?'<br><span class="small">SKU '+esc(p.sku)+"</span>":"")+"</span></button>"+
+      '<button class="prodshare" onclick="openShare(\'product\',\''+p.id+'\')" aria-label="Share '+esc(p.name)+'" title="Share">'+icon("share")+"</button></div>";
   }).join("")+"</div>";
 }
 function refreshList(){
@@ -1108,7 +1157,7 @@ function productForm(id){
     '<label class="f"><span>Warranty (months, 0 = none)</span><input type="number" inputmode="numeric" min="0" id="pf_war" value="'+(p?p.warrantyMonths||0:0)+'"></label>'+
     '<button class="btn primary block" onclick="saveProduct()">'+t("save")+" product</button>"+
     (p?'<div class="row mt"><button class="btn grow" onclick="toggleArchive(\''+p.id+'\')">'+(p.archived?"Unarchive":"Archive")+'</button>'+
-       '<a class="btn wa grow" target="_blank" rel="noopener" href="'+waLink("",productShareText(p))+'">'+icon("wa")+"Share</a>"+
+       '<button class="btn grow" onclick="openShare(\'product\',\''+p.id+'\')">'+icon("share")+"Share</button>"+
        '<button class="btn danger grow" onclick="deleteProduct(\''+p.id+'\')">'+t("delete")+"</button></div>":""));
   renderPhotoEnhUI();
 }
@@ -1131,12 +1180,245 @@ function deleteProduct(id){
     state.products=state.products.filter(function(p){return p.id!==id;}); save(); render(); toast("Deleted");
   });
 }
-function productShareText(p){
-  return "🛍️ *"+p.name+"* — "+fmt(p.price)+"\n"+(p.description?p.description+"\n":"")+
-    (p.stock!=null?(p.stock>0?"In stock at ":"Out of stock at "):"Available at ")+state.biz.name+
-    (state.biz.address?"\n📍 "+state.biz.address:"")+
-    "\nMessage us to order. Receipt & warranty included where applicable. — via Sama Biz";
+/* ---- share sheet: app / my shop / product, to social apps ----
+   Every link points at the public site, never this page's own address. */
+var SHARE_URL="https://getsamabiz.com";
+var _share={kind:"app",productId:null};
+var BRAND_FILL={
+  fb:'<path d="M13.5 21.5v-7.2h2.4l.4-2.9h-2.8V9.5c0-.8.3-1.4 1.6-1.4h1.3V5.4c-.3 0-1.1-.1-2-.1-2 0-3.4 1.2-3.4 3.5v2.6H8.5v2.9H11v7.2h2.5z"/>',
+  tg:'<path d="M21.9 4.6 18.8 19.1c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.2c-.3.2-.5.4-1 .4l.4-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2L7.1 13.2l-4.5-1.4c-1-.3-1-1 .2-1.4l17.6-6.8c.9-.3 1.6.2 1.5 1z"/>',
+  x:'<path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.3l-4.9-6.4L5.2 21H2.1l7.3-8.3L2 3h6.4l4.4 5.9L17.8 3zm-1.1 16.1h1.7L7.4 4.8H5.6l11.1 14.3z"/>'
+};
+function brandIcon(n){
+  if(BRAND_FILL[n]) return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+BRAND_FILL[n]+"</svg>";
+  return icon(n);
 }
+function catLabel(id){
+  var c=CATS.filter(function(x){return x[0]===id;})[0];
+  return c&&c[0]!=="other"?c[2]:"";
+}
+function bizTown(){
+  if(!state.biz||!state.biz.address) return "";
+  var a=state.biz.address.trim();
+  if(a.indexOf(",")>=0) return a.split(",").pop().trim();
+  return (a.length<=30&&!/\d/.test(a))?a:"";
+}
+function sharePayload(){
+  var b=state.biz;
+  if(_share.kind==="product"&&b){
+    var p=productById(_share.productId);
+    if(p) return {title:"Share product",
+      url:_share.url||SHARE_URL, displayUrl:"getsamabiz.com/#p=…",
+      body:"🛍️ "+p.name+" — "+fmt(p.price)+(p.description?"\n"+p.description:"")+
+        "\nAvailable at "+b.name+(bizTown()?" ("+bizTown()+")":"")+
+        ". Tap the link to see it and order on WhatsApp:"};
+  }
+  if(_share.kind==="shop"&&b){
+    var meta=[catLabel(b.category),bizTown()].filter(Boolean).join(", ");
+    return {title:"Share my shop", url:SHARE_URL, displayUrl:SHARE_URL,
+      body:"Shop at "+b.name+(meta?" ("+meta+")":"")+
+        " — message us on WhatsApp to order. Powered by Sama Biz:"};
+  }
+  return {title:"Share Sama Biz", url:SHARE_URL, displayUrl:SHARE_URL,
+    body:"Sama Biz — organise your business: products, orders, receipts & warranties. Try free:"};
+}
+function shareFullText(){ var pl=sharePayload(); return pl.body+" "+pl.url; }
+var _shareToken=0;
+function openShare(kind,productId){
+  _share={kind:kind||(state.biz?"shop":"app"),productId:productId||null,url:null,ready:true};
+  renderShareSheet();
+  if(_share.kind==="product"){
+    var p=productById(productId), token=++_shareToken;
+    if(p){
+      _share.ready=false; renderShareSheet();
+      buildProductLink(p,function(link){
+        if(token!==_shareToken||_share.kind!=="product"||_share.productId!==productId) return;
+        _share.url=link; _share.ready=true;
+        if($("shareModal").innerHTML) renderShareSheet();
+      });
+    }
+  }
+}
+function closeShare(){ $("shareModal").innerHTML=""; }
+function setShareKind(k){ _share.kind=k; renderShareSheet(); }
+document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeShare(); });
+function renderShareSheet(){
+  var pl=sharePayload(), full=pl.body+" "+pl.url;
+  var preparing=_share.kind==="product"&&!_share.ready;
+  var u=encodeURIComponent(pl.url), body=encodeURIComponent(pl.body);
+  var opts=[
+    {label:"WhatsApp",cls:"sd-wa",icon:"wa",href:"https://wa.me/?text="+encodeURIComponent(full)},
+    {label:"Facebook",cls:"sd-fb",icon:"fb",href:"https://www.facebook.com/sharer/sharer.php?u="+u+"&quote="+body},
+    {label:"Instagram",cls:"sd-ig",icon:"ig",fn:"shareInstagram()"},
+    {label:"Telegram",cls:"sd-tg",icon:"tg",href:"https://t.me/share/url?url="+u+"&text="+body},
+    {label:"X",cls:"sd-x",icon:"x",href:"https://x.com/intent/post?text="+body+"&url="+u},
+    {label:"Copy link",cls:"sd-copy",icon:"link",fn:"copyShareLink()"}
+  ];
+  if(navigator.share) opts.push({label:"More apps",cls:"sd-more",icon:"share",fn:"nativeShare()"});
+  var toggle=(state.biz&&_share.kind!=="product")
+    ? '<div class="seg" style="margin:0 0 14px" role="group" aria-label="What to share">'+
+      '<button type="button" class="'+(_share.kind==="shop"?"on":"")+'" aria-pressed="'+(_share.kind==="shop")+'" onclick="setShareKind(\'shop\')">🏪 My shop</button>'+
+      '<button type="button" class="'+(_share.kind==="app"?"on":"")+'" aria-pressed="'+(_share.kind==="app")+'" onclick="setShareKind(\'app\')">📲 Sama Biz app</button></div>'
+    : "";
+  $("shareModal").innerHTML=
+    '<div class="overlay share-overlay" onclick="if(event.target===this)closeShare()">'+
+    '<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(pl.title)+'">'+
+    '<div class="sheethead"><h2>'+esc(pl.title)+'</h2><button class="xbtn" onclick="closeShare()" aria-label="Close">✕</button></div>'+
+    toggle+
+    '<p class="small" style="margin-bottom:8px">Ready message — just pick where to send it:</p>'+
+    '<div class="sharepreview">'+(preparing?"⏳ Preparing your product link…":esc(pl.body+" "+pl.displayUrl))+"</div>"+
+    (_share.kind==="product"&&!preparing?'<p class="small mt8">🔗 Whoever opens the link sees this exact product, with a button to order from you on WhatsApp.</p>':"")+
+    '<div class="sharegrid">'+opts.map(function(o){
+      var inner='<span class="sharedisc '+o.cls+'">'+brandIcon(o.icon)+"</span>"+o.label;
+      if(preparing) return '<button type="button" class="shareopt" disabled style="opacity:.45" aria-label="'+o.label+'">'+inner+"</button>";
+      return o.href
+        ? '<a class="shareopt" target="_blank" rel="noopener" href="'+o.href+'" aria-label="Share on '+o.label+'">'+inner+"</a>"
+        : '<button type="button" class="shareopt" onclick="'+o.fn+'" aria-label="'+o.label+'">'+inner+"</button>";
+    }).join("")+"</div>"+
+    '<p class="small mt" id="shareNote">Instagram doesn\'t allow direct sharing from websites, so tapping Instagram copies the caption + link for you to paste, then opens Instagram.</p>'+
+    "</div></div>";
+}
+function copyText(txt,msg){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); toast(msg); }
+    catch(e){ toast("Copy not available on this phone"); }
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast(msg);},fallback);
+  } else fallback();
+}
+function copyShareLink(){ copyText(sharePayload().url,"Link copied ✓"); }
+function shareInstagram(){
+  copyText(shareFullText(),"Caption copied — paste it in Instagram ✓");
+  var n=$("shareNote");
+  if(n) n.innerHTML="✓ <b>Caption copied.</b> Paste it into your Instagram post, story or bio — Instagram is opening now.";
+  window.open("https://www.instagram.com/","_blank","noopener");
+}
+function nativeShare(){
+  var pl=sharePayload();
+  navigator.share({title:pl.title,text:pl.body,url:pl.url}).catch(function(){});
+}
+
+/* ---- product deep links: getsamabiz.com/#p=<meta>[.<photo>] ----
+   The receiver sees this exact product and can order on WhatsApp,
+   even if they have never used Sama Biz. Everything needed travels
+   inside the link itself; nothing is uploaded anywhere. */
+function b64urlEncodeStr(s){
+  return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function b64urlDecodeStr(s){
+  var b=s.replace(/-/g,"+").replace(/_/g,"/");
+  while(b.length%4) b+="=";
+  return decodeURIComponent(escape(atob(b)));
+}
+function productMeta(p){
+  var b=state.biz;
+  return {v:1,n:String(p.name||"").slice(0,120),pr:Math.max(0,Math.round(p.price||0)),cur:cur(),
+    d:String(p.description||"").slice(0,300),cat:catLabel(b.category),
+    st:p.stock==null?null:(p.stock>0?1:0),biz:String(b.name||"").slice(0,80),tw:bizTown(),
+    wa:b.publicPhone===false?"":String(b.whatsapp||b.phone||"").slice(0,24)};
+}
+var PRODUCT_LINK_MAX=16000;
+function thumbB64(photo,maxDim,quality,cb){
+  if(!photo||photo.indexOf("data:image/")!==0){ cb(null); return; }
+  var img=new Image();
+  img.onload=function(){
+    try{
+      var scale=Math.min(1,maxDim/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+      var cv=document.createElement("canvas");
+      cv.width=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));
+      cv.height=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      var data=cv.toDataURL("image/jpeg",quality);
+      cb(data.split(",")[1].replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""));
+    }catch(e){ cb(null); }
+  };
+  img.onerror=function(){ cb(null); };
+  img.src=photo;
+}
+function buildProductLink(p,cb){
+  var base=SHARE_URL+"/#p="+b64urlEncodeStr(JSON.stringify(productMeta(p)));
+  if(!p.photo){ cb(base); return; }
+  var attempts=[[320,0.6],[256,0.55],[192,0.5],[160,0.45]], i=0;
+  (function next(){
+    if(i>=attempts.length){ cb(base); return; } /* photo dropped, link still works */
+    var a=attempts[i++];
+    thumbB64(p.photo,a[0],a[1],function(photo){
+      if(photo&&base.length+1+photo.length<=PRODUCT_LINK_MAX) cb(base+"."+photo);
+      else if(photo) next();
+      else cb(base);
+    });
+  })();
+}
+function parseProductHash(){
+  var h=location.hash||"";
+  if(h.indexOf("#p=")!==0) return null;
+  var raw=h.slice(3);
+  if(!raw||raw.length>60000) return {ok:false};
+  var parts=raw.split(".");
+  if(parts[0].length>4000||!/^[A-Za-z0-9_-]+$/.test(parts[0])) return {ok:false};
+  var m;
+  try{ m=JSON.parse(b64urlDecodeStr(parts[0])); }catch(e){ return {ok:false}; }
+  if(!m||typeof m.n!=="string"||!m.n.trim()||typeof m.pr!=="number"||!isFinite(m.pr)||m.pr<0||m.pr>1e12)
+    return {ok:false};
+  function str(x,max){ return typeof x==="string"?x.slice(0,max):""; }
+  var wa=str(m.wa,24).replace(/[^+0-9]/g,"");
+  if(wa.replace(/[^0-9]/g,"").length<7) wa="";
+  var photo="";
+  if(parts[1]&&parts[1].length<=30000&&/^[A-Za-z0-9_-]+$/.test(parts[1])){
+    var b=parts[1].replace(/-/g,"+").replace(/_/g,"/");
+    while(b.length%4) b+="=";
+    photo="data:image/jpeg;base64,"+b;
+  }
+  return {ok:true,data:{name:m.n.slice(0,160),price:Math.round(m.pr),
+    cur:m.cur==="XOF"?"XOF":"GMD",desc:str(m.d,400),cat:str(m.cat,60),
+    stock:m.st===0?0:(m.st===1?1:null),biz:str(m.biz,100)||"Sama Biz seller",
+    town:str(m.tw,60),wa:wa,photo:photo}};
+}
+function viewProductLanding(landing){
+  if(!landing.ok){
+    return '<div class="landing"><div class="card empty" style="margin-top:24px"><div class="big">🔗</div>'+
+      "<h3>This product link is broken or old</h3>"+
+      "<p>The link may have been cut short when it was forwarded. Ask the seller to share the product again.</p>"+
+      '<button class="btn primary" onclick="exitLanding()">Open Sama Biz</button></div></div>';
+  }
+  var d=landing.data, price=fmtCur(d.price,d.cur);
+  var orderMsg="Hello "+d.biz+", I saw *"+d.name+"* ("+price+") on Sama Biz and I want to order it. Is it available?";
+  return '<div class="landing"><div class="pcard">'+
+    (d.photo?'<img class="pphoto" src="'+d.photo+'" alt="'+esc(d.name)+'">'
+            :'<div class="pini2">'+esc(initials(d.name))+"</div>")+
+    '<div class="pbody">'+
+    '<div class="chips">'+
+      (d.cat?'<span class="pill">'+esc(d.cat)+"</span>":"")+
+      (d.stock===1?'<span class="pill green">✓ In stock</span>':d.stock===0?'<span class="pill red">Out of stock</span>':"")+
+    "</div>"+
+    '<h1 class="mt8">'+esc(d.name)+"</h1>"+
+    '<div class="pprice">'+esc(price)+"</div>"+
+    (d.desc?"<p>"+esc(d.desc)+"</p>":"")+
+    '<div class="shoprow"><span class="ini">'+esc(initials(d.biz))+'</span>'+
+      '<span class="grow"><b style="color:var(--navy)">'+esc(d.biz)+"</b>"+
+      (d.town?'<br><span class="small">📍 '+esc(d.town)+"</span>":"")+"</span></div>"+
+    (d.wa
+      ? '<a class="btn wa block" target="_blank" rel="noopener" href="'+waLink(d.wa,orderMsg)+'">'+icon("wa")+
+        (d.stock===0?"Ask the seller on WhatsApp":"Order on WhatsApp")+"</a>"+
+        '<p class="small mt8" style="text-align:center">You chat directly with the seller. Ask for your Sama Biz receipt &amp; warranty.</p>'
+      : '<p class="notice">The seller did not include a WhatsApp number in this link.</p>')+
+    "</div></div>"+
+    '<div class="card mt" style="text-align:center"><h3>🏪 Sell with Sama Biz</h3>'+
+    "<p class=\"small\">Organise your products, orders, receipts &amp; warranties — and share products like this one. Free to start.</p>"+
+    '<button class="btn primary block" onclick="exitLanding()">'+
+      (state.biz?"Open Sama Biz":"Open Sama Biz — create your own shop free")+"</button></div>"+
+    '<p class="small mt" style="text-align:center">Shared via Sama Biz 🇬🇲 · getsamabiz.com</p></div>';
+}
+ui.landing=parseProductHash();
+window.addEventListener("hashchange",function(){
+  ui.landing=parseProductHash();
+  closeShare(); closeModal(); render(); window.scrollTo(0,0);
+});
 
 /* ---- customers ---- */
 function customerSpent(id){
@@ -1808,7 +2090,8 @@ function viewCatalogue(){
     '<div class="hero mt"><h1 style="font-size:25px">'+esc(b.name)+"</h1>"+
     (b.description?"<p>"+esc(b.description)+"</p>":"")+
     "<p>"+(b.publicAddress&&b.address?"📍 "+esc(b.address)+"  ":"")+(b.publicPhone&&b.whatsapp?"· WhatsApp "+esc(b.whatsapp):"")+"</p></div>"+
-    '<div class="row mt wrapflex"><a class="btn wa grow" target="_blank" rel="noopener" href="'+waLink("",catalogueText())+'">'+icon("wa")+"Share catalogue on WhatsApp</a>"+
+    '<div class="catactions"><button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+"Share my shop</button>"+
+    '<a class="btn wa grow" target="_blank" rel="noopener" href="'+waLink("",catalogueText())+'">'+icon("wa")+"Share catalogue on WhatsApp</a>"+
     '<button class="btn grow" onclick="downloadCataloguePdf()">'+icon("dl")+"Catalogue PDF</button>"+
     '<button class="btn grow" onclick="go(\'settings\')">Public info settings</button></div>'+
     '<div class="secttl"><h2>'+items.length+" product(s)</h2>"+
