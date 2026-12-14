@@ -632,6 +632,24 @@ function fmtCur(minor,code){
   return (neg?"-":"") + (code==="XOF" ? s + " FCFA" : "D " + s);
 }
 function fmt(minor){ return fmtCur(minor,cur()); }
+/* ---- plan pricing by country / currency (minor units, per month) ----
+   The Gambia: Starter D100, Business D200, Premium D350.
+   Senegal (country SN or currency FCFA/XOF): Starter 500,
+   Business 1,000, Premium 2,000 FCFA. */
+var PLAN_PRICES={
+  free:{GMD:0,XOF:0},
+  starter:{GMD:10000,XOF:50000},
+  business:{GMD:20000,XOF:100000},
+  premium:{GMD:35000,XOF:200000}
+};
+function planCurrency(){
+  return (activeCountry().code==="SN" || cur()==="XOF") ? "XOF" : "GMD";
+}
+function planPrice(id){
+  var p=PLAN_PRICES[id]||PLAN_PRICES.free;
+  return p[planCurrency()];
+}
+function fmtPlanPrice(id){ return fmtCur(planPrice(id),planCurrency()); }
 function parseMoney(s){
   if(s==null) return 0;
   var str = String(s).replace(/[\s\u00A0\u202F]/g,"").replace(/[^0-9.,\-]/g,"");
@@ -889,7 +907,7 @@ function viewDashboard(){
     '<button class="btn primary" onclick="go(\'reports\')">'+icon("chart")+t("openReports")+"</button></div>";
   if(state.plan==="free"&&monthOrders>=24){
     h+='<div class="notice amber mt">You have recorded <b>'+monthOrders+' orders this month</b> on the Free plan (soft limit 30). '+
-      'Your data is never blocked — see <a href="#" onclick="go(\'plans\');return false">Plans</a> to upgrade from '+fmt(10000)+'/month.</div>';
+      'Your data is never blocked — see <a href="#" onclick="go(\'plans\');return false">Plans</a> to upgrade from '+fmtPlanPrice("starter")+t("perMonth")+'.</div>';
   }
   h+='<div class="chips mt" id="dashchips">'+
     [["today",t("today")],["7",t("d7")],["30",t("d30")],["custom",t("custom")]].map(function(c){
@@ -2847,11 +2865,12 @@ function downloadCataloguePdf(){
 }
 
 /* ---- plans ---- */
+/* Plan amounts live in PLAN_PRICES (by country / currency) above. */
 var PLANS=[
- {id:"free",name:"Free",price:0,features:["Business profile & catalogue","Up to 30 orders / month (soft limit)","Products & stock","WhatsApp sharing"]},
- {id:"starter",name:"Starter",price:10000,features:["Everything in Free","Unlimited orders","Digital receipts with QR proof","Customer records & history"]},
- {id:"business",name:"Business",price:20000,pop:true,features:["Everything in Starter","Warranty management & claims","Sales reports","Higher limits"]},
- {id:"premium",name:"Premium",price:35000,features:["Everything in Business","Multiple staff accounts","Advanced reporting","Priority support"]}
+ {id:"free",name:"Free",features:["Business profile & catalogue","Up to 30 orders / month (soft limit)","Products & stock","WhatsApp sharing"]},
+ {id:"starter",name:"Starter",features:["Everything in Free","Unlimited orders","Digital receipts with QR proof","Customer records & history"]},
+ {id:"business",name:"Business",pop:true,features:["Everything in Starter","Warranty management & claims","Sales reports","Higher limits"]},
+ {id:"premium",name:"Premium",features:["Everything in Business","Multiple staff accounts","Advanced reporting","Priority support"]}
 ];
 function viewPlans(){
   var n=new Date();
@@ -2859,7 +2878,7 @@ function viewPlans(){
   var pct=Math.min(100,Math.round(monthOrders/30*100));
   var cfg=activeCountry();
   return "<h1>"+t("plans")+" "+cfg.flag+'</h1><p class="small">'+
-    esc(t("plansSub").replace("{cur}",cur()==="XOF"?"francs CFA (FCFA)":"dalasi (GMD)"))+"</p>"+
+    esc(t("plansSub").replace("{cur}",planCurrency()==="XOF"?"francs CFA (FCFA)":"dalasi (GMD)"))+"</p>"+
     '<div class="card mt"><div class="row between"><b>Current plan: '+esc((PLANS.filter(function(p){return p.id===state.plan;})[0]||PLANS[0]).name)+
     '</b><span class="pill">'+t("month")+'</span></div>'+
     '<p class="small mt8">'+monthOrders+" order(s) recorded this month"+(state.plan==="free"?" · Free soft limit 30":"")+"</p>"+
@@ -2869,7 +2888,7 @@ function viewPlans(){
       var cur2=state.plan===p.id;
       return '<div class="card plan'+(p.pop?" pop":"")+'">'+
         (p.pop?'<span class="pill" style="position:absolute;top:14px;right:14px">Popular</span>':"")+
-        "<h3>"+p.name+'</h3><div class="price">'+(p.price?fmt(p.price):fmt(0))+'<span class="small"> '+t("perMonth")+'</span></div>'+
+        "<h3>"+p.name+'</h3><div class="price">'+fmtPlanPrice(p.id)+'<span class="small"> '+t("perMonth")+'</span></div>'+
         "<ul>"+p.features.map(function(f){return "<li>"+esc(f)+"</li>";}).join("")+"</ul>"+
         '<button class="btn '+(cur2?"":"primary")+' block mt" '+(cur2?"disabled":"")+' onclick="choosePlan(\''+p.id+'\')">'+
         (cur2?t("currentPlan"):t("save")+" — "+p.name)+"</button></div>";
@@ -2881,7 +2900,7 @@ function choosePlan(id){
   var p=PLANS.filter(function(x){return x.id===id;})[0];
   var cfg=activeCountry(), pay=cfg.payText[state.lang]||cfg.payText.en;
   openSheet((state.lang==="fr"?"Passer à ":"Upgrade to ")+p.name,
-    "<p><b>"+p.name+" — "+fmt(p.price)+t("perMonth")+".</b></p>"+
+    "<p><b>"+p.name+" — "+fmtPlanPrice(p.id)+t("perMonth")+".</b></p>"+
     "<p>1. "+(state.lang==="fr"?"Payez par ":"Pay by ")+esc(pay)+
       (state.lang==="fr"?" au numéro Sama Biz donné par notre équipe.":" to the Sama Biz number given by our team.")+"<br>"+
     "2. Keep your payment reference.<br>3. Send the reference + your business name ("+esc(state.biz.name)+") to the Sama Biz team on WhatsApp.<br>"+
@@ -3417,6 +3436,6 @@ function bytesToHex(bytes){
 
 render();
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
 </body>
 </html>
