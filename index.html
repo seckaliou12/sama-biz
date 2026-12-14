@@ -19,7 +19,6 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Sama Biz — Your business, organised.">
 <meta name="twitter:description" content="Products, orders, customers, receipts and warranties for Gambian businesses.">
-
 <style>
 :root{
   --blue:#1557B0;--blue2:#0E4390;--light:#EAF2FF;--navy:#0B2447;--ink:#14263F;--muted:#5B6B82;
@@ -218,6 +217,23 @@ button.item{font:inherit;color:inherit}
 .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:10px;min-height:44px;font-weight:800;color:var(--muted)}
 .seg button.on{background:var(--blue);color:#fff}
 #enhanceNote{margin:9px 0 0}
+/* manual square crop editor */
+.crop-overlay{z-index:70;overscroll-behavior:contain}
+.crop-stage{position:relative;width:min(100%,420px,52dvh);aspect-ratio:1;margin:0 auto;background:#0B2447;border-radius:18px;overflow:hidden;touch-action:none;cursor:grab;outline:none}
+.crop-stage:active{cursor:grabbing}
+.crop-stage:focus-visible{box-shadow:0 0 0 3px var(--blue)}
+.crop-stage img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none;will-change:transform}
+.crop-grid{position:absolute;inset:0;pointer-events:none;border:2px solid rgba(255,255,255,.92);border-radius:18px;
+  background:
+    linear-gradient(to right,transparent calc(33.333% - 1px),rgba(255,255,255,.55) calc(33.333% - 1px),rgba(255,255,255,.55) calc(33.333% + 1px),transparent calc(33.333% + 1px)),
+    linear-gradient(to right,transparent calc(66.666% - 1px),rgba(255,255,255,.55) calc(66.666% - 1px),rgba(255,255,255,.55) calc(66.666% + 1px),transparent calc(66.666% + 1px)),
+    linear-gradient(to bottom,transparent calc(33.333% - 1px),rgba(255,255,255,.55) calc(33.333% - 1px),rgba(255,255,255,.55) calc(33.333% + 1px),transparent calc(33.333% + 1px)),
+    linear-gradient(to bottom,transparent calc(66.666% - 1px),rgba(255,255,255,.55) calc(66.666% - 1px),rgba(255,255,255,.55) calc(66.666% + 1px),transparent calc(66.666% + 1px))}
+.crop-hint{text-align:center;margin:0 0 12px}
+.crop-zoom{display:flex;align-items:center;gap:12px;width:min(100%,420px);margin:14px auto 0;font-weight:900;color:var(--navy);font-size:19px}
+.crop-zoom input[type=range]{flex:1;min-height:44px;accent-color:var(--blue);cursor:pointer}
+.crop-actions{display:flex;gap:10px;width:min(100%,420px);margin:10px auto 0}
+.crop-actions .btn{flex:1}
 @media print{
   header.top,nav.bottom,nav.side,.noprint{display:none!important}
   body{background:#fff;padding:0}
@@ -247,6 +263,7 @@ button.item{font:inherit;color:inherit}
 </div>
 <nav class="bottom" id="bottomnav"></nav>
 <div id="modal"></div>
+<div id="cropModal"></div>
 <div id="toast" role="status"></div>
 <script>
 "use strict";
@@ -577,12 +594,15 @@ function refreshList(){
   if(ui.view==="warranties"){ var w=$("wlist"); if(w)w.innerHTML=warrantyListHtml(); }
 }
 var _photo="", _photoOriginal="", _photoEnhanced="", _photoChoice="original",
-    _photoEnhanceable=false, _photoBusy=false, _photoToken=0;
+    _photoEnhanceable=false, _photoBusy=false, _photoToken=0,
+    _photoSource="", _photoCrop=null; /* full uncropped photo (memory only) + applied crop rect, for re-crop */
 function photoField(current,label,enhanceable){
   _photoToken++;
   _photo=current||"";
   _photoEnhanceable=!!enhanceable;
   _photoOriginal=enhanceable?(current||""):"";
+  _photoSource=enhanceable?(current||""):"";
+  _photoCrop=null;
   _photoEnhanced=""; _photoChoice="original"; _photoBusy=false;
   if(!enhanceable){
     return '<label class="f"><span>'+label+'</span></label><div class="photobtn mb">'+
@@ -595,6 +615,7 @@ function photoField(current,label,enhanceable){
     '<div class="photoenh-actions">'+
     '<label class="btn" style="cursor:pointer">📷 <span id="photoChooseLabel">Choose photo</span>'+
     '<input type="file" id="photoFile" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
+    '<button type="button" class="btn" id="cropBtn" onclick="openCropEditor()" hidden>✂️ Crop</button>'+
     '<button type="button" class="btn primary" id="enhanceBtn" onclick="enhancePhoto()" hidden>✨ Enhance photo</button>'+
     '<button type="button" class="btn ghost" id="photoRemoveBtn" onclick="removePhoto()" hidden>Remove</button>'+
     "</div>"+
@@ -610,10 +631,15 @@ function renderPhotoEnhUI(){
   var src=(_photoChoice==="enhanced"&&_photoEnhanced)?_photoEnhanced:_photoOriginal;
   prev.innerHTML=src
     ? '<img src="'+src+'" alt="Product photo preview">'+
-      (_photoEnhanced?'<span class="photoenh-badge">'+(_photoChoice==="enhanced"?"✨ Enhanced":"Original")+"</span>":"")
+      (_photoEnhanced?'<span class="photoenh-badge">'+(_photoChoice==="enhanced"?"✨ Enhanced":"Original")+"</span>"
+        :_photoCrop?'<span class="photoenh-badge">✂️ Cropped</span>':"")
     : '<span class="photoenh-empty"><span class="ic">📷</span>No photo yet</span>';
   $("photoChooseLabel").textContent=_photoOriginal?"Change photo":"Choose photo";
   $("photoFile").disabled=_photoBusy;
+  var cb=$("cropBtn");
+  cb.hidden=!_photoOriginal;
+  cb.disabled=_photoBusy;
+  cb.textContent=_photoCrop?"✂️ Crop again":"✂️ Crop";
   var eb=$("enhanceBtn");
   eb.hidden=!_photoOriginal||!!_photoEnhanced;
   eb.disabled=_photoBusy;
@@ -629,16 +655,19 @@ function renderPhotoEnhUI(){
     $("segEnhanced").setAttribute("aria-pressed",_photoChoice==="enhanced"?"true":"false");
   }
   $("enhanceNote").textContent=!_photoOriginal
-    ? "Choose or take a photo, then tap ✨ Enhance photo to make it look more professional."
+    ? "Choose or take a photo, then crop it and tap ✨ Enhance photo to make it look more professional."
     : !_photoEnhanced
-    ? "✨ Enhance makes a clean square crop with brighter light, richer colour and sharper detail — right on your phone, nothing is uploaded."
+    ? _photoCrop
+      ? "✓ Cropped. Tap ✨ Enhance photo for brighter light, richer colour and sharper detail on this area — or ✂️ Crop again to adjust. Everything stays on your phone."
+      : "Tap ✂️ Crop to choose exactly the part you want, then ✨ Enhance photo for brighter light, richer colour and sharper detail — right on your phone, nothing is uploaded."
     : _photoChoice==="enhanced"
-    ? "✓ The enhanced photo will be saved with this product and shown in your catalogue."
-    : "The original photo will be saved. Tap ✨ Enhanced to compare again.";
+    ? "✓ The enhanced photo will be saved with this product and shown in your catalogue. Tap ✂️ Crop to re-crop, then enhance again."
+    : "The original photo will be saved. Tap ✨ Enhanced to compare again, or ✂️ Crop to re-crop.";
 }
 function removePhoto(){
   if(_photoBusy) return;
   _photo=""; _photoOriginal=""; _photoEnhanced=""; _photoChoice="original";
+  _photoSource=""; _photoCrop=null;
   renderPhotoEnhUI();
 }
 function choosePhotoVersion(v){
@@ -646,6 +675,183 @@ function choosePhotoVersion(v){
   _photoChoice=v;
   _photo=(v==="enhanced")?_photoEnhanced:_photoOriginal;
   renderPhotoEnhUI();
+}
+/* ---- manual square crop editor (drag + pinch/slider/wheel zoom) ----
+   Works on _photoSource (the full uncropped photo). Applying a crop makes
+   the cropped square the new "Original", so ✨ Enhance and the
+   Original/Enhanced toggle operate on exactly the cropped area. */
+var _crop=null;
+function openCropEditor(){
+  if(!_photoSource||_photoBusy||_crop) return;
+  var token=_photoToken, img=new Image();
+  img.onload=function(){
+    if(token!==_photoToken||_crop) return;
+    var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+    if(!w||!h){ toast("Could not open that photo for cropping"); return; }
+    $("cropModal").innerHTML=
+      '<div class="overlay crop-overlay" onclick="if(event.target===this)closeCropEditor()">'+
+      '<div class="sheet" role="dialog" aria-modal="true" aria-label="Crop photo">'+
+      '<div class="sheethead"><h2>✂️ Crop photo</h2>'+
+      '<button type="button" class="xbtn" onclick="closeCropEditor()" aria-label="Cancel crop">✕</button></div>'+
+      '<p class="small crop-hint">Drag the photo to position it. Pinch, scroll or use the slider to zoom. The square is what customers will see.</p>'+
+      '<div class="crop-stage" id="cropStage" tabindex="0" role="img" aria-label="Square crop area. Drag to move the photo, pinch or use the zoom slider to zoom.">'+
+      '<img id="cropImg" alt="" draggable="false"><div class="crop-grid"></div></div>'+
+      '<div class="crop-zoom"><span aria-hidden="true">−</span>'+
+      '<input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom">'+
+      '<span aria-hidden="true">+</span></div>'+
+      '<div class="crop-actions">'+
+      '<button type="button" class="btn" onclick="closeCropEditor()">'+t("cancel")+'</button>'+
+      '<button type="button" class="btn primary" onclick="applyCrop()">✓ Apply crop</button>'+
+      "</div></div></div>";
+    _crop={img:img,w:w,h:h,stage:$("cropStage"),el:$("cropImg"),slider:$("cropZoom"),
+      size:0,base:1,zoom:1,ox:0,oy:0,pointers:{},pinchDist:0,pinchMid:null};
+    _crop.el.src=_photoSource;
+    cropLayout(_photoCrop);
+    bindCropEvents();
+    window.addEventListener("resize",cropOnResize);
+    _crop.stage.focus();
+  };
+  img.onerror=function(){
+    if(token===_photoToken) toast("Could not open that photo for cropping");
+  };
+  img.src=_photoSource;
+}
+function cropLayout(rect){
+  /* (re)derive zoom/offset for the current stage size, keeping rect if given */
+  var c=_crop; if(!c) return;
+  c.size=c.stage.clientWidth||300;
+  c.base=c.size/Math.min(c.w,c.h);
+  if(rect&&rect.size>0){
+    var scale=c.size/rect.size;
+    c.zoom=Math.min(4,Math.max(1,scale/c.base));
+    scale=c.base*c.zoom;
+    c.ox=-rect.x*scale; c.oy=-rect.y*scale;
+  } else {
+    c.zoom=1;
+    c.ox=(c.size-c.w*c.base)/2; c.oy=(c.size-c.h*c.base)/2;
+  }
+  cropClamp(); cropRender();
+}
+function cropRect(){
+  var c=_crop, scale=c.base*c.zoom, size=c.size/scale;
+  return {x:Math.min(Math.max(-c.ox/scale,0),Math.max(0,c.w-size)),
+          y:Math.min(Math.max(-c.oy/scale,0),Math.max(0,c.h-size)),size:size};
+}
+function cropClamp(){
+  var c=_crop, scale=c.base*c.zoom;
+  c.ox=Math.min(0,Math.max(c.size-c.w*scale,c.ox));
+  c.oy=Math.min(0,Math.max(c.size-c.h*scale,c.oy));
+}
+function cropRender(){
+  var c=_crop; if(!c) return;
+  var scale=c.base*c.zoom;
+  c.el.style.width=(c.w*scale)+"px";
+  c.el.style.height=(c.h*scale)+"px";
+  c.el.style.transform="translate("+c.ox+"px,"+c.oy+"px)";
+  if(document.activeElement!==c.slider) c.slider.value=c.zoom;
+}
+function cropZoomAt(px,py,newZoom){
+  var c=_crop; if(!c) return;
+  newZoom=Math.min(4,Math.max(1,newZoom));
+  var oldScale=c.base*c.zoom, newScale=c.base*newZoom;
+  var sx=(px-c.ox)/oldScale, sy=(py-c.oy)/oldScale; /* photo point under the finger/cursor stays put */
+  c.zoom=newZoom;
+  c.ox=px-sx*newScale; c.oy=py-sy*newScale;
+  cropClamp(); cropRender();
+}
+function cropPoint(e){
+  var r=_crop.stage.getBoundingClientRect();
+  return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+function bindCropEvents(){
+  var c=_crop, stage=c.stage;
+  stage.addEventListener("pointerdown",function(e){
+    e.preventDefault();
+    try{ stage.setPointerCapture(e.pointerId); }catch(err){}
+    c.pointers[e.pointerId]=cropPoint(e);
+    var ids=Object.keys(c.pointers);
+    if(ids.length===2){
+      var a=c.pointers[ids[0]], b=c.pointers[ids[1]];
+      c.pinchDist=Math.hypot(b.x-a.x,b.y-a.y);
+      c.pinchMid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    }
+  });
+  stage.addEventListener("pointermove",function(e){
+    var prev=c.pointers[e.pointerId];
+    if(!prev) return;
+    e.preventDefault();
+    var p=cropPoint(e);
+    c.pointers[e.pointerId]=p;
+    var ids=Object.keys(c.pointers);
+    if(ids.length===1){
+      c.ox+=p.x-prev.x; c.oy+=p.y-prev.y;
+      cropClamp(); cropRender();
+    } else if(ids.length>=2&&c.pinchDist>0){
+      var a=c.pointers[ids[0]], b=c.pointers[ids[1]];
+      var dist=Math.hypot(b.x-a.x,b.y-a.y);
+      var mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+      if(dist>0) cropZoomAt(mid.x,mid.y,c.zoom*(dist/c.pinchDist));
+      c.ox+=mid.x-c.pinchMid.x; c.oy+=mid.y-c.pinchMid.y;
+      cropClamp(); cropRender();
+      c.pinchDist=dist; c.pinchMid=mid;
+    }
+  });
+  function endPointer(e){
+    delete c.pointers[e.pointerId];
+    if(Object.keys(c.pointers).length<2){ c.pinchDist=0; c.pinchMid=null; }
+  }
+  stage.addEventListener("pointerup",endPointer);
+  stage.addEventListener("pointercancel",endPointer);
+  stage.addEventListener("wheel",function(e){
+    e.preventDefault();
+    var p=cropPoint(e);
+    cropZoomAt(p.x,p.y,c.zoom*Math.exp(-e.deltaY*0.0015));
+  },{passive:false});
+  stage.addEventListener("keydown",function(e){
+    var step=e.shiftKey?24:8, handled=true;
+    if(e.key==="ArrowLeft") c.ox+=step;
+    else if(e.key==="ArrowRight") c.ox-=step;
+    else if(e.key==="ArrowUp") c.oy+=step;
+    else if(e.key==="ArrowDown") c.oy-=step;
+    else if(e.key==="+"||e.key==="=") cropZoomAt(c.size/2,c.size/2,c.zoom*1.15);
+    else if(e.key==="-"||e.key==="_") cropZoomAt(c.size/2,c.size/2,c.zoom/1.15);
+    else if(e.key==="Escape") closeCropEditor();
+    else handled=false;
+    if(handled){ e.preventDefault(); cropClamp(); cropRender(); }
+  });
+  c.slider.addEventListener("input",function(){
+    cropZoomAt(c.size/2,c.size/2,parseFloat(c.slider.value)||1);
+  });
+}
+function cropOnResize(){
+  if(!_crop) return;
+  cropLayout(cropRect());
+}
+function closeCropEditor(){
+  window.removeEventListener("resize",cropOnResize);
+  _crop=null;
+  $("cropModal").innerHTML="";
+}
+function applyCrop(){
+  var c=_crop; if(!c) return;
+  var rect=cropRect();
+  var out=Math.max(1,Math.min(800,Math.round(rect.size)));
+  var cv=document.createElement("canvas");
+  cv.width=out; cv.height=out;
+  var ctx=cv.getContext("2d");
+  ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,out,out);
+  ctx.imageSmoothingEnabled=true;
+  try{ ctx.imageSmoothingQuality="high"; }catch(e){}
+  ctx.drawImage(c.img,rect.x,rect.y,rect.size,rect.size,0,0,out,out);
+  var data;
+  try{ data=cv.toDataURL("image/jpeg",0.85); }
+  catch(e){ toast("Crop failed — your photo is unchanged"); return; }
+  _photoCrop=rect;
+  _photoOriginal=data;   /* cropped square becomes the Original that ✨ Enhance works on */
+  _photoEnhanced=""; _photoChoice="original"; _photo=data;
+  closeCropEditor();
+  renderPhotoEnhUI();
+  toast("Photo cropped ✓ Now tap ✨ Enhance photo");
 }
 function pickPhoto(input){
   var f=input.files&&input.files[0];
@@ -655,14 +861,23 @@ function pickPhoto(input){
   img.onload=function(){
     URL.revokeObjectURL(url);
     if(token!==_photoToken) return;
-    var max=_photoEnhanceable?800:640, sc=Math.min(1,max/Math.max(img.width,img.height));
-    var cv=document.createElement("canvas");
-    cv.width=Math.max(1,Math.round(img.width*sc)); cv.height=Math.max(1,Math.round(img.height*sc));
-    var ctx=cv.getContext("2d");
-    if(_photoEnhanceable){ ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,cv.width,cv.height); }
-    ctx.drawImage(img,0,0,cv.width,cv.height);
-    var data=cv.toDataURL("image/jpeg",_photoEnhanceable?0.8:0.78);
+    function scaled(max,quality){
+      var sc=Math.min(1,max/Math.max(img.width,img.height));
+      var cv=document.createElement("canvas");
+      cv.width=Math.max(1,Math.round(img.width*sc)); cv.height=Math.max(1,Math.round(img.height*sc));
+      var ctx=cv.getContext("2d");
+      if(_photoEnhanceable){ ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,cv.width,cv.height); }
+      ctx.imageSmoothingEnabled=true;
+      try{ ctx.imageSmoothingQuality="high"; }catch(e){}
+      ctx.drawImage(img,0,0,cv.width,cv.height);
+      return cv.toDataURL("image/jpeg",quality);
+    }
+    var data=scaled(_photoEnhanceable?800:640,_photoEnhanceable?0.8:0.78);
     if(_photoEnhanceable){
+      /* keep a larger copy in memory only, so zoomed crops stay sharp;
+         what gets saved is still the 800px original / cropped / enhanced */
+      _photoSource=scaled(1600,0.85);
+      _photoCrop=null;
       _photoOriginal=data; _photoEnhanced=""; _photoChoice="original"; _photo=data;
       renderPhotoEnhUI();
     } else {
@@ -2014,12 +2229,6 @@ function bytesToHex(bytes){
 
 render();
 </script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('/sw.js').catch(function () {});
-  });
-}
-</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
 </body>
 </html>
