@@ -394,6 +394,33 @@ button.item{font:inherit;color:inherit}
 .mkshopcard img.bizavatar{object-fit:cover}
 .cloudcard{border:2px solid var(--blue)}
 .sbstatus{font-weight:750;color:var(--blue)}
+/* signup visibility: big account CTAs + auth sheet */
+.btn.big{min-height:58px;font-size:17px;border-radius:14px;padding:14px 20px;line-height:1.25}
+.btn.big .bsub{display:block;font-size:13.5px;font-weight:700;opacity:.82}
+.btn.onhero.outline{background:transparent;border:2px solid rgba(255,255,255,.9);color:#fff}
+.authcta{display:grid;gap:10px;margin-top:18px;position:relative;z-index:1}
+@media(min-width:640px){.authcta{grid-template-columns:1.4fr 1fr}}
+.authcta .btn{width:100%}
+.heronote{position:relative;z-index:1;color:#D9E9FF;font-size:13.5px;margin:12px 0 0}
+.btn.heroshare{position:relative;z-index:1;margin-top:8px;padding-left:0;color:#fff;text-decoration:underline;text-underline-offset:3px}
+.mkheroactions{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1;margin-top:8px}
+.mkheroactions .btn{flex:1 1 190px;margin-top:0}
+.authbanner{border:2px solid var(--blue);background:var(--light)}
+.authbanner h3{font-size:18px}
+.authbanner .authbtns{display:grid;gap:10px;margin-top:12px}
+@media(min-width:640px){.authbanner .authbtns{grid-template-columns:1.4fr 1fr}}
+.authswitch{text-align:center;margin:14px 0 0;font-size:14.5px}
+.authswitch button{background:none;border:0;color:var(--blue);font-weight:850;padding:8px 4px;min-height:44px}
+.topauth{flex:none;border:0;background:var(--blue);color:#fff;border-radius:999px;padding:10px 16px;min-height:42px;font-weight:850;font-size:14.5px;white-space:nowrap}
+.topauth:active{transform:scale(.98)}
+@media(max-width:639px){
+  .topin{gap:7px;padding:10px 12px}
+  .logomark{width:38px;height:38px}
+  .logoname{font-size:16px}
+  .logotag{display:none}
+  .topauth{padding:9px 11px;font-size:13.5px}
+  .langtog button{padding:8px 8px;font-size:12.5px}
+}
 .btn[disabled]{opacity:.55}
 /* Encaisser / collect payment (QR) */
 .paygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -547,6 +574,7 @@ input[type=color]{width:58px;height:48px;border:1.5px solid var(--line);border-r
     </button>
     <div class="topspace"></div>
     <div class="bizchip" id="bizchip"></div>
+    <button type="button" class="topauth" id="topAuth" onclick="openAuth('signin')">Sign in</button>
     <div class="langtog" role="group" aria-label="Language">
       <button id="langEn" onclick="setLang('en')">EN</button>
       <button id="langFr" onclick="setLang('fr')">FR</button>
@@ -1478,6 +1506,10 @@ function render(){
   $("langEn").className = curLang==="en"?"on":"";
   $("langFr").className = curLang==="fr"?"on":"";
   $("langWo").className = curLang==="wo"?"on":"";
+  var _ta=$("topAuth");
+  if(_ta&&typeof sbSession==="function"){ var _sess=sbSession();
+    _ta.textContent=_sess?("👤 "+sbT("account")):sbT("topSignIn");
+    _ta.setAttribute("aria-label",_sess?sbT("account"):sbT("signIn")); }
   document.documentElement.lang = state.lang==="fr"?"fr":state.lang==="wo"?"wo":"en";
   var chip=$("bizchip");
   if(state.biz&&!ui.market){
@@ -1489,6 +1521,7 @@ function render(){
     return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+t(n[0]==="home"?"dashboard":n[0])+"</a>";
   }).join("") + '<a href="#" class="'+(ui.view==="collect"?"on":"")+'" onclick="openCollect();return false">'+icon("qr")+payT("collect")+"</a>"+
     '<a href="#" onclick="openMarket();return false">'+icon("cart")+mkT("marketplace")+"</a>"+
+    '<a href="#" onclick="openAuth(\'signup\');return false">'+icon("users")+(sbSession()?sbT("account"):sbT("signUp"))+"</a>"+
     ((typeof _fd!=="undefined"&&_fd.isAdmin)?'<a href="#" class="'+(ui.view==="founder"?"on":"")+'" onclick="openFounder();return false">'+icon("crown")+fdT("founder")+"</a>":"")+
     '<button class="btn primary newbtn" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button>";
   var bn=[["home","home"],["products","box"],["orders","cart"]];
@@ -1539,7 +1572,12 @@ function bizAvatarHtml(cls){
     : '<span class="bizavatar '+(cls||"")+'" aria-hidden="true">'+esc(initials(name))+"</span>";
 }
 function moreSheet(){
+  var _sess=sbSession();
   openSheet(t("more"),
+    '<button class="item" onclick="openAuth(\'signup\')"><span class="thumbini">👤</span><span class="grow"><span class="t">'+
+      (_sess?esc(sbT("signedInAs")+" "+(_sess.user.email||"")):esc(sbT("signUp")))+'</span><br><span class="s">'+
+      (_sess?esc(sbT("account")):esc(sbT("signIn")+" · Google · "+sbT("magicShort")))+"</span></span></button>"+
+    '<div style="height:9px"></div>'+
     ((typeof _fd!=="undefined"&&_fd.isAdmin)
       ? '<button class="item" onclick="openFounder()"><span class="thumbini">'+icon("crown")+'</span><span class="grow"><span class="t">👑 '+fdT("founder")+'</span><br><span class="s">'+fdT("founderSub")+"</span></span></button>"+
         '<div style="height:9px"></div>' : "")+
@@ -1580,10 +1618,21 @@ function pickCountry(code){
 }
 function viewOnboarding(){
   var cfg=_ob.country?countryCfg(_ob.country):null;
+  var _sess=sbSession();
   var h='<div class="hero"><h1>'+t("welcome")+'</h1>'+
     '<p class="promise">'+t("heroPromise")+'</p>'+
     "<p>"+t("heroSub")+"</p>"+
-    '<button class="btn onhero" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>";
+    (_sess
+      ? '<p class="heronote" style="font-weight:800;color:#fff">✅ '+esc(sbT("signedInAs")+" "+(_sess.user.email||""))+"<br>"+sbT("signedInSetup")+"</p>"+
+        '<div class="authcta"><button type="button" class="btn onhero big" onclick="enterAsBiz()">'+sbT("continueSetup")+" ↓</button>"+
+        '<button type="button" class="btn onhero outline big" onclick="openMarket()">🛒 '+mkT("shopNow")+"</button></div>"
+      : '<div class="authcta">'+
+        '<button type="button" class="btn onhero big" onclick="openAuth(\'signup\')"><span>'+sbT("signUp")+
+          '<span class="bsub">'+(state.lang==="fr"?"Create free account":"Créer un compte gratuit")+"</span></span></button>"+
+        '<button type="button" class="btn onhero outline big" onclick="openAuth(\'signin\')"><span>'+sbT("signIn")+
+          '<span class="bsub">'+(state.lang==="fr"?"Sign in":"Se connecter")+"</span></span></button></div>"+
+        '<p class="heronote">'+sbT("welcomeCtaSub")+" "+sbT("guestNote")+"</p>")+
+    '<button class="btn ghost heroshare" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>";
   /* Entry role choice: merchant setup below, or straight into the
      customer marketplace. Bilingual labels so nobody has to guess. */
   h+='<div class="card mt"><h2>'+mkT("enterAs")+"</h2>"+
@@ -1688,6 +1737,7 @@ function viewDashboard(){
     '<div style="min-width:0"><h1 style="overflow-wrap:break-word">'+esc(state.biz.name)+'</h1><p class="small" style="margin:0">'+t("tagline")+
     (state.biz.demo?' · <span class="pill amber">DEMO data</span>':"")+'</p></div></div>'+
     '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>";
+  h+=cloudDashCardHtml();
   h+='<div class="card sharecard collectcard mt"><span class="sharedisc" style="background:rgba(255,255,255,.2)">'+icon("qr")+'</span>'+
     '<div class="grow"><h3 style="margin:0">💳 '+payT("collect")+'</h3>'+
     '<p class="small" style="margin:2px 0 0">'+payT("dashSub")+'<br><b>'+
@@ -1697,7 +1747,6 @@ function viewDashboard(){
     '<div class="grow"><h3 style="margin:0">🛒 '+mkT("shopAsCustomer")+'</h3>'+
     '<p class="small" style="margin:2px 0 0">'+mkT("dashMarketSub")+'</p></div>'+
     '<button class="btn primary" onclick="openMarket()">'+mkT("shopNow")+"</button></div>";
-  h+=cloudDashCardHtml();
   h+=founderDashCardHtml();
   h+='<div class="card sharecard mt"><span class="sharedisc sd-more">'+icon("share")+'</span>'+
     '<div class="grow"><h3 style="margin:0">'+t("shareGrow")+'</h3>'+
@@ -3449,12 +3498,25 @@ var CLOUD_I18N={
   demoBlock:"⚠️ This is the DEMO shop — demo data cannot be published. Remove the demo in Settings, set up your real business, then publish.",
   noWaWarn:"⚠️ No public WhatsApp number: customers will see your products but cannot send you their order. Add WhatsApp in Settings and keep “Show phone/WhatsApp” on.",
   noProducts:"Add at least one product before publishing.",
-  signInFirst:"Sign in first (Settings), then publish your shop.",
+  signInFirst:"Create a free account or sign in first, then publish your shop.",
   working:"Working…",publishing:"Publishing {i}/{n}…",offline:"No connection — check your internet and try again.",
   failed:"Something went wrong: {msg}",sessionExpired:"Your session expired — please sign in again.",
   confirmUnpublish:"Hide your shop?",confirmUnpublishMsg:"Customers will no longer see your shop or products on the marketplace. You can publish again anytime.",
   dashTitle:"🌐 Sell on the marketplace",dashSub:"Create a free merchant account and publish your products — customers across Senegal 🇸🇳 and The Gambia 🇬🇲 see them and order on your WhatsApp.",
   dashBtn:"Create account / sign in",
+  account:"Account",topSignIn:"Sign in",magicShort:"Email link",
+  authTitleSignup:"Create your free account",authTitleSignin:"Sign in to Sama Biz",
+  authSubSignup:"Free for merchants in Senegal 🇸🇳 and The Gambia 🇬🇲. Publish your shop on the marketplace and let customers order on your WhatsApp.",
+  authSubSignin:"Welcome back. Sign in to publish and update your shop on the marketplace.",
+  haveAccount:"Already have an account?",noAccount:"New to Sama Biz?",
+  guestNote:"No account needed to look around, shop as a customer, or try the demo.",
+  welcomeCtaSub:"Sell on the marketplace — customers see your products and order on your WhatsApp. Free to start.",
+  publishBannerTitle:"Create account to publish your shop",
+  publishBannerSub:"You are using Sama Biz as a guest on this phone. Create a free account so customers can find your shop on the marketplace and order on WhatsApp.",
+  signedInSetup:"Now set up your business below, then publish your shop.",
+  continueSetup:"Set up my business",
+  marketSellSub:"Are you a merchant? Create a free account, publish your products, and receive orders on WhatsApp.",
+  chooseWay:"Choose how to continue — all three are free:",
   google:"Continue with Google",orEmail:"or with email",
   magic:"✉️ Email me a sign-in link (no password)",
   magicSent:"Sign-in link sent ✓ Open your email and tap the link — it brings you back here signed in. Check spam if you don't see it.",
@@ -3483,12 +3545,25 @@ var CLOUD_I18N={
   demoBlock:"⚠️ C'est la boutique DÉMO — les données démo ne peuvent pas être publiées. Supprimez la démo dans les Réglages, configurez votre vrai commerce, puis publiez.",
   noWaWarn:"⚠️ Aucun numéro WhatsApp public : les clients verront vos produits mais ne pourront pas vous envoyer leur commande. Ajoutez WhatsApp dans les Réglages et gardez « Afficher téléphone/WhatsApp » activé.",
   noProducts:"Ajoutez au moins un produit avant de publier.",
-  signInFirst:"Connectez-vous d'abord (Réglages), puis publiez votre boutique.",
+  signInFirst:"Créez d'abord un compte gratuit ou connectez-vous, puis publiez votre boutique.",
   working:"En cours…",publishing:"Publication {i}/{n}…",offline:"Pas de connexion — vérifiez votre internet et réessayez.",
   failed:"Une erreur s'est produite : {msg}",sessionExpired:"Votre session a expiré — veuillez vous reconnecter.",
   confirmUnpublish:"Masquer votre boutique ?",confirmUnpublishMsg:"Les clients ne verront plus votre boutique ni vos produits sur le marché. Vous pourrez publier à nouveau à tout moment.",
   dashTitle:"🌐 Vendez sur le marché",dashSub:"Créez un compte commerçant gratuit et publiez vos produits — les clients du Sénégal 🇸🇳 et de Gambie 🇬🇲 les voient et commandent sur votre WhatsApp.",
   dashBtn:"Créer un compte / se connecter",
+  account:"Compte",topSignIn:"Connexion",magicShort:"Lien e-mail",
+  authTitleSignup:"Créez votre compte gratuit",authTitleSignin:"Connectez-vous à Sama Biz",
+  authSubSignup:"Gratuit pour les commerçants du Sénégal 🇸🇳 et de Gambie 🇬🇲. Publiez votre boutique sur le marché et recevez les commandes sur WhatsApp.",
+  authSubSignin:"Bon retour. Connectez-vous pour publier et mettre à jour votre boutique sur le marché.",
+  haveAccount:"Vous avez déjà un compte ?",noAccount:"Nouveau sur Sama Biz ?",
+  guestNote:"Aucun compte nécessaire pour regarder, acheter comme client ou essayer la démo.",
+  welcomeCtaSub:"Vendez sur le marché — les clients voient vos produits et commandent sur votre WhatsApp. Gratuit pour commencer.",
+  publishBannerTitle:"Créez un compte pour publier votre boutique",
+  publishBannerSub:"Vous utilisez Sama Biz en invité sur ce téléphone. Créez un compte gratuit pour que les clients trouvent votre boutique sur le marché et commandent sur WhatsApp.",
+  signedInSetup:"Configurez maintenant votre commerce ci-dessous, puis publiez votre boutique.",
+  continueSetup:"Configurer mon commerce",
+  marketSellSub:"Vous êtes commerçant ? Créez un compte gratuit, publiez vos produits et recevez les commandes sur WhatsApp.",
+  chooseWay:"Choisissez comment continuer — les trois sont gratuits :",
   google:"Continuer avec Google",orEmail:"ou avec e-mail",
   magic:"✉️ Envoyez-moi un lien de connexion (sans mot de passe)",
   magicSent:"Lien de connexion envoyé ✓ Ouvrez votre e-mail et touchez le lien — il vous ramène ici connecté. Vérifiez les spams si vous ne le voyez pas.",
@@ -3517,12 +3592,25 @@ var CLOUD_I18N={
   demoBlock:"⚠️ Boutique DÉMO la — données démo mënunu publier. Faral démo bi ci Réglages, tegal sa biz bu dëgg, ginnaaw bi publier.",
   noWaWarn:"⚠️ Amul numéro WhatsApp public : clients yi dinañu gis sa produits waaye mënunu la yónnee seen commande. Yokkal WhatsApp ci Réglages te bàyyi « Afficher téléphone/WhatsApp » mu ubbeeku.",
   noProducts:"Yokkal au moins benn produit laata publier.",
-  signInFirst:"Dugg bu jëkk (Réglages), ginnaaw bi publier sa boutique.",
+  signInFirst:"Sos compte gratuit walla dugg bu jëkk, ginnaaw bi publier sa boutique.",
   working:"Ñu ngi liggéey…",publishing:"Publier {i}/{n}…",offline:"Amul connexion — xoolal sa internet te jéemaat.",
   failed:"Am na erreur : {msg}",sessionExpired:"Sa session jeex na — duggal waat.",
   confirmUnpublish:"Nëbb sa boutique ?",confirmUnpublishMsg:"Clients yi duñu gisati sa boutique walla sa produits ci marché bi. Mën nga publier waat saa su nekk.",
   dashTitle:"🌐 Jaay ci marché bi",dashSub:"Sos compte commerçant bu gratuit te publier sa produits — clients Sénégal 🇸🇳 ak Gambia 🇬🇲 dinañu leen gis te commande ci sa WhatsApp.",
   dashBtn:"Sos compte / dugg",
+  account:"Compte",topSignIn:"Dugg",magicShort:"Lien e-mail",
+  authTitleSignup:"Sos sa compte gratuit",authTitleSignin:"Dugg ci Sama Biz",
+  authSubSignup:"Gratuit ngir commerçants Sénégal 🇸🇳 ak Gambia 🇬🇲. Publier sa boutique ci marché bi te jot commandes yi ci sa WhatsApp.",
+  authSubSignin:"Dalal ak jàmm. Dugg ngir publier ak yeesal sa boutique ci marché bi.",
+  haveAccount:"Am nga compte ba noppi ?",noAccount:"Bees nga ci Sama Biz ?",
+  guestNote:"Amul compte bu ñu soxla ngir xool, jënd ni client walla jéema démo bi.",
+  welcomeCtaSub:"Jaay ci marché bi — clients yi gis nañu sa produits te commande ci sa WhatsApp. Gratuit ngir tambali.",
+  publishBannerTitle:"Sos compte ngir publier sa boutique",
+  publishBannerSub:"Ñu ngi jëfandikoo Sama Biz ni invité ci telefon bii. Sos compte gratuit ngir clients yi gis sa boutique ci marché bi te commande ci WhatsApp.",
+  signedInSetup:"Tegal léegi sa biz ci suuf, ginnaaw bi publier sa boutique.",
+  continueSetup:"Tegal sama biz",
+  marketSellSub:"Commerçant nga ? Sos compte gratuit, publier sa produits te jot commandes yi ci WhatsApp.",
+  chooseWay:"Tànnal nan nga bëgg a wéy — ñett yépp gratuit lañu :",
   google:"Continuer ak Google",orEmail:"walla ak e-mail",
   magic:"✉️ Yónnee ma lien connexion (amul mot de passe)",
   magicSent:"Lien connexion bi yónnee nañu ko ✓ Ubbi sa e-mail te tëral lien bi — dina la dellu fii dugg nga. Xoolal spam yi su nga gisul ko.",
@@ -3585,22 +3673,28 @@ function sbEnsureSession(){
     .then(function(data){ var s2=sbSaveSession(data); if(!s2)throw new Error(sbT("sessionExpired")); return s2; },
           function(e){ sbClearSession(); throw new Error(sbT("sessionExpired")); });
 }
+function sbSetStatus(msg){
+  ["sb_status","sb_status_sheet"].forEach(function(id){
+    var st=$(id); if(st) st.textContent=msg||""; });
+}
 function sbSetBusy(on,msg){
   _sbBusy=on;
   var btns=document.querySelectorAll(".sbbtn");
   for(var i=0;i<btns.length;i++) btns[i].disabled=on;
-  var st=$("sb_status");
-  if(st) st.textContent=msg||(on?sbT("working"):"");
+  sbSetStatus(msg||(on?sbT("working"):""));
 }
+/* The sheet's fields win when it is open (the card may sit behind it). */
+function sbField(base){ return $(base+"_sheet")||$(base); }
+function sbEmailVal(){ var e=sbField("sb_email"); return e?e.value.trim().toLowerCase():""; }
 function sbCreds(){
-  var email=val("sb_email").toLowerCase(),pass=$("sb_pass")?$("sb_pass").value:"";
-  if(!email||email.indexOf("@")<1){ toast(sbT("enterEmail")); var e=$("sb_email"); if(e)e.focus(); return null; }
-  if(!pass){ toast(sbT("enterBoth")); var p=$("sb_pass"); if(p)p.focus(); return null; }
+  var email=sbEmailVal(),pf=sbField("sb_pass"),pass=pf?pf.value:"";
+  if(!email||email.indexOf("@")<1){ toast(sbT("enterEmail")); var e=sbField("sb_email"); if(e)e.focus(); return null; }
+  if(!pass){ toast(sbT("enterBoth")); if(pf)pf.focus(); return null; }
   return {email:email,password:pass};
 }
 function sbAfterAuth(sess){
   return sbUpsertProfile(sess).catch(function(){ return null; }).then(function(){
-    sbSetBusy(false); render(); toast(sbT("welcome"));
+    sbSetBusy(false); closeModal(); render(); toast(sbT("welcome"));
   });
 }
 function sbSignUp(){
@@ -3611,7 +3705,8 @@ function sbSignUp(){
     .then(function(data){
       var sess=sbSaveSession(data);
       if(sess&&sess.user.id) return sbAfterAuth(sess);
-      sbSetBusy(false); render(); toast(sbT("checkEmail"));
+      sbSetBusy(false); sbSetStatus(sbT("checkEmail")); toast(sbT("checkEmail"));
+      if(!$("sb_email_sheet")) render();
     })
     .catch(function(e){ sbSetBusy(false); toast(sbT("failed").replace("{msg}",e.message)); });
 }
@@ -3628,12 +3723,12 @@ function sbSignIn(){
 }
 function sbForgot(){
   if(_sbBusy)return;
-  var email=val("sb_email").toLowerCase();
-  if(!email||email.indexOf("@")<1){ toast(sbT("enterEmail")); var e=$("sb_email"); if(e)e.focus(); return; }
+  var email=sbEmailVal();
+  if(!email||email.indexOf("@")<1){ toast(sbT("enterEmail")); var e=sbField("sb_email"); if(e)e.focus(); return; }
   sbSetBusy(true);
   sbFetch("/auth/v1/recover?redirect_to="+encodeURIComponent(sbRedirectTo()),
       {method:"POST",body:{email:email}})
-    .then(function(){ sbSetBusy(false); toast(sbT("resetSent")); })
+    .then(function(){ sbSetBusy(false); sbSetStatus(sbT("resetSent")); toast(sbT("resetSent")); })
     .catch(function(e){ sbSetBusy(false); toast(sbT("failed").replace("{msg}",e.message)); });
 }
 /* ---- more sign-in options: Google + email magic link ----
@@ -3660,7 +3755,7 @@ function sbGoogle(){
      → JSON error we can show without leaving the page. */
   fetch(url,{method:"GET",redirect:"manual"}).then(function(r){
     if(r.type==="opaqueredirect"||r.status===0||r.ok){
-      var st=$("sb_status"); if(st)st.textContent=sbT("working");
+      sbSetStatus(sbT("working"));
       try{ if(window.top&&window.top!==window.self){ window.top.location.assign(url); return; } }catch(e){}
       window.location.assign(url);
       return;
@@ -3673,13 +3768,13 @@ function sbGoogle(){
 }
 function sbMagicLink(){
   if(_sbBusy)return;
-  var email=val("sb_email").toLowerCase();
-  if(!email||email.indexOf("@")<1){ toast(sbT("enterEmail")); var e=$("sb_email"); if(e)e.focus(); return; }
+  var email=sbEmailVal();
+  if(!email||email.indexOf("@")<1){ toast(sbT("enterEmail")); var e=sbField("sb_email"); if(e)e.focus(); return; }
   sbSetBusy(true);
   sbFetch("/auth/v1/otp?redirect_to="+encodeURIComponent(sbRedirectTo()),
       {method:"POST",body:{email:email,create_user:true,
         data:{business_name:state.biz?state.biz.name:""}}})
-    .then(function(){ sbSetBusy(false); toast(sbT("magicSent")); })
+    .then(function(){ sbSetBusy(false); sbSetStatus(sbT("magicSent")); toast(sbT("magicSent")); })
     .catch(function(e){ sbSetBusy(false); toast(sbT("failed").replace("{msg}",e.message)); });
 }
 function sbJwtClaims(token){
@@ -3730,7 +3825,7 @@ function sbHandleAuthReturn(){
 function sbSignOut(){
   if(_sbBusy)return; sbSetBusy(true);
   var sess=sbSession();
-  var done=function(){ sbClearSession(); sbSetBusy(false); render(); toast(sbT("signedOut")); };
+  var done=function(){ sbClearSession(); sbSetBusy(false); closeModal(); render(); toast(sbT("signedOut")); };
   if(!sess){ done(); return; }
   sbFetch("/auth/v1/logout",{method:"POST",token:sess.access_token}).then(done,done);
 }
@@ -3797,7 +3892,7 @@ function sbPublish(){
   if(!state.biz||state.biz.demo){ toast(sbT("demoBlock")); return; }
   var items=state.products.filter(function(p){return !p.archived;});
   if(!items.length){ toast(sbT("noProducts")); return; }
-  if(!sbSession()){ go("settings"); setTimeout(function(){toast(sbT("signInFirst"));},80); return; }
+  if(!sbSession()){ openAuth("signup"); toast(sbT("signInFirst")); return; }
   sbSetBusy(true);
   var sess=null,bizId=null,slug=null,map={},variantsDropped=false,conditionDropped=false;
   sbEnsureSession().then(function(s){ sess=s; return sbUpsertProfile(sess); })
@@ -3916,7 +4011,7 @@ function sbPublish(){
   .then(function(){
     state.cloud={businessId:bizId,slug:slug,published:true,lastSync:Date.now(),
       productIds:map,ownerId:sess.user.id,publishedCount:items.length};
-    save(); sbSetBusy(false); render();
+    save(); sbSetBusy(false); closeModal(); render();
     toast(sbT("publishedOk").replace("{n}",items.length)+
       (variantsDropped?"\n"+sbT("variantsSqlNote"):"")+
       (conditionDropped?"\n"+sbT("conditionSqlNote"):""));
@@ -3953,20 +4048,82 @@ function sbUnpublish(){
     });
   });
 }
+/* ---- shared auth form + sheet (welcome, header, marketplace,
+   dashboard banner, Settings, Catalogue all open the same thing) ---- */
+function authFormHtml(mode,suffix){
+  suffix=suffix||"";
+  var signup=mode!=="signin";
+  var enter=signup?"sbSignUp()":"sbSignIn()";
+  return '<p class="small" style="font-weight:750;color:var(--navy)">'+sbT("chooseWay")+"</p>"+
+    '<button class="btn google sbbtn" onclick="sbGoogle()">'+GOOGLE_G_SVG+sbT("google")+"</button>"+
+    '<div class="ordiv" aria-hidden="true">'+sbT("orEmail")+"</div>"+
+    '<label class="f"><span>'+sbT("email")+'</span><input type="email" id="sb_email'+suffix+
+      '" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>'+
+    '<label class="f"><span>'+sbT("password")+'</span><input type="password" id="sb_pass'+suffix+
+      '" autocomplete="'+(signup?"new-password":"current-password")+'" placeholder="••••••••"'+
+      ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();'+enter+'}">'+
+      '<span class="hint">'+sbT("passwordHint")+"</span></label>"+
+    '<button class="btn primary big block sbbtn" onclick="'+enter+'">'+
+      (signup?sbT("signUp"):sbT("signIn"))+"</button>"+
+    '<button class="btn big block sbbtn mt8" onclick="'+(signup?"sbSignIn()":"sbSignUp()")+'">'+
+      (signup?sbT("signIn"):sbT("signUp"))+"</button>"+
+    '<button class="btn block sbbtn mt8" onclick="sbMagicLink()">'+sbT("magic")+"</button>"+
+    '<div class="row between wrapflex"><button class="btn ghost sbbtn" onclick="sbForgot()">'+sbT("forgot")+"</button>"+
+    '<span class="small">'+sbT("guestNote")+"</span></div>";
+}
+var _authMode="signup";
+function openAuth(mode){
+  if(mode==="signup"||mode==="signin") _authMode=mode;
+  var sess=sbSession();
+  if(sess){ openSheet("👤 "+sbT("account"),accountSheetHtml(sess)); return; }
+  var signup=_authMode!=="signin";
+  openSheet(signup?sbT("authTitleSignup"):sbT("authTitleSignin"),
+    '<p class="small">'+(signup?sbT("authSubSignup"):sbT("authSubSignin"))+"</p>"+
+    authFormHtml(_authMode,"_sheet")+
+    '<p class="authswitch">'+(signup?sbT("haveAccount"):sbT("noAccount"))+
+    ' <button type="button" onclick="authSwitch(\''+(signup?"signin":"signup")+'\')">'+
+    (signup?sbT("signIn"):sbT("signUp"))+"</button></p>"+
+    '<p class="small sbstatus" id="sb_status_sheet" role="status"></p>');
+}
+function authSwitch(mode){
+  var email=sbEmailVal();
+  openAuth(mode);
+  var e=$("sb_email_sheet"); if(e&&email) e.value=email;
+}
+function accountSheetHtml(sess){
+  var b=state.biz,cloud=state.cloud||{},live=!!(cloud.published&&cloud.businessId);
+  var h='<p class="small">👤 '+sbT("signedInAs")+" <b>"+esc(sess.user.email||"")+"</b></p>";
+  if(!b){
+    h+='<p class="notice">ℹ️ '+sbT("signedInSetup")+"</p>"+
+      '<button class="btn primary big block mt" onclick="authContinueSetup()">'+sbT("continueSetup")+" →</button>";
+  } else if(b.demo){
+    h+='<p class="notice amber">ℹ️ '+sbT("demoBlock")+"</p>";
+  } else {
+    h+=(live
+      ? '<p class="notice green">✅ <b>'+sbT("live")+"</b><br>"+
+        esc(sbT("liveSub").replace("{n}",cloud.publishedCount||0)
+          .replace("{when}",cloud.lastSync?fmtDate(cloud.lastSync):"—"))+"</p>"
+      : '<p class="notice">ℹ️ <b>'+sbT("notLive")+"</b><br>"+sbT("notLiveSub")+"</p>")+
+      '<button class="btn primary big block sbbtn mt" onclick="sbPublish()">'+
+        (live?sbT("update"):sbT("publish"))+"</button>";
+  }
+  h+='<div class="row mt8 wrapflex"><button class="btn grow sbbtn" onclick="openMarket()">'+sbT("viewMarket")+"</button>"+
+    (b?'<button class="btn grow sbbtn" onclick="closeModal();go(\'settings\')">'+t("settings")+"</button>":"")+
+    '<button class="btn grow sbbtn" onclick="sbSignOut()">'+sbT("signOut")+"</button></div>"+
+    '<p class="small sbstatus" id="sb_status_sheet" role="status"></p>';
+  return h;
+}
+function authContinueSetup(){
+  closeModal();
+  if(ui.market){ exitMarket(); }
+  else { go("home"); setTimeout(enterAsBiz,60); }
+}
 function cloudCardHtml(){
   var sess=sbSession(),b=state.biz;
   var h='<div class="card mt cloudcard"><h2>'+sbT("title")+'</h2><p class="small">'+sbT("sub")+"</p>";
   if(b&&b.demo) h+='<p class="notice amber">ℹ️ '+sbT("demoBlock")+"</p>";
   if(!sess){
-    h+='<button class="btn google sbbtn" onclick="sbGoogle()">'+GOOGLE_G_SVG+sbT("google")+"</button>"+
-      '<div class="ordiv" aria-hidden="true">'+sbT("orEmail")+"</div>"+
-      '<label class="f"><span>'+sbT("email")+'</span><input type="email" id="sb_email" autocomplete="email" placeholder="you@example.com"></label>'+
-      '<label class="f"><span>'+sbT("password")+'</span><input type="password" id="sb_pass" autocomplete="current-password" placeholder="••••••••">'+
-      '<span class="hint">'+sbT("passwordHint")+"</span></label>"+
-      '<div class="row wrapflex"><button class="btn primary grow sbbtn" onclick="sbSignIn()">'+sbT("signIn")+"</button>"+
-      '<button class="btn grow sbbtn" onclick="sbSignUp()">'+sbT("signUp")+"</button></div>"+
-      '<button class="btn block sbbtn mt8" onclick="sbMagicLink()">'+sbT("magic")+"</button>"+
-      '<button class="btn ghost sbbtn" onclick="sbForgot()">'+sbT("forgot")+"</button>";
+    h+=authFormHtml("signup","");
   } else {
     var cloud=state.cloud||{},live=!!(cloud.published&&cloud.businessId);
     h+='<p class="small">👤 '+sbT("signedInAs")+" <b>"+esc(sess.user.email||"")+"</b></p>"+
@@ -3977,7 +4134,7 @@ function cloudCardHtml(){
         : '<p class="notice">ℹ️ <b>'+sbT("notLive")+"</b><br>"+sbT("notLiveSub")+"</p>")+
       ((b&&!b.demo&&!(b.publicPhone&&(b.whatsapp||b.phone)))
         ? '<p class="notice amber">'+sbT("noWaWarn")+"</p>":"")+
-      '<button class="btn primary block sbbtn" onclick="sbPublish()"'+(b&&b.demo?" disabled":"")+">"+
+      '<button class="btn primary big block sbbtn" onclick="sbPublish()"'+(b&&b.demo?" disabled":"")+">"+
         (live?sbT("update"):sbT("publish"))+"</button>"+
       '<div class="row mt8 wrapflex"><button class="btn grow sbbtn" onclick="openMarket()">'+sbT("viewMarket")+"</button>"+
       (live?'<button class="btn grow sbbtn" onclick="sbUnpublish()">'+sbT("unpublish")+"</button>":"")+
@@ -3987,26 +4144,36 @@ function cloudCardHtml(){
   return h;
 }
 function cloudDashCardHtml(){
-  if(!state.biz||state.biz.demo) return "";
-  var sess=sbSession(),cloud=state.cloud||{};
-  if(sess&&cloud.published&&cloud.businessId){
+  if(!state.biz) return "";
+  var sess=sbSession(),cloud=state.cloud||{},demo=!!state.biz.demo;
+  if(!sess){
+    /* Guest merchant banner: the #1 thing people asked about. */
+    return '<div class="card authbanner mt"><h3 style="margin:0">👤 '+sbT("publishBannerTitle")+'</h3>'+
+      '<p class="small" style="margin:4px 0 0">'+sbT("publishBannerSub")+
+      (demo?"<br>ℹ️ "+sbT("demoBlock"):"")+'</p>'+
+      '<div class="authbtns">'+
+      '<button class="btn primary big" onclick="openAuth(\'signup\')">'+sbT("signUp")+"</button>"+
+      '<button class="btn big" onclick="openAuth(\'signin\')">'+sbT("signIn")+"</button></div></div>";
+  }
+  if(demo){
+    return '<div class="card sharecard mt"><span class="sharedisc sd-wa">👤</span>'+
+      '<div class="grow"><h3 style="margin:0">'+sbT("account")+'</h3>'+
+      '<p class="small" style="margin:2px 0 0">'+esc(sbT("signedInAs")+" "+(sess.user.email||""))+
+      "<br>ℹ️ "+sbT("demoBlock")+"</p></div>"+
+      '<button class="btn primary" onclick="openAuth()">'+sbT("account")+"</button></div>";
+  }
+  if(cloud.published&&cloud.businessId){
     return '<div class="card sharecard mt"><span class="sharedisc sd-wa">🌐</span>'+
       '<div class="grow"><h3 style="margin:0">'+sbT("live")+'</h3>'+
-      '<p class="small" style="margin:2px 0 0">'+
+      '<p class="small" style="margin:2px 0 0">'+esc(sess.user.email||"")+"<br>"+
       esc(sbT("liveSub").replace("{n}",cloud.publishedCount||0)
         .replace("{when}",cloud.lastSync?fmtDate(cloud.lastSync):"—"))+"</p></div>"+
       '<button class="btn primary sbbtn" onclick="sbPublish()">'+sbT("update")+"</button></div>";
   }
-  if(sess){
-    return '<div class="card sharecard mt"><span class="sharedisc sd-wa">🌐</span>'+
-      '<div class="grow"><h3 style="margin:0">'+sbT("dashTitle")+'</h3>'+
-      '<p class="small" style="margin:2px 0 0">'+sbT("notLiveSub")+"</p></div>"+
-      '<button class="btn primary sbbtn" onclick="sbPublish()">'+sbT("publish")+"</button></div>";
-  }
   return '<div class="card sharecard mt"><span class="sharedisc sd-wa">🌐</span>'+
     '<div class="grow"><h3 style="margin:0">'+sbT("dashTitle")+'</h3>'+
-    '<p class="small" style="margin:2px 0 0">'+sbT("dashSub")+"</p></div>"+
-    '<button class="btn primary" onclick="go(\'settings\')">'+sbT("dashBtn")+"</button></div>";
+    '<p class="small" style="margin:2px 0 0">'+esc(sess.user.email||"")+"<br>"+sbT("notLiveSub")+"</p></div>"+
+    '<button class="btn primary sbbtn" onclick="sbPublish()">'+sbT("publish")+"</button></div>";
 }
 /* ---- real marketplace data (public read, anon) ---- */
 function sbSafeImg(u){
@@ -4104,7 +4271,7 @@ var MARKET_I18N={
    demoNote:"Real published shops appear first with a green REAL badge — order goes straight to the shop on WhatsApp. Amber DEMO shops are examples with test orders only.",
    real:"REAL",realShops:"Real shops on Sama Biz",cat_other:"Other",
    loadingReal:"Loading real shops…",
-   realEmpty:"No real shop has published yet. Merchants: create your free account in Settings, then publish your shop from Catalogue. Demo shops below show how it will look.",
+   realEmpty:"No real shop has published yet. Merchants: tap Create free account above, set up your business, then publish your shop. Demo shops below show how it will look.",
    realError:"Could not load real shops — check your connection. Demo shops are shown below.",retry:"Retry",
    viaReal:"via Sama Biz Marketplace",
    realCheckoutNote:"Your order goes directly to the shop on WhatsApp. Confirm availability, payment and delivery with the shop — no payment inside this page.",
@@ -4135,7 +4302,7 @@ var MARKET_I18N={
    demoNote:"Les vraies boutiques publiées apparaissent en premier avec un badge vert RÉEL — la commande va directement à la boutique sur WhatsApp. Les boutiques DÉMO (badge orange) sont des exemples, commandes test uniquement.",
    real:"RÉEL",realShops:"Vraies boutiques sur Sama Biz",cat_other:"Autre",
    loadingReal:"Chargement des vraies boutiques…",
-   realEmpty:"Aucune vraie boutique n'a encore publié. Commerçants : créez votre compte gratuit dans les Réglages, puis publiez votre boutique depuis Catalogue. Les boutiques démo ci-dessous montrent le résultat.",
+   realEmpty:"Aucune vraie boutique n'a encore publié. Commerçants : touchez Créer un compte gratuit ci-dessus, configurez votre commerce, puis publiez votre boutique. Les boutiques démo ci-dessous montrent le résultat.",
    realError:"Impossible de charger les vraies boutiques — vérifiez votre connexion. Les boutiques démo sont affichées ci-dessous.",retry:"Réessayer",
    viaReal:"via le Marché Sama Biz",
    realCheckoutNote:"Votre commande va directement à la boutique sur WhatsApp. Confirmez disponibilité, paiement et livraison avec la boutique — aucun paiement sur cette page.",
@@ -4166,7 +4333,7 @@ var MARKET_I18N={
    demoNote:"Boutiques yu dëgg yu publier ñoo jëkk ak badge vert DËGG — commande bi dem na directement ci boutique bi ci WhatsApp. Boutiques DÉMO (badge orange) misaal lañu, commandes test rekk.",
    real:"DËGG",realShops:"Boutiques yu dëgg ci Sama Biz",cat_other:"Yeneen",
    loadingReal:"Ñu ngi yeb boutiques yu dëgg…",
-   realEmpty:"Amul boutique bu dëgg bu publier ba léegi. Commerçants: sosleen seen compte gratuit ci Réglages, ginnaaw bi publier seen boutique ci Catalogue. Boutiques démo yi ci suuf won nañu ni dina mel.",
+   realEmpty:"Amul boutique bu dëgg bu publier ba léegi. Commerçants: tëralleen Sos compte gratuit ci kaw, tegal seen biz, ginnaaw bi publier seen boutique. Boutiques démo yi ci suuf won nañu ni dina mel.",
    realError:"Mënunu yeb boutiques yu dëgg — xoolal sa connexion. Boutiques démo yi won nañu leen ci suuf.",retry:"Jéemaat",
    viaReal:"ci Marché Sama Biz",
    realCheckoutNote:"Sa commande dem na directement ci boutique bi ci WhatsApp. Confirmer disponibilité, paiement ak livraison ak boutique bi — amul paiement ci page bi.",
@@ -4624,11 +4791,23 @@ function viewMarket(){
   var cats=["electronics","accessories","clothing","beauty"];
   if(mkAllItems().some(function(x){return x.item.cat==="other";})) cats.push("other");
   var realN=_mkReal.shops.length;
+  var _sess=sbSession();
   var h='<div class="hero"><h1>'+mkT("heroTitle")+
     (realN?' <span class="pill real" style="vertical-align:middle">✓ '+realN+" × "+mkT("real")+"</span>"
           :' <span class="pill demo" style="vertical-align:middle">'+mkT("demo")+"</span>")+"</h1>"+
     "<p>"+mkT("heroSub")+"</p>"+
-    '<button class="btn onhero" onclick="exitMarket()">'+(state.biz?mkT("backBiz"):mkT("switchBiz"))+"</button></div>"+
+    '<div class="mkheroactions">'+
+    (_sess
+      ? '<button class="btn onhero big" onclick="openAuth()">👤 '+esc(_sess.user.email||sbT("account"))+"</button>"
+      : '<button class="btn onhero big" onclick="openAuth(\'signup\')">'+sbT("signUp")+"</button>"+
+        '<button class="btn onhero outline big" onclick="openAuth(\'signin\')">'+sbT("signIn")+"</button>")+
+    '<button class="btn onhero outline big" onclick="exitMarket()">'+(state.biz?mkT("backBiz"):mkT("switchBiz"))+"</button></div></div>"+
+    (_sess?""
+      : '<div class="card authbanner mt"><h3 style="margin:0">🏪 '+sbT("publishBannerTitle")+'</h3>'+
+        '<p class="small" style="margin:4px 0 0">'+sbT("marketSellSub")+" "+sbT("guestNote")+'</p>'+
+        '<div class="authbtns">'+
+        '<button class="btn primary big" onclick="openAuth(\'signup\')">'+sbT("signUp")+"</button>"+
+        '<button class="btn big" onclick="openAuth(\'signin\')">'+sbT("signIn")+"</button></div></div>")+
     '<p class="notice mt">ℹ️ '+mkT("demoNote")+"</p>"+
     (_mkReal.status==="loading"
       ? '<p class="notice mt">⏳ '+mkT("loadingReal")+"</p>"
@@ -7599,7 +7778,7 @@ var FD_I18N={
   title:"👑 Founder Dashboard",sub:"Sama Biz company view · real Supabase data · times in Europe/Rome (Italy)",
   refresh:"↻ Refresh",loading:"Loading company data…",gateTitle:"Founder only",
   gateMsg:"This area is for the Sama Biz founder only. Sign in as the founder (an account with is_admin = true in Supabase) to open it. No company data is shown here.",
-  gateChecking:"Checking your account…",signInSettings:"Sign in (Settings)",backHome:"Back to Sama Biz",
+  gateChecking:"Checking your account…",signInSettings:"Sign in",backHome:"Back to Sama Biz",
   overview:"Overview",businesses:"Businesses",subsPayments:"Subscriptions & Payments",
   expenses:"Expenses",representatives:"Representatives",forecast:"Forecast & Targets",
   sqlNotice:"⚠️ Table not created yet — run <b>sama-biz-founder-setup.sql</b> in Supabase (SQL Editor), then tap Refresh. Nothing is broken; this section activates after that.",
@@ -7663,7 +7842,7 @@ var FD_I18N={
   title:"👑 Tableau de bord Fondateur",sub:"Vue entreprise Sama Biz · données Supabase réelles · heures Europe/Rome (Italie)",
   refresh:"↻ Actualiser",loading:"Chargement des données entreprise…",gateTitle:"Réservé au fondateur",
   gateMsg:"Cette zone est réservée au fondateur de Sama Biz. Connectez-vous comme fondateur (compte avec is_admin = true dans Supabase) pour l'ouvrir. Aucune donnée entreprise n'est affichée ici.",
-  gateChecking:"Vérification de votre compte…",signInSettings:"Se connecter (Réglages)",backHome:"Retour à Sama Biz",
+  gateChecking:"Vérification de votre compte…",signInSettings:"Se connecter",backHome:"Retour à Sama Biz",
   overview:"Aperçu",businesses:"Commerces",subsPayments:"Abonnements & Paiements",
   expenses:"Dépenses",representatives:"Représentants",forecast:"Prévisions & Objectifs",
   sqlNotice:"⚠️ Table pas encore créée — exécutez <b>sama-biz-founder-setup.sql</b> dans Supabase (SQL Editor), puis touchez Actualiser. Rien n'est cassé ; cette section s'active après.",
@@ -7965,9 +8144,7 @@ function viewFounder(){
     var checking=sess&&!_fd.adminChecked;
     return '<div class="card empty mt"><div class="big">🔒</div><h2>'+fdT("gateTitle")+"</h2>"+
       "<p>"+(checking?fdT("gateChecking"):fdT("gateMsg"))+"</p>"+
-      (state.biz
-        ? '<button class="btn primary" onclick="go(\'settings\')">'+fdT("signInSettings")+"</button> "
-        : "")+
+      '<button class="btn primary" onclick="openAuth(\'signin\')">'+fdT("signInSettings")+"</button> "+
       (sess&&!checking
         ? '<button class="btn" onclick="fdRecheckAdmin()">'+fdT("refresh")+"</button> " : "")+
       '<button class="btn" onclick="go(\'home\')">'+fdT("backHome")+"</button></div>";
