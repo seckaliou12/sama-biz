@@ -205,6 +205,27 @@ button.item{font:inherit;color:inherit}
 .paper .warbox{display:flex;gap:11px;align-items:flex-start}
 .paper .warbox .bizavatar{width:40px;height:40px;border-radius:11px;font-size:14px}
 .paper img.bizavatar{border-color:#DCE6F2}
+/* invoice-style document: header block, product photos, balance due */
+.paper .dochead{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.paper .docmeta{margin-left:auto;text-align:right;min-width:148px}
+.paper .doctitle{font-size:25px;font-weight:900;color:#0B2447;letter-spacing:.02em;line-height:1.1}
+.paper .docno{font-weight:850;color:#1557B0;margin-top:2px}
+.paper .billto{background:#F3F6FB;border:1px solid #E4EDF8;border-radius:12px;padding:11px 14px;margin:2px 0 6px}
+.paper .billto .blab{font-size:11.5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:#5B6B82}
+.paper td.thumbcell{width:54px;padding-right:8px}
+.paper .itemthumb{width:44px;height:44px;border-radius:9px;object-fit:cover;display:block;background:#EAF2FF;border:1px solid #DCE6F2}
+.paper .itemini{width:44px;height:44px;border-radius:9px;display:grid;place-items:center;background:#EAF2FF;color:#1557B0;font-weight:900;font-size:15px}
+.paper .balancebox{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#FFF1D6;border:1.5px solid #F0D08A;border-radius:12px;padding:13px 15px;margin-top:14px}
+.paper .balancebox .blab{font-weight:900;color:#7A4D00;text-transform:uppercase;letter-spacing:.05em;font-size:13.5px}
+.paper .balancebox .bamt{font-size:23px;font-weight:900;color:#0B2447;white-space:nowrap;letter-spacing:-.01em}
+.paper .paidstamp{display:inline-block;border:2.5px solid #0E7A4F;color:#0E7A4F;border-radius:9px;padding:5px 13px;font-weight:900;letter-spacing:.06em;transform:rotate(-2deg);margin-top:14px;font-size:14px}
+.paper .terms{font-size:12.5px;color:#5B6B82;font-style:italic;text-align:center;margin:14px 0 0}
+.seg.docseg{margin:0 0 12px}
+.doccontrols{max-width:560px;margin:0 auto 12px}
+.doccontrols .duewrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.doccontrols .duewrap label{font-weight:750;font-size:14px;color:var(--navy)}
+.doccontrols input[type=date]{width:auto;flex:1;min-width:160px}
+@media(max-width:560px){.paper{padding:22px 16px}.paper td.thumbcell{width:50px;padding-right:6px}.paper .itemthumb,.paper .itemini{width:40px;height:40px}}
 .qrbox{width:158px;height:158px;margin:0 auto}
 .qrbox svg{width:100%;height:100%;display:block}
 .dashed{border-top:2px dashed #C9D8EC;margin:16px 0}
@@ -385,6 +406,11 @@ var I18N = {
     all:"All",archived:"Archived",inStock:"in stock",left:"left",sold:"sold",itemS:"item(s)",
     walkIn:"Walk-in customer",customer:"Customer",total:"Total",subtotal:"Subtotal",discount:"Discount",
     balance:"Balance",balanceDue:"Balance due",payment:"Payment",paymentMethod:"Payment method",
+    invoice:"Invoice",docType:"Document type",issuedOn:"Issued",dueOn:"Due date",billedTo:"Billed to",
+    unitPrice:"Unit price",unitPriceShort:"Unit",invoiceTerms:"Invoice terms",
+    invoiceTermsHint:"Shown at the bottom of every invoice. Leave empty to hide it.",
+    defaultTerms:"Goods sold cannot be returned or exchanged.",
+    paidStamp:"PAID IN FULL",overdue:"Overdue",dueHint:"Optional — for unpaid or partly paid sales.",
     status:"Status",reference:"Reference",item:"Item",qty:"Qty",price:"Price",amount:"Amount",
     warranty:"Warranty",validUntil:"Valid until",months:"months",keepReceipt:"Keep this receipt for any claim.",
     scanVerify:"Scan to verify this document",issuedWith:"Issued with Sama Biz",
@@ -455,7 +481,12 @@ var I18N = {
     downloadPdf:"Télécharger le PDF",sharePdf:"Partager le PDF",waSummary:"Résumé WhatsApp",viewAll:"Tout voir",
     all:"Tout",archived:"Archivés",inStock:"en stock",left:"restant(s)",sold:"vendu(s)",itemS:"article(s)",
     walkIn:"Client de passage",customer:"Client",total:"Total",subtotal:"Sous-total",discount:"Remise",
-    balance:"Reste",balanceDue:"Reste à payer",payment:"Paiement",paymentMethod:"Moyen de paiement",
+    balance:"Reste",balanceDue:"Solde dû",payment:"Paiement",paymentMethod:"Moyen de paiement",
+    invoice:"Facture",docType:"Type de document",issuedOn:"Émise le",dueOn:"Date d'échéance",billedTo:"Facturé à",
+    unitPrice:"Prix unitaire",unitPriceShort:"PU",invoiceTerms:"Conditions de la facture",
+    invoiceTermsHint:"Affichées en bas de chaque facture. Laissez vide pour les masquer.",
+    defaultTerms:"Toutes marchandises vendues ne peuvent être reprises ni échangées.",
+    paidStamp:"PAYÉ INTÉGRALEMENT",overdue:"En retard",dueHint:"Optionnel — pour les ventes non payées ou partiellement payées.",
     status:"Statut",reference:"Référence",item:"Article",qty:"Qté",price:"Prix",amount:"Montant",
     warranty:"Garantie",validUntil:"Valable jusqu'au",months:"mois",keepReceipt:"Gardez ce reçu pour toute réclamation.",
     scanVerify:"Scannez pour vérifier ce document",issuedWith:"Émis avec Sama Biz",
@@ -524,6 +555,11 @@ var I18N = {
     week:"Ayubés",month:"Weer",year:"At",avgOrder:"Commande bu digg",newCustomers:"Clients yu bees",
     downloadPdf:"Yeb PDF bi",sharePdf:"Séddale PDF bi",viewAll:"Xool yépp",customer:"Client",
     total:"Total",discount:"Wàññi",balanceDue:"Li des a fey",payment:"Fey",cash:"Espèces",
+    invoice:"Facture",docType:"Type de document",issuedOn:"Émise le",dueOn:"Date d'échéance",billedTo:"Facturé à",
+    unitPrice:"Prix unitaire",unitPriceShort:"PU",invoiceTerms:"Conditions de la facture",
+    invoiceTermsHint:"Affichées en bas de chaque facture. Laissez vide pour les masquer.",
+    defaultTerms:"Toutes marchandises vendues ne peuvent être reprises ni échangées.",
+    paidStamp:"FEY NA YÉPP",overdue:"En retard",dueHint:"Optionnel — pour les ventes non payées ou partiellement payées.",
     warranty:"Garantie",thankYou:"Jërëjëf ci sa confiance !",language:"Làkk",phone:"Telefon",
     address:"Adresse",serial:"Numéro de série",product:"Produit",
     country:"Réew",whereBiz:"Fan la sa biz nekk ?",
@@ -1974,7 +2010,8 @@ function orderListHtml(){
 function newOrder(customerId){
   if(!state.biz){ toast("Set up your business first"); return; }
   ui.orderDraft={customerId:customerId||"",newName:"",newPhone:"",items:[],discount:0,
-    method:"cash",provider:"Wave",ref:"",amountPaid:"",status:"completed",payChoice:"paid",warrantyMonths:0,serial:""};
+    method:"cash",provider:"Wave",ref:"",amountPaid:"",status:"completed",payChoice:"paid",warrantyMonths:0,serial:"",
+    docType:"receipt",dueDate:""};
   openSheet(t("newSale"),orderFormHtml());
   bindOrderForm();
 }
@@ -1998,6 +2035,13 @@ function orderFormHtml(){
     '<div class="f2 mt"><label class="f"><span>'+t("discount")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+')</span><input type="number" inputmode="decimal" min="0" step="any" id="of_discount" value="'+(d.discount?d.discount/100:"")+'" placeholder="0"></label>'+
     '<label class="f"><span>'+t("orderStatus")+'</span><select id="of_status">'+
       ORDER_STATUSES.map(function(s){return '<option value="'+s+'"'+(d.status===s?" selected":"")+">"+t(s)+"</option>";}).join("")+"</select></label></div>"+
+    '<label class="f" style="margin-bottom:6px"><span>'+t("docType")+'</span></label>'+
+    '<div class="seg docseg" role="group" aria-label="'+esc(t("docType"))+'">'+
+    '<button type="button" id="of_doc_receipt" class="'+(d.docType!=="invoice"?"on":"")+'" onclick="setDraftDocType(\'receipt\')">🧾 '+t("receipt")+'</button>'+
+    '<button type="button" id="of_doc_invoice" class="'+(d.docType==="invoice"?"on":"")+'" onclick="setDraftDocType(\'invoice\')">📄 '+t("invoice")+'</button></div>'+
+    '<div id="of_due_wrap" style="display:'+(d.docType==="invoice"||d.payChoice!=="paid"?"block":"none")+'">'+
+    '<label class="f"><span>'+t("dueOn")+' <span class="hint">'+t("dueHint")+'</span></span>'+
+    '<input type="date" id="of_due" value="'+esc(d.dueDate||"")+'"></label></div>'+
     '<div class="f2"><label class="f"><span>'+t("payment")+'</span><select id="of_paychoice">'+
       [["paid",t("paidInFull")],["partial",t("partlyPaid")],["unpaid",t("notPaidYet")]].map(function(o){
         return '<option value="'+o[0]+'"'+(d.payChoice===o[0]?" selected":"")+">"+o[1]+"</option>";}).join("")+"</select></label>"+
@@ -2026,9 +2070,24 @@ function bindOrderForm(){
   $("of_discount").oninput=function(){ui.orderDraft.discount=parseMoney(this.value);drawOrderLines();};
   $("of_method").onchange=function(){ui.orderDraft.method=this.value;
     $("of_provider_wrap").style.display=this.value==="mobile"?"block":"none";};
-  $("of_paychoice").onchange=function(){ui.orderDraft.payChoice=this.value;drawOrderLines();};
+  $("of_paychoice").onchange=function(){ui.orderDraft.payChoice=this.value;syncDueWrap();drawOrderLines();};
   $("of_paid").oninput=function(){ui.orderDraft.amountPaid=this.value;drawOrderLines();};
   drawOrderLines();
+}
+/* Document type (receipt / invoice) + optional due date on a new sale.
+   The due-date field appears for invoices and for unpaid/partly-paid
+   sales; it stays optional. */
+function syncDueWrap(){
+  var w=$("of_due_wrap"); if(!w||!ui.orderDraft)return;
+  w.style.display=(ui.orderDraft.docType==="invoice"||ui.orderDraft.payChoice!=="paid")?"block":"none";
+}
+function setDraftDocType(type){
+  if(!ui.orderDraft)return;
+  ui.orderDraft.docType=type==="invoice"?"invoice":"receipt";
+  var r=$("of_doc_receipt"), i=$("of_doc_invoice");
+  if(r)r.className=ui.orderDraft.docType==="receipt"?"on":"";
+  if(i)i.className=ui.orderDraft.docType==="invoice"?"on":"";
+  syncDueWrap();
 }
 function addManualItem(){
   var name=val("of_manualname"), price=parseMoney(val("of_manualprice"));
@@ -2104,6 +2163,8 @@ function saveOrder(){
     provider:val("of_method")==="mobile"?val("of_provider"):"",ref:val("of_ref"),
     status:val("of_status")||"completed",payStatus:tt.paid>=tt.total?"paid":tt.paid>0?"partial":"unpaid",
     warrantyMonths:Math.max(0,parseInt(val("of_war"),10)||0),serial:val("of_serial"),
+    docType:d.docType==="invoice"?"invoice":"receipt",
+    dueDate:(tt.balance>0&&val("of_due"))?new Date(val("of_due")+"T12:00:00").getTime():null,
     createdAt:Date.now(),stockApplied:false};
   state.orders.unshift(o);
   applyStock(o);
@@ -2140,7 +2201,7 @@ function orderDetail(id){
       '<div class="row"><input type="number" inputmode="decimal" min="0" step="any" id="od_addpay" placeholder="'+t("record")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+')" class="grow">'+
       '<button class="btn primary" onclick="recordPayment(\''+o.id+'\')">'+t("record")+'</button></div>':"")+
     '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
-    '<button class="btn primary" onclick="receiptDetail(\''+o.id+'\')">'+icon("receipt")+t("receipt")+"</button>"+
+    '<button class="btn primary" onclick="receiptDetail(\''+o.id+'\')">'+icon("receipt")+docLabel(o)+"</button>"+
     (phone?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,orderConfirmText(o))+'">'+icon("wa")+t("confirmOrder")+"</a>":"")+
     (phone&&orderBalance(o)>0?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,paymentReminderText(o))+'">'+icon("wa")+t("payReminder")+"</a>":"")+
     '<button class="btn" onclick="warrantyForm(null,\''+o.id+'\')">'+icon("shield")+t("addWarranty")+"</button>"+
@@ -2402,7 +2463,47 @@ function shareReportPdf(){
   });
 }
 
-/* ---- receipts ---- */
+/* ---- receipts & invoices ----
+   Every sale is a document: a receipt (Reçu) by default, or an invoice
+   (Facture) when the merchant chooses it — same number, same QR proof,
+   plus issued/due dates, a prominent balance due and invoice terms.
+   docType / dueDate / biz.invoiceTerms are optional fields, so orders
+   and businesses saved before this feature keep working unchanged. */
+function docTypeOf(o){ return o&&o.docType==="invoice"?"invoice":"receipt"; }
+function docLabel(o){ return docTypeOf(o)==="invoice"?t("invoice"):t("receipt"); }
+function defaultInvoiceTerms(){ return t("defaultTerms"); }
+function invoiceTerms(){
+  var v=state.biz&&state.biz.invoiceTerms;
+  return typeof v==="string"?v:defaultInvoiceTerms();
+}
+function dateInputVal(ts){
+  var d=new Date(ts);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function isOverdue(o){
+  return !!(o&&o.dueDate&&orderBalance(o)>0&&dateInputVal(o.dueDate)<dateInputVal(Date.now()));
+}
+/* Product photo for a sale line, looked up live from the product so
+   existing receipts gain photos too; initials when there is none. */
+function itemPhoto(i){
+  var p=i&&i.productId?productById(i.productId):null, ph=p&&p.photo;
+  return (typeof ph==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(ph))?ph:"";
+}
+function itemThumbHtml(i){
+  var ph=itemPhoto(i);
+  return ph?'<img class="itemthumb" src="'+ph+'" alt="'+esc(i.name)+'">'
+           :'<span class="itemini" aria-hidden="true">'+esc(initials(i.name))+"</span>";
+}
+function setDocType(id,type){
+  var o=orderById(id); if(!o)return;
+  o.docType=type==="invoice"?"invoice":"receipt";
+  save(); receiptDetail(id);
+}
+function setDueDate(id,v){
+  var o=orderById(id); if(!o)return;
+  o.dueDate=v?new Date(v+"T12:00:00").getTime():null;
+  save(); receiptDetail(id);
+}
 function viewReceipts(){
   return "<h1>"+t("receipts")+'</h1><p class="small">'+t("receiptsSub")+'</p>'+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
@@ -2421,7 +2522,8 @@ function receiptListHtml(){
     return '<button class="item" onclick="receiptDetail(\''+o.id+'\')"><span class="thumbini">🧾</span>'+
       '<span class="grow"><span class="t">'+esc(o.receiptNo)+'</span><br><span class="s">'+
       esc(cust?cust.name:o.customerName)+" · "+fmtDate(o.createdAt)+'</span></span>'+
-      '<span><span class="amt">'+fmt(orderTotal(o))+"</span><br>"+payPill(o)+"</span></button>";
+      '<span><span class="amt">'+fmt(orderTotal(o))+"</span><br>"+
+      (docTypeOf(o)==="invoice"?'<span class="pill">📄 '+t("invoice")+"</span> ":"")+payPill(o)+"</span></button>";
   }).join("")+"</div>";
 }
 function receiptWarranty(o){
@@ -2429,46 +2531,74 @@ function receiptWarranty(o){
 }
 function receiptPayload(o){
   var cust=customerById(o.customerId);
-  var core=["SAMA BIZ RECEIPT",o.receiptNo,state.biz.name,fmtDate(o.createdAt),
+  var inv=docTypeOf(o)==="invoice";
+  var core=["SAMA BIZ "+(inv?"INVOICE":"RECEIPT"),o.receiptNo,state.biz.name,fmtDate(o.createdAt),
     "Customer: "+(cust?cust.name:o.customerName),
     o.items.map(function(i){return i.name+" x"+i.qty+" = "+fmt(i.price*i.qty);}).join("; "),
-    "Total: "+fmt(orderTotal(o)),"Paid: "+fmt(o.amountPaid),"Balance: "+fmt(orderBalance(o))].join("\n");
+    "Total: "+fmt(orderTotal(o)),"Paid: "+fmt(o.amountPaid),"Balance: "+fmt(orderBalance(o))]
+    .concat(o.dueDate?["Due: "+fmtDay(o.dueDate)]:[]).join("\n");
   var hash=bytesToHex(sha256BytesSync(qrUtf8Bytes(core))).slice(0,32);
   return core+"\nProof: "+hash;
 }
 function receiptDetail(id,justCreated){
   var o=orderById(id); if(!o)return;
   var cust=customerById(o.customerId), w=receiptWarranty(o), b=state.biz;
+  var inv=docTypeOf(o)==="invoice", bal=orderBalance(o), overdue=isOverdue(o);
   var payload=receiptPayload(o);
+  warmReceiptImages(o); /* product photos + logo ready for PDF share */
   var paper='<div class="paper" id="paper">'+
-    '<div class="row">'+bizAvatarHtml("lg")+
-    '<div class="grow"><h2 style="margin:0;overflow-wrap:break-word">'+esc(b.name)+'</h2>'+
-    '<div class="small muted">'+esc(b.address||"")+(b.phone?"<br>☎ "+esc(b.phone):"")+
-    (b.whatsapp&&b.whatsapp!==b.phone?" · WhatsApp "+esc(b.whatsapp):"")+"</div></div></div>"+
-    '<div class="dashed"></div><div class="row between"><b>'+t("receipt").toUpperCase()+'</b><b>'+esc(o.receiptNo)+"</b></div>"+
-    '<div class="row between small muted"><span>'+fmtDate(o.createdAt)+'</span><span>'+esc(t(o.status))+"</span></div>"+
-    '<p class="small" style="margin-top:8px">'+t("customer")+': <b>'+esc(cust?cust.name:o.customerName)+"</b>"+
-    (cust&&cust.phone?" · "+esc(cust.phone):"")+"</p>"+
-    "<table><tr><th>"+t("item")+"</th><th class='r'>"+t("qty")+"</th><th class='r'>"+t("price")+"</th><th class='r'>"+t("amount")+"</th></tr>"+
-    o.items.map(function(i){return "<tr><td>"+esc(i.name)+(i.serial?'<br><span class="small muted">S/N '+esc(i.serial)+"</span>":"")+
-      "</td><td class='r'>"+i.qty+"</td><td class='r'>"+fmt(i.price)+"</td><td class='r'>"+fmt(i.price*i.qty)+"</td></tr>";}).join("")+
+    '<div class="dochead">'+bizAvatarHtml("lg")+
+    '<div class="grow" style="min-width:150px"><h2 style="margin:0;overflow-wrap:break-word">'+esc(b.name)+'</h2>'+
+    '<div class="small muted">'+(b.address?esc(b.address)+"<br>":"")+
+    (b.phone?"☎ "+esc(b.phone):"")+
+    (b.whatsapp&&b.whatsapp!==b.phone?(b.phone?" · ":"")+"WhatsApp "+esc(b.whatsapp):"")+"</div></div>"+
+    '<div class="docmeta"><div class="doctitle">'+docLabel(o).toUpperCase()+'</div>'+
+    '<div class="docno">N° '+esc(o.receiptNo)+'</div>'+
+    '<div class="small muted">'+t("issuedOn")+" : "+fmtDay(o.createdAt)+
+    (o.dueDate&&bal>0?"<br>"+t("dueOn")+" : <b"+(overdue?' style="color:#B3261E"':"")+">"+fmtDay(o.dueDate)+"</b>"+
+      (overdue?' <span class="pill red">'+t("overdue")+"</span>":""):"")+
+    "<br>"+esc(t(o.status))+"</div></div></div>"+
+    '<div class="dashed"></div>'+
+    '<div class="billto"><div class="blab">'+(inv?t("billedTo"):t("customer"))+'</div>'+
+    '<b style="color:#0B2447">'+esc(cust?cust.name:o.customerName)+"</b>"+
+    (cust&&cust.phone?'<span class="small muted"> · '+esc(cust.phone)+"</span>":"")+
+    (cust&&cust.address?'<div class="small muted">'+esc(cust.address)+"</div>":"")+"</div>"+
+    "<table><tr><th></th><th>"+t("item")+"</th><th class='r'>"+t("qty")+"</th><th class='r'>"+t("amount")+"</th></tr>"+
+    o.items.map(function(i){return "<tr><td class='thumbcell'>"+itemThumbHtml(i)+"</td>"+
+      "<td><b>"+esc(i.name)+'</b><br><span class="small muted">'+t("unitPriceShort")+" : "+fmt(i.price)+"</span>"+
+      (i.serial?'<br><span class="small muted">S/N '+esc(i.serial)+"</span>":"")+
+      "</td><td class='r'>"+i.qty+"</td><td class='r'><b>"+fmt(i.price*i.qty)+"</b></td></tr>";}).join("")+
     (o.discount?"<tr><td colspan='3'>"+t("discount")+"</td><td class='r'>− "+fmt(o.discount)+"</td></tr>":"")+
     "<tr class='totrow'><td colspan='3'>"+t("total").toUpperCase()+"</td><td class='r'>"+fmt(orderTotal(o))+"</td></tr>"+
     "<tr><td colspan='3'>"+t("paid")+" ("+esc(methodLabel(o))+")</td><td class='r'>"+fmt(o.amountPaid)+"</td></tr>"+
-    (orderBalance(o)>0?"<tr><td colspan='3'><b>"+t("balanceDue")+"</b></td><td class='r'><b>"+fmt(orderBalance(o))+"</b></td></tr>":"")+
     "</table>"+
-    (o.ref?'<p class="small muted">'+t("payRef")+': '+esc(o.ref)+"</p>":"")+
+    (o.ref?'<p class="small muted" style="margin-top:8px">'+t("payRef")+': '+esc(o.ref)+"</p>":"")+
+    (bal>0?'<div class="balancebox"><span><span class="blab">'+t("balanceDue")+"</span>"+
+      (o.dueDate?'<br><span class="small" style="color:#7A4D00">'+t("dueOn")+" : "+fmtDay(o.dueDate)+
+        (overdue?" · <b>"+t("overdue")+"</b>":"")+"</span>":"")+
+      '</span><span class="bamt">'+fmt(bal)+"</span></div>"
+      :(orderTotal(o)>0?'<div><span class="paidstamp">✓ '+t("paidStamp")+"</span></div>":""))+
     (w?'<div class="notice green warbox" style="margin-top:12px">'+
       (bizLogo()?bizAvatarHtml(""):'<span aria-hidden="true" style="font-size:22px">🛡️</span>')+
       '<span><b>'+t("warranty")+' — '+esc(b.name)+':</b> '+esc(w.productName)+
       (w.serial?" · S/N "+esc(w.serial):"")+"<br>"+t("validUntil")+" <b>"+fmtDay(w.expiry)+"</b> ("+w.months+" "+t("months")+"). "+t("keepReceipt")+"</span></div>":"")+
-    '<div class="dashed"></div><div class="qrbox">'+qrSvg(payload,"Receipt QR proof")+"</div>"+
+    (inv&&invoiceTerms()?'<p class="terms">'+esc(invoiceTerms())+"</p>":"")+
+    '<div class="dashed"></div><div class="qrbox">'+qrSvg(payload,docLabel(o)+" QR proof")+"</div>"+
     '<p class="small muted" style="text-align:center">'+t("scanVerify")+' '+esc(o.receiptNo)+"<br>"+esc(b.footer||t("thankYou"))+
     "<br>"+t("issuedWith")+" · "+t("tagline")+"</p></div>";
+  var controls='<div class="doccontrols noprint">'+
+    '<div class="seg docseg" role="group" aria-label="'+esc(t("docType"))+'">'+
+    '<button type="button" class="'+(!inv?"on":"")+'" onclick="setDocType(\''+o.id+'\',\'receipt\')">🧾 '+t("receipt")+'</button>'+
+    '<button type="button" class="'+(inv?"on":"")+'" onclick="setDocType(\''+o.id+'\',\'invoice\')">📄 '+t("invoice")+"</button></div>"+
+    (bal>0?'<div class="duewrap"><label for="doc_due">'+t("dueOn")+'</label>'+
+      '<input type="date" id="doc_due" aria-label="'+esc(t("dueOn"))+'" value="'+(o.dueDate?dateInputVal(o.dueDate):"")+
+      '" onchange="setDueDate(\''+o.id+'\',this.value)">'+
+      (o.dueDate?'<button type="button" class="btn sm ghost" onclick="setDueDate(\''+o.id+'\',\'\')">✕</button>':"")+
+      "</div>":"")+"</div>";
   var phone=cust?cust.phone:"";
-  openSheet(t("receipt")+" "+o.receiptNo,
+  openSheet(docLabel(o)+" "+o.receiptNo,
     (justCreated?'<div class="notice green mb">✅ '+t("saleSaved")+'</div>':"")+
-    paper+
+    controls+paper+
     '<div class="grid mt noprint" style="grid-template-columns:1fr 1fr">'+
     (phone?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+t("waReceipt")+"</a>":
       '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink("",receiptText(o))+'">'+icon("wa")+t("shareReceipt")+"</a>")+
@@ -2478,16 +2608,21 @@ function receiptDetail(id,justCreated){
     '<button class="btn" onclick="orderDetail(\''+o.id+'\')">'+t("orderDetails")+"</button>"+
     '<button class="btn" onclick="closeModal();newOrder()">'+icon("plus")+t("newSale")+"</button></div>");
 }
+
 function receiptText(o){
   var cust=customerById(o.customerId), w=receiptWarranty(o);
-  return "🧾 *"+t("receipt")+" "+o.receiptNo+"* — "+state.biz.name+"\n"+fmtDate(o.createdAt)+"\n"+
+  var inv=docTypeOf(o)==="invoice", bal=orderBalance(o);
+  return (inv?"📄":"🧾")+" *"+docLabel(o)+" "+o.receiptNo+"* — "+state.biz.name+"\n"+
+    t("issuedOn")+": "+fmtDay(o.createdAt)+
+    (o.dueDate&&bal>0?"\n"+t("dueOn")+": "+fmtDay(o.dueDate)+(isOverdue(o)?" ("+t("overdue")+")":""):"")+"\n"+
     t("customer")+": "+(cust?cust.name:o.customerName)+"\n"+
     o.items.map(function(i){return "• "+i.name+" × "+i.qty+" — "+fmt(i.price*i.qty);}).join("\n")+
     (o.discount?"\n"+t("discount")+": − "+fmt(o.discount):"")+
     "\n*"+t("total")+": "+fmt(orderTotal(o))+"* · "+t("paid")+": "+fmt(o.amountPaid)+
-    (orderBalance(o)>0?" · "+t("balance")+": "+fmt(orderBalance(o)):"")+
+    (bal>0?"\n*"+t("balanceDue")+": "+fmt(bal)+"*":"")+
     "\n"+t("payment")+": "+methodLabel(o)+(o.ref?" · "+t("reference")+" "+o.ref:"")+
     (w?"\n🛡️ "+t("warranty")+" "+t("until").toLowerCase()+" "+fmtDay(w.expiry)+(w.serial?" · S/N "+w.serial:""):"")+
+    (inv&&invoiceTerms()?"\n_"+invoiceTerms()+"_":"")+
     "\n"+(state.biz.footer||t("thankYou"))+"\n— via Sama Biz";
 }
 
@@ -2537,38 +2672,159 @@ function warmLogoPdf(){
   _logoPdfLoading=logo;
   prepareLogoPdf(function(){ if(_logoPdfLoading===logo)_logoPdfLoading=""; });
 }
+/* Product photos prepared for PDF embedding: square centre-cropped
+   JPEG thumbnails (max 192px), cached by photo data URL like the logo,
+   so a warmed receipt can still share inside the tap gesture. */
+var _thumbPdfCache={};
+function prepareThumbPdf(photo,cb){
+  if(_thumbPdfCache[photo]){ cb(_thumbPdfCache[photo]); return; }
+  var img=new Image();
+  img.onload=function(){
+    try{
+      var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+      if(!w||!h){ cb(null); return; }
+      var s=Math.max(1,Math.min(192,w,h));
+      var cv=document.createElement("canvas");
+      cv.width=s; cv.height=s;
+      var ctx=cv.getContext("2d");
+      ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,s,s);
+      ctx.imageSmoothingEnabled=true;
+      try{ ctx.imageSmoothingQuality="high"; }catch(e){}
+      var sc=Math.max(s/w,s/h), dw=w*sc, dh=h*sc;
+      ctx.drawImage(img,(s-dw)/2,(s-dh)/2,dw,dh);
+      var bin=atob(cv.toDataURL("image/jpeg",0.85).split(",")[1]);
+      var bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      var out={bytes:bytes,w:s,h:s};
+      _thumbPdfCache[photo]=out;
+      cb(out);
+    }catch(e){ cb(null); }
+  };
+  img.onerror=function(){ cb(null); };
+  img.src=photo;
+}
+/* Logo + one embedded thumbnail per distinct product photo on the
+   document; thumbIndex maps each sale line to its thumbnail (or null,
+   which renders as an initials box in the PDF). */
+function prepareReceiptImages(o,cb){
+  prepareLogoPdf(function(logo){
+    var photos=o.items.map(itemPhoto);
+    var uniq=[];
+    photos.forEach(function(ph){ if(ph&&uniq.indexOf(ph)<0)uniq.push(ph); });
+    var thumbs=[], indexByPhoto={}, pending=uniq.length;
+    function done(){
+      cb({logo:logo,thumbs:thumbs,thumbIndex:photos.map(function(p){
+        return p&&indexByPhoto[p]!=null?indexByPhoto[p]:null;
+      })});
+    }
+    if(!pending){ done(); return; }
+    uniq.forEach(function(ph){
+      prepareThumbPdf(ph,function(img){
+        if(img){ indexByPhoto[ph]=thumbs.length; thumbs.push(img); }
+        if(--pending===0)done();
+      });
+    });
+  });
+}
+function warmReceiptImages(o){ if(o)prepareReceiptImages(o,function(){}); }
 function buildPdf(title,lines,qrPayload,opts){
-  /* lines: {t,size,bold,color,space,x,logoThumb} ; A4 portrait.
-     opts: {image:{bytes,w,h}, indentLines} — image is the business logo,
-     drawn next to the first indentLines lines (business name block) and
-     again small beside any line flagged logoThumb (the warranty). */
+  /* A4 portrait. Line kinds:
+       {t,size,bold,italic,color,space,gap,x,align,logoThumb} wrapped text
+       {cols:[{t,x,align,size,bold,color}],size,space,gap,bg,bgPad,
+        img,ini,imgSize,imgX} one table row (img = index into
+        opts.images, ini = initials box when there is no photo)
+       {rule:"blue"|"strong"|"light",space,gap} horizontal rule
+     opts: {image:{bytes,w,h}, images:[{bytes,w,h}], indentLines} —
+     image is the business logo (/Im1), drawn next to the first
+     indentLines lines (business name block) and again small beside any
+     line flagged logoThumb (the warranty); images are extra embedded
+     pictures (product photos, /Im2, /Im3, ...). */
   opts=opts||{};
-  var image=opts.image||null, indentLines=image?(opts.indentLines||0):0;
-  var PW=595.28,PH=841.89,M=48,W=PW-M*2;
+  var image=opts.image||null, extraImages=opts.images||[];
+  var indentLines=image?(opts.indentLines||0):0;
+  var PW=595.28,PH=841.89,M=48,W=PW-M*2,R=PW-M;
   var pages=[[]], y=86;
   function put(s){pages[pages.length-1].push(s);}
-  function text(str,x,yTop,size,bold,color){
-    put("BT /"+(bold?"F2":"F1")+" "+size+" Tf "+(color||"0.08 0.15 0.25")+" rg 1 0 0 1 "+
+  /* Helvetica character widths (units/1000) for right/centre alignment */
+  var CHAR_W={" ":278,"!":278,'"':355,"#":556,"$":556,"%":889,"&":667,"'":222,
+    "(":333,")":333,"*":389,"+":584,",":278,"-":333,".":278,"/":278,":":278,
+    ";":278,"<":584,"=":584,">":584,"?":556,"@":1015,"°":400,
+    A:667,B:667,C:722,D:722,E:667,F:611,G:778,H:722,I:278,J:500,K:667,L:556,
+    M:833,N:722,O:778,P:667,Q:778,R:722,S:667,T:611,U:722,V:667,W:944,X:667,
+    Y:667,Z:611,a:556,b:556,c:500,d:556,e:556,f:278,g:556,h:556,i:222,j:222,
+    k:500,l:222,m:833,n:556,o:556,p:556,q:556,r:333,s:500,t:278,u:556,v:500,
+    w:722,x:500,y:500,z:500,"é":556,"è":556,"ê":556,"ë":556,"à":556,"á":556,
+    "â":556,"ç":500,"î":278,"ï":278,"ô":556,"ù":556,"û":556,"ü":556,"É":667,
+    "È":667,"À":667,"Ç":722};
+  function textWidth(str,size,bold){
+    var w=0; str=String(str);
+    for(var i=0;i<str.length;i++){
+      var ch=str[i], cw=(ch>="0"&&ch<="9")?556:CHAR_W[ch];
+      w+=(cw==null?556:cw);
+    }
+    return w/1000*size*(bold?1.02:1);
+  }
+  function text(str,x,yTop,size,bold,color,italic){
+    put("BT /"+(bold?"F2":italic?"F3":"F1")+" "+size+" Tf "+(color||"0.08 0.15 0.25")+" rg 1 0 0 1 "+
       x.toFixed(1)+" "+(PH-yTop).toFixed(1)+" Tm ("+pdfEsc(str)+") Tj ET");
   }
-  function drawLogo(boxX,boxYTop,boxW,boxH){
-    if(!image) return;
-    var sc=Math.min(boxW/image.w,boxH/image.h);
-    var dw=image.w*sc, dh=image.h*sc;
+  function drawImage(img,name,boxX,boxYTop,boxW,boxH){
+    if(!img) return;
+    var sc=Math.min(boxW/img.w,boxH/img.h);
+    var dw=img.w*sc, dh=img.h*sc;
     var dx=boxX+(boxW-dw)/2, dyTop=boxYTop+(boxH-dh)/2;
     put("q "+dw.toFixed(1)+" 0 0 "+dh.toFixed(1)+" "+dx.toFixed(1)+" "+
-      (PH-dyTop-dh).toFixed(1)+" cm /Im1 Do Q");
+      (PH-dyTop-dh).toFixed(1)+" cm /"+name+" Do Q");
   }
+  function drawLogo(boxX,boxYTop,boxW,boxH){ drawImage(image,"Im1",boxX,boxYTop,boxW,boxH); }
   function header(){
     put("0.08 0.34 0.69 rg 0 "+(PH-46)+" "+PW+" 46 re f");
     text("Sama Biz",M,30,14,true,"1 1 1");
     var tag=t("tagline");
     text(tag,PW-M-tag.length*4.6,30,9,false,"0.85 0.91 1");
   }
+  function newPage(){ pages.push([]); header(); y=86; }
   header();
   if(image) drawLogo(M,64,54,54); /* beside the business name */
   lines.forEach(function(ln,li){
     var size=ln.size||11.5, lead=ln.space||size*1.55;
+    if(ln.rule){
+      if(y>PH-70)newPage();
+      var rc=ln.rule==="blue"?"0.08 0.34 0.69":ln.rule==="strong"?"0.55 0.65 0.8":"0.88 0.92 0.97";
+      var rh=ln.rule==="blue"?2.4:ln.rule==="strong"?1.2:0.8;
+      put(rc+" rg "+M+" "+(PH-y-rh).toFixed(1)+" "+W+" "+rh+" re f");
+      y+=ln.space||12;
+      if(ln.gap)y+=ln.gap;
+      return;
+    }
+    if(ln.cols){
+      if(y+lead>PH-56)newPage();
+      if(ln.bg){
+        var pad=ln.bgPad==null?7:ln.bgPad;
+        var boxTop=y-size-pad+2, boxH=lead+pad*2-4;
+        put(ln.bg+" rg "+M+" "+(PH-boxTop-boxH).toFixed(1)+" "+W+" "+boxH.toFixed(1)+" re f");
+      }
+      if(ln.img!=null&&extraImages[ln.img]){
+        var isz=ln.imgSize||38;
+        drawImage(extraImages[ln.img],"Im"+(ln.img+2),ln.imgX==null?M:ln.imgX,y-size-3,isz,isz);
+      } else if(ln.ini){
+        var isz2=ln.imgSize||38, ix=ln.imgX==null?M:ln.imgX, iy=y-size-3;
+        put("0.92 0.95 1 rg "+ix+" "+(PH-iy-isz2).toFixed(1)+" "+isz2+" "+isz2+" re f");
+        var iniSize=15;
+        text(ln.ini,ix+(isz2-textWidth(ln.ini,iniSize,true))/2,
+          iy+isz2/2+iniSize*0.36,iniSize,true,"0.08 0.34 0.69");
+      }
+      ln.cols.forEach(function(c){
+        if(c.t==null||c.t==="")return;
+        var cs=c.size||size, cx=c.x==null?M:c.x;
+        if(c.align==="right")cx-=textWidth(c.t,cs,c.bold);
+        else if(c.align==="center")cx-=textWidth(c.t,cs,c.bold)/2;
+        text(c.t,cx,y,cs,c.bold,c.color||ln.color,c.italic);
+      });
+      y+=lead;
+      if(ln.gap)y+=ln.gap;
+      return;
+    }
     var x=ln.x||M;
     if(li<indentLines) x=Math.max(x,M+66);
     var maxChars=Math.max(8,Math.floor((PW-M-x)/(size*0.52)));
@@ -2579,9 +2835,14 @@ function buildPdf(title,lines,qrPayload,opts){
     });
     if(cur||!wrapped.length)wrapped.push(cur);
     wrapped.forEach(function(wl,row){
-      if(y>PH-70){pages.push([]);header();y=86;}
+      if(y>PH-70)newPage();
       if(ln.logoThumb&&row===0) drawLogo(M,y-14,30,30);
-      if(wl)text(wl,x,y,size,ln.bold,ln.color);
+      if(wl){
+        var tx=x;
+        if(ln.align==="center")tx=(PW-textWidth(wl,size,ln.bold))/2;
+        else if(ln.align==="right")tx=R-textWidth(wl,size,ln.bold);
+        text(wl,tx,y,size,ln.bold,ln.color,ln.italic);
+      }
       y+=lead;
     });
     if(ln.gap)y+=ln.gap;
@@ -2589,8 +2850,8 @@ function buildPdf(title,lines,qrPayload,opts){
   });
   if(qrPayload){
     try{
-      var matrix=qrMatrix(qrPayload),qn=matrix.length,qs=132;
-      if(y+qs+44>PH-60){pages.push([]);header();y=86;}
+      var matrix=qrMatrix(qrPayload),qn=matrix.length,qs=114;
+      if(y+qs+34>PH-44){pages.push([]);header();y=86;}
       var qx=(PW-qs)/2,qy=y+6;
       put("1 1 1 rg "+qx+" "+(PH-qy-qs)+" "+qs+" "+qs+" re f");
       var quiet=2,cell=qs/(qn+quiet*2);
@@ -2609,15 +2870,20 @@ function buildPdf(title,lines,qrPayload,opts){
   function obj(body){objs.push(body);return objs.length;}
   var font1=obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   var font2=obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-  var imageId=0;
-  if(image){
+  var font3=obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>");
+  function imageObj(img){
     var stream="";
-    for(var ci=0;ci<image.bytes.length;ci+=8192)
-      stream+=String.fromCharCode.apply(null,image.bytes.subarray(ci,ci+8192));
-    imageId=obj("<< /Type /XObject /Subtype /Image /Width "+image.w+" /Height "+image.h+
+    for(var ci=0;ci<img.bytes.length;ci+=8192)
+      stream+=String.fromCharCode.apply(null,img.bytes.subarray(ci,ci+8192));
+    return obj("<< /Type /XObject /Subtype /Image /Width "+img.w+" /Height "+img.h+
       " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+
-      image.bytes.length+" >>\nstream\n"+stream+"\nendstream");
+      img.bytes.length+" >>\nstream\n"+stream+"\nendstream");
   }
+  var xobjects=[];
+  if(image)xobjects.push("/Im1 "+imageObj(image)+" 0 R");
+  extraImages.forEach(function(img,i){
+    if(img)xobjects.push("/Im"+(i+2)+" "+imageObj(img)+" 0 R");
+  });
   var pageIds=[];
   var contentIds=pages.map(function(pg){
     var stream=pg.join("\n");
@@ -2626,8 +2892,8 @@ function buildPdf(title,lines,qrPayload,opts){
   var pagesId=objs.length+pages.length+1;
   pages.forEach(function(pg,i){
     pageIds.push(obj("<< /Type /Page /Parent "+pagesId+" 0 R /MediaBox [0 0 "+PW+" "+PH+"] "+
-      "/Resources << /Font << /F1 "+font1+" 0 R /F2 "+font2+" 0 R >>"+
-      (imageId?" /XObject << /Im1 "+imageId+" 0 R >>":"")+" >> /Contents "+contentIds[i]+" 0 R >>"));
+      "/Resources << /Font << /F1 "+font1+" 0 R /F2 "+font2+" 0 R /F3 "+font3+" 0 R >>"+
+      (xobjects.length?" /XObject << "+xobjects.join(" ")+" >>":"")+" >> /Contents "+contentIds[i]+" 0 R >>"));
   });
   obj("<< /Type /Pages /Kids ["+pageIds.map(function(i){return i+" 0 R";}).join(" ")+"] /Count "+pages.length+" >>");
   var catalogId=obj("<< /Type /Catalog /Pages "+pagesId+" 0 R >>");
@@ -2644,32 +2910,110 @@ function buildPdf(title,lines,qrPayload,opts){
   for(var i=0;i<out.length;i++)bytes[i]=out.charCodeAt(i)&0xFF;
   return new Blob([bytes],{type:"application/pdf"});
 }
-function receiptPdfBlob(o,logoImg){
-  var cust=customerById(o.customerId),w=receiptWarranty(o),b=state.biz;
-  var lines=[
-    {t:b.name,size:19,bold:true,space:24},
-    {t:[b.address,b.phone?"Tel "+b.phone:"",b.whatsapp&&b.whatsapp!==b.phone?"WhatsApp "+b.whatsapp:""].filter(Boolean).join("  ·  "),size:10.5,color:"0.36 0.42 0.51",gap:10},
-    {t:t("receipt").toUpperCase()+"  "+o.receiptNo,size:14,bold:true,color:"0.08 0.34 0.69"},
-    {t:fmtDate(o.createdAt)+"   ·   "+t("status")+": "+t(o.status),size:10.5,color:"0.36 0.42 0.51"},
-    {t:t("customer")+": "+(cust?cust.name:o.customerName)+(cust&&cust.phone?"  ·  "+cust.phone:""),size:11.5,gap:8}
-  ];
-  o.items.forEach(function(i){
-    lines.push({t:i.name+"  x"+i.qty+"  @ "+fmt(i.price)+"   =   "+fmt(i.price*i.qty),size:11.5});
-    if(i.serial)lines.push({t:"   "+t("serial")+": "+i.serial,size:10,color:"0.36 0.42 0.51"});
+function wrapPdfText(str,maxChars){
+  var words=String(str||"").split(/\s+/).filter(Boolean), lines=[], cur="";
+  words.forEach(function(wd){
+    while(wd.length>maxChars){
+      if(cur){lines.push(cur);cur="";}
+      lines.push(wd.slice(0,maxChars)); wd=wd.slice(maxChars);
+    }
+    if(cur&&(cur+" "+wd).length>maxChars){lines.push(cur);cur=wd;}
+    else cur=cur?cur+" "+wd:wd;
   });
-  if(o.discount)lines.push({t:t("discount")+":  - "+fmt(o.discount),size:11.5});
-  lines.push({t:t("total").toUpperCase()+":  "+fmt(orderTotal(o)),size:15,bold:true,space:22});
-  lines.push({t:t("paid")+" ("+methodLabel(o)+"):  "+fmt(o.amountPaid),size:11.5});
-  if(orderBalance(o)>0)lines.push({t:t("balanceDue")+":  "+fmt(orderBalance(o)),size:12,bold:true,color:"0.6 0.38 0"});
-  if(o.ref)lines.push({t:t("payRef")+": "+o.ref,size:10.5,color:"0.36 0.42 0.51"});
+  if(cur||!lines.length)lines.push(cur);
+  return lines;
+}
+
+function receiptPdfBlob(o,imgs){
+  imgs=imgs||{};
+  var logoImg=imgs.logo||null, thumbs=imgs.thumbs||[], thumbIndex=imgs.thumbIndex||[];
+  var cust=customerById(o.customerId), w=receiptWarranty(o), b=state.biz;
+  var inv=docTypeOf(o)==="invoice", bal=orderBalance(o), overdue=isOverdue(o);
+  var M=48, R=595.28-48;
+  var NAVY="0.04 0.14 0.28", BLUE="0.08 0.34 0.69", MUTED="0.36 0.42 0.51",
+      AMBER="0.48 0.3 0", RED="0.7 0.15 0.12", GREEN="0.05 0.48 0.31";
+  /* professional header: logo + business name / address / phone */
+  var lines=[{t:b.name,size:19,bold:true,color:NAVY,space:24}];
+  var contact=[b.address,b.phone?"Tel "+b.phone:"",
+    b.whatsapp&&b.whatsapp!==b.phone?"WhatsApp "+b.whatsapp:""].filter(Boolean).join("  ·  ");
+  if(contact)lines.push({t:contact,size:10.5,color:MUTED,space:15});
+  var indentLines=lines.length;
+  lines.push({rule:"blue",space:22});
+  lines.push({cols:[
+    {t:docLabel(o).toUpperCase(),x:M,size:23,bold:true,color:NAVY},
+    {t:"N° "+o.receiptNo,x:R,align:"right",size:13,bold:true,color:BLUE}],size:23,space:22});
+  lines.push({cols:[
+    {t:t("issuedOn")+" : "+fmtDay(o.createdAt),x:M,size:11,color:MUTED},
+    (o.dueDate&&bal>0)
+      ?{t:t("dueOn")+" : "+fmtDay(o.dueDate)+(overdue?" ("+t("overdue")+")":""),
+        x:R,align:"right",size:11,bold:true,color:overdue?RED:AMBER}
+      :{t:t(o.status),x:R,align:"right",size:11,color:MUTED}],size:11,space:18,gap:2});
+  lines.push({t:(inv?t("billedTo"):t("customer")).toUpperCase(),size:9.5,bold:true,color:MUTED,space:14});
+  lines.push({t:(cust?cust.name:o.customerName)+((cust&&cust.phone)?"  ·  "+cust.phone:""),
+    size:13,bold:true,color:NAVY,space:15});
+  if(cust&&cust.address)lines.push({t:cust.address,size:10.5,color:MUTED,space:14});
+  lines.push({rule:"light",space:15});
+  /* item table: photo, name, qty, unit price, amount */
+  lines.push({cols:[
+    {t:t("item").toUpperCase(),x:M+48,size:9.5,bold:true,color:NAVY},
+    {t:t("qty").toUpperCase(),x:356,align:"right",size:9.5,bold:true,color:NAVY},
+    {t:t("unitPrice").toUpperCase(),x:452,align:"right",size:9.5,bold:true,color:NAVY},
+    {t:t("amount").toUpperCase(),x:R-4,align:"right",size:9.5,bold:true,color:NAVY}],
+    size:9.5,space:16,bg:"0.92 0.95 1",gap:11});
+  o.items.forEach(function(i,idx){
+    var nameLines=wrapPdfText(i.name,32);
+    var sub=[];
+    nameLines.slice(1).forEach(function(s){ sub.push({t:s,size:11,color:NAVY}); });
+    if(i.serial)sub.push({t:"S/N "+i.serial,size:9.5,color:MUTED});
+    lines.push({cols:[
+      {t:nameLines[0],x:M+48,size:11.5,bold:true,color:NAVY},
+      {t:String(i.qty),x:356,align:"right",size:11.5},
+      {t:fmt(i.price),x:452,align:"right",size:11.5},
+      {t:fmt(i.price*i.qty),x:R-4,align:"right",size:11.5,bold:true,color:NAVY}],
+      size:11.5,space:sub.length?20:40,
+      img:thumbIndex[idx],ini:thumbIndex[idx]==null?initials(i.name):null,
+      imgSize:38,imgX:M});
+    sub.forEach(function(s,si){
+      lines.push({t:s.t,x:M+48,size:s.size,color:s.color,
+        space:si===sub.length-1?22:15});
+    });
+    lines.push({rule:"light",space:11});
+  });
+  if(o.discount)lines.push({cols:[
+    {t:t("discount"),x:452,align:"right",size:11.5},
+    {t:"- "+fmt(o.discount),x:R-4,align:"right",size:11.5}],size:11.5,space:25});
+  lines.push({cols:[
+    {t:t("total").toUpperCase(),x:M+48,size:13,bold:true,color:NAVY},
+    {t:fmt(orderTotal(o)),x:R-4,align:"right",size:15,bold:true,color:NAVY}],
+    size:15,space:20,bg:"0.92 0.95 1",bgPad:6,gap:8});
+  lines.push({cols:[
+    {t:t("paid")+" ("+methodLabel(o)+")",x:452,align:"right",size:11.5,color:MUTED},
+    {t:fmt(o.amountPaid),x:R-4,align:"right",size:11.5}],size:11.5,space:27});
+  if(bal>0){
+    lines.push({cols:[
+      {t:t("balanceDue").toUpperCase()+(o.dueDate?"  ·  "+t("dueOn")+" "+fmtDay(o.dueDate):""),
+        x:M+10,size:12,bold:true,color:AMBER},
+      {t:fmt(bal),x:R-10,align:"right",size:17,bold:true,color:NAVY}],
+      size:17,space:22,bg:"1 0.95 0.84",bgPad:7,gap:10});
+  } else if(orderTotal(o)>0){
+    lines.push({t:t("paidStamp"),size:12.5,bold:true,color:GREEN,space:20});
+  }
+  if(o.ref)lines.push({t:t("payRef")+": "+o.ref,size:10.5,color:MUTED,space:14});
   if(w){
     var wx=logoImg?86:48; /* warranty text sits beside the small logo */
-    lines.push({t:t("warranty")+" — "+b.name,size:12,bold:true,color:"0.05 0.48 0.31",x:wx,logoThumb:true,space:16});
+    lines.push({t:t("warranty")+" — "+b.name,size:12,bold:true,color:GREEN,x:wx,logoThumb:true,space:16});
     lines.push({t:w.productName+(w.serial?" · S/N "+w.serial:"")+" — "+t("validUntil").toLowerCase()+" "+fmtDay(w.expiry)+" ("+w.months+" "+t("months")+"). "+t("keepReceipt"),size:11,x:wx,gap:6});
   }
-  lines.push({t:b.footer||t("thankYou"),size:11,gap:4});
-  return buildPdf(t("receipt")+" "+o.receiptNo,lines,receiptPayload(o),{image:logoImg,indentLines:2});
+  if(inv&&invoiceTerms())
+    lines.push({t:invoiceTerms(),size:10,italic:true,color:MUTED,align:"center",space:14,gap:2});
+  lines.push({t:b.footer||t("thankYou"),size:11,align:"center",color:MUTED,space:14});
+  return buildPdf(docLabel(o)+" "+o.receiptNo,lines,receiptPayload(o),
+    {image:logoImg,images:thumbs,indentLines:indentLines});
 }
+function receiptFileName(o){
+  return "sama-biz-"+(docTypeOf(o)==="invoice"?"invoice":"receipt")+"-"+o.receiptNo+".pdf";
+}
+
 function downloadBlob(blob,name){
   var a=document.createElement("a");
   a.href=URL.createObjectURL(blob); a.download=name;
@@ -2685,18 +3029,18 @@ function copyReceiptText(id){
 }
 function downloadReceiptPdf(id){
   var o=orderById(id);
-  prepareLogoPdf(function(logoImg){
-    downloadBlob(receiptPdfBlob(o,logoImg),"sama-biz-receipt-"+o.receiptNo+".pdf");
+  prepareReceiptImages(o,function(imgs){
+    downloadBlob(receiptPdfBlob(o,imgs),receiptFileName(o));
     toast("PDF downloaded ✓");
   });
 }
 function shareReceiptPdf(id){
   var o=orderById(id);
-  prepareLogoPdf(function(logoImg){
-    var blob=receiptPdfBlob(o,logoImg);
-    var file=new File([blob],"sama-biz-receipt-"+o.receiptNo+".pdf",{type:"application/pdf"});
+  prepareReceiptImages(o,function(imgs){
+    var blob=receiptPdfBlob(o,imgs);
+    var file=new File([blob],receiptFileName(o),{type:"application/pdf"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      navigator.share({files:[file],title:"Receipt "+o.receiptNo,text:receiptText(o)}).catch(function(){});
+      navigator.share({files:[file],title:docLabel(o)+" "+o.receiptNo,text:receiptText(o)}).catch(function(){});
     }else{
       downloadBlob(blob,file.name);
       toast("PDF downloaded — attach it in WhatsApp");
@@ -2937,6 +3281,9 @@ function viewSettings(){
       '<option value="XOF"'+(b.currency==="XOF"?" selected":"")+'>Franc CFA (FCFA / XOF) 🇸🇳</option></select></label>'+
     '<label class="f"><span>'+t("socialLink")+'</span><input type="text" id="bs_social" value="'+esc(b.social||"")+'" placeholder="Instagram / Facebook"></label></div>'+
     '<label class="f"><span>'+t("receiptFooter")+'</span><input type="text" id="bs_footer" value="'+esc(b.footer||"")+'"></label>'+
+    '<label class="f"><span>'+t("invoiceTerms")+'</span><textarea id="bs_terms" placeholder="'+esc(defaultInvoiceTerms())+'">'+
+      esc(typeof b.invoiceTerms==="string"?b.invoiceTerms:defaultInvoiceTerms())+'</textarea>'+
+      '<span class="hint">'+t("invoiceTermsHint")+'</span></label>'+
     '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_pubphone" '+(b.publicPhone?"checked":"")+' style="width:22px;height:22px"> '+t("showPhonePublic")+'</label>'+
     '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_pubaddr" '+(b.publicAddress?"checked":"")+' style="width:22px;height:22px"> '+t("showAddrPublic")+'</label>'+
     '<button class="btn primary block mt8" onclick="saveBiz()">'+t("saveProfile")+"</button></div>"+
@@ -2980,10 +3327,15 @@ function saveBiz(){
   if(!checkPhoneField("bs_phone",code))return;
   if(!checkPhoneField("bs_wa",code))return;
   var logoChanged=_photoDirty;
+  /* Invoice terms: keep the language default dynamic (field absent)
+     unless the merchant typed their own text or cleared it on purpose. */
+  var terms=val("bs_terms");
+  var termsIsDefault=[I18N.en.defaultTerms,I18N.fr.defaultTerms,I18N.wo.defaultTerms].indexOf(terms)>=0;
   Object.assign(state.biz,{name:name,category:val("bs_cat"),country:code,
     phone:normalizePhone(val("bs_phone"),code),whatsapp:normalizePhone(val("bs_wa"),code),
     address:val("bs_addr"),description:val("bs_desc"),currency:val("bs_cur")||cfg.currency,social:val("bs_social"),
-    footer:val("bs_footer"),logo:_photo,publicPhone:$("bs_pubphone").checked,publicAddress:$("bs_pubaddr").checked});
+    footer:val("bs_footer"),invoiceTerms:termsIsDefault?undefined:terms,
+    logo:_photo,publicPhone:$("bs_pubphone").checked,publicAddress:$("bs_pubaddr").checked});
   if(countryChanged) state.lang=cfg.lang;
   save(); warmLogoPdf(); render();
   if(countryChanged){
