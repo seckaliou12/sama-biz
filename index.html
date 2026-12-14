@@ -194,7 +194,7 @@ button.item{font:inherit;color:inherit}
 .prodgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(min-width:820px){.prodgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .prodcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);text-align:left;padding:0;width:100%;color:inherit;font:inherit}
-.prodcard img,.prodcard .pini{width:100%;height:128px;object-fit:cover;background:var(--light);display:grid;place-items:center;font-size:38px;font-weight:900;color:var(--blue)}
+.prodcard img,.prodcard .pini{width:100%;aspect-ratio:1;height:auto;object-fit:cover;background:var(--light);display:grid;place-items:center;font-size:38px;font-weight:900;color:var(--blue)}
 .prodcard .pb{padding:12px 14px}
 .kv{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}
@@ -205,9 +205,9 @@ button.item{font:inherit;color:inherit}
 .photobtn img,.photobtn .ini{width:66px;height:66px;border-radius:16px;object-fit:cover;background:var(--light);color:var(--blue);display:grid;place-items:center;font-size:24px;font-weight:900;flex:none}
 [hidden]{display:none!important}
 /* product photo enhancer */
-.photoenh-prev{width:min(100%,320px);aspect-ratio:1;margin:0 auto;background:var(--light);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;position:relative;display:grid;place-items:center}
-.photoenh-prev img{width:100%;height:100%;object-fit:contain;display:block}
-.photoenh-empty{text-align:center;color:var(--muted);padding:20px;font-weight:700}
+.photoenh-prev{width:min(100%,420px);margin:0 auto;background:var(--light);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;position:relative}
+.photoenh-prev img{width:100%;height:auto;max-height:52dvh;object-fit:contain;display:block}
+.photoenh-empty{display:block;text-align:center;color:var(--muted);padding:52px 20px;font-weight:700}
 .photoenh-empty .ic{font-size:44px;display:block;margin-bottom:6px}
 .photoenh-badge{position:absolute;top:10px;left:10px;background:rgba(11,36,71,.85);color:#fff;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:800}
 .photoenh-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
@@ -217,22 +217,38 @@ button.item{font:inherit;color:inherit}
 .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:10px;min-height:44px;font-weight:800;color:var(--muted)}
 .seg button.on{background:var(--blue);color:#fff}
 #enhanceNote{margin:9px 0 0}
-/* manual square crop editor */
+/* free crop editor: drag sides/corners, dimmed outside, thirds grid */
 .crop-overlay{z-index:70;overscroll-behavior:contain}
-.crop-stage{position:relative;width:min(100%,420px,52dvh);aspect-ratio:1;margin:0 auto;background:#0B2447;border-radius:18px;overflow:hidden;touch-action:none;cursor:grab;outline:none}
-.crop-stage:active{cursor:grabbing}
+.crop-stage{position:relative;margin:0 auto;background:#07182E;border-radius:18px;overflow:hidden;touch-action:none;outline:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .crop-stage:focus-visible{box-shadow:0 0 0 3px var(--blue)}
-.crop-stage img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none;will-change:transform}
-.crop-grid{position:absolute;inset:0;pointer-events:none;border:2px solid rgba(255,255,255,.92);border-radius:18px;
+.crop-stage img{position:absolute;max-width:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none}
+.crop-frame{position:absolute;z-index:2;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(3,10,22,.64);cursor:move;touch-action:none;
   background:
-    linear-gradient(to right,transparent calc(33.333% - 1px),rgba(255,255,255,.55) calc(33.333% - 1px),rgba(255,255,255,.55) calc(33.333% + 1px),transparent calc(33.333% + 1px)),
-    linear-gradient(to right,transparent calc(66.666% - 1px),rgba(255,255,255,.55) calc(66.666% - 1px),rgba(255,255,255,.55) calc(66.666% + 1px),transparent calc(66.666% + 1px)),
-    linear-gradient(to bottom,transparent calc(33.333% - 1px),rgba(255,255,255,.55) calc(33.333% - 1px),rgba(255,255,255,.55) calc(33.333% + 1px),transparent calc(33.333% + 1px)),
-    linear-gradient(to bottom,transparent calc(66.666% - 1px),rgba(255,255,255,.55) calc(66.666% - 1px),rgba(255,255,255,.55) calc(66.666% + 1px),transparent calc(66.666% + 1px))}
+    linear-gradient(to right,transparent calc(33.333% - 1px),rgba(255,255,255,.5) calc(33.333% - 1px),rgba(255,255,255,.5) calc(33.333% + 1px),transparent calc(33.333% + 1px)),
+    linear-gradient(to right,transparent calc(66.666% - 1px),rgba(255,255,255,.5) calc(66.666% - 1px),rgba(255,255,255,.5) calc(66.666% + 1px),transparent calc(66.666% + 1px)),
+    linear-gradient(to bottom,transparent calc(33.333% - 1px),rgba(255,255,255,.5) calc(33.333% - 1px),rgba(255,255,255,.5) calc(33.333% + 1px),transparent calc(33.333% + 1px)),
+    linear-gradient(to bottom,transparent calc(66.666% - 1px),rgba(255,255,255,.5) calc(66.666% - 1px),rgba(255,255,255,.5) calc(66.666% + 1px),transparent calc(66.666% + 1px))}
+.crop-handle{position:absolute;z-index:4;width:46px;height:46px;margin:0;padding:0;border:0;background:transparent;transform:translate(-50%,-50%);touch-action:none;-webkit-tap-highlight-color:transparent}
+.crop-handle i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
+.crop-handle:active i{transform:translate(-50%,-50%) scale(1.15)}
+.crop-handle[data-handle=nw]{left:0;top:0;cursor:nwse-resize}
+.crop-handle[data-handle=n]{left:50%;top:0;cursor:ns-resize}
+.crop-handle[data-handle=ne]{left:100%;top:0;cursor:nesw-resize}
+.crop-handle[data-handle=e]{left:100%;top:50%;cursor:ew-resize}
+.crop-handle[data-handle=se]{left:100%;top:100%;cursor:nwse-resize}
+.crop-handle[data-handle=s]{left:50%;top:100%;cursor:ns-resize}
+.crop-handle[data-handle=sw]{left:0;top:100%;cursor:nesw-resize}
+.crop-handle[data-handle=w]{left:0;top:50%;cursor:ew-resize}
+.crop-handle[data-handle=nw] i,.crop-handle[data-handle=ne] i,.crop-handle[data-handle=se] i,.crop-handle[data-handle=sw] i{width:24px;height:24px;border:0 solid #fff}
+.crop-handle[data-handle=nw] i{border-top-width:5px;border-left-width:5px;border-top-left-radius:7px}
+.crop-handle[data-handle=ne] i{border-top-width:5px;border-right-width:5px;border-top-right-radius:7px}
+.crop-handle[data-handle=se] i{border-bottom-width:5px;border-right-width:5px;border-bottom-right-radius:7px}
+.crop-handle[data-handle=sw] i{border-bottom-width:5px;border-left-width:5px;border-bottom-left-radius:7px}
+.crop-handle[data-handle=n] i,.crop-handle[data-handle=s] i{width:38px;height:6px;background:#fff;border-radius:99px}
+.crop-handle[data-handle=e] i,.crop-handle[data-handle=w] i{width:6px;height:38px;background:#fff;border-radius:99px}
 .crop-hint{text-align:center;margin:0 0 12px}
-.crop-zoom{display:flex;align-items:center;gap:12px;width:min(100%,420px);margin:14px auto 0;font-weight:900;color:var(--navy);font-size:19px}
-.crop-zoom input[type=range]{flex:1;min-height:44px;accent-color:var(--blue);cursor:pointer}
-.crop-actions{display:flex;gap:10px;width:min(100%,420px);margin:10px auto 0}
+.crop-ratios{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;width:min(100%,460px);margin:14px auto 0}
+.crop-actions{display:flex;gap:10px;width:min(100%,460px);margin:12px auto 0}
 .crop-actions .btn{flex:1}
 @media print{
   header.top,nav.bottom,nav.side,.noprint{display:none!important}
@@ -659,7 +675,7 @@ function renderPhotoEnhUI(){
     : !_photoEnhanced
     ? _photoCrop
       ? "✓ Cropped. Tap ✨ Enhance photo for brighter light, richer colour and sharper detail on this area — or ✂️ Crop again to adjust. Everything stays on your phone."
-      : "Tap ✂️ Crop to choose exactly the part you want, then ✨ Enhance photo for brighter light, richer colour and sharper detail — right on your phone, nothing is uploaded."
+      : "Tap ✂️ Crop and drag the sides to cut exactly the part you want, then ✨ Enhance photo for brighter light, richer colour and sharper detail — right on your phone, nothing is uploaded."
     : _photoChoice==="enhanced"
     ? "✓ The enhanced photo will be saved with this product and shown in your catalogue. Tap ✂️ Crop to re-crop, then enhance again."
     : "The original photo will be saved. Tap ✨ Enhanced to compare again, or ✂️ Crop to re-crop.";
@@ -676,11 +692,17 @@ function choosePhotoVersion(v){
   _photo=(v==="enhanced")?_photoEnhanced:_photoOriginal;
   renderPhotoEnhUI();
 }
-/* ---- manual square crop editor (drag + pinch/slider/wheel zoom) ----
+/* ---- free crop editor (drag sides/corners, like WhatsApp) ----
    Works on _photoSource (the full uncropped photo). Applying a crop makes
-   the cropped square the new "Original", so ✨ Enhance and the
-   Original/Enhanced toggle operate on exactly the cropped area. */
+   the cropped area (any aspect) the new "Original", so ✨ Enhance and the
+   Original/Enhanced toggle operate on exactly the cropped area.
+   Re-opening Crop restores the previous rectangle and ratio. */
 var _crop=null;
+var CROP_RATIOS=[["free","Free",0],["1:1","Square 1:1",1],["4:3","4:3",4/3],["3:4","3:4",3/4]];
+var CROP_HANDLES=[["nw","top-left corner"],["n","top side"],["ne","top-right corner"],
+  ["e","right side"],["se","bottom-right corner"],["s","bottom side"],
+  ["sw","bottom-left corner"],["w","left side"]];
+function cropClampVal(v,lo,hi){ return Math.min(hi,Math.max(lo,v)); }
 function openCropEditor(){
   if(!_photoSource||_photoBusy||_crop) return;
   var token=_photoToken, img=new Image();
@@ -693,71 +715,158 @@ function openCropEditor(){
       '<div class="sheet" role="dialog" aria-modal="true" aria-label="Crop photo">'+
       '<div class="sheethead"><h2>✂️ Crop photo</h2>'+
       '<button type="button" class="xbtn" onclick="closeCropEditor()" aria-label="Cancel crop">✕</button></div>'+
-      '<p class="small crop-hint">Drag the photo to position it. Pinch, scroll or use the slider to zoom. The square is what customers will see.</p>'+
-      '<div class="crop-stage" id="cropStage" tabindex="0" role="img" aria-label="Square crop area. Drag to move the photo, pinch or use the zoom slider to zoom.">'+
-      '<img id="cropImg" alt="" draggable="false"><div class="crop-grid"></div></div>'+
-      '<div class="crop-zoom"><span aria-hidden="true">−</span>'+
-      '<input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom">'+
-      '<span aria-hidden="true">+</span></div>'+
+      '<p class="small crop-hint">Drag the <b>sides or corners</b> to cut exactly what you want. Drag inside the frame to move it. The bright part is what customers will see.</p>'+
+      '<div class="crop-stage" id="cropStage" tabindex="0" role="img" aria-label="Crop frame. Drag the sides or corners to crop, drag inside to move the frame. Arrow keys move the frame, Alt plus arrow keys resize it.">'+
+      '<img id="cropImg" alt="" draggable="false">'+
+      '<div class="crop-frame" id="cropFrame">'+
+      CROP_HANDLES.map(function(hd){
+        return '<button type="button" class="crop-handle" data-handle="'+hd[0]+
+          '" tabindex="-1" aria-label="Drag '+hd[1]+' to crop"><i></i></button>';
+      }).join("")+"</div></div>"+
+      '<div class="crop-ratios" role="group" aria-label="Crop shape">'+
+      CROP_RATIOS.map(function(r){
+        return '<button type="button" class="chip" data-ratio="'+r[0]+
+          '" aria-pressed="false" onclick="setCropRatio(\''+r[0]+'\')">'+r[1]+"</button>";
+      }).join("")+"</div>"+
       '<div class="crop-actions">'+
       '<button type="button" class="btn" onclick="closeCropEditor()">'+t("cancel")+'</button>'+
       '<button type="button" class="btn primary" onclick="applyCrop()">✓ Apply crop</button>'+
       "</div></div></div>";
-    _crop={img:img,w:w,h:h,stage:$("cropStage"),el:$("cropImg"),slider:$("cropZoom"),
-      size:0,base:1,zoom:1,ox:0,oy:0,pointers:{},pinchDist:0,pinchMid:null};
+    var saved=_photoCrop, ratioKey="free";
+    if(saved&&saved.ratioKey&&CROP_RATIOS.some(function(r){return r[0]===saved.ratioKey;}))
+      ratioKey=saved.ratioKey;
+    _crop={img:img,w:w,h:h,stage:$("cropStage"),el:$("cropImg"),frame:$("cropFrame"),
+      pad:22,dispW:0,dispH:0,scale:1,minW:56,minH:56,rect:null,drag:null,
+      ratioKey:ratioKey,
+      ratio:(CROP_RATIOS.filter(function(r){return r[0]===ratioKey;})[0]||CROP_RATIOS[0])[2]};
     _crop.el.src=_photoSource;
-    cropLayout(_photoCrop);
+    cropLayout(saved?cropSavedRect(saved):null);
     bindCropEvents();
     window.addEventListener("resize",cropOnResize);
-    _crop.stage.focus();
+    try{ _crop.stage.focus({preventScroll:true}); }catch(e){ _crop.stage.focus(); }
   };
   img.onerror=function(){
     if(token===_photoToken) toast("Could not open that photo for cropping");
   };
   img.src=_photoSource;
 }
-function cropLayout(rect){
-  /* (re)derive zoom/offset for the current stage size, keeping rect if given */
+function cropSavedRect(saved){
+  /* source-pixel rect; legacy square crops stored {x,y,size} */
+  if(saved.w>0&&saved.h>0) return {x:saved.x||0,y:saved.y||0,w:saved.w,h:saved.h};
+  if(saved.size>0) return {x:saved.x||0,y:saved.y||0,w:saved.size,h:saved.size};
+  return null;
+}
+function cropLayout(sourceRect){
+  /* Size the stage to the full photo (plus a margin so edge handles stay
+     reachable), then place the frame: restored rect, else the full photo. */
   var c=_crop; if(!c) return;
-  c.size=c.stage.clientWidth||300;
-  c.base=c.size/Math.min(c.w,c.h);
-  if(rect&&rect.size>0){
-    var scale=c.size/rect.size;
-    c.zoom=Math.min(4,Math.max(1,scale/c.base));
-    scale=c.base*c.zoom;
-    c.ox=-rect.x*scale; c.oy=-rect.y*scale;
-  } else {
-    c.zoom=1;
-    c.ox=(c.size-c.w*c.base)/2; c.oy=(c.size-c.h*c.base)/2;
+  var parent=c.stage.parentElement;
+  var avail=(parent&&parent.clientWidth)||360;
+  try{ var cs=getComputedStyle(parent);
+    avail-=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
+  }catch(e){ avail-=36; }
+  var maxH=Math.max(220,Math.min(window.innerHeight*0.52,540));
+  c.dispW=Math.min(avail-c.pad*2,maxH*c.w/c.h);
+  c.dispW=Math.max(120,c.dispW);
+  c.dispH=c.dispW*c.h/c.w;
+  if(c.dispH>maxH){ c.dispH=maxH; c.dispW=c.dispH*c.w/c.h; }
+  c.scale=c.dispW/c.w;
+  c.minW=Math.min(56,c.dispW); c.minH=Math.min(56,c.dispH);
+  c.stage.style.width=(c.dispW+c.pad*2)+"px";
+  c.stage.style.height=(c.dispH+c.pad*2)+"px";
+  c.el.style.left=c.pad+"px"; c.el.style.top=c.pad+"px";
+  c.el.style.width=c.dispW+"px"; c.el.style.height=c.dispH+"px";
+  if(sourceRect){
+    c.rect={x:sourceRect.x*c.scale,y:sourceRect.y*c.scale,
+            w:sourceRect.w*c.scale,h:sourceRect.h*c.scale};
+  } else if(!c.rect){
+    c.rect={x:0,y:0,w:c.dispW,h:c.dispH};
   }
-  cropClamp(); cropRender();
+  c.rect=cropClampRect(c.rect);
+  cropRender();
 }
-function cropRect(){
-  var c=_crop, scale=c.base*c.zoom, size=c.size/scale;
-  return {x:Math.min(Math.max(-c.ox/scale,0),Math.max(0,c.w-size)),
-          y:Math.min(Math.max(-c.oy/scale,0),Math.max(0,c.h-size)),size:size};
-}
-function cropClamp(){
-  var c=_crop, scale=c.base*c.zoom;
-  c.ox=Math.min(0,Math.max(c.size-c.w*scale,c.ox));
-  c.oy=Math.min(0,Math.max(c.size-c.h*scale,c.oy));
+function cropClampRect(r){
+  var c=_crop;
+  var w=cropClampVal(r.w,c.minW,c.dispW), h=cropClampVal(r.h,c.minH,c.dispH);
+  return {x:cropClampVal(r.x,0,c.dispW-w),y:cropClampVal(r.y,0,c.dispH-h),w:w,h:h};
 }
 function cropRender(){
-  var c=_crop; if(!c) return;
-  var scale=c.base*c.zoom;
-  c.el.style.width=(c.w*scale)+"px";
-  c.el.style.height=(c.h*scale)+"px";
-  c.el.style.transform="translate("+c.ox+"px,"+c.oy+"px)";
-  if(document.activeElement!==c.slider) c.slider.value=c.zoom;
+  var c=_crop; if(!c||!c.rect) return;
+  c.frame.style.left=(c.pad+c.rect.x)+"px";
+  c.frame.style.top=(c.pad+c.rect.y)+"px";
+  c.frame.style.width=c.rect.w+"px";
+  c.frame.style.height=c.rect.h+"px";
+  var chips=c.stage.parentElement.querySelectorAll(".crop-ratios .chip");
+  chips.forEach(function(ch){
+    var on=ch.getAttribute("data-ratio")===c.ratioKey;
+    ch.classList.toggle("on",on);
+    ch.setAttribute("aria-pressed",on?"true":"false");
+  });
 }
-function cropZoomAt(px,py,newZoom){
+function setCropRatio(key){
   var c=_crop; if(!c) return;
-  newZoom=Math.min(4,Math.max(1,newZoom));
-  var oldScale=c.base*c.zoom, newScale=c.base*newZoom;
-  var sx=(px-c.ox)/oldScale, sy=(py-c.oy)/oldScale; /* photo point under the finger/cursor stays put */
-  c.zoom=newZoom;
-  c.ox=px-sx*newScale; c.oy=py-sy*newScale;
-  cropClamp(); cropRender();
+  var r=CROP_RATIOS.filter(function(x){return x[0]===key;})[0];
+  if(!r) return;
+  c.ratioKey=r[0]; c.ratio=r[2];
+  if(c.ratio) c.rect=cropFitRatio(c.rect);
+  cropRender();
+}
+function cropFitRatio(r){
+  /* shrink the frame to the chosen ratio around its centre, keeping it
+     inside the photo and above the minimum size */
+  var c=_crop, ratio=c.ratio;
+  var w=r.w, h=w/ratio;
+  if(h>r.h){ h=r.h; w=h*ratio; }
+  if(w<c.minW){ w=c.minW; h=w/ratio; }
+  if(h<c.minH){ h=c.minH; w=h*ratio; }
+  if(w>c.dispW){ w=c.dispW; h=w/ratio; }
+  if(h>c.dispH){ h=c.dispH; w=h*ratio; }
+  var cx=r.x+r.w/2, cy=r.y+r.h/2;
+  return {x:cropClampVal(cx-w/2,0,c.dispW-w),y:cropClampVal(cy-h/2,0,c.dispH-h),w:w,h:h};
+}
+function cropResizeRect(handle,dx,dy,start){
+  var c=_crop, ratio=c.ratio;
+  if(!ratio){
+    var l=start.x, r=start.x+start.w, tp=start.y, b=start.y+start.h;
+    if(handle.indexOf("w")>=0) l=cropClampVal(start.x+dx,0,start.x+start.w-c.minW);
+    if(handle.indexOf("e")>=0) r=cropClampVal(start.x+start.w+dx,start.x+c.minW,c.dispW);
+    if(handle.indexOf("n")>=0) tp=cropClampVal(start.y+dy,0,start.y+start.h-c.minH);
+    if(handle.indexOf("s")>=0) b=cropClampVal(start.y+start.h+dy,start.y+c.minH,c.dispH);
+    return {x:l,y:tp,w:r-l,h:b-tp};
+  }
+  var minW=Math.max(c.minW,c.minH*ratio), minH=Math.max(c.minH,c.minW/ratio);
+  if(handle.length===2){ /* corner: opposite corner stays anchored */
+    var dirX=handle.indexOf("e")>=0?1:-1, dirY=handle.indexOf("s")>=0?1:-1;
+    var ax=dirX>0?start.x:start.x+start.w, ay=dirY>0?start.y:start.y+start.h;
+    var mx=(dirX>0?start.x+start.w:start.x)+dx, my=(dirY>0?start.y+start.h:start.y)+dy;
+    var desW=(mx-ax)*dirX, desH=(my-ay)*dirY; /* signed: dragging past the anchor clamps to min, never flips */
+    /* follow whichever axis the finger moved most, so a mostly-sideways
+       corner drag still shrinks the frame */
+    var w=Math.abs(desW-start.w)>=Math.abs((desH-start.h)*ratio)?desW:desH*ratio;
+    var maxW=Math.min(dirX>0?c.dispW-ax:ax,(dirY>0?c.dispH-ay:ay)*ratio);
+    w=cropClampVal(w,Math.min(minW,maxW),maxW);
+    var h=w/ratio;
+    return {x:dirX>0?ax:ax-w,y:dirY>0?ay:ay-h,w:w,h:h};
+  }
+  if(handle==="e"||handle==="w"){ /* side: width drives, height stays centred */
+    var dX=handle==="e"?1:-1, anchorX=dX>0?start.x:start.x+start.w;
+    var cy=start.y+start.h/2;
+    var w2=start.w+(dX>0?dx:-dx);
+    var maxW2=Math.min(dX>0?c.dispW-anchorX:anchorX,
+                       2*Math.min(cy,c.dispH-cy)*ratio);
+    w2=cropClampVal(w2,Math.min(minW,maxW2),maxW2);
+    var h2=w2/ratio;
+    return {x:dX>0?anchorX:anchorX-w2,y:cy-h2/2,w:w2,h:h2};
+  }
+  /* n / s: height drives, width stays centred */
+  var dY=handle==="s"?1:-1, anchorY=dY>0?start.y:start.y+start.h;
+  var cx=start.x+start.w/2;
+  var h3=start.h+(dY>0?dy:-dy);
+  var maxH3=Math.min(dY>0?c.dispH-anchorY:anchorY,
+                     2*Math.min(cx,c.dispW-cx)/ratio);
+  h3=cropClampVal(h3,Math.min(minH,maxH3),maxH3);
+  var w3=h3*ratio;
+  return {x:cx-w3/2,y:dY>0?anchorY:anchorY-h3,w:w3,h:h3};
 }
 function cropPoint(e){
   var r=_crop.stage.getBoundingClientRect();
@@ -766,66 +875,61 @@ function cropPoint(e){
 function bindCropEvents(){
   var c=_crop, stage=c.stage;
   stage.addEventListener("pointerdown",function(e){
+    if(c.drag) return;
+    var p=cropPoint(e);
+    var handleEl=e.target&&e.target.closest?e.target.closest("[data-handle]"):null;
+    var ix=p.x-c.pad, iy=p.y-c.pad, r=c.rect;
+    var inside=ix>=r.x&&ix<=r.x+r.w&&iy>=r.y&&iy<=r.y+r.h;
+    if(!handleEl&&!inside) return; /* tap on the dimmed area: nothing to drag */
     e.preventDefault();
     try{ stage.setPointerCapture(e.pointerId); }catch(err){}
-    c.pointers[e.pointerId]=cropPoint(e);
-    var ids=Object.keys(c.pointers);
-    if(ids.length===2){
-      var a=c.pointers[ids[0]], b=c.pointers[ids[1]];
-      c.pinchDist=Math.hypot(b.x-a.x,b.y-a.y);
-      c.pinchMid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-    }
+    try{ stage.focus({preventScroll:true}); }catch(err){}
+    c.drag={id:e.pointerId,handle:handleEl?handleEl.getAttribute("data-handle"):null,
+      start:p,startRect:{x:r.x,y:r.y,w:r.w,h:r.h}};
   });
   stage.addEventListener("pointermove",function(e){
-    var prev=c.pointers[e.pointerId];
-    if(!prev) return;
+    var d=c.drag;
+    if(!d||e.pointerId!==d.id) return;
     e.preventDefault();
-    var p=cropPoint(e);
-    c.pointers[e.pointerId]=p;
-    var ids=Object.keys(c.pointers);
-    if(ids.length===1){
-      c.ox+=p.x-prev.x; c.oy+=p.y-prev.y;
-      cropClamp(); cropRender();
-    } else if(ids.length>=2&&c.pinchDist>0){
-      var a=c.pointers[ids[0]], b=c.pointers[ids[1]];
-      var dist=Math.hypot(b.x-a.x,b.y-a.y);
-      var mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-      if(dist>0) cropZoomAt(mid.x,mid.y,c.zoom*(dist/c.pinchDist));
-      c.ox+=mid.x-c.pinchMid.x; c.oy+=mid.y-c.pinchMid.y;
-      cropClamp(); cropRender();
-      c.pinchDist=dist; c.pinchMid=mid;
+    var p=cropPoint(e), dx=p.x-d.start.x, dy=p.y-d.start.y;
+    if(d.handle){
+      c.rect=cropResizeRect(d.handle,dx,dy,d.startRect);
+    } else {
+      c.rect=cropClampRect({x:d.startRect.x+dx,y:d.startRect.y+dy,
+                            w:d.startRect.w,h:d.startRect.h});
     }
+    cropRender();
   });
   function endPointer(e){
-    delete c.pointers[e.pointerId];
-    if(Object.keys(c.pointers).length<2){ c.pinchDist=0; c.pinchMid=null; }
+    if(c.drag&&e.pointerId===c.drag.id) c.drag=null;
   }
   stage.addEventListener("pointerup",endPointer);
   stage.addEventListener("pointercancel",endPointer);
-  stage.addEventListener("wheel",function(e){
-    e.preventDefault();
-    var p=cropPoint(e);
-    cropZoomAt(p.x,p.y,c.zoom*Math.exp(-e.deltaY*0.0015));
-  },{passive:false});
+  stage.addEventListener("contextmenu",function(e){ e.preventDefault(); });
   stage.addEventListener("keydown",function(e){
-    var step=e.shiftKey?24:8, handled=true;
-    if(e.key==="ArrowLeft") c.ox+=step;
-    else if(e.key==="ArrowRight") c.ox-=step;
-    else if(e.key==="ArrowUp") c.oy+=step;
-    else if(e.key==="ArrowDown") c.oy-=step;
-    else if(e.key==="+"||e.key==="=") cropZoomAt(c.size/2,c.size/2,c.zoom*1.15);
-    else if(e.key==="-"||e.key==="_") cropZoomAt(c.size/2,c.size/2,c.zoom/1.15);
+    var step=e.shiftKey?24:8, dx=0, dy=0, handled=true;
+    if(e.key==="ArrowLeft") dx=-step;
+    else if(e.key==="ArrowRight") dx=step;
+    else if(e.key==="ArrowUp") dy=-step;
+    else if(e.key==="ArrowDown") dy=step;
     else if(e.key==="Escape") closeCropEditor();
     else handled=false;
-    if(handled){ e.preventDefault(); cropClamp(); cropRender(); }
-  });
-  c.slider.addEventListener("input",function(){
-    cropZoomAt(c.size/2,c.size/2,parseFloat(c.slider.value)||1);
+    if(!handled) return;
+    e.preventDefault();
+    if(dx||dy){
+      c.rect=e.altKey
+        ? cropResizeRect("se",dx,dy,c.rect)
+        : cropClampRect({x:c.rect.x+dx,y:c.rect.y+dy,w:c.rect.w,h:c.rect.h});
+      cropRender();
+    }
   });
 }
 function cropOnResize(){
-  if(!_crop) return;
-  cropLayout(cropRect());
+  var c=_crop; if(!c||!c.rect) return;
+  var src={x:c.rect.x/c.scale,y:c.rect.y/c.scale,
+           w:c.rect.w/c.scale,h:c.rect.h/c.scale};
+  c.rect=null;
+  cropLayout(src);
 }
 function closeCropEditor(){
   window.removeEventListener("resize",cropOnResize);
@@ -833,21 +937,26 @@ function closeCropEditor(){
   $("cropModal").innerHTML="";
 }
 function applyCrop(){
-  var c=_crop; if(!c) return;
-  var rect=cropRect();
-  var out=Math.max(1,Math.min(800,Math.round(rect.size)));
+  var c=_crop; if(!c||!c.rect) return;
+  var src={x:cropClampVal(c.rect.x/c.scale,0,c.w),
+           y:cropClampVal(c.rect.y/c.scale,0,c.h),
+           w:Math.min(c.rect.w/c.scale,c.w),h:Math.min(c.rect.h/c.scale,c.h)};
+  src.w=Math.min(src.w,c.w-src.x); src.h=Math.min(src.h,c.h-src.y);
+  var outScale=Math.min(1,800/Math.max(src.w,src.h));
+  var outW=Math.max(1,Math.round(src.w*outScale));
+  var outH=Math.max(1,Math.round(src.h*outScale));
   var cv=document.createElement("canvas");
-  cv.width=out; cv.height=out;
+  cv.width=outW; cv.height=outH;
   var ctx=cv.getContext("2d");
-  ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,out,out);
+  ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,outW,outH);
   ctx.imageSmoothingEnabled=true;
   try{ ctx.imageSmoothingQuality="high"; }catch(e){}
-  ctx.drawImage(c.img,rect.x,rect.y,rect.size,rect.size,0,0,out,out);
+  ctx.drawImage(c.img,src.x,src.y,src.w,src.h,0,0,outW,outH);
   var data;
   try{ data=cv.toDataURL("image/jpeg",0.85); }
   catch(e){ toast("Crop failed — your photo is unchanged"); return; }
-  _photoCrop=rect;
-  _photoOriginal=data;   /* cropped square becomes the Original that ✨ Enhance works on */
+  _photoCrop={x:src.x,y:src.y,w:src.w,h:src.h,ratioKey:c.ratioKey};
+  _photoOriginal=data;   /* cropped photo becomes the Original that ✨ Enhance works on */
   _photoEnhanced=""; _photoChoice="original"; _photo=data;
   closeCropEditor();
   renderPhotoEnhUI();
@@ -874,7 +983,7 @@ function pickPhoto(input){
     }
     var data=scaled(_photoEnhanceable?800:640,_photoEnhanceable?0.8:0.78);
     if(_photoEnhanceable){
-      /* keep a larger copy in memory only, so zoomed crops stay sharp;
+      /* keep a larger copy in memory only, so tight crops stay sharp;
          what gets saved is still the 800px original / cropped / enhanced */
       _photoSource=scaled(1600,0.85);
       _photoCrop=null;
@@ -916,18 +1025,19 @@ function enhancePhotoData(src,done){
   img.onload=function(){
     try{
       var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
-      var side=Math.min(w,h), out=Math.min(side,720);
+      var sc=Math.min(1,720/Math.max(w,h));
+      var outW=Math.max(1,Math.round(w*sc)), outH=Math.max(1,Math.round(h*sc));
       var cv=document.createElement("canvas");
-      cv.width=out; cv.height=out;
+      cv.width=outW; cv.height=outH;
       var ctx=cv.getContext("2d");
-      ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,out,out);
+      ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,outW,outH);
       ctx.imageSmoothingEnabled=true;
       try{ ctx.imageSmoothingQuality="high"; }catch(e){}
-      /* centre square crop, product-focused */
-      ctx.drawImage(img,(w-side)/2,(h-side)/2,side,side,0,0,out,out);
-      var idata=ctx.getImageData(0,0,out,out);
+      /* keep the photo exactly as cropped — any aspect, no forced square */
+      ctx.drawImage(img,0,0,outW,outH);
+      var idata=ctx.getImageData(0,0,outW,outH);
       adjustPhotoPixels(idata.data);
-      sharpenPhotoPixels(idata.data,out,out);
+      sharpenPhotoPixels(idata.data,outW,outH);
       ctx.putImageData(idata,0,0);
       done(cv.toDataURL("image/jpeg",0.85));
     }catch(e){ done(null); }
