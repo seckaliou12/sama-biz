@@ -58,6 +58,25 @@ header.top{position:sticky;top:0;z-index:40;background:var(--card);border-bottom
 .topspace{flex:1}
 .bizchip{display:none;align-items:center;gap:8px;background:var(--light);color:var(--navy);border-radius:999px;padding:6px 12px 6px 6px;font-weight:700;font-size:14px;max-width:260px}
 .bizchip img,.bizchip .ini{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.bizchip img{object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:9px;padding:1px}
+/* business logo avatar (initials fallback when no logo) */
+.bizavatar{width:52px;height:52px;border-radius:14px;flex:none;font-weight:900;font-size:18px}
+img.bizavatar{display:block;object-fit:contain;background:#fff;border:1px solid var(--line);padding:2px}
+span.bizavatar{display:grid;place-items:center;background:var(--blue);color:#fff}
+.bizavatar.sm{width:42px;height:42px;border-radius:12px;font-size:15px}
+.bizavatar.xs{width:36px;height:36px;border-radius:10px;font-size:13px}
+.bizavatar.lg{width:64px;height:64px;border-radius:16px;font-size:22px}
+.hero .bizavatar{position:relative;z-index:1;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.hero img.bizavatar{background:#fff}
+.cathero{display:flex;gap:15px;align-items:center;position:relative;z-index:1}
+.cathero .grow{min-width:0}
+.cathero h1{overflow-wrap:break-word}
+/* logo settings preview (mini receipt + warranty) */
+.logoprev{background:#fff;color:#14263F;border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
+.logoprev .lpname{font-weight:900;color:#0B2447;font-size:18px;line-height:1.2;overflow-wrap:break-word}
+.logoprev .lpsub{font-size:12.5px;color:#5B6B82}
+.logoprev .lpwar{display:flex;gap:9px;align-items:center;background:#E2F4EA;border-radius:10px;padding:8px 10px;margin-top:12px;font-size:13.5px;color:#14263F}
+.logoprev .lpwar .bizavatar{width:32px;height:32px;border-radius:9px;font-size:12px}
 .bizchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .langtog{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
 .langtog button{border:0;background:transparent;padding:8px 13px;min-height:38px;font-weight:800;font-size:13px;color:var(--muted)}
@@ -173,6 +192,9 @@ button.item{font:inherit;color:inherit}
 .paper td{padding:8px 4px;border-bottom:1px solid #EEF3FA;vertical-align:top}
 .paper .r{text-align:right;white-space:nowrap}
 .paper .totrow td{font-weight:900;font-size:17px;color:#0B2447;border-bottom:0}
+.paper .warbox{display:flex;gap:11px;align-items:flex-start}
+.paper .warbox .bizavatar{width:40px;height:40px;border-radius:11px;font-size:14px}
+.paper img.bizavatar{border-color:#DCE6F2}
 .qrbox{width:158px;height:158px;margin:0 auto}
 .qrbox svg{width:100%;height:100%;display:block}
 .dashed{border-top:2px dashed #C9D8EC;margin:16px 0}
@@ -422,8 +444,9 @@ function render(){
   $("langWo").className = state.lang==="wo"?"on":"";
   var chip=$("bizchip");
   if(state.biz){
-    chip.innerHTML=(state.biz.logo?'<img src="'+state.biz.logo+'" alt="">':'<span class="ini">'+esc(initials(state.biz.name))+'</span>')+
+    chip.innerHTML=(bizLogo()?'<img src="'+bizLogo()+'" alt="'+esc(state.biz.name)+' logo">':'<span class="ini">'+esc(initials(state.biz.name))+'</span>')+
       "<span>"+esc(state.biz.name)+"</span>";
+    warmLogoPdf();
   } else chip.innerHTML="";
   $("sidenav").innerHTML = NAV.map(function(n){
     return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+t(n[0]==="home"?"dashboard":n[0])+"</a>";
@@ -446,7 +469,24 @@ function render(){
   v.innerHTML=(views[ui.view]||viewDashboard)();
   if(ui.view==="home") bindDash();
 }
-function initials(name){ return String(name||"?").trim().split(/\s+/).slice(0,2).map(function(w){return w[0];}).join("").toUpperCase(); }
+function initials(name){
+  var parts=String(name||"?").trim().split(/\s+/)
+    .map(function(w){return w.replace(/^[^\wÀ-ÖØ-öø-ÿ]+/,"");})
+    .filter(function(w){return w.length>0;});
+  return (parts.length?parts:["?"]).slice(0,2).map(function(w){return w[0];}).join("").toUpperCase();
+}
+/* Business logo: stored on biz.logo as a data URL (older data may not have
+   the field at all). Anything else counts as "no logo" -> initials avatar. */
+function bizLogo(){
+  var l=state.biz&&state.biz.logo;
+  return (typeof l==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(l))?l:"";
+}
+function bizAvatarHtml(cls){
+  var logo=bizLogo(), name=state.biz?state.biz.name:"";
+  return logo
+    ? '<img class="bizavatar '+(cls||"")+'" src="'+logo+'" alt="'+esc(name)+' logo">'
+    : '<span class="bizavatar '+(cls||"")+'" aria-hidden="true">'+esc(initials(name))+"</span>";
+}
 function moreSheet(){
   openSheet(t("more"),
     [["customers","users"],["receipts","receipt"],["warranties","shield"],["catalogue","grid"],["plans","crown"],["settings","gear"]]
@@ -534,8 +574,9 @@ function viewDashboard(){
   var expSoon=state.warranties.filter(function(w){var d=(w.expiry-Date.now())/86400000;return d>=-1&&d<=30;})
     .sort(function(a,b){return a.expiry-b.expiry;});
   var monthOrders=state.orders.filter(function(o){var d=new Date(o.createdAt),n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();}).length;
-  var h='<div class="row between wrapflex"><div><h1>'+esc(state.biz.name)+'</h1><p class="small">'+t("tagline")+
-    (state.biz.demo?' · <span class="pill amber">DEMO data</span>':"")+'</p></div>'+
+  var h='<div class="row between wrapflex"><div class="row" style="min-width:0">'+bizAvatarHtml("lg")+
+    '<div style="min-width:0"><h1 style="overflow-wrap:break-word">'+esc(state.biz.name)+'</h1><p class="small" style="margin:0">'+t("tagline")+
+    (state.biz.demo?' · <span class="pill amber">DEMO data</span>':"")+'</p></div></div>'+
     '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>";
   h+='<div class="card sharecard mt"><span class="sharedisc sd-more">'+icon("share")+'</span>'+
     '<div class="grow"><h3 style="margin:0">Share &amp; grow</h3>'+
@@ -664,16 +705,29 @@ function refreshList(){
 }
 var _photo="", _photoOriginal="", _photoEnhanced="", _photoChoice="original",
     _photoEnhanceable=false, _photoBusy=false, _photoToken=0,
-    _photoSource="", _photoCrop=null; /* full uncropped photo (memory only) + applied crop rect, for re-crop */
-function photoField(current,label,enhanceable){
+    _photoSource="", _photoCrop=null, /* full uncropped photo (memory only) + applied crop rect, for re-crop */
+    _photoMode="", _photoDirty=false; /* mode: "product" (crop+enhance) | "logo" (crop only) */
+function photoField(current,label,mode){
   _photoToken++;
   _photo=current||"";
-  _photoEnhanceable=!!enhanceable;
-  _photoOriginal=enhanceable?(current||""):"";
-  _photoSource=enhanceable?(current||""):"";
-  _photoCrop=null;
+  _photoMode=(mode===true||mode==="product")?"product":(mode==="logo"?"logo":"");
+  _photoEnhanceable=_photoMode==="product";
+  _photoOriginal=_photoMode?(current||""):"";
+  _photoSource=_photoMode?(current||""):"";
+  _photoCrop=null; _photoDirty=false;
   _photoEnhanced=""; _photoChoice="original"; _photoBusy=false;
-  if(!enhanceable){
+  if(_photoMode==="logo"){
+    return '<label class="f"><span>'+label+'</span></label><div class="mb">'+
+      '<div id="photoPrev">'+logoPreviewHtml(current||"")+"</div>"+
+      '<div class="photoenh-actions">'+
+      '<label class="btn" style="cursor:pointer">🏪 <span id="photoChooseLabel">'+(current?"Change logo":"Upload logo")+'</span>'+
+      '<input type="file" id="photoFile" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
+      '<button type="button" class="btn" id="cropBtn" onclick="openCropEditor()"'+(current?"":" hidden")+'>✂️ Crop logo</button>'+
+      '<button type="button" class="btn ghost" id="photoRemoveBtn" onclick="removePhoto()"'+(current?"":" hidden")+'>Remove</button>'+
+      "</div>"+
+      '<p class="small" id="logoNote">'+logoNoteText()+'</p></div>';
+  }
+  if(!_photoEnhanceable){
     return '<label class="f"><span>'+label+'</span></label><div class="photobtn mb">'+
       '<span id="photoPrev">'+(current?'<img src="'+current+'" alt="">':'<span class="ini">📷</span>')+"</span>"+
       '<label class="btn sm" style="cursor:pointer">Choose photo<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
@@ -694,7 +748,40 @@ function photoField(current,label,enhanceable){
     "</div>"+
     '<p class="small" id="enhanceNote"></p></div>';
 }
+/* ---- business logo field (Settings): preview shows exactly where the
+   logo lands — receipt header + warranty box. No logo = initials. ---- */
+function logoPreviewHtml(src){
+  var name=val("bs_name")||(state.biz?state.biz.name:"Your business");
+  var avatar=src
+    ? '<img class="bizavatar lg" src="'+src+'" alt="'+esc(name)+' logo">'
+    : '<span class="bizavatar lg" aria-hidden="true">'+esc(initials(name))+"</span>";
+  var mini=src
+    ? '<img class="bizavatar" src="'+src+'" alt="">'
+    : '<span aria-hidden="true" style="font-size:19px">🛡️</span>';
+  return '<div class="logoprev"><div class="row">'+avatar+
+    '<div class="grow"><div class="lpname">'+esc(name)+'</div>'+
+    '<div class="lpsub">Receipt header preview</div></div></div>'+
+    '<div class="lpwar">'+mini+'<span><b>Warranty</b> — your logo appears here too, so customers know who to come back to.</span></div></div>';
+}
+function logoNoteText(){
+  if(_photoOriginal)
+    return _photoDirty
+      ? "✓ Looking good. Tap ✂️ Crop logo to trim it (square works best), then Save profile to put it on your receipts, warranty, catalogue, shared products and dashboard."
+      : "This logo appears on your receipts, warranty, catalogue, shared products and dashboard. Change or remove it anytime.";
+  return "Upload your shop logo — square works best. It will appear on your receipts, warranty, catalogue, shared products and dashboard. Without a logo, your initials are shown instead.";
+}
+function renderLogoUI(){
+  var prev=$("photoPrev"); if(!prev) return;
+  prev.innerHTML=logoPreviewHtml(_photoOriginal);
+  $("photoChooseLabel").textContent=_photoOriginal?"Change logo":"Upload logo";
+  var cb=$("cropBtn");
+  cb.hidden=!_photoOriginal;
+  cb.textContent=_photoCrop?"✂️ Crop again":"✂️ Crop logo";
+  $("photoRemoveBtn").hidden=!_photoOriginal;
+  $("logoNote").textContent=logoNoteText();
+}
 function renderPhotoEnhUI(){
+  if(_photoMode==="logo"){ renderLogoUI(); return; }
   if(!_photoEnhanceable) return;
   var prev=$("photoPrev"); if(!prev) return;
   var src=(_photoChoice==="enhanced"&&_photoEnhanced)?_photoEnhanced:_photoOriginal;
@@ -736,7 +823,7 @@ function renderPhotoEnhUI(){
 function removePhoto(){
   if(_photoBusy) return;
   _photo=""; _photoOriginal=""; _photoEnhanced=""; _photoChoice="original";
-  _photoSource=""; _photoCrop=null;
+  _photoSource=""; _photoCrop=null; _photoDirty=true;
   renderPhotoEnhUI();
 }
 function choosePhotoVersion(v){
@@ -766,9 +853,11 @@ function openCropEditor(){
     $("cropModal").innerHTML=
       '<div class="overlay crop-overlay" onclick="if(event.target===this)closeCropEditor()">'+
       '<div class="sheet" role="dialog" aria-modal="true" aria-label="Crop photo">'+
-      '<div class="sheethead"><h2>✂️ Crop photo</h2>'+
+      '<div class="sheethead"><h2>✂️ Crop '+(_photoMode==="logo"?"logo":"photo")+'</h2>'+
       '<button type="button" class="xbtn" onclick="closeCropEditor()" aria-label="Cancel crop">✕</button></div>'+
-      '<p class="small crop-hint">Drag the <b>sides or corners</b> to cut exactly what you want. Drag inside the frame to move it. The bright part is what customers will see.</p>'+
+      '<p class="small crop-hint">'+(_photoMode==="logo"
+        ? 'Drag the <b>sides or corners</b> to trim your logo. <b>Square 1:1 works best</b> on receipts — or choose Free below. The bright part is your logo.'
+        : 'Drag the <b>sides or corners</b> to cut exactly what you want. Drag inside the frame to move it. The bright part is what customers will see.')+'</p>'+
       '<div class="crop-stage" id="cropStage" tabindex="0" role="img" aria-label="Crop frame. Drag the sides or corners to crop, drag inside to move the frame. Arrow keys move the frame, Alt plus arrow keys resize it.">'+
       '<img id="cropImg" alt="" draggable="false">'+
       '<div class="crop-frame" id="cropFrame">'+
@@ -785,7 +874,7 @@ function openCropEditor(){
       '<button type="button" class="btn" onclick="closeCropEditor()">'+t("cancel")+'</button>'+
       '<button type="button" class="btn primary" onclick="applyCrop()">✓ Apply crop</button>'+
       "</div></div></div>";
-    var saved=_photoCrop, ratioKey="free";
+    var saved=_photoCrop, ratioKey=_photoMode==="logo"?"1:1":"free"; /* square suggested for logos */
     if(saved&&saved.ratioKey&&CROP_RATIOS.some(function(r){return r[0]===saved.ratioKey;}))
       ratioKey=saved.ratioKey;
     _crop={img:img,w:w,h:h,stage:$("cropStage"),el:$("cropImg"),frame:$("cropFrame"),
@@ -794,6 +883,7 @@ function openCropEditor(){
       ratio:(CROP_RATIOS.filter(function(r){return r[0]===ratioKey;})[0]||CROP_RATIOS[0])[2]};
     _crop.el.src=_photoSource;
     cropLayout(saved?cropSavedRect(saved):null);
+    if(!saved&&_crop.ratio){ _crop.rect=cropFitRatio(_crop.rect); cropRender(); }
     bindCropEvents();
     window.addEventListener("resize",cropOnResize);
     try{ _crop.stage.focus({preventScroll:true}); }catch(e){ _crop.stage.focus(); }
@@ -995,7 +1085,7 @@ function applyCrop(){
            y:cropClampVal(c.rect.y/c.scale,0,c.h),
            w:Math.min(c.rect.w/c.scale,c.w),h:Math.min(c.rect.h/c.scale,c.h)};
   src.w=Math.min(src.w,c.w-src.x); src.h=Math.min(src.h,c.h-src.y);
-  var outScale=Math.min(1,800/Math.max(src.w,src.h));
+  var outScale=Math.min(1,(_photoMode==="logo"?512:800)/Math.max(src.w,src.h));
   var outW=Math.max(1,Math.round(src.w*outScale));
   var outH=Math.max(1,Math.round(src.h*outScale));
   var cv=document.createElement("canvas");
@@ -1010,10 +1100,10 @@ function applyCrop(){
   catch(e){ toast("Crop failed — your photo is unchanged"); return; }
   _photoCrop={x:src.x,y:src.y,w:src.w,h:src.h,ratioKey:c.ratioKey};
   _photoOriginal=data;   /* cropped photo becomes the Original that ✨ Enhance works on */
-  _photoEnhanced=""; _photoChoice="original"; _photo=data;
+  _photoEnhanced=""; _photoChoice="original"; _photo=data; _photoDirty=true;
   closeCropEditor();
   renderPhotoEnhUI();
-  toast("Photo cropped ✓ Now tap ✨ Enhance photo");
+  toast(_photoMode==="logo"?"Logo cropped ✓ Now tap Save profile":"Photo cropped ✓ Now tap ✨ Enhance photo");
 }
 function pickPhoto(input){
   var f=input.files&&input.files[0];
@@ -1028,18 +1118,19 @@ function pickPhoto(input){
       var cv=document.createElement("canvas");
       cv.width=Math.max(1,Math.round(img.width*sc)); cv.height=Math.max(1,Math.round(img.height*sc));
       var ctx=cv.getContext("2d");
-      if(_photoEnhanceable){ ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,cv.width,cv.height); }
+      if(_photoMode){ ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,cv.width,cv.height); }
       ctx.imageSmoothingEnabled=true;
       try{ ctx.imageSmoothingQuality="high"; }catch(e){}
       ctx.drawImage(img,0,0,cv.width,cv.height);
       return cv.toDataURL("image/jpeg",quality);
     }
-    var data=scaled(_photoEnhanceable?800:640,_photoEnhanceable?0.8:0.78);
-    if(_photoEnhanceable){
+    var data=_photoMode==="logo"?scaled(512,0.85):scaled(_photoEnhanceable?800:640,_photoEnhanceable?0.8:0.78);
+    if(_photoMode){
       /* keep a larger copy in memory only, so tight crops stay sharp;
-         what gets saved is still the 800px original / cropped / enhanced */
-      _photoSource=scaled(1600,0.85);
-      _photoCrop=null;
+         what gets saved is still the 800px original / cropped / enhanced
+         (512px for a logo — plenty for receipts and PDFs) */
+      _photoSource=scaled(_photoMode==="logo"?1200:1600,0.85);
+      _photoCrop=null; _photoDirty=true;
       _photoOriginal=data; _photoEnhanced=""; _photoChoice="original"; _photo=data;
       renderPhotoEnhUI();
     } else {
@@ -1271,7 +1362,7 @@ function renderShareSheet(){
     toggle+
     '<p class="small" style="margin-bottom:8px">Ready message — just pick where to send it:</p>'+
     '<div class="sharepreview">'+(preparing?"⏳ Preparing your product link…":esc(pl.body+" "+pl.displayUrl))+"</div>"+
-    (_share.kind==="product"&&!preparing?'<p class="small mt8">🔗 Whoever opens the link sees this exact product, with a button to order from you on WhatsApp.</p>':"")+
+    (_share.kind==="product"&&!preparing?'<p class="small mt8">🔗 Whoever opens the link sees this exact product'+(bizLogo()?" with your shop logo":"")+', with a button to order from you on WhatsApp.</p>':"")+
     '<div class="sharegrid">'+opts.map(function(o){
       var inner='<span class="sharedisc '+o.cls+'">'+brandIcon(o.icon)+"</span>"+o.label;
       if(preparing) return '<button type="button" class="shareopt" disabled style="opacity:.45" aria-label="'+o.label+'">'+inner+"</button>";
@@ -1336,7 +1427,9 @@ function thumbB64(photo,maxDim,quality,cb){
       var cv=document.createElement("canvas");
       cv.width=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));
       cv.height=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
-      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      var ctx=cv.getContext("2d");
+      ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,cv.width,cv.height); /* logos may be transparent PNGs */
+      ctx.drawImage(img,0,0,cv.width,cv.height);
       var data=cv.toDataURL("image/jpeg",quality);
       cb(data.split(",")[1].replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""));
     }catch(e){ cb(null); }
@@ -1345,16 +1438,39 @@ function thumbB64(photo,maxDim,quality,cb){
   img.src=photo;
 }
 function buildProductLink(p,cb){
+  /* #p=<meta>[.<product photo>][.<business logo>] — older links without
+     the logo segment still open fine (initials shown instead). */
   var base=SHARE_URL+"/#p="+b64urlEncodeStr(JSON.stringify(productMeta(p)));
-  if(!p.photo){ cb(base); return; }
-  var attempts=[[320,0.6],[256,0.55],[192,0.5],[160,0.45]], i=0;
-  (function next(){
-    if(i>=attempts.length){ cb(base); return; } /* photo dropped, link still works */
-    var a=attempts[i++];
-    thumbB64(p.photo,a[0],a[1],function(photo){
-      if(photo&&base.length+1+photo.length<=PRODUCT_LINK_MAX) cb(base+"."+photo);
-      else if(photo) next();
-      else cb(base);
+  function finish(photo,logoThumb){
+    var link=base;
+    if(photo||logoThumb) link+="."+(photo||"");
+    if(logoThumb) link+="."+logoThumb;
+    cb(link);
+  }
+  function withLogo(logoThumb){
+    if(!p.photo){ finish(null,logoThumb); return; }
+    var attempts=[[320,0.6],[256,0.55],[192,0.5],[160,0.45]], i=0;
+    (function next(){
+      if(i>=attempts.length){ finish(null,logoThumb); return; } /* photo dropped, link still works */
+      var a=attempts[i++];
+      thumbB64(p.photo,a[0],a[1],function(photo){
+        var total=base.length+1+(photo?photo.length:0)+(logoThumb?1+logoThumb.length:0);
+        if(photo&&total<=PRODUCT_LINK_MAX) finish(photo,logoThumb);
+        else if(photo) next();
+        else finish(null,logoThumb);
+      });
+    })();
+  }
+  var logo=bizLogo();
+  if(!logo){ withLogo(null); return; }
+  var logoAttempts=[[112,0.55],[80,0.5],[56,0.45]], li=0;
+  (function nextLogo(){
+    if(li>=logoAttempts.length){ withLogo(null); return; }
+    var a=logoAttempts[li++];
+    thumbB64(logo,a[0],a[1],function(thumb){
+      if(thumb&&thumb.length<=7000) withLogo(thumb);
+      else if(thumb) nextLogo();
+      else withLogo(null);
     });
   })();
 }
@@ -1372,16 +1488,18 @@ function parseProductHash(){
   function str(x,max){ return typeof x==="string"?x.slice(0,max):""; }
   var wa=str(m.wa,24).replace(/[^+0-9]/g,"");
   if(wa.replace(/[^0-9]/g,"").length<7) wa="";
-  var photo="";
-  if(parts[1]&&parts[1].length<=30000&&/^[A-Za-z0-9_-]+$/.test(parts[1])){
-    var b=parts[1].replace(/-/g,"+").replace(/_/g,"/");
+  function segmentPhoto(seg,maxLen){
+    if(!seg||seg.length>maxLen||!/^[A-Za-z0-9_-]+$/.test(seg)) return "";
+    var b=seg.replace(/-/g,"+").replace(/_/g,"/");
     while(b.length%4) b+="=";
-    photo="data:image/jpeg;base64,"+b;
+    return "data:image/jpeg;base64,"+b;
   }
+  var photo=segmentPhoto(parts[1],30000);
+  var logo=segmentPhoto(parts[2],12000); /* absent on older links */
   return {ok:true,data:{name:m.n.slice(0,160),price:Math.round(m.pr),
     cur:m.cur==="XOF"?"XOF":"GMD",desc:str(m.d,400),cat:str(m.cat,60),
     stock:m.st===0?0:(m.st===1?1:null),biz:str(m.biz,100)||"Sama Biz seller",
-    town:str(m.tw,60),wa:wa,photo:photo}};
+    town:str(m.tw,60),wa:wa,photo:photo,logo:logo}};
 }
 function viewProductLanding(landing){
   if(!landing.ok){
@@ -1403,7 +1521,9 @@ function viewProductLanding(landing){
     '<h1 class="mt8">'+esc(d.name)+"</h1>"+
     '<div class="pprice">'+esc(price)+"</div>"+
     (d.desc?"<p>"+esc(d.desc)+"</p>":"")+
-    '<div class="shoprow"><span class="ini">'+esc(initials(d.biz))+'</span>'+
+    '<div class="shoprow">'+(d.logo
+      ? '<img class="bizavatar sm" src="'+d.logo+'" alt="'+esc(d.biz)+' logo">'
+      : '<span class="ini">'+esc(initials(d.biz))+"</span>")+
       '<span class="grow"><b style="color:var(--navy)">'+esc(d.biz)+"</b>"+
       (d.town?'<br><span class="small">📍 '+esc(d.town)+"</span>":"")+"</span></div>"+
     (d.wa
@@ -1780,11 +1900,10 @@ function receiptDetail(id,justCreated){
   var cust=customerById(o.customerId), w=receiptWarranty(o), b=state.biz;
   var payload=receiptPayload(o);
   var paper='<div class="paper" id="paper">'+
-    '<div class="row between"><div><h2 style="margin:0">'+esc(b.name)+'</h2>'+
+    '<div class="row">'+bizAvatarHtml("lg")+
+    '<div class="grow"><h2 style="margin:0;overflow-wrap:break-word">'+esc(b.name)+'</h2>'+
     '<div class="small muted">'+esc(b.address||"")+(b.phone?"<br>☎ "+esc(b.phone):"")+
-    (b.whatsapp&&b.whatsapp!==b.phone?" · WhatsApp "+esc(b.whatsapp):"")+"</div></div>"+
-    (b.logo?'<img src="'+b.logo+'" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover">':
-      '<span class="logomark">'+esc(initials(b.name))+"</span>")+"</div>"+
+    (b.whatsapp&&b.whatsapp!==b.phone?" · WhatsApp "+esc(b.whatsapp):"")+"</div></div></div>"+
     '<div class="dashed"></div><div class="row between"><b>RECEIPT</b><b>'+esc(o.receiptNo)+"</b></div>"+
     '<div class="row between small muted"><span>'+fmtDate(o.createdAt)+'</span><span>'+esc(o.status)+"</span></div>"+
     '<p class="small" style="margin-top:8px">Customer: <b>'+esc(cust?cust.name:o.customerName)+"</b>"+
@@ -1798,8 +1917,10 @@ function receiptDetail(id,justCreated){
     (orderBalance(o)>0?"<tr><td colspan='3'><b>Balance due</b></td><td class='r'><b>"+fmt(orderBalance(o))+"</b></td></tr>":"")+
     "</table>"+
     (o.ref?'<p class="small muted">Payment reference: '+esc(o.ref)+"</p>":"")+
-    (w?'<div class="notice green" style="margin-top:12px">🛡️ <b>Warranty:</b> '+esc(w.productName)+
-      (w.serial?" · S/N "+esc(w.serial):"")+"<br>Valid until <b>"+fmtDay(w.expiry)+"</b> ("+w.months+" months). Keep this receipt for any claim.</div>":"")+
+    (w?'<div class="notice green warbox" style="margin-top:12px">'+
+      (bizLogo()?bizAvatarHtml(""):'<span aria-hidden="true" style="font-size:22px">🛡️</span>')+
+      '<span><b>Warranty — '+esc(b.name)+':</b> '+esc(w.productName)+
+      (w.serial?" · S/N "+esc(w.serial):"")+"<br>Valid until <b>"+fmtDay(w.expiry)+"</b> ("+w.months+" months). Keep this receipt for any claim.</span></div>":"")+
     '<div class="dashed"></div><div class="qrbox">'+qrSvg(payload,"Receipt QR proof")+"</div>"+
     '<p class="small muted" style="text-align:center">Scan to verify receipt '+esc(o.receiptNo)+"<br>"+esc(b.footer||"Thank you for your business!")+
     "<br>Issued with Sama Biz · Your business, organised.</p></div>";
@@ -1831,18 +1952,71 @@ function receiptText(o){
 
 /* ---- built-in PDF writer (no CDN) ---- */
 function pdfEsc(s){
-  return String(s).replace(/[^\x20-\x7E]/g,function(ch){
+  return String(s)
+    .replace(/[—–−]/g,"-").replace(/·/g,"-").replace(/×/g,"x")
+    .replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,"...")
+    .replace(/[^\x20-\x7E]/g,function(ch){
     var c=ch.charCodeAt(0); return (c>=160&&c<=255)?ch:"?";
   }).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
 }
-function buildPdf(title,lines,qrPayload){
-  /* lines: {t,size,bold,color,space} ; A4 portrait */
+/* Business logo prepared for PDF embedding: re-encoded as a small JPEG
+   (white background, max 320px) so it can go in as a DCTDecode XObject.
+   Cached by the logo data URL; warmLogoPdf() preps it ahead of clicks so
+   Download/Share stay inside the tap (share sheets need the gesture). */
+var _logoPdfCache=null, _logoPdfLoading="";
+function prepareLogoPdf(cb){
+  var logo=bizLogo();
+  if(!logo){ cb(null); return; }
+  if(_logoPdfCache&&_logoPdfCache.key===logo){ cb(_logoPdfCache.img); return; }
+  var img=new Image();
+  img.onload=function(){
+    try{
+      var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+      var sc=Math.min(1,320/Math.max(w,h));
+      var cv=document.createElement("canvas");
+      cv.width=Math.max(1,Math.round(w*sc)); cv.height=Math.max(1,Math.round(h*sc));
+      var ctx=cv.getContext("2d");
+      ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.imageSmoothingEnabled=true;
+      try{ ctx.imageSmoothingQuality="high"; }catch(e){}
+      ctx.drawImage(img,0,0,cv.width,cv.height);
+      var bin=atob(cv.toDataURL("image/jpeg",0.88).split(",")[1]);
+      var bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      _logoPdfCache={key:logo,img:{bytes:bytes,w:cv.width,h:cv.height}};
+      cb(_logoPdfCache.img);
+    }catch(e){ cb(null); }
+  };
+  img.onerror=function(){ cb(null); };
+  img.src=logo;
+}
+function warmLogoPdf(){
+  var logo=bizLogo();
+  if(!logo||(_logoPdfCache&&_logoPdfCache.key===logo)||_logoPdfLoading===logo) return;
+  _logoPdfLoading=logo;
+  prepareLogoPdf(function(){ if(_logoPdfLoading===logo)_logoPdfLoading=""; });
+}
+function buildPdf(title,lines,qrPayload,opts){
+  /* lines: {t,size,bold,color,space,x,logoThumb} ; A4 portrait.
+     opts: {image:{bytes,w,h}, indentLines} — image is the business logo,
+     drawn next to the first indentLines lines (business name block) and
+     again small beside any line flagged logoThumb (the warranty). */
+  opts=opts||{};
+  var image=opts.image||null, indentLines=image?(opts.indentLines||0):0;
   var PW=595.28,PH=841.89,M=48,W=PW-M*2;
   var pages=[[]], y=86;
   function put(s){pages[pages.length-1].push(s);}
   function text(str,x,yTop,size,bold,color){
     put("BT /"+(bold?"F2":"F1")+" "+size+" Tf "+(color||"0.08 0.15 0.25")+" rg 1 0 0 1 "+
       x.toFixed(1)+" "+(PH-yTop).toFixed(1)+" Tm ("+pdfEsc(str)+") Tj ET");
+  }
+  function drawLogo(boxX,boxYTop,boxW,boxH){
+    if(!image) return;
+    var sc=Math.min(boxW/image.w,boxH/image.h);
+    var dw=image.w*sc, dh=image.h*sc;
+    var dx=boxX+(boxW-dw)/2, dyTop=boxYTop+(boxH-dh)/2;
+    put("q "+dw.toFixed(1)+" 0 0 "+dh.toFixed(1)+" "+dx.toFixed(1)+" "+
+      (PH-dyTop-dh).toFixed(1)+" cm /Im1 Do Q");
   }
   function header(){
     put("0.08 0.34 0.69 rg 0 "+(PH-46)+" "+PW+" 46 re f");
@@ -1851,21 +2025,26 @@ function buildPdf(title,lines,qrPayload){
     text(tag,PW-M-tag.length*4.6,30,9,false,"0.85 0.91 1");
   }
   header();
-  lines.forEach(function(ln){
+  if(image) drawLogo(M,64,54,54); /* beside the business name */
+  lines.forEach(function(ln,li){
     var size=ln.size||11.5, lead=ln.space||size*1.55;
-    var maxChars=Math.floor(W/(size*0.52));
+    var x=ln.x||M;
+    if(li<indentLines) x=Math.max(x,M+66);
+    var maxChars=Math.max(8,Math.floor((PW-M-x)/(size*0.52)));
     var words=String(ln.t).split(/\s+/), cur="", wrapped=[];
     words.forEach(function(wd){
       if(cur&& (cur+" "+wd).length>maxChars){wrapped.push(cur);cur=wd;}
       else cur=cur?cur+" "+wd:wd;
     });
     if(cur||!wrapped.length)wrapped.push(cur);
-    wrapped.forEach(function(wl){
+    wrapped.forEach(function(wl,row){
       if(y>PH-70){pages.push([]);header();y=86;}
-      if(wl)text(wl,ln.x||M,y,size,ln.bold,ln.color);
+      if(ln.logoThumb&&row===0) drawLogo(M,y-14,30,30);
+      if(wl)text(wl,x,y,size,ln.bold,ln.color);
       y+=lead;
     });
     if(ln.gap)y+=ln.gap;
+    if(li===indentLines-1&&y<126) y=126; /* clear the header logo */
   });
   if(qrPayload){
     try{
@@ -1889,6 +2068,15 @@ function buildPdf(title,lines,qrPayload){
   function obj(body){objs.push(body);return objs.length;}
   var font1=obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   var font2=obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  var imageId=0;
+  if(image){
+    var stream="";
+    for(var ci=0;ci<image.bytes.length;ci+=8192)
+      stream+=String.fromCharCode.apply(null,image.bytes.subarray(ci,ci+8192));
+    imageId=obj("<< /Type /XObject /Subtype /Image /Width "+image.w+" /Height "+image.h+
+      " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+
+      image.bytes.length+" >>\nstream\n"+stream+"\nendstream");
+  }
   var pageIds=[];
   var contentIds=pages.map(function(pg){
     var stream=pg.join("\n");
@@ -1897,7 +2085,8 @@ function buildPdf(title,lines,qrPayload){
   var pagesId=objs.length+pages.length+1;
   pages.forEach(function(pg,i){
     pageIds.push(obj("<< /Type /Page /Parent "+pagesId+" 0 R /MediaBox [0 0 "+PW+" "+PH+"] "+
-      "/Resources << /Font << /F1 "+font1+" 0 R /F2 "+font2+" 0 R >> >> /Contents "+contentIds[i]+" 0 R >>"));
+      "/Resources << /Font << /F1 "+font1+" 0 R /F2 "+font2+" 0 R >>"+
+      (imageId?" /XObject << /Im1 "+imageId+" 0 R >>":"")+" >> /Contents "+contentIds[i]+" 0 R >>"));
   });
   obj("<< /Type /Pages /Kids ["+pageIds.map(function(i){return i+" 0 R";}).join(" ")+"] /Count "+pages.length+" >>");
   var catalogId=obj("<< /Type /Catalog /Pages "+pagesId+" 0 R >>");
@@ -1914,7 +2103,7 @@ function buildPdf(title,lines,qrPayload){
   for(var i=0;i<out.length;i++)bytes[i]=out.charCodeAt(i)&0xFF;
   return new Blob([bytes],{type:"application/pdf"});
 }
-function receiptPdfBlob(o){
+function receiptPdfBlob(o,logoImg){
   var cust=customerById(o.customerId),w=receiptWarranty(o),b=state.biz;
   var lines=[
     {t:b.name,size:19,bold:true,space:24},
@@ -1932,9 +2121,13 @@ function receiptPdfBlob(o){
   lines.push({t:"Paid ("+methodLabel(o)+"):  "+fmt(o.amountPaid),size:11.5});
   if(orderBalance(o)>0)lines.push({t:"Balance due:  "+fmt(orderBalance(o)),size:12,bold:true,color:"0.6 0.38 0"});
   if(o.ref)lines.push({t:"Payment reference: "+o.ref,size:10.5,color:"0.36 0.42 0.51"});
-  if(w)lines.push({t:"Warranty: "+w.productName+(w.serial?" · S/N "+w.serial:"")+" — valid until "+fmtDay(w.expiry)+" ("+w.months+" months). Keep this receipt for any claim.",size:11,gap:6});
+  if(w){
+    var wx=logoImg?86:48; /* warranty text sits beside the small logo */
+    lines.push({t:"Warranty — "+b.name,size:12,bold:true,color:"0.05 0.48 0.31",x:wx,logoThumb:true,space:16});
+    lines.push({t:w.productName+(w.serial?" · S/N "+w.serial:"")+" — valid until "+fmtDay(w.expiry)+" ("+w.months+" months). Keep this receipt for any claim.",size:11,x:wx,gap:6});
+  }
   lines.push({t:b.footer||"Thank you for your business!",size:11,gap:4});
-  return buildPdf("Receipt "+o.receiptNo,lines,receiptPayload(o));
+  return buildPdf("Receipt "+o.receiptNo,lines,receiptPayload(o),{image:logoImg,indentLines:2});
 }
 function downloadBlob(blob,name){
   var a=document.createElement("a");
@@ -1951,20 +2144,25 @@ function copyReceiptText(id){
 }
 function downloadReceiptPdf(id){
   var o=orderById(id);
-  downloadBlob(receiptPdfBlob(o),"sama-biz-receipt-"+o.receiptNo+".pdf");
-  toast("PDF downloaded ✓");
+  prepareLogoPdf(function(logoImg){
+    downloadBlob(receiptPdfBlob(o,logoImg),"sama-biz-receipt-"+o.receiptNo+".pdf");
+    toast("PDF downloaded ✓");
+  });
 }
 function shareReceiptPdf(id){
-  var o=orderById(id), blob=receiptPdfBlob(o);
-  var file=new File([blob],"sama-biz-receipt-"+o.receiptNo+".pdf",{type:"application/pdf"});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:"Receipt "+o.receiptNo,text:receiptText(o)}).catch(function(){});
-  }else{
-    downloadBlob(blob,file.name);
-    toast("PDF downloaded — attach it in WhatsApp");
-    var cust=customerById(o.customerId);
-    setTimeout(function(){window.open(waLink(cust?cust.phone:"",receiptText(o)),"_blank");},600);
-  }
+  var o=orderById(id);
+  prepareLogoPdf(function(logoImg){
+    var blob=receiptPdfBlob(o,logoImg);
+    var file=new File([blob],"sama-biz-receipt-"+o.receiptNo+".pdf",{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:"Receipt "+o.receiptNo,text:receiptText(o)}).catch(function(){});
+    }else{
+      downloadBlob(blob,file.name);
+      toast("PDF downloaded — attach it in WhatsApp");
+      var cust=customerById(o.customerId);
+      setTimeout(function(){window.open(waLink(cust?cust.phone:"",receiptText(o)),"_blank");},600);
+    }
+  });
 }
 
 /* ---- warranties ---- */
@@ -2040,6 +2238,9 @@ function warrantyDetail(id){
   var cust=w.customerId?customerById(w.customerId):null;
   var phone=cust?cust.phone:"";
   openSheet("🛡️ "+w.productName,
+    '<div class="row mb">'+bizAvatarHtml("")+
+    '<div class="grow"><b style="color:var(--navy)">'+esc(state.biz.name)+'</b><br><span class="small">Warranty'+
+    (w.receiptNo?" · "+esc(w.receiptNo):"")+"</span></div></div>"+
     '<div class="card"><div class="kv"><span>Customer</span><b>'+esc(w.customerName||"—")+"</b></div>"+
     '<div class="kv"><span>Receipt</span><b>'+esc(w.receiptNo||"—")+"</b></div>"+
     '<div class="kv"><span>Serial number</span><b>'+esc(w.serial||"—")+"</b></div>"+
@@ -2091,9 +2292,10 @@ function catalogueText(){
 function viewCatalogue(){
   var b=state.biz, items=state.products.filter(function(p){return !p.archived;});
   return "<h1>"+t("catalogue")+'</h1><p class="small">Your public shop window. Only the details you choose to show are shared.</p>'+
-    '<div class="hero mt"><h1 style="font-size:25px">'+esc(b.name)+"</h1>"+
-    (b.description?"<p>"+esc(b.description)+"</p>":"")+
-    "<p>"+(b.publicAddress&&b.address?"📍 "+esc(b.address)+"  ":"")+(b.publicPhone&&b.whatsapp?"· WhatsApp "+esc(b.whatsapp):"")+"</p></div>"+
+    '<div class="hero mt"><div class="cathero">'+bizAvatarHtml("lg")+
+    '<div class="grow"><h1 style="font-size:25px;margin:0">'+esc(b.name)+"</h1>"+
+    (b.description?"<p style='margin:2px 0 0'>"+esc(b.description)+"</p>":"")+
+    "<p style='margin:2px 0 0'>"+(b.publicAddress&&b.address?"📍 "+esc(b.address)+"  ":"")+(b.publicPhone&&b.whatsapp?"· WhatsApp "+esc(b.whatsapp):"")+"</p></div></div></div>"+
     '<div class="catactions"><button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+"Share my shop</button>"+
     '<a class="btn wa grow" target="_blank" rel="noopener" href="'+waLink("",catalogueText())+'">'+icon("wa")+"Share catalogue on WhatsApp</a>"+
     '<button class="btn grow" onclick="downloadCataloguePdf()">'+icon("dl")+"Catalogue PDF</button>"+
@@ -2108,14 +2310,17 @@ function downloadCataloguePdf(){
   if(b.description)lines.push({t:b.description,size:11.5});
   if(b.publicAddress&&b.address)lines.push({t:b.address,size:11});
   if(b.publicPhone&&b.whatsapp)lines.push({t:"WhatsApp: "+b.whatsapp,size:11,gap:10});
+  var indentLines=lines.length; /* logo sits beside this header block */
   items.forEach(function(p){
     lines.push({t:p.name+"   —   "+fmt(p.price)+(p.stock!=null&&p.stock<=0?"  (out of stock)":""),size:12,bold:true,space:17});
     if(p.description)lines.push({t:p.description,size:10.5,color:"0.36 0.42 0.51"});
   });
   if(!items.length)lines.push({t:"Catalogue coming soon.",size:12});
   lines.push({t:"Order on WhatsApp — digital receipt & warranty included where applicable.",size:11,gap:8});
-  downloadBlob(buildPdf(b.name+" catalogue",lines,null),"sama-biz-catalogue.pdf");
-  toast("Catalogue PDF downloaded ✓");
+  prepareLogoPdf(function(logoImg){
+    downloadBlob(buildPdf(b.name+" catalogue",lines,null,{image:logoImg,indentLines:indentLines}),"sama-biz-catalogue.pdf");
+    toast("Catalogue PDF downloaded ✓");
+  });
 }
 
 /* ---- plans ---- */
@@ -2163,7 +2368,7 @@ function viewSettings(){
   var b=state.biz;
   return "<h1>"+t("settings")+'</h1><p class="small">Your business profile appears on receipts and your catalogue.</p>'+
     '<div class="card mt"><h2>Business profile</h2>'+
-    photoField(b.logo,"Logo")+
+    photoField(bizLogo(),"Business logo","logo")+
     '<label class="f"><span>Business name *</span><input type="text" id="bs_name" value="'+esc(b.name)+'"></label>'+
     '<label class="f"><span>Category</span><select id="bs_cat">'+
       CATS.map(function(c){return '<option value="'+c[0]+'"'+(b.category===c[0]?" selected":"")+">"+c[1]+" "+c[2]+"</option>";}).join("")+"</select></label>"+
@@ -2197,10 +2402,13 @@ function viewSettings(){
 }
 function saveBiz(){
   var name=val("bs_name"); if(!name){toast("Business name is required");return;}
+  var logoChanged=_photoDirty;
   Object.assign(state.biz,{name:name,category:val("bs_cat"),phone:val("bs_phone"),whatsapp:val("bs_wa"),
     address:val("bs_addr"),description:val("bs_desc"),currency:val("bs_cur"),social:val("bs_social"),
     footer:val("bs_footer"),logo:_photo,publicPhone:$("bs_pubphone").checked,publicAddress:$("bs_pubaddr").checked});
-  save(); render(); toast("Profile saved ✓");
+  save(); warmLogoPdf(); render();
+  toast(logoChanged?(_photo?"Profile saved ✓ Logo is on your receipts & warranty 🏪":"Profile saved ✓ Logo removed — initials shown")
+                   :"Profile saved ✓");
 }
 function exportBackup(){
   var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
