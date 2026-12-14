@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Sama Biz — Your business, organised. Products, orders, customers, digital receipts and warranties for Gambian merchants. Every order recorded. Every sale documented. Every customer remembered.">
+<meta name="description" content="Sama Biz — Your business, organised. Products, orders, customers, digital receipts and warranties for merchants in The Gambia and Senegal. Every order recorded. Every sale documented. Every customer remembered.">
 <meta name="theme-color" content="#1557B0">
 <link rel="icon" href="data:,">
 <title>Sama Biz — Your business, organised</title>
@@ -172,6 +172,16 @@ button.item{font:inherit;color:inherit}
 .cat{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:16px 10px;text-align:center;font-weight:800;color:var(--navy);min-height:96px}
 .cat .ic{font-size:30px;display:block;margin-bottom:6px}
 .cat.on{border-color:var(--blue);background:var(--light)}
+/* country selector (onboarding step 1 + Settings) */
+.countrygrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.countrybtn{position:relative;border:2.5px solid var(--line);background:var(--card);border-radius:18px;padding:20px 12px 16px;text-align:center;min-height:148px;color:var(--ink)}
+.countrybtn:active{transform:scale(.985)}
+.countrybtn .cflag{font-size:46px;line-height:1.1;display:block}
+.countrybtn .cname{display:block;font-size:20px;font-weight:900;color:var(--navy);margin:6px 0 4px}
+.countrybtn .cmeta{display:block;font-size:13px;line-height:1.5;color:var(--muted);font-weight:650}
+.countrybtn.on{border-color:var(--blue);background:var(--light);box-shadow:0 4px 16px rgba(21,87,176,.18)}
+.countrybtn .ccheck{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:900;font-size:15px}
+.stepflag{font-size:22px;vertical-align:-3px}
 /* modal sheet */
 .overlay{position:fixed;inset:0;background:rgba(6,20,40,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -179,7 +189,7 @@ button.item{font:inherit;color:inherit}
 .sheethead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 .sheethead h2{margin:0}
 .xbtn{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:19px;flex:none;display:grid;place-items:center}
-#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--navy);color:#fff;padding:12px 20px;border-radius:999px;font-weight:750;z-index:90;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,.3)}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--navy);color:#fff;padding:12px 20px;border-radius:20px;line-height:1.4;font-weight:750;z-index:90;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,.3)}
 @media(prefers-color-scheme:dark){#toast{background:#EAF2FF;color:#0B2447}}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* receipt paper */
@@ -421,7 +431,17 @@ var I18N = {
     receiptsSub:"Every sale documented — search, download, print or send on WhatsApp.",
     catalogueSub:"Your public shop window. Only the details you choose to show are shared.",
     warrantiesSub:"Serial numbers, expiry dates and claims — your electronics edge.",
-    addClaim:"Add claim",linkOrder:"Link to order / receipt",customerName:"Customer name"},
+    addClaim:"Add claim",linkOrder:"Link to order / receipt",customerName:"Customer name",
+    country:"Country",whereBiz:"Where is your business?",
+    chooseCountrySub:"Choose your country first — language, currency, phone code and examples are set for you. You can change it later in Settings.",
+    tapCountry:"Tap your country to continue 👆",
+    countrySettingsNote:"Changing country sets the language, currency, phone code (+220 / +221), examples and payment methods when you save. Wolof stays available.",
+    payMethodsHere:"Popular payment methods here:",
+    phoneErrGM:"Check the phone number — in The Gambia use +220 plus 7 digits, e.g. +220 712 3456.",
+    phoneErrSN:"Check the phone number — in Senegal use +221 plus 9 digits, e.g. +221 77 123 45 67.",
+    plansSub:"Simple pricing in {cur}. Start free, upgrade when your shop grows.",
+    upgradeNotice:"💳 <b>How upgrading works now:</b> pay by mobile money ({pay}) and send the payment reference to the Sama Biz team — your plan is activated manually. Automatic in-app payment and cloud accounts arrive with the Supabase phase; no wallet, no PINs, ever.",
+    understood:"Understood"},
   fr:{tagline:"Votre commerce, bien organisé.",home:"Accueil",products:"Produits",customers:"Clients",orders:"Commandes",
     reports:"Rapports",receipts:"Reçus",warranties:"Garanties",catalogue:"Catalogue",plans:"Formules",settings:"Commerce & Réglages",
     newSale:"Nouvelle vente",more:"Plus",dashboard:"Tableau de bord",totalSales:"Ventes totales",collected:"Encaissé",
@@ -482,7 +502,17 @@ var I18N = {
     receiptsSub:"Chaque vente documentée — recherchez, téléchargez, imprimez ou envoyez sur WhatsApp.",
     catalogueSub:"Votre vitrine publique. Seules les informations que vous choisissez sont partagées.",
     warrantiesSub:"Numéros de série, dates d'expiration et réclamations — votre atout électronique.",
-    addClaim:"Ajouter une réclamation",linkOrder:"Lier à une commande / un reçu",customerName:"Nom du client"},
+    addClaim:"Ajouter une réclamation",linkOrder:"Lier à une commande / un reçu",customerName:"Nom du client",
+    country:"Pays",whereBiz:"Où se trouve votre commerce ?",
+    chooseCountrySub:"Choisissez d'abord votre pays — la langue, la devise, l'indicatif téléphonique et les exemples sont réglés pour vous. Vous pourrez changer plus tard dans les Réglages.",
+    tapCountry:"Touchez votre pays pour continuer 👆",
+    countrySettingsNote:"Changer de pays règle la langue, la devise, l'indicatif (+220 / +221), les exemples et les moyens de paiement à l'enregistrement. Le wolof reste disponible.",
+    payMethodsHere:"Moyens de paiement populaires ici :",
+    phoneErrGM:"Vérifiez le numéro — en Gambie, utilisez +220 plus 7 chiffres, ex. +220 712 3456.",
+    phoneErrSN:"Vérifiez le numéro — au Sénégal, utilisez +221 plus 9 chiffres, ex. +221 77 123 45 67.",
+    plansSub:"Tarifs simples en {cur}. Commencez gratuitement, passez à une formule supérieure quand votre boutique grandit.",
+    upgradeNotice:"💳 <b>Comment passer à une formule payante :</b> payez par mobile money ({pay}) et envoyez la référence de paiement à l'équipe Sama Biz — votre formule est activée manuellement. Le paiement automatique dans l'app et les comptes cloud arrivent avec la phase Supabase ; jamais de portefeuille, jamais de PIN.",
+    understood:"Compris"},
   wo:{tagline:"Sa biz, mu tegu.",home:"Kër",products:"Produits",customers:"Clients",orders:"Commandes",
     reports:"Rapports",receipts:"Reçus",warranties:"Garanties",catalogue:"Catalogue",plans:"Plans",settings:"Biz & Réglages",
     newSale:"Jaay bu bees",more:"Yeneen",dashboard:"Tableau de bord",totalSales:"Jaay yépp",collected:"Xaalis bu ñu jot",
@@ -495,10 +525,101 @@ var I18N = {
     downloadPdf:"Yeb PDF bi",sharePdf:"Séddale PDF bi",viewAll:"Xool yépp",customer:"Client",
     total:"Total",discount:"Wàññi",balanceDue:"Li des a fey",payment:"Fey",cash:"Espèces",
     warranty:"Garantie",thankYou:"Jërëjëf ci sa confiance !",language:"Làkk",phone:"Telefon",
-    address:"Adresse",serial:"Numéro de série",product:"Produit"}
+    address:"Adresse",serial:"Numéro de série",product:"Produit",
+    country:"Réew",whereBiz:"Fan la sa biz nekk ?",
+    chooseCountrySub:"Tànnal sa réew bu jëkk — làkk, xaalis, indicatif (+220 / +221) ak misaal yi dinañu tegu. Mën nga soppi ko ci Réglages.",
+    tapCountry:"Tànnal sa réew ngir wéy 👆",
+    payMethodsHere:"Moyens de paiement yu ñu gën a jëfandikoo fii :"}
 };
 function t(k){ var d=I18N[state.lang]||I18N.en; return d[k]||I18N.en[k]||k; }
-function setLang(l){ state.lang=l; save(); render(); }
+function setLang(l){
+  if(typeof captureObDraft==="function") captureObDraft();
+  state.lang=l; save(); render();
+}
+
+/* ---- country: The Gambia / Senegal ----
+   Choosing a country sets language (EN/FR; Wolof stays available),
+   currency, phone code + validation, examples and payment methods.
+   Stored on the business as biz.country ("GM" | "SN"). Businesses
+   created before this feature have no country and default to The
+   Gambia — their data is untouched until they change it in Settings. */
+var COUNTRIES={
+  GM:{code:"GM",flag:"🇬🇲",name:"The Gambia",lang:"en",currency:"GMD",
+      dial:"+220",dialDigits:"220",localLen:7,phoneExample:"+220 712 3456",
+      bizExample:"Banjul Electronics",addrExample:"Kairaba Avenue, Serrekunda",
+      meta:"English · Dalasi (GMD)<br>+220 · Wave · Afrimoney · QMoney",
+      providers:["Wave","Afrimoney","QMoney","Orange Money","Other mobile money"],
+      topProviders:["Wave","Afrimoney","QMoney"],
+      payText:{en:"Wave, Afrimoney or QMoney",fr:"Wave, Afrimoney ou QMoney",wo:"Wave, Afrimoney walla QMoney"}},
+  SN:{code:"SN",flag:"🇸🇳",name:"Sénégal",lang:"fr",currency:"XOF",
+      dial:"+221",dialDigits:"221",localLen:9,phoneExample:"+221 77 123 45 67",
+      bizExample:"Senegambia Électronique",addrExample:"Mbour, Sénégal",
+      meta:"Français · FCFA (XOF)<br>+221 · Wave · Orange Money",
+      providers:["Wave","Orange Money","Afrimoney","QMoney","Other mobile money"],
+      topProviders:["Wave","Orange Money"],
+      payText:{en:"Wave or Orange Money",fr:"Wave ou Orange Money",wo:"Wave walla Orange Money"}}
+};
+function countryCfg(code){ return COUNTRIES[code]||COUNTRIES.GM; }
+function bizCountryCode(){
+  return (state.biz && COUNTRIES[state.biz.country]) ? state.biz.country : "GM";
+}
+function activeCountry(){
+  if(!state.biz && typeof _ob!=="undefined" && _ob && _ob.country) return countryCfg(_ob.country);
+  return countryCfg(bizCountryCode());
+}
+function exPrefix(){ return state.lang==="fr"?"ex. ":state.lang==="wo"?"Misaal: ":"e.g. "; }
+function countryPickerHtml(selected,handler){
+  return '<div class="countrygrid" role="group" aria-label="'+esc(t("country"))+'">'+
+    ["GM","SN"].map(function(code){
+      var c=COUNTRIES[code], on=selected===code;
+      return '<button type="button" class="countrybtn'+(on?" on":"")+'" data-country="'+code+'" aria-pressed="'+on+
+        '" onclick="'+handler+'(\''+code+'\')">'+
+        (on?'<span class="ccheck" aria-hidden="true">✓</span>':"")+
+        '<span class="cflag" aria-hidden="true">'+c.flag+'</span>'+
+        '<span class="cname">'+esc(c.name)+'</span>'+
+        '<span class="cmeta">'+c.meta+"</span></button>";
+    }).join("")+"</div>";
+}
+/* Phone validation for the chosen country. Local numbers must match
+   the country's length (GM 7 digits, SN 9); the other country's code
+   and other international numbers are accepted (cross-border trade),
+   but a bare local number of the wrong length is rejected so the
+   merchant adds the right +220 / +221 prefix. Empty is allowed. */
+function phoneOk(value,code){
+  var cfg=countryCfg(code), other=code==="SN"?COUNTRIES.GM:COUNTRIES.SN;
+  var raw=String(value||"").trim();
+  if(!raw) return true;
+  var cleaned=raw.replace(/[\s\-().]/g,"");
+  if(cleaned.indexOf("00")===0) cleaned="+"+cleaned.slice(2);
+  if(!/^\+?\d+$/.test(cleaned)) return false;
+  var digits=cleaned.replace("+","");
+  if(cleaned.charAt(0)==="+"){
+    if(digits.indexOf(cfg.dialDigits)===0) return digits.length===cfg.dialDigits.length+cfg.localLen;
+    if(digits.indexOf(other.dialDigits)===0) return digits.length===other.dialDigits.length+other.localLen;
+    return digits.length>=8 && digits.length<=15;
+  }
+  if(digits.indexOf(cfg.dialDigits)===0 && digits.length===cfg.dialDigits.length+cfg.localLen) return true;
+  if(digits.length!==cfg.localLen) return false;
+  if(code==="SN" && "73".indexOf(digits.charAt(0))<0) return false;
+  return true;
+}
+function normalizePhone(value,code){
+  var cfg=countryCfg(code), raw=String(value||"").trim();
+  if(!raw) return "";
+  var cleaned=raw.replace(/[\s\-().]/g,"");
+  if(cleaned.indexOf("00")===0) cleaned="+"+cleaned.slice(2);
+  var digits=cleaned.replace("+","");
+  if(cleaned.charAt(0)!=="+" && digits.length===cfg.localLen) return cfg.dial+" "+digits;
+  if(cleaned.charAt(0)!=="+" && digits.indexOf(cfg.dialDigits)===0 &&
+     digits.length===cfg.dialDigits.length+cfg.localLen) return "+"+digits;
+  return raw;
+}
+function checkPhoneField(id,code){
+  if(phoneOk(val(id),code)) return true;
+  toast(t(code==="SN"?"phoneErrSN":"phoneErrGM"));
+  var el=$(id); if(el) el.focus();
+  return false;
+}
 
 /* ---- money: integer minor units (bututs / centimes) ---- */
 function cur(){ return (state.biz && state.biz.currency) || "GMD"; }
@@ -532,8 +653,11 @@ function fmtDate(ts){
 function fmtDay(ts){ return new Date(ts).toLocaleDateString(dateLocale(),{day:"numeric",month:"short",year:"numeric"}); }
 function waLink(phone,text){
   var p = String(phone||"").replace(/[^0-9]/g,"");
-  if(p && p.length===7) p = "220" + p; /* Gambian local number */
-  else if(p && p.length===9 && p.charAt(0)==="7") p = "221" + p; /* Senegalese local number */
+  if(p.indexOf("00")===0) p = p.slice(2);
+  var cfg = activeCountry();
+  if(p && p.length===cfg.localLen) p = cfg.dialDigits + p; /* local number in the business's country */
+  else if(p && p.length===7) p = "220" + p; /* Gambian local number */
+  else if(p && p.length===9 && "73".indexOf(p.charAt(0))>=0) p = "221" + p; /* Senegalese local number */
   return "https://wa.me/" + p + "?text=" + encodeURIComponent(text);
 }
 function toast(msg){
@@ -581,7 +705,7 @@ function render(){
   var chip=$("bizchip");
   if(state.biz){
     chip.innerHTML=(bizLogo()?'<img src="'+bizLogo()+'" alt="'+esc(state.biz.name)+' logo">':'<span class="ini">'+esc(initials(state.biz.name))+'</span>')+
-      "<span>"+esc(state.biz.name)+"</span>";
+      "<span>"+esc(state.biz.name)+" "+countryCfg(bizCountryCode()).flag+"</span>";
     warmLogoPdf();
   } else chip.innerHTML="";
   $("sidenav").innerHTML = NAV.map(function(n){
@@ -639,41 +763,81 @@ function confirmSheet(title,msg,btnLabel,fn){
     '</button><button class="btn danger grow" onclick="closeModal();window._confirmFn()">'+esc(btnLabel)+"</button></div>");
 }
 
-/* ---- onboarding / business profile form ---- */
+/* ---- onboarding: step 1 country, step 2 business profile ---- */
 var CATS=[["electronics","📱","Electronics"],["clothing","👗","Clothing & fashion"],["beauty","💄","Beauty & cosmetics"],["other","🏪","Other business"]];
-var _cat="electronics", _logo="";
+var _ob={country:"",cat:"electronics",name:"",phone:"",wa:"",addr:"",currency:""};
+function resetOb(){ _ob={country:"",cat:"electronics",name:"",phone:"",wa:"",addr:"",currency:""}; }
+function captureObDraft(){
+  if(state.biz || !$("ob_name")) return;
+  _ob.name=val("ob_name"); _ob.phone=val("ob_phone"); _ob.wa=val("ob_wa");
+  _ob.addr=val("ob_addr"); _ob.currency=val("ob_cur")||_ob.currency;
+}
+function pickCountry(code){
+  captureObDraft();
+  var cfg=countryCfg(code);
+  _ob.country=code; _ob.currency=cfg.currency;
+  state.lang=cfg.lang; save(); render();
+  var el=$("ob_setup");
+  if(el) setTimeout(function(){ el.scrollIntoView({behavior:"smooth",block:"start"}); },60);
+}
 function viewOnboarding(){
-  _cat="electronics"; _logo="";
-  var fr=state.lang==="fr";
-  return '<div class="hero"><h1>'+t("welcome")+' 🇬🇲🇸🇳</h1>'+
+  var cfg=_ob.country?countryCfg(_ob.country):null;
+  var h='<div class="hero"><h1>'+t("welcome")+' 🇬🇲🇸🇳</h1>'+
     '<p class="promise">'+t("heroPromise")+'</p>'+
     "<p>"+t("heroSub")+"</p>"+
-    '<button class="btn onhero" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>"+
-    '<div class="card mt"><h2>'+t("setupBiz")+'</h2>'+
+    '<button class="btn onhero" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>";
+  /* Step 1 — country first, bilingual until chosen, so a Senegalese
+     merchant never lands on +220 / Banjul examples. */
+  h+='<div class="card mt"><h2>1 · '+(cfg?t("whereBiz"):"Where is your business? · Où se trouve votre commerce ?")+"</h2>"+
+    '<p class="small">'+(cfg?t("chooseCountrySub"):
+      "Choose your country first — language, currency, phone code and examples are set for you.<br>"+
+      "Choisissez d'abord votre pays — la langue, la devise, l'indicatif et les exemples sont réglés pour vous.")+"</p>"+
+    countryPickerHtml(_ob.country,"pickCountry")+
+    (cfg?"":'<p class="small mt8" style="text-align:center;font-weight:750">'+
+      "Tap your country to continue 👆 · Touchez votre pays pour continuer</p>")+"</div>";
+  if(!cfg) return h;
+  /* Step 2 — business details, all examples from the chosen country */
+  var curSel=_ob.currency||cfg.currency;
+  h+='<div class="card mt" id="ob_setup"><h2>2 · <span class="stepflag">'+cfg.flag+"</span> "+t("setupBiz")+"</h2>"+
     '<p class="small">'+t("setupSub")+'</p>'+
-    '<label class="f"><span>'+t("bizName")+' *</span><input type="text" id="ob_name" placeholder="'+(fr?"ex. Senegambia Électronique, Mbour":"e.g. Banjul Electronics")+'" autocomplete="organization"></label>'+
+    '<label class="f"><span>'+t("bizName")+' *</span><input type="text" id="ob_name" value="'+esc(_ob.name)+
+      '" placeholder="'+esc(exPrefix()+cfg.bizExample)+'" autocomplete="organization"></label>'+
     '<label class="f"><span>'+t("bizType")+'</span></label><div class="catgrid mb" id="ob_cats">'+
-    CATS.map(function(c){return '<button type="button" class="cat'+(c[0]===_cat?" on":"")+'" data-cat="'+c[0]+'" onclick="pickCat(this)"><span class="ic">'+c[1]+"</span>"+t("cat_"+c[0])+"</button>";}).join("")+"</div>"+
-    '<div class="f2"><label class="f"><span>'+t("phone")+'</span><input type="tel" id="ob_phone" placeholder="'+(fr?"+221 …":"+220 …")+'"></label>'+
-    '<label class="f"><span>WhatsApp</span><input type="tel" id="ob_wa" placeholder="'+(fr?"+221 …":"+220 …")+'"></label></div>'+
-    '<label class="f"><span>'+t("address")+'</span><input type="text" id="ob_addr" placeholder="'+(fr?"ex. Mbour, Sénégal":"e.g. Kairaba Avenue, Serrekunda")+'"></label>'+
-    '<label class="f"><span>'+t("currency")+'</span><select id="ob_cur"><option value="GMD"'+(fr?"":" selected")+'>Gambian dalasi (GMD) 🇬🇲</option><option value="XOF"'+(fr?" selected":"")+'>Franc CFA (FCFA / XOF) 🇸🇳</option></select></label>'+
+    CATS.map(function(c){return '<button type="button" class="cat'+(c[0]===_ob.cat?" on":"")+'" data-cat="'+c[0]+'" onclick="pickCat(this)"><span class="ic">'+c[1]+"</span>"+t("cat_"+c[0])+"</button>";}).join("")+"</div>"+
+    '<div class="f2"><label class="f"><span>'+t("phone")+' ('+cfg.dial+')</span><input type="tel" id="ob_phone" value="'+esc(_ob.phone)+
+      '" placeholder="'+cfg.phoneExample+'" autocomplete="tel"></label>'+
+    '<label class="f"><span>WhatsApp ('+cfg.dial+')</span><input type="tel" id="ob_wa" value="'+esc(_ob.wa)+
+      '" placeholder="'+cfg.phoneExample+'" autocomplete="tel"></label></div>'+
+    '<label class="f"><span>'+t("address")+'</span><input type="text" id="ob_addr" value="'+esc(_ob.addr)+
+      '" placeholder="'+esc(exPrefix()+cfg.addrExample)+'"></label>'+
+    '<label class="f"><span>'+t("currency")+'</span><select id="ob_cur">'+
+      '<option value="GMD"'+(curSel==="GMD"?" selected":"")+'>Gambian dalasi (GMD) 🇬🇲</option>'+
+      '<option value="XOF"'+(curSel==="XOF"?" selected":"")+'>Franc CFA (FCFA / XOF) 🇸🇳</option></select></label>'+
+    '<p class="small">💳 '+t("payMethodsHere")+" <b>"+esc(cfg.topProviders.join(" · "))+"</b></p>"+
     '<button class="btn primary block" onclick="createBiz()">'+t("startUsing")+' →</button>'+
     '<div class="dashed"></div><p class="small" style="text-align:center">'+t("demoText")+'</p>'+
-    '<button class="btn block" onclick="loadDemo()">'+t("demoBtn")+"</button></div>";
+    '<button class="btn block" onclick="loadDemo()">'+cfg.flag+" "+t("demoBtn")+"</button></div>";
+  return h;
 }
 function pickCat(el){
-  _cat=el.getAttribute("data-cat");
+  _ob.cat=el.getAttribute("data-cat");
   var all=document.querySelectorAll("#ob_cats .cat");
   for(var i=0;i<all.length;i++) all[i].classList.toggle("on",all[i]===el);
 }
 function createBiz(){
+  if(!_ob.country){ toast("Choose your country · Choisissez votre pays 🇬🇲🇸🇳"); return; }
+  var cfg=countryCfg(_ob.country);
   var name=val("ob_name");
-  if(!name){ toast("Enter your business name"); $("ob_name").focus(); return; }
-  state.biz={name:name,category:_cat,phone:val("ob_phone"),whatsapp:val("ob_wa")||val("ob_phone"),
-    address:val("ob_addr"),description:"",currency:val("ob_cur")||"GMD",footer:t("thankYou"),
+  if(!name){ toast(state.lang==="fr"?"Entrez le nom de votre commerce":"Enter your business name"); $("ob_name").focus(); return; }
+  if(!checkPhoneField("ob_phone",_ob.country)) return;
+  if(!checkPhoneField("ob_wa",_ob.country)) return;
+  var phone=normalizePhone(val("ob_phone"),_ob.country);
+  state.biz={name:name,category:_ob.cat,country:_ob.country,phone:phone,
+    whatsapp:normalizePhone(val("ob_wa"),_ob.country)||phone,
+    address:val("ob_addr"),description:"",currency:val("ob_cur")||cfg.currency,footer:t("thankYou"),
     logo:"",social:"",publicPhone:true,publicAddress:true,createdAt:Date.now()};
-  save(); ui.view="home"; render(); toast("Welcome, "+name+" 🎉");
+  save(); ui.view="home"; render();
+  toast((state.lang==="fr"?"Bienvenue, ":"Welcome, ")+name+" "+cfg.flag+" 🎉");
 }
 
 /* ---- dashboard ---- */
@@ -725,7 +889,7 @@ function viewDashboard(){
     '<button class="btn primary" onclick="go(\'reports\')">'+icon("chart")+t("openReports")+"</button></div>";
   if(state.plan==="free"&&monthOrders>=24){
     h+='<div class="notice amber mt">You have recorded <b>'+monthOrders+' orders this month</b> on the Free plan (soft limit 30). '+
-      'Your data is never blocked — see <a href="#" onclick="go(\'plans\');return false">Plans</a> to upgrade from D100/month.</div>';
+      'Your data is never blocked — see <a href="#" onclick="go(\'plans\');return false">Plans</a> to upgrade from '+fmt(10000)+'/month.</div>';
   }
   h+='<div class="chips mt" id="dashchips">'+
     [["today",t("today")],["7",t("d7")],["30",t("d30")],["custom",t("custom")]].map(function(c){
@@ -1677,7 +1841,7 @@ function viewProductLanding(landing){
     "<p class=\"small\">Organise your products, orders, receipts &amp; warranties — and share products like this one. Free to start.</p>"+
     '<button class="btn primary block" onclick="exitLanding()">'+
       (state.biz?"Open Sama Biz":"Open Sama Biz — create your own shop free")+"</button></div>"+
-    '<p class="small mt" style="text-align:center">Shared via Sama Biz 🇬🇲 · getsamabiz.com</p></div>';
+    '<p class="small mt" style="text-align:center">Shared via Sama Biz 🇬🇲🇸🇳 · getsamabiz.com</p></div>';
 }
 ui.landing=parseProductHash();
 window.addEventListener("hashchange",function(){
@@ -1718,7 +1882,7 @@ function customerForm(id){
   var c=id?customerById(id):null; ui.editId=id||null;
   openSheet(c?t("editCustomer"):t("addCustomer"),
     '<label class="f"><span>'+t("fullName")+' *</span><input type="text" id="cf_name" value="'+esc(c?c.name:"")+'" autocomplete="name"></label>'+
-    '<label class="f"><span>'+t("phone")+' / WhatsApp</span><input type="tel" id="cf_phone" value="'+esc(c?c.phone:"")+'" placeholder="+220 …"></label>'+
+    '<label class="f"><span>'+t("phone")+' / WhatsApp ('+activeCountry().dial+')</span><input type="tel" id="cf_phone" value="'+esc(c?c.phone:"")+'" placeholder="'+activeCountry().phoneExample+'"></label>'+
     '<label class="f"><span>'+t("email")+'</span><input type="email" id="cf_email" value="'+esc(c?c.email||"":"")+'"></label>'+
     '<label class="f"><span>'+t("address")+'</span><input type="text" id="cf_addr" value="'+esc(c?c.address||"":"")+'"></label>'+
     '<label class="f"><span>'+t("notes")+'</span><textarea id="cf_notes" placeholder="Preferences, sizes, delivery notes…">'+esc(c?c.notes||"":"")+"</textarea></label>"+
@@ -1727,7 +1891,8 @@ function customerForm(id){
 }
 function saveCustomer(){
   var name=val("cf_name"); if(!name){toast("Enter the customer name");return;}
-  var data={name:name,phone:val("cf_phone"),email:val("cf_email"),address:val("cf_addr"),notes:val("cf_notes")};
+  if(!checkPhoneField("cf_phone",bizCountryCode()))return;
+  var data={name:name,phone:normalizePhone(val("cf_phone"),bizCountryCode()),email:val("cf_email"),address:val("cf_addr"),notes:val("cf_notes")};
   if(ui.editId) Object.assign(customerById(ui.editId),data);
   else state.customers.unshift(Object.assign({id:uid(),createdAt:Date.now()},data));
   save(); closeModal(); render(); toast("Customer saved ✓");
@@ -1762,7 +1927,9 @@ function customerDetail(id){
 /* ---- orders ---- */
 var ORDER_STATUSES=["pending","confirmed","processing","completed","cancelled"];
 var PAY_METHODS=[["cash","cash"],["mobile","mobileMoney"],["bank","bank"],["other","other"]];
-var MM_PROVIDERS=["Wave","Orange Money","Afrimoney","QMoney","Other mobile money"];
+/* Payment methods emphasised per country: GM Wave/Afrimoney/QMoney
+   first, SN Wave/Orange Money first. All stay selectable. */
+function mmProviders(){ return activeCountry().providers; }
 function viewOrders(){
   return '<div class="row between wrapflex"><div><h1>'+t("orders")+'</h1><p class="small">'+t("everyOrder")+'</p></div>'+
     '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>"+
@@ -1803,7 +1970,7 @@ function orderFormHtml(){
   return '<label class="f"><span>'+t("customer")+'</span><select id="of_cust">'+custOpts+"</select></label>"+
     '<div id="of_newcust" style="display:'+(d.customerId==="__new"?"block":"none")+'"><div class="f2">'+
     '<label class="f"><span>'+t("fullName")+' *</span><input type="text" id="of_newname" value="'+esc(d.newName)+'"></label>'+
-    '<label class="f"><span>'+t("phone")+' / WhatsApp</span><input type="tel" id="of_newphone" value="'+esc(d.newPhone)+'"></label></div></div>'+
+    '<label class="f"><span>'+t("phone")+' / WhatsApp ('+activeCountry().dial+')</span><input type="tel" id="of_newphone" value="'+esc(d.newPhone)+'" placeholder="'+activeCountry().phoneExample+'"></label></div></div>'+
     '<label class="f"><span>'+t("items")+'</span><select id="of_addprod">'+prodOpts+"</select></label>"+
     '<div id="of_lines"></div>'+
     '<div class="row"><input type="text" id="of_manualname" placeholder="Or type an item (e.g. Repair service)" class="grow">'+
@@ -1820,7 +1987,7 @@ function orderFormHtml(){
     '<div class="f2"><label class="f"><span>'+t("paymentMethod")+'</span><select id="of_method">'+
       PAY_METHODS.map(function(m){return '<option value="'+m[0]+'"'+(d.method===m[0]?" selected":"")+">"+t(m[1])+"</option>";}).join("")+"</select></label>"+
     '<label class="f" id="of_provider_wrap" style="display:'+(d.method==="mobile"?"block":"none")+'"><span>'+t("mobileMoney")+'</span><select id="of_provider">'+
-      MM_PROVIDERS.map(function(m){return '<option value="'+m+'"'+(d.provider===m?" selected":"")+">"+(m==="Other mobile money"?t("otherMobile"):m)+"</option>";}).join("")+"</select></label></div>"+
+      mmProviders().map(function(m){return '<option value="'+m+'"'+(d.provider===m?" selected":"")+">"+(m==="Other mobile money"?t("otherMobile"):m)+"</option>";}).join("")+"</select></label></div>"+
     '<label class="f"><span>'+t("payRef")+' <span class="hint">(ID — PIN ✕)</span></span><input type="text" id="of_ref" value="'+esc(d.ref)+'"></label>'+
     '<div class="f2"><label class="f"><span>'+t("warrantyMonths")+'</span><input type="number" inputmode="numeric" min="0" id="of_war" value="'+(d.warrantyMonths||0)+'"></label>'+
     '<label class="f"><span>'+t("serial")+'</span><input type="text" id="of_serial" value="'+esc(d.serial)+'" placeholder="for warranty"></label></div>'+
@@ -1909,7 +2076,8 @@ function saveOrder(){
   var customerId=null, customerName=t("walkIn");
   if(d.customerId==="__new"){
     var nm=val("of_newname"); if(!nm){toast("Enter the new customer name");return;}
-    var nc={id:uid(),name:nm,phone:val("of_newphone"),email:"",address:"",notes:"",createdAt:Date.now()};
+    if(!checkPhoneField("of_newphone",bizCountryCode()))return;
+    var nc={id:uid(),name:nm,phone:normalizePhone(val("of_newphone"),bizCountryCode()),email:"",address:"",notes:"",createdAt:Date.now()};
     state.customers.unshift(nc); customerId=nc.id; customerName=nm;
   } else if(d.customerId){ customerId=d.customerId; var c=customerById(customerId); customerName=c?c.name:customerName; }
   var o={id:uid(),receiptNo:nextReceiptNo(),customerId:customerId,customerName:customerName,
@@ -2006,11 +2174,15 @@ function paymentReminderText(o){
 
 
 /* ---- reports: week / month / year / custom, vs previous period ---- */
-var PAY_GROUPS=["cash","Wave","Orange Money","Afrimoney","QMoney","bank","other"];
+var ALL_PROVIDERS=["Wave","Orange Money","Afrimoney","QMoney"];
+function payGroups(){
+  var top=activeCountry().topProviders;
+  return ["cash"].concat(top).concat(ALL_PROVIDERS.filter(function(p){return top.indexOf(p)<0;})).concat(["bank","other"]);
+}
 function payGroupKey(o){
   if(o.method==="cash")return "cash";
   if(o.method==="bank")return "bank";
-  if(o.method==="mobile")return PAY_GROUPS.indexOf(o.provider)>=0?o.provider:"other";
+  if(o.method==="mobile")return ALL_PROVIDERS.indexOf(o.provider)>=0?o.provider:"other";
   return "other";
 }
 function payGroupLabel(k){
@@ -2057,7 +2229,7 @@ function computeReport(start,end){
   });
   var bestList=Object.keys(best).map(function(k){return {name:k,qty:best[k].qty,rev:best[k].rev};})
     .sort(function(a,b){return b.qty-a.qty||b.rev-a.rev;}).slice(0,5);
-  var methodList=PAY_GROUPS.filter(function(g){return byMethod[g]>0;})
+  var methodList=payGroups().filter(function(g){return byMethod[g]>0;})
     .map(function(g){return {key:g,amt:byMethod[g]};})
     .sort(function(a,b){return b.amt-a.amt;});
   return {orders:ords.length,sales:sales,collected:collected,outstanding:outstanding,
@@ -2685,7 +2857,9 @@ function viewPlans(){
   var n=new Date();
   var monthOrders=state.orders.filter(function(o){var d=new Date(o.createdAt);return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();}).length;
   var pct=Math.min(100,Math.round(monthOrders/30*100));
-  return "<h1>"+t("plans")+'</h1><p class="small">Simple pricing in dalasi. Start free, upgrade when your shop grows.</p>'+
+  var cfg=activeCountry();
+  return "<h1>"+t("plans")+" "+cfg.flag+'</h1><p class="small">'+
+    esc(t("plansSub").replace("{cur}",cur()==="XOF"?"francs CFA (FCFA)":"dalasi (GMD)"))+"</p>"+
     '<div class="card mt"><div class="row between"><b>Current plan: '+esc((PLANS.filter(function(p){return p.id===state.plan;})[0]||PLANS[0]).name)+
     '</b><span class="pill">'+t("month")+'</span></div>'+
     '<p class="small mt8">'+monthOrders+" order(s) recorded this month"+(state.plan==="free"?" · Free soft limit 30":"")+"</p>"+
@@ -2700,32 +2874,44 @@ function viewPlans(){
         '<button class="btn '+(cur2?"":"primary")+' block mt" '+(cur2?"disabled":"")+' onclick="choosePlan(\''+p.id+'\')">'+
         (cur2?t("currentPlan"):t("save")+" — "+p.name)+"</button></div>";
     }).join("")+"</div>"+
-    '<div class="notice mt">💳 <b>How upgrading works now:</b> pay by mobile money (Wave, Afrimoney or QMoney) and send the payment reference to the Sama Biz team — your plan is activated manually. Automatic in-app payment and cloud accounts arrive with the Supabase phase; no wallet, no PINs, ever.</div>';
+    '<div class="notice mt">'+t("upgradeNotice").replace("{pay}",esc(cfg.payText[state.lang]||cfg.payText.en))+"</div>";
 }
 function choosePlan(id){
   if(id==="free"){ state.plan="free"; save(); render(); toast("Free plan"); return; }
   var p=PLANS.filter(function(x){return x.id===id;})[0];
-  openSheet("Upgrade to "+p.name,
-    "<p><b>"+p.name+" — "+fmt(p.price)+"/month.</b></p>"+
-    "<p>1. Pay by Wave, Afrimoney or QMoney to the Sama Biz number given by our team.<br>"+
+  var cfg=activeCountry(), pay=cfg.payText[state.lang]||cfg.payText.en;
+  openSheet((state.lang==="fr"?"Passer à ":"Upgrade to ")+p.name,
+    "<p><b>"+p.name+" — "+fmt(p.price)+t("perMonth")+".</b></p>"+
+    "<p>1. "+(state.lang==="fr"?"Payez par ":"Pay by ")+esc(pay)+
+      (state.lang==="fr"?" au numéro Sama Biz donné par notre équipe.":" to the Sama Biz number given by our team.")+"<br>"+
     "2. Keep your payment reference.<br>3. Send the reference + your business name ("+esc(state.biz.name)+") to the Sama Biz team on WhatsApp.<br>"+
     "4. We activate your plan manually and confirm.</p>"+
     '<div class="notice amber">Online activation is not connected yet (cloud phase). Nothing is charged inside the app, and your Free plan keeps working meanwhile.</div>'+
-    '<button class="btn primary block mt" onclick="closeModal()">Understood</button>');
+    '<button class="btn primary block mt" onclick="closeModal()">'+t("understood")+"</button>");
 }
 
 /* ---- settings / business profile ---- */
+var _bsCountry="";
 function viewSettings(){
-  var b=state.biz;
+  var b=state.biz, cfg=countryCfg(bizCountryCode());
+  _bsCountry=cfg.code;
   return "<h1>"+t("settings")+'</h1><p class="small">'+t("settingsSub")+'</p>'+
     '<div class="card mt"><h2>'+t("bizProfile")+'</h2>'+
+    '<label class="f"><span>'+t("country")+" "+cfg.flag+'</span></label>'+
+    '<div id="bs_country">'+countryPickerHtml(_bsCountry,"pickSettingsCountry")+"</div>"+
+    '<p class="small mt8">'+t("countrySettingsNote")+'</p>'+
+    '<p class="small">💳 '+t("payMethodsHere")+' <b id="bs_paymethods">'+esc(cfg.topProviders.join(" · "))+"</b></p>"+
     photoField(bizLogo(),t("bizLogoLabel"),"logo")+
-    '<label class="f"><span>'+t("bizName")+' *</span><input type="text" id="bs_name" value="'+esc(b.name)+'"></label>'+
+    '<label class="f"><span>'+t("bizName")+' *</span><input type="text" id="bs_name" value="'+esc(b.name)+
+      '" placeholder="'+esc(exPrefix()+cfg.bizExample)+'"></label>'+
     '<label class="f"><span>'+t("category")+'</span><select id="bs_cat">'+
       CATS.map(function(c){return '<option value="'+c[0]+'"'+(b.category===c[0]?" selected":"")+">"+c[1]+" "+t("cat_"+c[0])+"</option>";}).join("")+"</select></label>"+
-    '<div class="f2"><label class="f"><span>'+t("phone")+'</span><input type="tel" id="bs_phone" value="'+esc(b.phone||"")+'"></label>'+
-    '<label class="f"><span>WhatsApp</span><input type="tel" id="bs_wa" value="'+esc(b.whatsapp||"")+'"></label></div>'+
-    '<label class="f"><span>'+t("address")+'</span><input type="text" id="bs_addr" value="'+esc(b.address||"")+'"></label>'+
+    '<div class="f2"><label class="f"><span id="bs_phone_lab">'+t("phone")+" ("+cfg.dial+')</span><input type="tel" id="bs_phone" value="'+esc(b.phone||"")+
+      '" placeholder="'+cfg.phoneExample+'"></label>'+
+    '<label class="f"><span id="bs_wa_lab">WhatsApp ('+cfg.dial+')</span><input type="tel" id="bs_wa" value="'+esc(b.whatsapp||"")+
+      '" placeholder="'+cfg.phoneExample+'"></label></div>'+
+    '<label class="f"><span>'+t("address")+'</span><input type="text" id="bs_addr" value="'+esc(b.address||"")+
+      '" placeholder="'+esc(exPrefix()+cfg.addrExample)+'"></label>'+
     '<label class="f"><span>'+t("description")+'</span><textarea id="bs_desc" placeholder="What do you sell?">'+esc(b.description||"")+"</textarea></label>"+
     '<div class="f2"><label class="f"><span>'+t("currency")+'</span><select id="bs_cur">'+
       '<option value="GMD"'+(b.currency==="GMD"?" selected":"")+'>Dalasi (GMD) 🇬🇲</option>'+
@@ -2750,17 +2936,45 @@ function viewSettings(){
            :'<button class="btn block" onclick="loadDemoConfirm()">Load DEMO shop (replaces current data)</button>')+
     '<button class="btn danger block mt8" onclick="deleteAll()">Delete all data on this phone</button></div>'+
     '<div class="notice mt">☁️ <b>Cloud phase (coming):</b> merchant accounts with login, multi-phone sync, founder admin dashboard and automatic subscription activation via Supabase. Until then, nothing leaves this phone except what you share yourself on WhatsApp.</div>'+
-    '<p class="small mt" style="text-align:center">Sama Biz 🇬🇲 · Your business, organised.<br>Every order recorded. Every sale documented. Every customer remembered.</p>';
+    '<p class="small mt" style="text-align:center">Sama Biz 🇬🇲🇸🇳 · '+t("tagline")+'<br>'+t("heroPromise")+"</p>";
+}
+/* Picking a country in Settings updates the form in place (currency,
+   phone code, examples, payment methods) without losing typed edits;
+   language + country are applied when the profile is saved. */
+function pickSettingsCountry(code){
+  _bsCountry=code;
+  var cfg=countryCfg(code);
+  $("bs_country").innerHTML=countryPickerHtml(code,"pickSettingsCountry");
+  $("bs_cur").value=cfg.currency;
+  $("bs_phone").placeholder=cfg.phoneExample;
+  $("bs_wa").placeholder=cfg.phoneExample;
+  $("bs_phone_lab").textContent=t("phone")+" ("+cfg.dial+")";
+  $("bs_wa_lab").textContent="WhatsApp ("+cfg.dial+")";
+  $("bs_name").placeholder=exPrefix()+cfg.bizExample;
+  $("bs_addr").placeholder=exPrefix()+cfg.addrExample;
+  $("bs_paymethods").textContent=cfg.topProviders.join(" · ");
 }
 function saveBiz(){
   var name=val("bs_name"); if(!name){toast("Business name is required");return;}
+  var code=_bsCountry||bizCountryCode(), cfg=countryCfg(code);
+  var countryChanged=code!==bizCountryCode();
+  if(!checkPhoneField("bs_phone",code))return;
+  if(!checkPhoneField("bs_wa",code))return;
   var logoChanged=_photoDirty;
-  Object.assign(state.biz,{name:name,category:val("bs_cat"),phone:val("bs_phone"),whatsapp:val("bs_wa"),
-    address:val("bs_addr"),description:val("bs_desc"),currency:val("bs_cur"),social:val("bs_social"),
+  Object.assign(state.biz,{name:name,category:val("bs_cat"),country:code,
+    phone:normalizePhone(val("bs_phone"),code),whatsapp:normalizePhone(val("bs_wa"),code),
+    address:val("bs_addr"),description:val("bs_desc"),currency:val("bs_cur")||cfg.currency,social:val("bs_social"),
     footer:val("bs_footer"),logo:_photo,publicPhone:$("bs_pubphone").checked,publicAddress:$("bs_pubaddr").checked});
+  if(countryChanged) state.lang=cfg.lang;
   save(); warmLogoPdf(); render();
-  toast(logoChanged?(_photo?"Profile saved ✓ Logo is on your receipts & warranty 🏪":"Profile saved ✓ Logo removed — initials shown")
-                   :"Profile saved ✓");
+  if(countryChanged){
+    toast(code==="SN"
+      ? "Pays enregistré : Sénégal 🇸🇳 · Français · FCFA · +221"
+      : "Country saved: The Gambia 🇬🇲 · English · GMD · +220");
+  } else {
+    toast(logoChanged?(_photo?"Profile saved ✓ Logo is on your receipts & warranty 🏪":"Profile saved ✓ Logo removed — initials shown")
+                     :"Profile saved ✓");
+  }
 }
 function exportBackup(){
   var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
@@ -2783,7 +2997,7 @@ function deleteAll(){
   confirmSheet("Delete everything?","Business, products, customers, orders, receipts and warranties on this phone will be erased. Export a backup first if unsure.","Delete all",function(){
     localStorage.removeItem(LS_KEY);
     state={biz:null,products:[],customers:[],orders:[],warranties:[],seq:0,lang:state.lang,plan:"free"};
-    ui.view="home"; render(); toast("All data deleted");
+    resetOb(); ui.view="home"; render(); toast("All data deleted");
   });
 }
 function loadDemoConfirm(){
@@ -2792,30 +3006,45 @@ function loadDemoConfirm(){
 function removeDemo(){
   confirmSheet("Remove DEMO data?","The sample shop will be erased so you can set up your real business.","Remove demo",function(){
     state={biz:null,products:[],customers:[],orders:[],warranties:[],seq:0,lang:state.lang,plan:"free"};
-    save(); ui.view="home"; render();
+    resetOb(); save(); ui.view="home"; render();
   });
 }
 function loadDemo(){
+  /* Demo follows the chosen country: a Senegalese merchant explores a
+     Mbour / FCFA / +221 shop, a Gambian merchant the Banjul one. */
+  var code=state.biz?bizCountryCode():(_ob.country||"GM"), sn=code==="SN";
   var now=Date.now(), day=86400000;
-  var p1={id:uid(),name:"Samsung Galaxy A15 128GB",price:1150000,stock:6,sku:"PH-A15",serial:"",description:"Dual SIM, 6.5 inch, black",warrantyMonths:12,photo:"",archived:false,createdAt:now-20*day};
-  var p2={id:uid(),name:"Tecno Spark 20",price:750000,stock:2,sku:"PH-SP20",serial:"",description:"128GB, 8GB RAM",warrantyMonths:12,photo:"",archived:false,createdAt:now-20*day};
-  var p3={id:uid(),name:"Wireless earbuds Pro",price:85000,stock:24,sku:"AC-EBP",serial:"",description:"Bluetooth 5.3, charging case",warrantyMonths:6,photo:"",archived:false,createdAt:now-18*day};
-  var p4={id:uid(),name:"Phone case + screen guard",price:25000,stock:40,sku:"AC-CASE",serial:"",description:"All models",warrantyMonths:0,photo:"",archived:false,createdAt:now-18*day};
-  var c1={id:uid(),name:"Fatou Jallow",phone:"+220 712 3456",email:"",address:"Serrekunda",notes:"Prefers Samsung",createdAt:now-15*day};
-  var c2={id:uid(),name:"Modou Bah",phone:"+220 398 7654",email:"",address:"Brikama",notes:"",createdAt:now-10*day};
-  var c3={id:uid(),name:"Awa Njie",phone:"+220 776 1122",email:"",address:"Bakau",notes:"",createdAt:now-6*day};
+  var prices=sn?[7500000,5500000,750000,200000]:[1150000,750000,85000,25000];
+  var p1={id:uid(),name:"Samsung Galaxy A15 128GB",price:prices[0],stock:6,sku:"PH-A15",serial:"",description:"Dual SIM, 6.5 inch, black",warrantyMonths:12,photo:"",archived:false,createdAt:now-20*day};
+  var p2={id:uid(),name:"Tecno Spark 20",price:prices[1],stock:2,sku:"PH-SP20",serial:"",description:"128GB, 8GB RAM",warrantyMonths:12,photo:"",archived:false,createdAt:now-20*day};
+  var p3={id:uid(),name:sn?"Écouteurs sans fil Pro":"Wireless earbuds Pro",price:prices[2],stock:24,sku:"AC-EBP",serial:"",description:"Bluetooth 5.3, charging case",warrantyMonths:6,photo:"",archived:false,createdAt:now-18*day};
+  var p4={id:uid(),name:sn?"Coque + protection d'écran":"Phone case + screen guard",price:prices[3],stock:40,sku:"AC-CASE",serial:"",description:sn?"Tous modèles":"All models",warrantyMonths:0,photo:"",archived:false,createdAt:now-18*day};
+  var c1=sn?{id:uid(),name:"Fatou Diop",phone:"+221 77 123 45 67",email:"",address:"Dakar",notes:"Préfère Samsung",createdAt:now-15*day}
+           :{id:uid(),name:"Fatou Jallow",phone:"+220 712 3456",email:"",address:"Serrekunda",notes:"Prefers Samsung",createdAt:now-15*day};
+  var c2=sn?{id:uid(),name:"Modou Fall",phone:"+221 78 234 56 78",email:"",address:"Mbour",notes:"",createdAt:now-10*day}
+           :{id:uid(),name:"Modou Bah",phone:"+220 398 7654",email:"",address:"Brikama",notes:"",createdAt:now-10*day};
+  var c3=sn?{id:uid(),name:"Awa Ndiaye",phone:"+221 76 345 67 89",email:"",address:"Thiès",notes:"",createdAt:now-6*day}
+           :{id:uid(),name:"Awa Njie",phone:"+220 776 1122",email:"",address:"Bakau",notes:"",createdAt:now-6*day};
   function ord(cust,items,discount,paid,method,provider,ago,status,war,serial){
     return {id:uid(),receiptNo:"",customerId:cust.id,customerName:cust.name,items:items,discount:discount,
       amountPaid:paid,method:method,provider:provider||"",ref:method==="mobile"?"TXN"+Math.floor(100000+Math.random()*899999):"",
       status:status||"completed",payStatus:paid>0?"partial":"unpaid",warrantyMonths:war||0,serial:serial||"",
       createdAt:now-ago*day,stockApplied:true};
   }
-  var o1=ord(c1,[{productId:p1.id,name:p1.name,price:p1.price,qty:1,serial:"358240051111110"}],50000,1100000,"mobile","Wave",2,"completed",12,"358240051111110");
-  var o2=ord(c2,[{productId:p2.id,name:p2.name,price:p2.price,qty:1,serial:""}],0,400000,"cash","",1,"completed",12,"");
-  var o3=ord(c3,[{productId:p3.id,name:p3.name,price:p3.price,qty:2,serial:""},{productId:p4.id,name:p4.name,price:p4.price,qty:1,serial:""}],0,195000,"mobile","Afrimoney",0,"completed",6,"");
+  var o1=ord(c1,[{productId:p1.id,name:p1.name,price:p1.price,qty:1,serial:"358240051111110"}],
+    sn?250000:50000,sn?7250000:1100000,"mobile","Wave",2,"completed",12,"358240051111110");
+  var o2=ord(c2,[{productId:p2.id,name:p2.name,price:p2.price,qty:1,serial:""}],0,sn?3000000:400000,"cash","",1,"completed",12,"");
+  var o3=ord(c3,[{productId:p3.id,name:p3.name,price:p3.price,qty:2,serial:""},{productId:p4.id,name:p4.name,price:p4.price,qty:1,serial:""}],
+    0,sn?1700000:195000,"mobile",sn?"Orange Money":"Afrimoney",0,"completed",6,"");
   var o4=ord(c2,[{productId:p4.id,name:p4.name,price:p4.price,qty:3,serial:""}],0,0,"cash","",0,"pending",0,"");
   state={lang:state.lang,plan:"free",seq:0,
-    biz:{name:"DEMO — Banjul Electronics",category:"electronics",phone:"+220 420 0000",whatsapp:"+220 420 0000",
+    biz:sn?{name:"DÉMO — Senegambia Électronique",category:"electronics",country:"SN",
+      phone:"+221 77 000 00 00",whatsapp:"+221 77 000 00 00",
+      address:"Mbour, Sénégal",description:"Téléphones, accessoires & réparations — boutique DÉMO avec données d'exemple.",
+      currency:"XOF",footer:"Merci ! Gardez votre reçu pour la garantie.",logo:"",social:"",
+      publicPhone:true,publicAddress:true,demo:true,createdAt:now-20*day}
+    :{name:"DEMO — Banjul Electronics",category:"electronics",country:"GM",
+      phone:"+220 420 0000",whatsapp:"+220 420 0000",
       address:"Kairaba Avenue, Serrekunda",description:"Phones, accessories & repairs — DEMO shop with sample data.",
       currency:"GMD",footer:"Thank you! Keep your receipt for warranty claims.",logo:"",social:"",
       publicPhone:true,publicAddress:true,demo:true,createdAt:now-20*day},
@@ -2824,9 +3053,11 @@ function loadDemo(){
   var exp=new Date(now-2*day); exp.setMonth(exp.getMonth()+12);
   state.warranties=[{id:uid(),orderId:o1.id,receiptNo:o1.receiptNo,customerId:c1.id,customerName:c1.name,
     productName:p1.name,serial:"358240051111110",start:now-2*day,expiry:exp.getTime(),months:12,
-    conditions:"Covers manufacturing defects. No water or screen damage. Bring receipt + ID.",claims:[],createdAt:now-2*day}];
+    conditions:sn?"Couvre les défauts de fabrication. Pas de dégâts d'eau ni d'écran. Apportez le reçu + pièce d'identité."
+                 :"Covers manufacturing defects. No water or screen damage. Bring receipt + ID.",
+    claims:[],createdAt:now-2*day}];
   save(); ui.view="home"; closeModal(); render();
-  toast("DEMO shop loaded — explore freely");
+  toast(sn?"Boutique DÉMO chargée 🇸🇳 — explorez librement":"DEMO shop loaded 🇬🇲 — explore freely");
 }
 
 /* ---- QR encoder + SHA-256 (proven Sama Preuve pattern) ---- */
