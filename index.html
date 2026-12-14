@@ -391,6 +391,25 @@ button.item{font:inherit;color:inherit}
 .cloudcard{border:2px solid var(--blue)}
 .sbstatus{font-weight:750;color:var(--blue)}
 .btn[disabled]{opacity:.55}
+/* Encaisser / collect payment (QR) */
+.paygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.paygrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.payopt{display:flex;flex-direction:column;align-items:center;gap:8px;border:2.5px solid var(--line);background:var(--card);
+  border-radius:16px;padding:16px 8px 13px;font-weight:850;color:var(--navy);min-height:104px;font-size:15px;text-align:center}
+.payopt:active{transform:scale(.985)}
+.payopt.on{border-color:var(--blue);background:var(--light);box-shadow:0 4px 16px rgba(21,87,176,.18)}
+.paydisc{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;
+  font-size:19px;letter-spacing:.02em;box-shadow:var(--shadow);flex:none}
+.payamtin{font-size:30px!important;font-weight:900;text-align:center;padding:16px 13px!important;color:var(--navy)}
+.qrbig{width:min(80vw,340px);aspect-ratio:1;margin:0 auto;background:#fff;border:1px solid var(--line);
+  border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+.qrbig svg{width:100%;height:100%;display:block}
+.payamt{font-size:38px;font-weight:900;color:var(--navy);letter-spacing:-.02em;text-align:center;line-height:1.15;overflow-wrap:break-word}
+.paynum{font-size:26px;font-weight:900;color:var(--navy);text-align:center;letter-spacing:.01em;overflow-wrap:anywhere}
+.paydone{font-size:64px;text-align:center;line-height:1.1}
+.collectcard{background:linear-gradient(150deg,var(--blue) 0%,var(--blue2) 82%);color:#fff;border:0}
+.collectcard h3{color:#fff}.collectcard .small{color:#D9E9FF}
+.collectcard .btn{background:#fff;border-color:#fff;color:#0E4390}
 @media print{
   header.top,nav.bottom,nav.side,.noprint{display:none!important}
   body{background:#fff;padding:0}
@@ -809,7 +828,8 @@ var ICONS={
  share:'<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/>',
  ig:'<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/>',
  chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
- link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 1 0-6.4-6.4l-1.5 1.5"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 1 0 6.4 6.4l1.5-1.5"/>'
+ link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 1 0-6.4-6.4l-1.5 1.5"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 1 0 6.4 6.4l1.5-1.5"/>',
+ qr:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 13.5h3v3h-3zM20.5 13.5v.01M13.5 20.5v.01M17.5 17.5h3v3h-3z"/>'
 };
 function icon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+'</svg>'; }
 
@@ -837,14 +857,15 @@ function render(){
   } else chip.innerHTML="";
   $("sidenav").innerHTML = NAV.map(function(n){
     return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+t(n[0]==="home"?"dashboard":n[0])+"</a>";
-  }).join("") + '<a href="#" onclick="openMarket();return false">'+icon("cart")+mkT("marketplace")+"</a>"+
+  }).join("") + '<a href="#" class="'+(ui.view==="collect"?"on":"")+'" onclick="openCollect();return false">'+icon("qr")+payT("collect")+"</a>"+
+    '<a href="#" onclick="openMarket();return false">'+icon("cart")+mkT("marketplace")+"</a>"+
     '<button class="btn primary newbtn" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button>";
   var bn=[["home","home"],["products","box"],["orders","cart"]];
   $("bottomnav").innerHTML =
     bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+t(n[0])+"</a>";}).join("")+
     '<button class="fab" onclick="newOrder()" aria-label="'+t("newSale")+'">'+icon("plus")+t("newSale")+"</button>"+
     '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" onclick="go(\'orders\');return false">'+icon("cart")+t("orders")+"</a>"+
-    '<button class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings"].indexOf(ui.view)>=0?"on":"")+'" onclick="moreSheet()">'+icon("dots")+t("more")+"</button>";
+    '<button class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect"].indexOf(ui.view)>=0?"on":"")+'" onclick="moreSheet()">'+icon("dots")+t("more")+"</button>";
   var v=$("view");
   if(ui.shop){
     $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
@@ -863,7 +884,7 @@ function render(){
   }
   if(!state.biz){ v.innerHTML=viewOnboarding(); return; }
   var views={home:viewDashboard,products:viewProducts,customers:viewCustomers,orders:viewOrders,reports:viewReports,
-    receipts:viewReceipts,warranties:viewWarranties,catalogue:viewCatalogue,plans:viewPlans,settings:viewSettings};
+    receipts:viewReceipts,warranties:viewWarranties,catalogue:viewCatalogue,plans:viewPlans,settings:viewSettings,collect:viewCollect};
   v.innerHTML=(views[ui.view]||viewDashboard)();
   if(ui.view==="home") bindDash();
 }
@@ -887,6 +908,8 @@ function bizAvatarHtml(cls){
 }
 function moreSheet(){
   openSheet(t("more"),
+    '<button class="item" onclick="openCollect()"><span class="thumbini">'+icon("qr")+'</span><span class="grow"><span class="t">💳 '+payT("collect")+'</span><br><span class="s">'+esc(activeCountry().topProviders.join(" · "))+" · "+t("cash")+"</span></span></button>"+
+    '<div style="height:9px"></div>'+
     '<button class="item" onclick="openMarket()"><span class="thumbini">'+icon("cart")+'</span><span class="grow"><span class="t">🛒 '+mkT("shopAsCustomer")+'</span><br><span class="s">'+mkT("marketplace")+"</span></span></button>"+
     '<div style="height:9px"></div>'+
     [["customers","users"],["reports","chart"],["receipts","receipt"],["warranties","shield"],["catalogue","grid"],["plans","crown"],["settings","gear"]]
@@ -1030,6 +1053,11 @@ function viewDashboard(){
     '<div style="min-width:0"><h1 style="overflow-wrap:break-word">'+esc(state.biz.name)+'</h1><p class="small" style="margin:0">'+t("tagline")+
     (state.biz.demo?' · <span class="pill amber">DEMO data</span>':"")+'</p></div></div>'+
     '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>";
+  h+='<div class="card sharecard collectcard mt"><span class="sharedisc" style="background:rgba(255,255,255,.2)">'+icon("qr")+'</span>'+
+    '<div class="grow"><h3 style="margin:0">💳 '+payT("collect")+'</h3>'+
+    '<p class="small" style="margin:2px 0 0">'+payT("dashSub")+'<br><b>'+
+    esc(activeCountry().topProviders.join(" · "))+" · "+t("cash")+'</b></p></div>'+
+    '<button class="btn primary" onclick="openCollect()">'+icon("qr")+payT("collectBtn")+"</button></div>";
   h+='<div class="card sharecard mt"><span class="sharedisc sd-wa">'+icon("cart")+'</span>'+
     '<div class="grow"><h3 style="margin:0">🛒 '+mkT("shopAsCustomer")+'</h3>'+
     '<p class="small" style="margin:2px 0 0">'+mkT("dashMarketSub")+'</p></div>'+
@@ -3863,8 +3891,9 @@ function orderDetail(id){
       [["unpaid",t("unpaid")],["partial",t("partial")],["paid",t("paid")],["refunded",t("refunded")]].map(function(s){
         return '<option value="'+s[0]+'"'+(payStatusOf(o)===s[0]?" selected":"")+">"+s[1]+"</option>";}).join("")+"</select></label></div>"+
     (orderBalance(o)>0&&o.payStatus!=="refunded"?
-      '<div class="row"><input type="number" inputmode="decimal" min="0" step="any" id="od_addpay" placeholder="'+t("record")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+')" class="grow">'+
-      '<button class="btn primary" onclick="recordPayment(\''+o.id+'\')">'+t("record")+'</button></div>':"")+
+      '<button class="btn primary block" onclick="openCollect(\''+o.id+'\')">'+icon("qr")+payT("collect")+" — "+fmt(orderBalance(o))+'</button>'+
+      '<div class="row mt8"><input type="number" inputmode="decimal" min="0" step="any" id="od_addpay" placeholder="'+t("record")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+')" class="grow">'+
+      '<button class="btn" onclick="recordPayment(\''+o.id+'\')">'+t("record")+'</button></div>':"")+
     '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
     '<button class="btn primary" onclick="receiptDetail(\''+o.id+'\')">'+icon("receipt")+docLabel(o)+"</button>"+
     (phone?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,orderConfirmText(o))+'">'+icon("wa")+t("confirmOrder")+"</a>":"")+
@@ -4264,6 +4293,8 @@ function receiptDetail(id,justCreated){
   openSheet(docLabel(o)+" "+o.receiptNo,
     (justCreated?'<div class="notice green mb">✅ '+t("saleSaved")+'</div>':"")+
     controls+paper+
+    (bal>0&&o.payStatus!=="refunded"?'<button class="btn primary block mt noprint" onclick="openCollect(\''+o.id+'\')">'+
+      icon("qr")+payT("collect")+" — "+fmt(bal)+"</button>":"")+
     '<div class="grid mt noprint" style="grid-template-columns:1fr 1fr">'+
     (phone?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+t("waReceipt")+"</a>":
       '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink("",receiptText(o))+'">'+icon("wa")+t("shareReceipt")+"</a>")+
@@ -4955,6 +4986,10 @@ function viewSettings(){
     '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_pubphone" '+(b.publicPhone?"checked":"")+' style="width:22px;height:22px"> '+t("showPhonePublic")+'</label>'+
     '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_pubaddr" '+(b.publicAddress?"checked":"")+' style="width:22px;height:22px"> '+t("showAddrPublic")+'</label>'+
     '<button class="btn primary block mt8" onclick="saveBiz()">'+t("saveProfile")+"</button></div>"+
+    '<div class="card mt"><h2>💳 '+payT("settingsTitle")+'</h2>'+
+    '<p class="small">'+payT("settingsSub")+'</p>'+
+    '<div id="bs_paynums">'+paySettingsHtml(cfg.code)+"</div>"+
+    '<button class="btn primary block mt8" onclick="saveBiz()">'+t("saveProfile")+"</button></div>"+
     '<div class="card mt"><h2>'+t("language")+'</h2><div class="row">'+
     '<button class="btn grow'+(state.lang==="en"?" primary":"")+'" onclick="setLang(\'en\')">English</button>'+
     '<button class="btn grow'+(state.lang==="fr"?" primary":"")+'" onclick="setLang(\'fr\')">Français</button>'+
@@ -4987,6 +5022,7 @@ function pickSettingsCountry(code){
   $("bs_name").placeholder=exPrefix()+cfg.bizExample;
   $("bs_addr").placeholder=exPrefix()+cfg.addrExample;
   $("bs_paymethods").textContent=cfg.topProviders.join(" · ");
+  var pn=$("bs_paynums"); if(pn) pn.innerHTML=paySettingsHtml(code);
 }
 function saveBiz(){
   var name=val("bs_name"); if(!name){toast("Business name is required");return;}
@@ -4994,6 +5030,14 @@ function saveBiz(){
   var countryChanged=code!==bizCountryCode();
   if(!checkPhoneField("bs_phone",code))return;
   if(!checkPhoneField("bs_wa",code))return;
+  var payNumbers=Object.assign({},state.biz.payNumbers||{});
+  for(var pi=0;pi<cfg.topProviders.length;pi++){
+    var pfid="bs_pay_"+pi;
+    if(!$(pfid)) continue;
+    if(!checkPhoneField(pfid,code))return;
+    var pv=normalizePhone(val(pfid),code);
+    if(pv) payNumbers[cfg.topProviders[pi]]=pv; else delete payNumbers[cfg.topProviders[pi]];
+  }
   var logoChanged=_photoDirty;
   /* Invoice terms: keep the language default dynamic (field absent)
      unless the merchant typed their own text or cleared it on purpose. */
@@ -5002,7 +5046,7 @@ function saveBiz(){
   Object.assign(state.biz,{name:name,category:val("bs_cat"),country:code,
     phone:normalizePhone(val("bs_phone"),code),whatsapp:normalizePhone(val("bs_wa"),code),
     address:val("bs_addr"),description:val("bs_desc"),currency:val("bs_cur")||cfg.currency,social:val("bs_social"),
-    footer:val("bs_footer"),invoiceTerms:termsIsDefault?undefined:terms,
+    footer:val("bs_footer"),invoiceTerms:termsIsDefault?undefined:terms,payNumbers:payNumbers,
     logo:_photo,publicPhone:$("bs_pubphone").checked,publicAddress:$("bs_pubaddr").checked});
   if(countryChanged) state.lang=cfg.lang;
   save(); warmLogoPdf(); render();
@@ -5097,6 +5141,335 @@ function loadDemo(){
     claims:[],createdAt:now-2*day}];
   save(); ui.view="home"; closeModal(); render();
   toast(sn?"Boutique DÉMO chargée 🇸🇳 — explorez librement":"DEMO shop loaded 🇬🇲 — explore freely");
+}
+
+/* ---- Encaisser / Collect: QR payment request (light, no aggregator) ----
+   The merchant picks Wave / Orange Money (SN) or Wave / Afrimoney /
+   QMoney (GM) — or Cash — enters the amount, and shows a big QR code
+   with the payment instructions. Money goes DIRECTLY to the merchant's
+   own mobile-money number: Sama Biz holds no wallet and never asks for
+   a PIN. The customer pays in their own app (scanning shows the
+   details; paying to the number shown is the manual path), the
+   merchant checks their app/SMS, taps "Payment received", and the sale
+   is marked paid with a receipt ready to share. Payment numbers are
+   saved per provider on biz.payNumbers (optional field — older data
+   defaults to the business WhatsApp/phone). */
+var PAY_I18N={
+  en:{collect:"Collect payment",collectBtn:"Encaisser",
+    dashSub:"Show a QR code, the customer pays to your number, receipt generated.",
+    sub:"Choose how the customer pays, enter the amount, show the QR code. The money goes directly to your number — Sama Biz holds no wallet.",
+    chooseProvider:"How will the customer pay?",amountToPay:"Amount to pay",
+    paymentNumber:"Your {p} number",numberHint:"Customers pay to this number. Saved for next time — change it in Settings.",
+    customerNameOpt:"Customer name (optional)",customerPhoneOpt:"Customer WhatsApp (optional, to send the request)",
+    reference:"Reference",generateQr:"Generate QR code",showAmount:"Show amount",
+    linkedSale:"Linked sale",balanceLeft:"Balance left",
+    scanNote:"The customer opens their {p} app, scans this QR to see the details — or pays manually to the number below. Check your {p} app or SMS before confirming: Sama Biz cannot see the payment.",
+    cashNote:"Collect the cash, count it, then confirm below. The receipt is generated for your customer.",
+    payTo:"Pay to",merchant:"Merchant",paymentReceived:"✓ Payment received",
+    shareRequest:"Send request on WhatsApp",copyDetails:"Copy payment details",copied:"Payment details copied ✓",
+    editDetails:"← Change amount / provider",
+    enterAmount:"Enter the amount to collect",enterNumber:"Enter your {p} number — customers pay to it",
+    aboveBalance:"That is more than the balance left ({bal}). Lower the amount.",
+    doneTitle:"Payment received ✓",doneSub:"{amt} by {p} · Reference {ref}. The sale is marked paid — send the receipt now:",
+    viewReceipt:"View receipt",newCollection:"New collection",backHome:"Back to dashboard",
+    paymentItem:"Payment received",settingsTitle:"Payment numbers (Encaisser)",
+    settingsSub:"The number customers pay to for each provider when you tap Encaisser. Leave empty to use your WhatsApp/phone number. Money goes directly to you — Sama Biz holds no wallet and never asks for a PIN.",
+    settingsDefault:"Empty = your WhatsApp/phone number",
+    reqText:"💳 *Payment request — {biz}*\nAmount: *{amt}*\nPay by {p} to: *{num}*\nReference: {ref}\nPlease pay in your {p} app to this number and send me the confirmation. Thank you!",
+    reqCash:"💳 *Payment request — {biz}*\nAmount: *{amt}* (cash)\nReference: {ref}\nThank you!",
+    qrPay:"Pay in your {p} app to this number.",qrAmount:"Amount",qrNumber:"Number",qrRef:"Reference",qrCustomer:"Customer"},
+  fr:{collect:"Encaisser",collectBtn:"Encaisser",
+    dashSub:"Montrez un QR code, le client paie sur votre numéro, reçu généré.",
+    sub:"Choisissez comment le client paie, entrez le montant, montrez le QR code. L'argent va directement sur votre numéro — Sama Biz ne détient aucun portefeuille.",
+    chooseProvider:"Comment le client va-t-il payer ?",amountToPay:"Montant à payer",
+    paymentNumber:"Votre numéro {p}",numberHint:"Les clients paient sur ce numéro. Enregistré pour la prochaine fois — modifiable dans les Réglages.",
+    customerNameOpt:"Nom du client (optionnel)",customerPhoneOpt:"WhatsApp du client (optionnel, pour envoyer la demande)",
+    reference:"Référence",generateQr:"Générer le QR code",showAmount:"Afficher le montant",
+    linkedSale:"Vente liée",balanceLeft:"Reste à payer",
+    scanNote:"Le client ouvre son application {p}, scanne ce QR pour voir les détails — ou paie manuellement sur le numéro ci-dessous. Vérifiez votre application {p} ou votre SMS avant de confirmer : Sama Biz ne peut pas voir le paiement.",
+    cashNote:"Encaissez les espèces, comptez-les, puis confirmez ci-dessous. Le reçu est généré pour votre client.",
+    payTo:"Payer à",merchant:"Commerce",paymentReceived:"✓ Paiement reçu",
+    shareRequest:"Envoyer la demande sur WhatsApp",copyDetails:"Copier les détails de paiement",copied:"Détails de paiement copiés ✓",
+    editDetails:"← Changer le montant / le moyen",
+    enterAmount:"Entrez le montant à encaisser",enterNumber:"Entrez votre numéro {p} — les clients paient dessus",
+    aboveBalance:"C'est plus que le reste à payer ({bal}). Réduisez le montant.",
+    doneTitle:"Paiement reçu ✓",doneSub:"{amt} par {p} · Référence {ref}. La vente est marquée payée — envoyez le reçu maintenant :",
+    viewReceipt:"Voir le reçu",newCollection:"Nouvel encaissement",backHome:"Retour au tableau de bord",
+    paymentItem:"Encaissement",settingsTitle:"Numéros de paiement (Encaisser)",
+    settingsSub:"Le numéro sur lequel les clients paient pour chaque moyen quand vous touchez Encaisser. Laissez vide pour utiliser votre numéro WhatsApp/téléphone. L'argent va directement chez vous — Sama Biz ne détient aucun portefeuille et ne demande jamais de PIN.",
+    settingsDefault:"Vide = votre numéro WhatsApp/téléphone",
+    reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*\nPayez par {p} au : *{num}*\nRéférence : {ref}\nPayez dans votre application {p} sur ce numéro et envoyez-moi la confirmation. Merci !",
+    reqCash:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}* (espèces)\nRéférence : {ref}\nMerci !",
+    qrPay:"Payez dans votre application {p} sur ce numéro.",qrAmount:"Montant",qrNumber:"Numéro",qrRef:"Référence",qrCustomer:"Client"},
+  wo:{collect:"Encaisser (jot xaalis)",collectBtn:"Encaisser",
+    dashSub:"Wone QR code bi, client bi fey ci sa numéro, reçu bi génn.",
+    sub:"Tànnal naka client bi di fey, dugal xaalis bi, wone QR code bi. Xaalis bi dem na ci sa numéro bu baax — Sama Biz amul portefeuille.",
+    chooseProvider:"Naka client bi di fey ?",amountToPay:"Xaalis bi ñu wara fey",
+    paymentNumber:"Sa numéro {p}",numberHint:"Clients yi dinañu fey ci numéro bii. Ñu aar ko ngir yoon wi ci topp — soppi ko ci Réglages.",
+    customerNameOpt:"Tur client bi (optionnel)",customerPhoneOpt:"WhatsApp client bi (optionnel)",
+    reference:"Référence",generateQr:"Générer QR code bi",showAmount:"Wone xaalis bi",
+    linkedSale:"Jaay bi ñu lëkkale",balanceLeft:"Li des a fey",
+    scanNote:"Client bi na ubbi application {p} bi, scanner QR bi ngir xool détails yi — walla fey ci numéro bi ci suuf. Xool sa application {p} walla SMS bala nga confirmer : Sama Biz mënul gis fey bi.",
+    cashNote:"Jël espèces yi, lim leen, gannaaw confirmer ci suuf. Reçu bi génn na ngir sa client.",
+    payTo:"Feyal",merchant:"Commerce",paymentReceived:"✓ Jot naa xaalis bi",
+    shareRequest:"Yónnee demande bi WhatsApp",copyDetails:"Copier détails yi",copied:"Détails yi copié nañu ✓",
+    editDetails:"← Soppi xaalis bi / moyen bi",
+    enterAmount:"Dugal xaalis bi nga wara jot",enterNumber:"Dugal sa numéro {p} — clients yi fey ci moom",
+    aboveBalance:"Lii ëpp na li des ({bal}). Wàññi xaalis bi.",
+    doneTitle:"Jot naa xaalis bi ✓",doneSub:"{amt} ci {p} · Référence {ref}. Jaay bi marqué na fey — yónnee reçu bi léegi :",
+    viewReceipt:"Xool reçu bi",newCollection:"Encaissement bu bees",backHome:"Dellu tableau de bord",
+    paymentItem:"Encaissement",settingsTitle:"Numéros de paiement (Encaisser)",
+    settingsSub:"Numéro bi clients yi di fey ci moyen bu nekk boo touché Encaisser. Bàyyi mu neen ngir jëfandikoo sa numéro WhatsApp/telefon. Xaalis bi dem na ci yaw — Sama Biz amul portefeuille te du laaj PIN mukk.",
+    settingsDefault:"Neen = sa numéro WhatsApp/telefon",
+    reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*\nFey ci {p} ci : *{num}*\nRéférence : {ref}\nFey ci sa application {p} ci numéro bii te yónnee ma confirmation bi. Jërëjëf !",
+    reqCash:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}* (espèces)\nRéférence : {ref}\nJërëjëf !",
+    qrPay:"Fey ci sa application {p} ci numéro bii.",qrAmount:"Montant",qrNumber:"Numéro",qrRef:"Référence",qrCustomer:"Client"}
+};
+function payT(k){ var d=PAY_I18N[state.lang]||PAY_I18N.en; return d[k]||PAY_I18N.en[k]||k; }
+function payFill(s,map){
+  Object.keys(map).forEach(function(k){ s=s.split("{"+k+"}").join(map[k]); });
+  return s;
+}
+var PAY_META={
+  "Wave":{bg:"#0099D8",ini:"W"},
+  "Orange Money":{bg:"#F16E00",ini:"OM"},
+  "Afrimoney":{bg:"#D22630",ini:"A"},
+  "QMoney":{bg:"#6D28A8",ini:"Q"},
+  "Cash":{bg:"#0E7A4F",ini:"💵"}
+};
+function payProviders(){ return activeCountry().topProviders.concat(["Cash"]); }
+function payLabel(p){ return p==="Cash"?t("cash"):p; }
+function payDisc(p){
+  var m=PAY_META[p]||{bg:"#1557B0",ini:"?"};
+  return '<span class="paydisc" style="background:'+m.bg+'" aria-hidden="true">'+m.ini+"</span>";
+}
+function payDefaultNumber(){ return (state.biz&&(state.biz.whatsapp||state.biz.phone))||""; }
+function payNumberFor(p){
+  var saved=state.biz&&state.biz.payNumbers&&state.biz.payNumbers[p];
+  return saved||payDefaultNumber();
+}
+function paySettingsHtml(code){
+  var cfg=countryCfg(code);
+  return cfg.topProviders.map(function(p,i){
+    var saved=(state.biz&&state.biz.payNumbers&&state.biz.payNumbers[p])||"";
+    return '<label class="f"><span>'+esc(p)+' <span class="hint">('+payT("settingsDefault")+')</span></span>'+
+      '<input type="tel" id="bs_pay_'+i+'" value="'+esc(saved)+'" placeholder="'+
+      esc(payDefaultNumber()||cfg.phoneExample)+'" autocomplete="tel"></label>';
+  }).join("");
+}
+var _pay=null;
+function payGenRef(){
+  var d=new Date();
+  return "PAY-"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+
+    "-"+Math.floor(1000+Math.random()*9000);
+}
+function payInit(orderId){
+  var o=orderId?orderById(orderId):null;
+  var cust=o?customerById(o.customerId):null;
+  var provider=activeCountry().topProviders[0];
+  _pay={step:"form",orderId:o?o.id:null,provider:provider,numbers:{},
+    amount:o?orderBalance(o):0,
+    customerName:o?(cust?cust.name:(o.customerName||"")):"",
+    customerPhone:cust?(cust.phone||""):"",
+    ref:o?o.receiptNo:payGenRef(),doneOrderId:null};
+  _pay.numbers[provider]=payNumberFor(provider);
+}
+function openCollect(orderId){
+  if(!state.biz){ toast("Set up your business first"); return; }
+  if(orderId){
+    var o=orderById(orderId);
+    if(!o||orderBalance(o)<=0||o.payStatus==="refunded"){ toast(payT("collect")+" — "+t("paid")); return; }
+  }
+  payInit(orderId||null);
+  go("collect");
+}
+function payCapture(){
+  if(!_pay||!$("pay_amount"))return;
+  _pay.amount=parseMoney(val("pay_amount"));
+  if($("pay_number"))_pay.numbers[_pay.provider]=val("pay_number");
+  _pay.customerName=val("pay_custname");
+  _pay.customerPhone=val("pay_custphone");
+  _pay.ref=val("pay_ref")||_pay.ref;
+}
+function payPickProvider(p){
+  payCapture();
+  _pay.provider=p;
+  if(_pay.numbers[p]==null)_pay.numbers[p]=payNumberFor(p);
+  render();
+}
+function paySetAmount(minor){
+  var el=$("pay_amount"); if(el){ el.value=minor/100; el.focus(); }
+}
+function viewCollect(){
+  if(!_pay)payInit(null);
+  var h='<div class="row between wrapflex"><div><h1>💳 '+payT("collect")+'</h1>'+
+    '<p class="small" style="max-width:640px">'+payT("sub")+"</p></div>"+
+    '<button class="btn" onclick="go(\'home\')">← '+t("home")+"</button></div>";
+  if(_pay.step==="qr")return h+payQrHtml();
+  if(_pay.step==="done")return h+payDoneHtml();
+  return h+payFormHtml();
+}
+function payFormHtml(){
+  var o=_pay.orderId?orderById(_pay.orderId):null;
+  var cfg=activeCountry(), cash=_pay.provider==="Cash";
+  var presets=cur()==="XOF"?[100000,500000,1000000,2500000]:[10000,50000,100000,500000];
+  var h="";
+  if(o){
+    h+='<div class="card mt"><div class="kv"><span>'+payT("linkedSale")+'</span><b>'+esc(o.receiptNo)+"</b></div>"+
+      '<div class="kv"><span>'+t("customer")+'</span><b>'+esc(_pay.customerName||t("walkIn"))+"</b></div>"+
+      '<div class="kv"><span>'+t("total")+'</span><b>'+fmt(orderTotal(o))+"</b></div>"+
+      '<div class="kv"><span>'+t("paid")+'</span><b>'+fmt(o.amountPaid)+"</b></div>"+
+      '<div class="kv"><span>'+payT("balanceLeft")+'</span><b>'+fmt(orderBalance(o))+"</b></div></div>";
+  }
+  h+='<div class="card mt"><h2>'+payT("chooseProvider")+'</h2><div class="paygrid" role="group" aria-label="'+esc(payT("chooseProvider"))+'">'+
+    payProviders().map(function(p){
+      return '<button type="button" class="payopt'+(_pay.provider===p?" on":"")+'" aria-pressed="'+(_pay.provider===p)+
+        '" onclick="payPickProvider(\''+p+'\')">'+payDisc(p)+"<span>"+esc(payLabel(p))+"</span></button>";
+    }).join("")+"</div>"+
+    '<label class="f mt"><span>'+payT("amountToPay")+" ("+(cur()==="XOF"?"FCFA":"dalasi")+')</span>'+
+    '<input type="number" inputmode="decimal" min="0" step="any" class="payamtin" id="pay_amount" value="'+
+    esc(moneyInput(_pay.amount))+'" placeholder="0"></label>'+
+    '<div class="chips" style="justify-content:center">'+presets.map(function(a){
+      return '<button type="button" class="chip" onclick="paySetAmount('+a+')">'+fmt(a)+"</button>";
+    }).join("")+"</div>";
+  if(!cash){
+    h+='<label class="f mt"><span>'+esc(payFill(payT("paymentNumber"),{p:_pay.provider}))+'</span>'+
+      '<input type="tel" id="pay_number" value="'+esc(_pay.numbers[_pay.provider]||"")+
+      '" placeholder="'+cfg.phoneExample+'" autocomplete="tel">'+
+      '<span class="hint">'+payT("numberHint")+"</span></label>";
+  }
+  h+='<div class="f2"><label class="f"><span>'+payT("customerNameOpt")+'</span>'+
+    '<input type="text" id="pay_custname" value="'+esc(_pay.customerName)+'" autocomplete="name"></label>'+
+    '<label class="f"><span>'+payT("customerPhoneOpt")+'</span>'+
+    '<input type="tel" id="pay_custphone" value="'+esc(_pay.customerPhone)+'" placeholder="'+cfg.phoneExample+'" autocomplete="tel"></label></div>'+
+    '<label class="f"><span>'+payT("reference")+'</span>'+
+    '<input type="text" id="pay_ref" value="'+esc(_pay.ref)+'"></label>'+
+    '<button class="btn primary block" onclick="payGenerate()">'+icon("qr")+
+    (cash?payT("showAmount"):payT("generateQr"))+"</button></div>";
+  return h;
+}
+function payGenerate(){
+  payCapture();
+  var o=_pay.orderId?orderById(_pay.orderId):null;
+  if(_pay.amount<=0){ toast(payT("enterAmount")); var a=$("pay_amount"); if(a)a.focus(); return; }
+  if(o&&_pay.amount>orderBalance(o)){
+    toast(payFill(payT("aboveBalance"),{bal:fmt(orderBalance(o))})); return;
+  }
+  if(_pay.provider!=="Cash"){
+    var num=_pay.numbers[_pay.provider]||"";
+    if(!num){ toast(payFill(payT("enterNumber"),{p:_pay.provider}));
+      var n=$("pay_number"); if(n)n.focus(); return; }
+    if(!checkPhoneField("pay_number",bizCountryCode()))return;
+    num=normalizePhone(num,bizCountryCode());
+    _pay.numbers[_pay.provider]=num;
+    if(!state.biz.payNumbers)state.biz.payNumbers={};
+    state.biz.payNumbers[_pay.provider]=num; /* remember for next time */
+  }
+  if(_pay.customerPhone&&!checkPhoneField("pay_custphone",bizCountryCode()))return;
+  if(_pay.customerPhone)_pay.customerPhone=normalizePhone(_pay.customerPhone,bizCountryCode());
+  if(!_pay.ref)_pay.ref=o?o.receiptNo:payGenRef();
+  save();
+  _pay.step="qr"; render(); window.scrollTo(0,0);
+}
+function payPayloadText(){
+  var lines=["SAMA BIZ — "+payT("collect").toUpperCase(),
+    payT("merchant")+": "+state.biz.name,
+    _pay.provider];
+  lines.push(payT("qrAmount")+": "+(_pay.amount/100)+" "+cur()+" ("+fmt(_pay.amount)+")");
+  if(_pay.provider!=="Cash"){
+    lines.push(payT("qrNumber")+": "+(_pay.numbers[_pay.provider]||""));
+    lines.push(payFill(payT("qrPay"),{p:_pay.provider}));
+  }
+  lines.push(payT("qrRef")+": "+_pay.ref);
+  if(_pay.customerName)lines.push(payT("qrCustomer")+": "+_pay.customerName);
+  return lines.join("\n");
+}
+function payRequestText(){
+  if(_pay.provider==="Cash"){
+    return payFill(payT("reqCash"),{biz:state.biz.name,amt:fmt(_pay.amount),ref:_pay.ref});
+  }
+  return payFill(payT("reqText"),{biz:state.biz.name,amt:fmt(_pay.amount),p:_pay.provider,
+    num:_pay.numbers[_pay.provider]||"",ref:_pay.ref});
+}
+function payQrHtml(){
+  var cash=_pay.provider==="Cash";
+  var h='<div class="card mt" style="max-width:560px;margin-left:auto;margin-right:auto;text-align:center">'+
+    '<div class="row" style="justify-content:center">'+payDisc(_pay.provider)+
+    '<h2 style="margin:0">'+esc(payLabel(_pay.provider))+"</h2></div>"+
+    '<p class="small mt8" style="margin-bottom:2px">'+payT("amountToPay")+'</p>'+
+    '<div class="payamt">'+fmt(_pay.amount)+"</div>";
+  if(cash){
+    h+='<div class="paydone mt" aria-hidden="true">💵</div>'+
+      '<p class="mt8">'+payT("cashNote")+"</p>";
+  } else {
+    h+='<div class="qrbig mt">'+qrSvg(payPayloadText(),payT("collect")+" QR — "+_pay.provider+" "+fmt(_pay.amount))+"</div>"+
+      '<p class="small mt" style="margin-bottom:2px">'+payFill(payT("payTo"),{})+" · "+esc(state.biz.name)+
+      " ("+esc(_pay.provider)+')</p>'+
+      '<div class="paynum">'+esc(_pay.numbers[_pay.provider]||"")+"</div>"+
+      '<div class="notice amber mt" style="text-align:left">ℹ️ '+
+      esc(payFill(payT("scanNote"),{p:_pay.provider}))+"</div>";
+  }
+  h+='<div class="kv mt" style="text-align:left"><span>'+payT("reference")+'</span><b>'+esc(_pay.ref)+"</b></div>"+
+    (_pay.customerName?'<div class="kv" style="text-align:left"><span>'+t("customer")+'</span><b>'+esc(_pay.customerName)+"</b></div>":"")+
+    '<button class="btn primary block mt" onclick="payConfirm()">'+payT("paymentReceived")+"</button>"+
+    '<div class="grid mt8" style="grid-template-columns:1fr 1fr">'+
+    '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(_pay.customerPhone,payRequestText())+'">'+
+    icon("wa")+payT("shareRequest")+"</a>"+
+    '<button class="btn" onclick="copyText(payRequestText(),payT(\'copied\'))">'+icon("receipt")+payT("copyDetails")+"</button></div>"+
+    '<button class="btn ghost block mt8" onclick="_pay.step=\'form\';render()">'+payT("editDetails")+"</button></div>";
+  return h;
+}
+function payConfirm(){
+  if(!_pay||_pay.step==="done")return;
+  var o=_pay.orderId?orderById(_pay.orderId):null;
+  var cash=_pay.provider==="Cash";
+  if(o){
+    o.amountPaid=Math.min(orderTotal(o),o.amountPaid+_pay.amount);
+    o.method=cash?"cash":"mobile";
+    o.provider=cash?"":_pay.provider;
+    if(_pay.ref&&_pay.ref!==o.receiptNo)o.ref=_pay.ref;
+    o.payStatus=o.amountPaid>=orderTotal(o)?"paid":"partial";
+    _pay.doneOrderId=o.id;
+  } else {
+    var customerId=null, customerName=_pay.customerName||t("walkIn");
+    if(_pay.customerName){
+      var found=state.customers.filter(function(c){
+        return (_pay.customerPhone&&c.phone===_pay.customerPhone)||
+          c.name.toLowerCase()===_pay.customerName.toLowerCase();
+      })[0];
+      if(found){ customerId=found.id; customerName=found.name; }
+      else{
+        var nc={id:uid(),name:_pay.customerName,phone:_pay.customerPhone,email:"",address:"",notes:"",createdAt:Date.now()};
+        state.customers.unshift(nc); customerId=nc.id;
+      }
+    }
+    var no={id:uid(),receiptNo:nextReceiptNo(),customerId:customerId,customerName:customerName,
+      items:[{productId:null,name:payT("paymentItem")+" — "+payLabel(_pay.provider),price:_pay.amount,qty:1,serial:""}],
+      discount:0,amountPaid:_pay.amount,method:cash?"cash":"mobile",provider:cash?"":_pay.provider,
+      ref:_pay.ref,status:"completed",payStatus:"paid",warrantyMonths:0,serial:"",
+      docType:"receipt",dueDate:null,createdAt:Date.now(),stockApplied:false};
+    state.orders.unshift(no);
+    _pay.doneOrderId=no.id;
+  }
+  _pay.step="done";
+  save(); render(); window.scrollTo(0,0);
+  toast(payT("doneTitle")+" · "+fmt(_pay.amount));
+}
+function payDoneHtml(){
+  var o=_pay.doneOrderId?orderById(_pay.doneOrderId):null;
+  var cust=o?customerById(o.customerId):null;
+  var phone=(cust&&cust.phone)||_pay.customerPhone||"";
+  return '<div class="card mt" style="max-width:560px;margin-left:auto;margin-right:auto;text-align:center">'+
+    '<div class="paydone" aria-hidden="true">✅</div>'+
+    "<h2>"+payT("doneTitle")+"</h2>"+
+    "<p>"+esc(payFill(payT("doneSub"),{amt:fmt(_pay.amount),p:payLabel(_pay.provider),ref:_pay.ref}))+"</p>"+
+    (o?'<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+      '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+t("waReceipt")+"</a>"+
+      '<button class="btn primary" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
+      '<button class="btn" onclick="receiptDetail(\''+o.id+'\')">'+icon("receipt")+payT("viewReceipt")+" "+esc(o.receiptNo)+"</button>"+
+      '<button class="btn" onclick="shareReceiptPdf(\''+o.id+'\')">'+icon("share")+t("sharePdf")+"</button></div>":"")+
+    '<button class="btn primary block mt" onclick="openCollect()">'+icon("qr")+payT("newCollection")+"</button>"+
+    '<button class="btn ghost block mt8" onclick="go(\'home\')">'+payT("backHome")+"</button></div>";
 }
 
 /* ---- QR encoder + SHA-256 (proven Sama Preuve pattern) ---- */
