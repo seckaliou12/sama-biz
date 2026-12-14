@@ -6986,10 +6986,17 @@ function loadDemo(){
    rejected our code with "Pas un code QR Wave"): provider apps only
    accept their OWN proprietary QR format — Sama Biz CANNOT create a
    Wave/Orange Money/Afrimoney/QMoney QR. So the merchant uploads a
-   photo/screenshot of their own provider QR (Settings, or right in
-   Encaisser; saved per provider on biz.payQrImages, on this phone +
-   in backups, never published). The receive QR is the one under
-   Scanner -> "Ma carte" in the provider app, NOT the scanner screen.
+   photo/screenshot of the merchant receive QR from their
+   business/merchant account (Wave Business, Orange Money Business;
+   Settings, or right in Encaisser; saved per provider on
+   biz.payQrImages, on this phone + in backups, never published).
+   CORRECTION (learned 2026-12-14, Djibel): the personal "Ma carte"
+   QR in the normal Wave app is the CUSTOMER card that agents and
+   businesses scan -- it is NOT a merchant receive QR, and Wave
+   rejects it when a customer scans it to pay. Only a Wave Business /
+   Orange Money Business merchant QR may be uploaded; a merchant with
+   no business account adds no QR and customers pay manually to the
+   number. Guidance strings use {b} = payBizName(provider).
    Upload keeps the original screenshot bytes untouched (no JPEG
    re-encode), cropping is optional, and the saved QR is at least
    1200px, PNG (JPEG q95 fallback), with a white quiet-zone border and
@@ -7008,7 +7015,7 @@ function loadDemo(){
    defaults to the business WhatsApp/phone). */
 var PAY_I18N={
   en:{collect:"Collect payment",collectBtn:"Encaisser",
-    dashSub:"Customer scans your own provider QR or pays to your number, receipt generated.",
+    dashSub:"Customer scans your merchant QR (Wave Business / Orange Money Business) or pays manually to your number, receipt generated.",
     sub:"Choose what the customer is buying and how they pay, then show the payment screen. The money goes directly to your number — Sama Biz holds no wallet and cannot create a Wave / Orange Money QR code.",
     buying:"🛒 What is the customer buying?",
     buyingHint:"Tap a product to add it — the amount fills in automatically and the items appear on the receipt. Or skip and just type an amount below.",
@@ -7040,7 +7047,7 @@ var PAY_I18N={
     doneTitle:"Payment received ✓",doneSub:"{amt} by {p} · Reference {ref}. The sale is marked paid — send the receipt now:",
     viewReceipt:"View receipt",newCollection:"New collection",backHome:"Back to dashboard",
     paymentItem:"Payment received",settingsTitle:"Payment numbers & QR codes (Encaisser)",
-    settingsSub:"For each provider: the number customers pay to, plus a photo of your own QR code from that provider's app. Leave the number empty to use your WhatsApp/phone number. Money goes directly to you — Sama Biz holds no wallet, never asks for a PIN, and cannot create a provider QR code.",
+    settingsSub:"For each provider: the number customers pay to, plus — only if you have a business/merchant account — a photo of its merchant receive QR (Wave Business, Orange Money Business…). ⚠️ Do NOT upload the personal « Ma carte » QR from the normal Wave app: that is your customer card for agents/businesses to scan, not a merchant receive QR, and Wave rejects it when a customer scans it to pay. No business account? Leave the QR empty — customers pay manually to your number. Leave the number empty to use your WhatsApp/phone number. Money goes directly to you — Sama Biz holds no wallet, never asks for a PIN, and cannot create a provider QR code.",
     settingsDefault:"Empty = your WhatsApp/phone number",
     reqText:"💳 *Payment request — {biz}*\nAmount: *{amt}*{items}\nPay by {p} to: *{num}*\nReference: {ref}\nPlease pay in your {p} app to this number and send me the confirmation. Thank you!",
     reqCash:"💳 *Payment request — {biz}*\nAmount: *{amt}* (cash){items}\nReference: {ref}\nThank you!",
@@ -7048,26 +7055,26 @@ var PAY_I18N={
     qrRealTitle:"📱 Scan to pay with {p}",
     qrRealNote:"Customer: open your {p} app, scan this QR code, then type {amt} and confirm. Check the name and number in {p} before you pay.",
     manualTitle:"📱 Pay manually in {p} — no QR to scan",
-    manualNote:"Customer: open your {p} app, tap Send, type the number below, then type {amt} and confirm. Sama Biz cannot create a {p} QR code, so there is no {p} QR to scan here yet — please do not scan any other code in {p}.",
+    manualNote:"Customer: open your {p} app, tap Send, type the number below, then type {amt} and confirm. Sama Biz cannot create a {p} QR code, so there is no {p} QR to scan here yet — please do not scan any other code in {p}. Merchant: only add a QR from {b}; the personal « Ma carte » QR will be rejected. No {b}? Keep this manual payment — it works.",
     merchantCheck:"Merchant: check your {p} app or SMS that the money arrived before tapping \u201cPayment received\u201d. Sama Biz cannot see the payment.",
-    addQrBtn:"📷 Add my {p} QR photo",changeQrBtn:"📷 Change QR photo",cropQrBtn:"✂️ Crop QR",removeQrBtn:"Remove QR",
-    qrSavedStatus:"✓ Your real {p} QR is saved in high quality ({w}×{h}). Test it now: with another phone, scan it in {p}, check your name and number appear, type an amount, then cancel before the PIN.",
-    qrOldStatus:"⚠️ This {p} QR was saved with the old method and may be rejected as blurry. Please re-upload it: in {p} open Scanner, tap « Ma carte », screenshot your receive QR, then tap Change QR photo. Do not use the scanner/camera screen.",
-    qrMissingStatus:"⚠️ No {p} QR saved yet — customers must pay manually to your number. Sama Biz cannot create a {p} QR code. In {p}, open Scanner, tap « Ma carte » (your receive card), screenshot that QR and add it here. Do NOT screenshot the scanner/camera screen.",
-    qrSettingsLabel:"Your {p} QR code photo",
-    qrSettingsHint:"How to get the right QR: 1) Open {p}. 2) Tap Scanner / QR. 3) Tap « Ma carte » — your receive card, the QR other people scan to pay you. 4) Screenshot it and upload the original screenshot here (not a photo of another phone, not a WhatsApp-forwarded copy). Frame only the black-and-white QR, leave a little white margin, exclude any coloured border, text and buttons — or use the full image. Sama Biz keeps it high-resolution and adds a white border. Test with another phone before customers: scan, check your name/number, type an amount, cancel before the PIN. Saved on this phone and in your backup; it is not published to the marketplace.",
-    qrSavedToast:"{p} QR saved in high quality ✓ Test: scan with another phone in {p}, check your name, cancel before the PIN",
+    addQrBtn:"📷 Add my {b} merchant QR",changeQrBtn:"📷 Change merchant QR photo",cropQrBtn:"✂️ Crop QR",removeQrBtn:"Remove QR",
+    qrSavedStatus:"✓ Your {p} QR is saved in high quality ({w}×{h}). ⚠️ It only works if it is the merchant receive QR from {b}. If you uploaded the personal « Ma carte » QR from the normal {p} app, remove it — {p} will reject it — and use manual payment to your number instead. Test now: with another phone, scan it in {p}, check your business name/number appear, type an amount, then cancel before the PIN.",
+    qrOldStatus:"⚠️ This {p} QR was saved with the old method and may be rejected as blurry — and if it is the personal « Ma carte » QR, {p} will reject it at any quality. Re-upload only the merchant receive QR from {b} (screenshot it there, then tap Change merchant QR photo). Do NOT use the personal « Ma carte » or the scanner/camera screen. No {b}? Remove this QR — customers pay manually to your number.",
+    qrMissingStatus:"⚠️ No {p} merchant QR saved — customers pay manually to your number, which works fine. Sama Biz cannot create a {p} QR code. Only add a QR if you have {b}: screenshot the merchant receive QR in {b} and add it here. ⚠️ Do NOT add the personal « Ma carte » QR from the normal {p} app — that is your customer card, not a merchant receive QR, and {p} rejects it. No {b}? Keep manual payment to your number.",
+    qrSettingsLabel:"Your {b} merchant QR photo (optional)",
+    qrSettingsHint:"How to get the right QR: 1) Open {b} (the business/merchant app or account — NOT the normal personal {p} app). 2) Open your merchant receive QR there. 3) Screenshot it and upload the original screenshot here (not a photo of another phone, not a WhatsApp-forwarded copy). ⚠️ Never upload the personal « Ma carte » QR: agents/businesses scan that customer card — customers cannot pay you by scanning it, and {p} rejects it. No {b}? Do not add any QR; customers pay manually to your number above. Frame only the black-and-white QR, leave a little white margin, exclude any coloured border, text and buttons — or use the full image. Sama Biz keeps it high-resolution and adds a white border. Test with another phone before customers: scan, check your business name/number, type an amount, cancel before the PIN. Saved on this phone and in your backup; it is not published to the marketplace.",
+    qrSavedToast:"{p} merchant QR saved in high quality ✓ Test: scan with another phone in {p}, check your business name, cancel before the PIN. Personal « Ma carte »? Remove it — it will be rejected",
     qrRemovedToast:"{p} QR removed — customers will pay manually to your number",
-    qrCropTitle:"✂️ Frame your {p} QR",
-    qrCropHint:"Optional but recommended: drag the <b>sides or corners</b> so only the <b>black-and-white QR</b> is inside the frame, with a little white margin. Exclude the coloured border, « Scanner » / « Ma carte » text, your name and buttons. A white border is added automatically and the QR is saved in high resolution — no blur, no sharpening.",
+    qrCropTitle:"✂️ Frame your {b} merchant QR",
+    qrCropHint:"Optional but recommended: drag the <b>sides or corners</b> so only the <b>black-and-white QR</b> is inside the frame, with a little white margin. Exclude the coloured border, « Ma carte » and other text, your name and buttons. ⚠️ This must be the merchant receive QR from {b}, not the personal « Ma carte » — if it is « Ma carte », cancel and use manual payment to your number instead. A white border is added automatically and the QR is saved in high resolution — no blur, no sharpening.",
     qrSkipCrop:"Use full image — no crop",
-    qrScanTip:"Scan not working? Turn brightness to maximum, hold the phone steady about 15–20 cm away — or pay manually to the number below.",
+    qrScanTip:"Scan not working, or {p} rejects the code? It may be the personal « Ma carte » instead of the {b} merchant QR — pay manually to the number below. Merchant: remove that QR; only re-add a merchant QR from {b}, or keep manual payment. Otherwise: brightness to maximum, phone steady about 15–20 cm away.",
     qrApply:"✓ Save QR (high quality)",qrUploadFail:"Could not read that photo — try another one",
     samaRefLabel:"Sama Biz reference (for your records)",
     samaRefNote:"⚠️ This small code is NOT a {p} QR code. Do not scan it in {p} — pay manually to the number above.",
     typeAmount:"Type this amount in {p}:",payToNumber:"Pay to this {p} number:"},
   fr:{collect:"Encaisser",collectBtn:"Encaisser",
-    dashSub:"Le client scanne votre propre QR ou paie sur votre numéro, reçu généré.",
+    dashSub:"Le client scanne votre QR marchand (Wave Business / Orange Money Business) ou paie manuellement sur votre numéro, reçu généré.",
     sub:"Choisissez ce que le client achète et comment il paie, puis montrez l'écran de paiement. L'argent va directement sur votre numéro — Sama Biz ne détient aucun portefeuille et ne peut pas créer un QR code Wave / Orange Money.",
     buying:"🛒 Qu'achète le client ?",
     buyingHint:"Touchez un produit pour l'ajouter — le montant se remplit tout seul et les articles apparaissent sur le reçu. Ou passez cette étape et tapez juste un montant ci-dessous.",
@@ -7099,7 +7106,7 @@ var PAY_I18N={
     doneTitle:"Paiement reçu ✓",doneSub:"{amt} par {p} · Référence {ref}. La vente est marquée payée — envoyez le reçu maintenant :",
     viewReceipt:"Voir le reçu",newCollection:"Nouvel encaissement",backHome:"Retour au tableau de bord",
     paymentItem:"Encaissement",settingsTitle:"Numéros et QR de paiement (Encaisser)",
-    settingsSub:"Pour chaque moyen : le numéro sur lequel les clients paient, plus une photo de votre propre QR code depuis l'application de ce moyen. Laissez le numéro vide pour utiliser votre numéro WhatsApp/téléphone. L'argent va directement chez vous — Sama Biz ne détient aucun portefeuille, ne demande jamais de PIN et ne peut pas créer un QR code Wave / Orange Money.",
+    settingsSub:"Pour chaque moyen : le numéro sur lequel les clients paient, plus — seulement si vous avez un compte business/marchand — une photo de son QR marchand pour recevoir (Wave Business, Orange Money Business…). ⚠️ N'ajoutez PAS le QR personnel « Ma carte » de l'application Wave normale : c'est votre carte client, que les agents/commerces scannent, pas un QR marchand pour recevoir, et Wave le refuse quand un client le scanne pour payer. Pas de compte business ? Laissez le QR vide — les clients paient manuellement sur votre numéro. Laissez le numéro vide pour utiliser votre numéro WhatsApp/téléphone. L'argent va directement chez vous — Sama Biz ne détient aucun portefeuille, ne demande jamais de PIN et ne peut pas créer un QR code Wave / Orange Money.",
     settingsDefault:"Vide = votre numéro WhatsApp/téléphone",
     reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*{items}\nPayez par {p} au : *{num}*\nRéférence : {ref}\nPayez dans votre application {p} sur ce numéro et envoyez-moi la confirmation. Merci !",
     reqCash:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}* (espèces){items}\nRéférence : {ref}\nMerci !",
@@ -7107,26 +7114,26 @@ var PAY_I18N={
     qrRealTitle:"📱 Scannez pour payer avec {p}",
     qrRealNote:"Client : ouvrez votre application {p}, scannez ce QR code, puis tapez {amt} et confirmez. Vérifiez le nom et le numéro dans {p} avant de payer.",
     manualTitle:"📱 Payez manuellement dans {p} — aucun QR à scanner",
-    manualNote:"Client : ouvrez votre application {p}, touchez Envoyer, tapez le numéro ci-dessous, puis tapez {amt} et confirmez. Sama Biz ne peut pas créer un QR code {p}, donc il n'y a pas encore de QR {p} à scanner ici — ne scannez aucun autre code dans {p}.",
+    manualNote:"Client : ouvrez votre application {p}, touchez Envoyer, tapez le numéro ci-dessous, puis tapez {amt} et confirmez. Sama Biz ne peut pas créer un QR code {p}, donc il n'y a pas encore de QR {p} à scanner ici — ne scannez aucun autre code dans {p}. Commerçant : ajoutez seulement un QR de {b} ; le QR personnel « Ma carte » sera refusé. Pas de {b} ? Gardez ce paiement manuel — il fonctionne.",
     merchantCheck:"Commerçant : vérifiez dans votre application {p} ou votre SMS que l'argent est arrivé avant de toucher « Paiement reçu ». Sama Biz ne peut pas voir le paiement.",
-    addQrBtn:"📷 Ajouter la photo de mon QR {p}",changeQrBtn:"📷 Changer la photo du QR",cropQrBtn:"✂️ Recadrer le QR",removeQrBtn:"Retirer le QR",
-    qrSavedStatus:"✓ Votre vrai QR {p} est enregistré en haute qualité ({w}×{h}). Testez-le maintenant : avec un autre téléphone, scannez-le dans {p}, vérifiez que votre nom et votre numéro s'affichent, tapez un montant, puis annulez avant le code PIN.",
-    qrOldStatus:"⚠️ Ce QR {p} a été enregistré avec l'ancienne méthode et peut être refusé car flou. Rechargez-le : dans {p}, ouvrez Scanner, touchez « Ma carte », capturez votre QR pour recevoir, puis touchez Changer la photo du QR. N'utilisez pas l'écran scanner/caméra.",
-    qrMissingStatus:"⚠️ Aucun QR {p} enregistré pour le moment — le client devra payer manuellement sur votre numéro. Sama Biz ne peut pas créer un QR code {p}. Dans {p}, ouvrez Scanner, touchez « Ma carte » (votre carte pour recevoir), capturez ce QR et ajoutez-le ici. Ne capturez PAS l'écran scanner/caméra.",
-    qrSettingsLabel:"Photo de votre QR code {p}",
-    qrSettingsHint:"Pour obtenir le bon QR : 1) Ouvrez {p}. 2) Touchez Scanner / QR. 3) Touchez « Ma carte » — votre carte pour recevoir, le QR que les autres scannent pour vous payer. 4) Faites une capture d'écran et ajoutez ici la capture originale (pas une photo d'un autre téléphone, pas une copie transférée par WhatsApp). Cadrez seulement le QR noir et blanc, gardez une petite marge blanche, excluez bordure colorée, textes et boutons — ou utilisez l'image entière. Sama Biz le garde en haute résolution et ajoute une bordure blanche. Testez avec un autre téléphone avant les clients : scannez, vérifiez votre nom/numéro, tapez un montant, annulez avant le PIN. Enregistré sur ce téléphone et dans votre sauvegarde ; il n'est pas publié sur le marché.",
-    qrSavedToast:"QR {p} enregistré en haute qualité ✓ Testez : scannez avec un autre téléphone dans {p}, vérifiez votre nom, annulez avant le PIN",
+    addQrBtn:"📷 Ajouter mon QR marchand {b}",changeQrBtn:"📷 Changer la photo du QR marchand",cropQrBtn:"✂️ Recadrer le QR",removeQrBtn:"Retirer le QR",
+    qrSavedStatus:"✓ Votre QR {p} est enregistré en haute qualité ({w}×{h}). ⚠️ Il ne fonctionne que si c'est le QR marchand pour recevoir de {b}. Si vous avez ajouté le QR personnel « Ma carte » de l'application {p} normale, retirez-le — {p} le refusera — et utilisez le paiement manuel sur votre numéro. Testez maintenant : avec un autre téléphone, scannez-le dans {p}, vérifiez que le nom/numéro de votre commerce s'affiche, tapez un montant, puis annulez avant le code PIN.",
+    qrOldStatus:"⚠️ Ce QR {p} a été enregistré avec l'ancienne méthode et peut être refusé car flou — et si c'est le QR personnel « Ma carte », {p} le refusera quelle que soit la qualité. Rechargez seulement le QR marchand pour recevoir de {b} (capturez-le là-bas, puis touchez Changer la photo du QR marchand). N'utilisez PAS le « Ma carte » personnel ni l'écran scanner/caméra. Pas de {b} ? Retirez ce QR — les clients paient manuellement sur votre numéro.",
+    qrMissingStatus:"⚠️ Aucun QR marchand {p} enregistré — les clients paient manuellement sur votre numéro, et ça fonctionne. Sama Biz ne peut pas créer un QR code {p}. Ajoutez un QR seulement si vous avez {b} : capturez le QR marchand pour recevoir dans {b} et ajoutez-le ici. ⚠️ N'ajoutez PAS le QR personnel « Ma carte » de l'application {p} normale — c'est votre carte client, pas un QR marchand pour recevoir, et {p} le refuse. Pas de {b} ? Gardez le paiement manuel sur votre numéro.",
+    qrSettingsLabel:"Photo de votre QR marchand {b} (optionnel)",
+    qrSettingsHint:"Pour obtenir le bon QR : 1) Ouvrez {b} (l'application/le compte business/marchand — PAS l'application {p} personnelle normale). 2) Ouvrez-y votre QR marchand pour recevoir. 3) Faites une capture d'écran et ajoutez ici la capture originale (pas une photo d'un autre téléphone, pas une copie transférée par WhatsApp). ⚠️ N'ajoutez jamais le QR personnel « Ma carte » : les agents/commerces scannent cette carte client — les clients ne peuvent pas vous payer en la scannant, et {p} la refuse. Pas de {b} ? N'ajoutez aucun QR ; les clients paient manuellement sur votre numéro ci-dessus. Cadrez seulement le QR noir et blanc, gardez une petite marge blanche, excluez bordure colorée, textes et boutons — ou utilisez l'image entière. Sama Biz le garde en haute résolution et ajoute une bordure blanche. Testez avec un autre téléphone avant les clients : scannez, vérifiez le nom/numéro de votre commerce, tapez un montant, annulez avant le PIN. Enregistré sur ce téléphone et dans votre sauvegarde ; il n'est pas publié sur le marché.",
+    qrSavedToast:"QR marchand {p} enregistré en haute qualité ✓ Testez : scannez avec un autre téléphone dans {p}, vérifiez le nom de votre commerce, annulez avant le PIN. « Ma carte » personnel ? Retirez-le — il sera refusé",
     qrRemovedToast:"QR {p} retiré — les clients paieront manuellement sur votre numéro",
-    qrCropTitle:"✂️ Cadrez votre QR {p}",
-    qrCropHint:"Optionnel mais recommandé : faites glisser les <b>côtés ou les coins</b> pour ne garder que le <b>QR noir et blanc</b> dans le cadre, avec une petite marge blanche. Excluez la bordure colorée, les textes « Scanner » / « Ma carte », votre nom et les boutons. Une bordure blanche est ajoutée automatiquement et le QR est enregistré en haute résolution — sans flou ni accentuation.",
+    qrCropTitle:"✂️ Cadrez votre QR marchand {b}",
+    qrCropHint:"Optionnel mais recommandé : faites glisser les <b>côtés ou les coins</b> pour ne garder que le <b>QR noir et blanc</b> dans le cadre, avec une petite marge blanche. Excluez la bordure colorée, « Ma carte » et les autres textes, votre nom et les boutons. ⚠️ Ce doit être le QR marchand pour recevoir de {b}, pas le « Ma carte » personnel — si c'est « Ma carte », annulez et utilisez le paiement manuel sur votre numéro. Une bordure blanche est ajoutée automatiquement et le QR est enregistré en haute résolution — sans flou ni accentuation.",
     qrSkipCrop:"Utiliser l'image entière — sans recadrer",
-    qrScanTip:"Le scan ne marche pas ? Luminosité au maximum, téléphone stable à environ 15–20 cm — ou payez manuellement sur le numéro ci-dessous.",
+    qrScanTip:"Le scan ne marche pas, ou {p} refuse le code ? C'est peut-être le « Ma carte » personnel au lieu du QR marchand {b} — payez manuellement sur le numéro ci-dessous. Commerçant : retirez ce QR ; rajoutez seulement un QR marchand de {b}, ou gardez le paiement manuel. Sinon : luminosité au maximum, téléphone stable à environ 15–20 cm.",
     qrApply:"✓ Enregistrer le QR (haute qualité)",qrUploadFail:"Impossible de lire cette photo — essayez-en une autre",
     samaRefLabel:"Référence Sama Biz (pour vos dossiers)",
     samaRefNote:"⚠️ Ce petit code n'est PAS un QR code {p}. Ne le scannez pas dans {p} — payez manuellement sur le numéro ci-dessus.",
     typeAmount:"Tapez ce montant dans {p} :",payToNumber:"Payez sur ce numéro {p} :"},
   wo:{collect:"Encaisser (jot xaalis)",collectBtn:"Encaisser",
-    dashSub:"Client bi scanner sa QR bu sa bopp walla fey ci sa numéro, reçu bi génn.",
+    dashSub:"Client bi scanner sa QR marchand (Wave Business / Orange Money Business) walla fey ci sa numéro ci loxo, reçu bi génn.",
     sub:"Tànnal li client bi di jënd ak naka mu di fey, gannaaw wone écran de paiement bi. Xaalis bi dem na ci sa numéro bu baax — Sama Biz amul portefeuille te mënul sos QR code Wave / Orange Money.",
     buying:"🛒 Lan la client bi di jënd ?",
     buyingHint:"Tëral produit bi ngir yokk ko — xaalis bi dina fees boppam te articles yi dinañu feeñ ci reçu bi. Walla weesal te bindal xaalis rekk ci suuf.",
@@ -7158,7 +7165,7 @@ var PAY_I18N={
     doneTitle:"Jot naa xaalis bi ✓",doneSub:"{amt} ci {p} · Référence {ref}. Jaay bi marqué na fey — yónnee reçu bi léegi :",
     viewReceipt:"Xool reçu bi",newCollection:"Encaissement bu bees",backHome:"Dellu tableau de bord",
     paymentItem:"Encaissement",settingsTitle:"Numéros ak QR de paiement (Encaisser)",
-    settingsSub:"Ci moyen bu nekk : numéro bi clients yi di fey, ak photo sa QR code bu sa bopp ci application moyen boobu. Bàyyi numéro bi neen ngir jëfandikoo sa numéro WhatsApp/telefon. Xaalis bi dem na ci yaw — Sama Biz amul portefeuille, du laaj PIN mukk te mënul sos QR code Wave / Orange Money.",
+    settingsSub:"Ci moyen bu nekk : numéro bi clients yi di fey, ak — su amee compte business/marchand rekk — photo QR marchand bi ngir jot xaalis (Wave Business, Orange Money Business…). ⚠️ Bul yokk QR « Ma carte » personnel bi ci application Wave bu normal bi : sa carte client la, agents/commerces yi ñoo koy scanner, du QR marchand ngir jot xaalis, te Wave dina ko bañ su client bi scanner ko ngir fey. Amuloo compte business ? Bàyyi QR bi neen — clients yi dinañu fey ci sa numéro ci loxo. Bàyyi numéro bi neen ngir jëfandikoo sa numéro WhatsApp/telefon. Xaalis bi dem na ci yaw — Sama Biz amul portefeuille, du laaj PIN mukk te mënul sos QR code Wave / Orange Money.",
     settingsDefault:"Neen = sa numéro WhatsApp/telefon",
     reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*{items}\nFey ci {p} ci : *{num}*\nRéférence : {ref}\nFey ci sa application {p} ci numéro bii te yónnee ma confirmation bi. Jërëjëf !",
     reqCash:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}* (espèces){items}\nRéférence : {ref}\nJërëjëf !",
@@ -7166,20 +7173,20 @@ var PAY_I18N={
     qrRealTitle:"📱 Scanner ngir fey ci {p}",
     qrRealNote:"Client : ubbil sa application {p}, scanner QR code bii, gannaaw bindal {amt} te confirmer. Xool tur bi ak numéro bi ci {p} bala nga fey.",
     manualTitle:"📱 Fey ci sa loxo ci {p} — amul QR bu ñu scanner",
-    manualNote:"Client : ubbil sa application {p}, tëral Envoyer, bindal numéro bi ci suuf, gannaaw bindal {amt} te confirmer. Sama Biz mënul sos QR code {p}, kon amul QR {p} bu ñu scanner fii léegi — bul scanner beneen code ci {p}.",
+    manualNote:"Client : ubbil sa application {p}, tëral Envoyer, bindal numéro bi ci suuf, gannaaw bindal {amt} te confirmer. Sama Biz mënul sos QR code {p}, kon amul QR {p} bu ñu scanner fii léegi — bul scanner beneen code ci {p}. Commerçant : yokk QR bu joge ci {b} rekk ; QR « Ma carte » personnel bi dinañu ko bañ. Amuloo {b} ? Wéyal fey ci loxo bii — dox na.",
     merchantCheck:"Commerçant : xool sa application {p} walla SMS ne xaalis bi jot na bala nga tëral « Paiement reçu ». Sama Biz mënul gis fey bi.",
-    addQrBtn:"📷 Yokk photo sama QR {p}",changeQrBtn:"📷 Soppi photo QR bi",cropQrBtn:"✂️ Recadrer QR bi",removeQrBtn:"Dindi QR bi",
-    qrSavedStatus:"✓ Sa QR {p} bu dëgg aar nañu ko ci qualité bu kawe ({w}×{h}). Jéemal ko léegi : ak beneen telefon, scanner ko ci {p}, xool ne sa tur ak sa numéro feeñ nañu, bindal xaalis, gannaaw annuler bala PIN bi.",
-    qrOldStatus:"⚠️ QR {p} bii, ancienne méthode lañu ko aar, mën nañu ko bañ ndax dafa flou. Yokkal ko waat : ci {p} ubbil Scanner, tëral « Ma carte », capture sa QR ngir jot xaalis, gannaaw tëral Soppi photo QR bi. Bul jëfandikoo écran scanner/caméra bi.",
-    qrMissingStatus:"⚠️ Amul QR {p} bu ñu aar léegi — client bi dina fey ci sa numéro ci loxo. Sama Biz mënul sos QR code {p}. Ci {p}, ubbil Scanner, tëral « Ma carte » (sa carte ngir jot xaalis), capture QR boobu te yokk ko fii. Bul capture écran scanner/caméra bi.",
-    qrSettingsLabel:"Photo sa QR code {p}",
-    qrSettingsHint:"Ngir am QR bu baax bi : 1) Ubbil {p}. 2) Tëral Scanner / QR. 3) Tëral « Ma carte » — sa carte ngir jot xaalis, QR bi yeneen ñi di scanner ngir fey la. 4) Def capture d'écran te yokk fii capture originale bi (du photo beneen telefon, du copie WhatsApp). Cadre QR bu ñuul ak bu weex bi rekk, bàyyi marge bu weex bu ndaw, dindi bordure bu am couleur, textes yi ak boutons yi — walla jëfandikoo image bi yépp. Sama Biz dina ko aar ci haute résolution te yokk bordure bu weex. Jéemal ko ak beneen telefon bala clients yi : scanner, xool sa tur/numéro, bind xaalis, annuler bala PIN bi. Ñu aar ko ci telefon bii ak ci sa sauvegarde ; duñu ko publier ci marché bi.",
-    qrSavedToast:"QR {p} aar nañu ko ci haute qualité ✓ Jéemal : scanner ak beneen telefon ci {p}, xool sa tur, annuler bala PIN bi",
+    addQrBtn:"📷 Yokk sama QR marchand {b}",changeQrBtn:"📷 Soppi photo QR marchand bi",cropQrBtn:"✂️ Recadrer QR bi",removeQrBtn:"Dindi QR bi",
+    qrSavedStatus:"✓ Sa QR {p} aar nañu ko ci qualité bu kawe ({w}×{h}). ⚠️ Dina dox rekk su QR marchand bi ngir jot xaalis la, bu joge ci {b}. Su QR « Ma carte » personnel bi ci application {p} bu normal bi nga yokk, dindi ko — {p} dina ko bañ — te jëfandikoo fey ci sa numéro ci loxo. Jéemal ko léegi : ak beneen telefon, scanner ko ci {p}, xool ne turu sa commerce/numéro feeñ nañu, bindal xaalis, gannaaw annuler bala PIN bi.",
+    qrOldStatus:"⚠️ QR {p} bii, ancienne méthode lañu ko aar, mën nañu ko bañ ndax dafa flou — te su QR « Ma carte » personnel bi la, {p} dina ko bañ ci qualité bu mu mënti doon. Yokkal waat QR marchand bi ngir jot xaalis bu joge ci {b} rekk (capture ko fa, gannaaw tëral Soppi photo QR marchand bi). Bul jëfandikoo « Ma carte » personnel bi walla écran scanner/caméra bi. Amuloo {b} ? Dindi QR bii — clients yi dinañu fey ci sa numéro ci loxo.",
+    qrMissingStatus:"⚠️ Amul QR marchand {p} bu ñu aar — clients yi dinañu fey ci sa numéro ci loxo, te loolu dox na bu baax. Sama Biz mënul sos QR code {p}. Yokk QR rekk su amee {b} : capture QR marchand bi ngir jot xaalis ci {b} te yokk ko fii. ⚠️ Bul yokk QR « Ma carte » personnel bi ci application {p} bu normal bi — sa carte client la, du QR marchand ngir jot xaalis, te {p} dina ko bañ. Amuloo {b} ? Wéyal fey ci sa numéro ci loxo.",
+    qrSettingsLabel:"Photo sa QR marchand {b} (optionnel)",
+    qrSettingsHint:"Ngir am QR bu baax bi : 1) Ubbil {b} (application/compte business/marchand bi — DU application {p} personnel bu normal bi). 2) Ubbil fa sa QR marchand ngir jot xaalis. 3) Def capture d'écran te yokk fii capture originale bi (du photo beneen telefon, du copie WhatsApp). ⚠️ Bul yokk mukk QR « Ma carte » personnel bi : agents/commerces yi ñoo scanner carte client boobu — clients yi mënunu la fey ci scanner ko, te {p} dina ko bañ. Amuloo {b} ? Bul yokk QR ; clients yi dinañu fey ci sa numéro ci kaw ci loxo. Cadre QR bu ñuul ak bu weex bi rekk, bàyyi marge bu weex bu ndaw, dindi bordure bu am couleur, textes yi ak boutons yi — walla jëfandikoo image bi yépp. Sama Biz dina ko aar ci haute résolution te yokk bordure bu weex. Jéemal ko ak beneen telefon bala clients yi : scanner, xool turu sa commerce/numéro, bind xaalis, annuler bala PIN bi. Ñu aar ko ci telefon bii ak ci sa sauvegarde ; duñu ko publier ci marché bi.",
+    qrSavedToast:"QR marchand {p} aar nañu ko ci haute qualité ✓ Jéemal : scanner ak beneen telefon ci {p}, xool turu sa commerce, annuler bala PIN bi. « Ma carte » personnel la ? Dindi ko — dinañu ko bañ",
     qrRemovedToast:"QR {p} dindi nañu ko — clients yi dinañu fey ci sa numéro ci loxo",
-    qrCropTitle:"✂️ Cadre sa QR {p}",
-    qrCropHint:"Optionnel waaye ñu ngi la ko digal : yëngal <b>côtés yi walla coins yi</b> ngir <b>QR bu ñuul ak bu weex bi</b> rekk nekk ci cadre bi, ak marge bu weex bu ndaw. Dindi bordure bu am couleur, textes « Scanner » / « Ma carte », sa tur ak boutons yi. Bordure bu weex dina yokku boppam te QR bi dina aaru ci haute résolution — amul flou, amul accentuation.",
+    qrCropTitle:"✂️ Cadre sa QR marchand {b}",
+    qrCropHint:"Optionnel waaye ñu ngi la ko digal : yëngal <b>côtés yi walla coins yi</b> ngir <b>QR bu ñuul ak bu weex bi</b> rekk nekk ci cadre bi, ak marge bu weex bu ndaw. Dindi bordure bu am couleur, « Ma carte » ak textes yi, sa tur ak boutons yi. ⚠️ QR marchand bi ngir jot xaalis bu joge ci {b} la wara doon, du « Ma carte » personnel bi — su « Ma carte » la, annuler te jëfandikoo fey ci sa numéro ci loxo. Bordure bu weex dina yokku boppam te QR bi dina aaru ci haute résolution — amul flou, amul accentuation.",
     qrSkipCrop:"Jëfandikoo image bi yépp — sans recadrer",
-    qrScanTip:"Scan bi du dox ? Luminosité bi ci maximum, telefon bi nekk stable lu tollu 15–20 cm — walla fey ci sa loxo ci numéro bi ci suuf.",
+    qrScanTip:"Scan bi du dox, walla {p} bañ na code bi ? Mën na doon « Ma carte » personnel bi ci bérab QR marchand {b} bi — fey ci sa loxo ci numéro bi ci suuf. Commerçant : dindi QR boobu ; yokk waat QR marchand bu joge ci {b} rekk, walla wéyal fey ci loxo. Su ñaareelu : luminosité bi ci maximum, telefon bi nekk stable lu tollu 15–20 cm.",
     qrApply:"✓ Aar QR bi (haute qualité)",qrUploadFail:"Mënul jàng photo bii — jéemal beneen",
     samaRefLabel:"Référence Sama Biz (ngir sa dossiers)",
     samaRefNote:"⚠️ Code bu ndaw bii QR {p} lañuul. Bul ko scanner ci {p} — fey ci sa loxo ci numéro bi ci kaw.",
@@ -7199,6 +7206,13 @@ var PAY_META={
 };
 function payProviders(){ return activeCountry().topProviders.concat(["Cash"]); }
 function payLabel(p){ return p==="Cash"?t("cash"):p; }
+/* Business/merchant account that issues a receive QR customers can
+   scan to pay ({b} in PAY_I18N). Personal accounts have none. */
+function payBizName(p){
+  if(p==="Wave")return "Wave Business";
+  if(p==="Orange Money")return "Orange Money Business";
+  return state.lang==="en"?p+" merchant/business account":"compte marchand/business "+p;
+}
 function payDisc(p){
   var m=PAY_META[p]||{bg:"#1557B0",ini:"?"};
   return '<span class="paydisc" style="background:'+m.bg+'" aria-hidden="true">'+m.ini+"</span>";
@@ -7208,7 +7222,8 @@ function payNumberFor(p){
   var saved=state.biz&&state.biz.payNumbers&&state.biz.payNumbers[p];
   return saved||payDefaultNumber();
 }
-/* Merchant's OWN provider QR photo, per provider, on biz.payQrImages.
+/* Merchant/business-account receive QR photo (never personal Ma carte),
+   per provider, on biz.payQrImages.
    Saved immediately on upload/crop/remove (independent of Save
    profile), on this phone + in backups, never published. */
 function payQrImageFor(p){
@@ -7241,7 +7256,7 @@ function payQrSave(p,data,meta,keepOld){
   save();
 }
 function payQrUploadBtn(p,ctx,cls){
-  var label=payFill(payT(payQrImageFor(p)?"changeQrBtn":"addQrBtn"),{p:p});
+  var label=payFill(payT(payQrImageFor(p)?"changeQrBtn":"addQrBtn"),{p:p,b:payBizName(p)});
   return '<label class="btn '+(cls||"")+'" style="cursor:pointer">'+esc(label)+
     '<input type="file" accept="image/*" style="display:none" onchange="pickPayQrPhoto(this,\''+p+'\',\''+ctx+'\')"></label>';
 }
@@ -7252,7 +7267,7 @@ function payQrStatusHtml(p,ctx){
         :'<span class="payqrthumb empty" aria-hidden="true">📷</span>')+
     '<div class="grow"><p class="small" style="margin:0 0 8px;color:var(--ink)">'+
     esc(payFill(payT(!img?"qrMissingStatus":old?"qrOldStatus":"qrSavedStatus"),
-      {p:p,w:meta.w||"",h:meta.h||""}))+'</p>'+
+      {p:p,b:payBizName(p),w:meta.w||"",h:meta.h||""}))+'</p>'+
     '<div class="row wrapflex">'+payQrUploadBtn(p,ctx,"sm")+
     (img?'<button type="button" class="btn sm" onclick="cropSavedPayQr(\''+p+'\',\''+ctx+'\')">'+payT("cropQrBtn")+'</button>'+
          '<button type="button" class="btn sm ghost" onclick="removePayQr(\''+p+'\',\''+ctx+'\')">'+payT("removeQrBtn")+'</button>':"")+
@@ -7277,8 +7292,8 @@ function openPayQrCrop(p,source,ctx,keepOld){
   openCropEditor({source:source,ratioKey:"1:1",
     /* High resolution, lossless, quiet zone: see cropOutputData. */
     minOut:1200,maxOut:1600,quiet:0.09,sharp:true,png:true,
-    title:payFill(payT("qrCropTitle"),{p:p}),
-    hint:payFill(payT("qrCropHint"),{p:p}),
+    title:payFill(payT("qrCropTitle"),{p:p,b:payBizName(p)}),
+    hint:payFill(payT("qrCropHint"),{p:p,b:payBizName(p)}),
     applyLabel:payT("qrApply"),
     skipLabel:payT("qrSkipCrop"),
     errorLabel:payT("qrUploadFail"),
@@ -7319,9 +7334,9 @@ function paySettingsHtml(code){
       '<input type="tel" id="bs_pay_'+i+'" value="'+esc(saved)+'" placeholder="'+
       esc(payDefaultNumber()||cfg.phoneExample)+'" autocomplete="tel"></label>'+
       '<p class="small" style="font-weight:800;color:var(--navy);margin:0 0 6px">'+
-      esc(payFill(payT("qrSettingsLabel"),{p:p}))+'</p>'+
+      esc(payFill(payT("qrSettingsLabel"),{p:p,b:payBizName(p)}))+'</p>'+
       '<div id="bs_payqr_'+i+'">'+payQrStatusHtml(p,"settings")+"</div>"+
-      '<p class="small mt8">'+esc(payFill(payT("qrSettingsHint"),{p:p}))+"</p></div>";
+      '<p class="small mt8">'+esc(payFill(payT("qrSettingsHint"),{p:p,b:payBizName(p)}))+"</p></div>";
   }).join("");
 }
 var _pay=null;
@@ -7734,10 +7749,10 @@ function payQrHtml(){
         '<div class="qrbig"><img src="'+esc(qrImg)+'" alt="'+esc(_pay.provider)+' QR code — '+esc(state.biz.name)+'"></div>'+
         '<div class="notice green mt" style="text-align:left">'+
         esc(payFill(payT("qrRealNote"),{p:_pay.provider,amt:fmt(_pay.amount)}))+"</div>"+
-        '<p class="small mt8">'+esc(payT("qrScanTip"))+"</p>"+
+        '<p class="small mt8">'+esc(payFill(payT("qrScanTip"),{p:_pay.provider,b:payBizName(_pay.provider)}))+"</p>"+
         (payQrIsOld(_pay.provider)
           ?'<div class="notice amber mt" style="text-align:left">'+
-           esc(payFill(payT("qrOldStatus"),{p:_pay.provider}))+"</div>"
+           esc(payFill(payT("qrOldStatus"),{p:_pay.provider,b:payBizName(_pay.provider)}))+"</div>"
           :"")+
         '<p class="small mt" style="margin-bottom:2px">'+esc(payFill(payT("payToNumber"),{p:_pay.provider}))+
         " · "+esc(state.biz.name)+"</p>"+
@@ -7751,7 +7766,7 @@ function payQrHtml(){
          small Sama reference code, labelled not for the provider. */
       h+='<div class="notice amber mt" style="text-align:left"><b>'+
         esc(payFill(payT("manualTitle"),{p:_pay.provider}))+"</b><br>"+
-        esc(payFill(payT("manualNote"),{p:_pay.provider,amt:fmt(_pay.amount)}))+"</div>"+
+        esc(payFill(payT("manualNote"),{p:_pay.provider,b:payBizName(_pay.provider),amt:fmt(_pay.amount)}))+"</div>"+
         '<p class="small mt" style="margin-bottom:2px">'+esc(payFill(payT("payToNumber"),{p:_pay.provider}))+
         " · "+esc(state.biz.name)+"</p>"+
         '<div class="paynum paynumbig">'+esc(payNum)+"</div>"+
