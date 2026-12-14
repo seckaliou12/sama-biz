@@ -340,6 +340,24 @@ button.item{font:inherit;color:inherit}
 .repbar i{display:block;height:100%;background:var(--blue);border-radius:99px}
 .delta{font-weight:800;white-space:nowrap}
 .delta.up{color:var(--green,#0B7A4B)}.delta.down{color:#C0392B}.delta.flat{color:var(--muted)}
+/* customer shop storefront (shared shop link receiver) */
+.shopgrid .prodcard .pb{padding:12px 14px 4px}
+.shopgrid .prodcard .t{font-weight:800;color:var(--navy);overflow-wrap:break-word}
+.addrow{display:flex;align-items:center;gap:8px;padding:8px 12px 12px}
+.addrow .btn{flex:1}
+.stepper{display:flex;align-items:center;gap:2px;flex:1;justify-content:space-between}
+.stepper button{width:42px;height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:11px;font-size:20px;font-weight:800;color:var(--blue)}
+.stepper b{font-size:17px;color:var(--navy);min-width:30px;text-align:center}
+.prodcard.outcard img{filter:grayscale(.65);opacity:.72}
+.shopbar{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(11,36,71,.12);padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.shopbar .in{max-width:1120px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.shopbar .tot{font-weight:900;color:var(--navy);font-size:18px;white-space:nowrap}
+.shopbar .btn{flex:1}
+.shopspacer{height:92px}
+.shopdetail img{width:100%;max-height:46dvh;object-fit:cover;border-radius:14px;display:block;background:var(--light)}
+.shopdetail .pini2{width:100%;aspect-ratio:4/3;background:var(--light);color:var(--blue);display:grid;place-items:center;font-size:64px;font-weight:900;border-radius:14px}
+.previewbanner{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.previewbanner .grow{min-width:200px}
 @media print{
   header.top,nav.bottom,nav.side,.noprint{display:none!important}
   body{background:#fff;padding:0}
@@ -424,7 +442,7 @@ var I18N = {
     saleSaved:"Sale saved. Send the receipt to your customer now:",generatedOn:"Generated on",
     period:"Period",from:"From",to:"To",noDataPeriod:"No sales in this period yet.",
     allOpen:"all open balances",shareGrow:"Share & grow",
-    shareGrowSub:"Send your shop — or Sama Biz itself — to friends and customers on WhatsApp, Facebook, Instagram and more. No copying links by hand.",
+    shareGrowSub:"Share your shop link: customers search your products, add to cart and order on WhatsApp. Or send Sama Biz itself to a friend.",
     shareBtn:"Share",reportsSub:"Weekly, monthly and annual reports for your business.",
     openReports:"Open reports",language:"Language",currency:"Currency",phone:"Phone",address:"Address",
     description:"Description",bizName:"Business name",bizType:"Business type",setupBiz:"Set up your business",
@@ -455,7 +473,7 @@ var I18N = {
     langNote:"English, French and Wolof. French covers the full app and your receipts; Wolof covers the main labels.",
     settingsSub:"Your business profile appears on receipts and your catalogue.",
     receiptsSub:"Every sale documented — search, download, print or send on WhatsApp.",
-    catalogueSub:"Your public shop window. Only the details you choose to show are shared.",
+    catalogueSub:"Your customer shop. Share the link — customers search, add to cart and order on WhatsApp. Only the details you choose to show are shared.",
     warrantiesSub:"Serial numbers, expiry dates and claims — your electronics edge.",
     addClaim:"Add claim",linkOrder:"Link to order / receipt",customerName:"Customer name",
     country:"Country",whereBiz:"Where is your business?",
@@ -467,7 +485,15 @@ var I18N = {
     phoneErrSN:"Check the phone number — in Senegal use +221 plus 9 digits, e.g. +221 77 123 45 67.",
     plansSub:"Simple pricing in {cur}. Start free, upgrade when your shop grows.",
     upgradeNotice:"💳 <b>How upgrading works now:</b> pay by mobile money ({pay}) and send the payment reference to the Sama Biz team — your plan is activated manually. Automatic in-app payment and cloud accounts arrive with the Supabase phase; no wallet, no PINs, ever.",
-    understood:"Understood"},
+    understood:"Understood",previewShop:"Preview as customer",preparingShop:"Preparing your shop link…",
+    shopLinkNote:"Customers open your shop, search products, add to cart and order on WhatsApp — no account needed.",
+    shopStats:"{n} product(s) · {p} with photo · link ≈ {kb} KB",
+    shopTrunc:"⚠️ Only the first 60 of {total} products fit in one link. Archive old products, or share individual product links for the rest.",
+    shopPhotosDropped:"⚠️ {n} product photo(s) left out to keep the link short enough for WhatsApp. All names and prices are included.",
+    shopLongLink:"⚠️ This is a long link — some apps may cut it when forwarding. Fewer products or photos makes it shorter.",
+    shopNoWa:"⚠️ No WhatsApp number in this link. Add your WhatsApp in Settings and keep “Show phone/WhatsApp” on, so customers can send you their order.",
+    shopEmpty:"⚠️ Your shop is empty — add products first, then share the link.",
+    catPh:"e.g. Phones, Accessories, Shoes…",catHint:"Optional — customers can filter your shop by category."},
   fr:{tagline:"Votre commerce, bien organisé.",home:"Accueil",products:"Produits",customers:"Clients",orders:"Commandes",
     reports:"Rapports",receipts:"Reçus",warranties:"Garanties",catalogue:"Catalogue",plans:"Formules",settings:"Commerce & Réglages",
     newSale:"Nouvelle vente",more:"Plus",dashboard:"Tableau de bord",totalSales:"Ventes totales",collected:"Encaissé",
@@ -500,7 +526,7 @@ var I18N = {
     saleSaved:"Vente enregistrée. Envoyez le reçu à votre client maintenant :",generatedOn:"Généré le",
     period:"Période",from:"Du",to:"Au",noDataPeriod:"Aucune vente sur cette période pour le moment.",
     allOpen:"tous les soldes ouverts",shareGrow:"Partager & grandir",
-    shareGrowSub:"Envoyez votre boutique — ou Sama Biz — à vos amis et clients sur WhatsApp, Facebook, Instagram et plus. Sans copier de liens à la main.",
+    shareGrowSub:"Partagez le lien de votre boutique : vos clients recherchent, ajoutent au panier et commandent sur WhatsApp. Ou envoyez Sama Biz à un ami.",
     shareBtn:"Partager",reportsSub:"Rapports hebdomadaires, mensuels et annuels de votre commerce.",
     openReports:"Ouvrir les rapports",language:"Langue",currency:"Devise",phone:"Téléphone",address:"Adresse",
     description:"Description",bizName:"Nom du commerce",bizType:"Type de commerce",setupBiz:"Configurez votre commerce",
@@ -531,7 +557,7 @@ var I18N = {
     langNote:"Anglais, français et wolof. Le français couvre toute l'application et vos reçus ; le wolof couvre les libellés principaux.",
     settingsSub:"Le profil de votre commerce apparaît sur les reçus et votre catalogue.",
     receiptsSub:"Chaque vente documentée — recherchez, téléchargez, imprimez ou envoyez sur WhatsApp.",
-    catalogueSub:"Votre vitrine publique. Seules les informations que vous choisissez sont partagées.",
+    catalogueSub:"Votre boutique client. Partagez le lien — vos clients recherchent, ajoutent au panier et commandent sur WhatsApp. Seules les informations choisies sont partagées.",
     warrantiesSub:"Numéros de série, dates d'expiration et réclamations — votre atout électronique.",
     addClaim:"Ajouter une réclamation",linkOrder:"Lier à une commande / un reçu",customerName:"Nom du client",
     country:"Pays",whereBiz:"Où se trouve votre commerce ?",
@@ -543,7 +569,15 @@ var I18N = {
     phoneErrSN:"Vérifiez le numéro — au Sénégal, utilisez +221 plus 9 chiffres, ex. +221 77 123 45 67.",
     plansSub:"Tarifs simples en {cur}. Commencez gratuitement, passez à une formule supérieure quand votre boutique grandit.",
     upgradeNotice:"💳 <b>Comment passer à une formule payante :</b> payez par mobile money ({pay}) et envoyez la référence de paiement à l'équipe Sama Biz — votre formule est activée manuellement. Le paiement automatique dans l'app et les comptes cloud arrivent avec la phase Supabase ; jamais de portefeuille, jamais de PIN.",
-    understood:"Compris"},
+    understood:"Compris",previewShop:"Aperçu comme un client",preparingShop:"Préparation du lien de votre boutique…",
+    shopLinkNote:"Vos clients ouvrent votre boutique, recherchent, ajoutent au panier et commandent sur WhatsApp — sans compte.",
+    shopStats:"{n} produit(s) · {p} avec photo · lien ≈ {kb} Ko",
+    shopTrunc:"⚠️ Seuls les 60 premiers produits sur {total} tiennent dans un lien. Archivez les anciens produits ou partagez des liens produit pour le reste.",
+    shopPhotosDropped:"⚠️ {n} photo(s) de produit retirée(s) pour garder un lien assez court pour WhatsApp. Tous les noms et prix sont inclus.",
+    shopLongLink:"⚠️ Lien long — certaines applications peuvent le couper en le transférant. Moins de produits ou de photos = lien plus court.",
+    shopNoWa:"⚠️ Aucun numéro WhatsApp dans ce lien. Ajoutez votre WhatsApp dans les Réglages et gardez « Afficher téléphone/WhatsApp » activé pour recevoir les commandes.",
+    shopEmpty:"⚠️ Votre boutique est vide — ajoutez d'abord des produits, puis partagez le lien.",
+    catPh:"ex. Téléphones, Accessoires, Chaussures…",catHint:"Optionnel — vos clients pourront filtrer votre boutique par catégorie."},
   wo:{tagline:"Sa biz, mu tegu.",home:"Kër",products:"Produits",customers:"Clients",orders:"Commandes",
     reports:"Rapports",receipts:"Reçus",warranties:"Garanties",catalogue:"Catalogue",plans:"Plans",settings:"Biz & Réglages",
     newSale:"Jaay bu bees",more:"Yeneen",dashboard:"Tableau de bord",totalSales:"Jaay yépp",collected:"Xaalis bu ñu jot",
@@ -565,10 +599,14 @@ var I18N = {
     country:"Réew",whereBiz:"Fan la sa biz nekk ?",
     chooseCountrySub:"Tànnal sa réew bu jëkk — làkk, xaalis, indicatif (+220 / +221) ak misaal yi dinañu tegu. Mën nga soppi ko ci Réglages.",
     tapCountry:"Tànnal sa réew ngir wéy 👆",
-    payMethodsHere:"Moyens de paiement yu ñu gën a jëfandikoo fii :"}
+    payMethodsHere:"Moyens de paiement yu ñu gën a jëfandikoo fii :",
+    previewShop:"Xool ni client bi",preparingShop:"Ñu ngi waajal sa lien boutique…",
+    shopLinkNote:"Sa clients yi dinañu ubbi sa boutique, seet produits yi, yokk ci panier bi te commande ci WhatsApp — amul compte.",
+    catPh:"Misaal: Téléphones, Accessoires…",catHint:"Optionnel — clients yi mën nañu filtrer sa boutique ci catégorie."}
 };
 function t(k){ var d=I18N[state.lang]||I18N.en; return d[k]||I18N.en[k]||k; }
 function setLang(l){
+  if(ui.shop&&ui.shop.ok){ ui.shop.data.lang=l; render(); return; } /* customer shop: switch shop language only */
   if(typeof captureObDraft==="function") captureObDraft();
   state.lang=l; save(); render();
 }
@@ -745,16 +783,17 @@ function icon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 var NAV=[["home","home"],["products","box"],["customers","users"],["orders","cart"],["reports","chart"],["receipts","receipt"],
   ["warranties","shield"],["catalogue","grid"],["plans","crown"],["settings","gear"]];
 function go(view){
-  ui.view=view; ui.landing=null;
-  if(location.hash.indexOf("#p=")===0){ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} }
+  ui.view=view; ui.landing=null; ui.shop=null;
+  if(location.hash.indexOf("#p=")===0||location.hash.indexOf("#s=")===0){ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} }
   closeModal(); render(); window.scrollTo(0,0);
 }
 function exitLanding(){ go("home"); }
 function render(){
   $("tagline").textContent=t("tagline");
-  $("langEn").className = state.lang==="en"?"on":"";
-  $("langFr").className = state.lang==="fr"?"on":"";
-  $("langWo").className = state.lang==="wo"?"on":"";
+  var curLang=(ui.shop&&ui.shop.ok)?ui.shop.data.lang:state.lang;
+  $("langEn").className = curLang==="en"?"on":"";
+  $("langFr").className = curLang==="fr"?"on":"";
+  $("langWo").className = curLang==="wo"?"on":"";
   document.documentElement.lang = state.lang==="fr"?"fr":state.lang==="wo"?"wo":"en";
   var chip=$("bizchip");
   if(state.biz){
@@ -772,6 +811,11 @@ function render(){
     '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" onclick="go(\'orders\');return false">'+icon("cart")+t("orders")+"</a>"+
     '<button class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings"].indexOf(ui.view)>=0?"on":"")+'" onclick="moreSheet()">'+icon("dots")+t("more")+"</button>";
   var v=$("view");
+  if(ui.shop){
+    $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
+    v.innerHTML=viewShop();
+    return;
+  }
   if(ui.landing){
     $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
     v.innerHTML=viewProductLanding(ui.landing);
@@ -1026,7 +1070,7 @@ function viewProducts(){
     if(p.archived) return false;
     if(ui.prodFilter==="low") return p.stock!=null&&p.stock<=3;
     return true;
-  }).filter(function(p){return !q||(p.name+" "+(p.sku||"")+" "+(p.serial||"")).toLowerCase().indexOf(q)>=0;});
+  }).filter(function(p){return !q||(p.name+" "+(p.sku||"")+" "+(p.serial||"")+" "+(p.category||"")).toLowerCase().indexOf(q)>=0;});
   var h='<div class="row between wrapflex"><div><h1>'+t("products")+'</h1><p class="small">'+
     state.products.filter(function(p){return !p.archived;}).length+' '+t("active")+' · '+t("stockValue")+' '+
     fmt(state.products.filter(function(p){return !p.archived;}).reduce(function(s,p){return s+p.price*(p.stock||0);},0))+'</p></div>'+
@@ -1047,6 +1091,7 @@ function productListHtml(list){
       '<span class="pb" style="display:block"><span class="t" style="font-weight:800;color:var(--navy)">'+esc(p.name)+"</span><br>"+
       '<b style="color:var(--blue)">'+fmt(p.price)+"</b>"+
       (p.stock!=null?' · <span class="pill '+(p.stock<=0?"red":p.stock<=3?"amber":"grey")+'">'+p.stock+" "+t("inStock")+"</span>":"")+
+      (p.category?'<br><span class="pill grey">'+esc(p.category)+"</span>":"")+
       (p.sku?'<br><span class="small">SKU '+esc(p.sku)+"</span>":"")+"</span></button>"+
       '<button class="prodshare" onclick="openShare(\'product\',\''+p.id+'\')" aria-label="Share '+esc(p.name)+'" title="Share">'+icon("share")+"</button></div>";
   }).join("")+"</div>";
@@ -1056,7 +1101,7 @@ function refreshList(){
     el.innerHTML=productListHtml(state.products.filter(function(p){
       if(ui.prodFilter==="archived")return p.archived; if(p.archived)return false;
       if(ui.prodFilter==="low")return p.stock!=null&&p.stock<=3; return true;
-    }).filter(function(p){return !q||(p.name+" "+(p.sku||"")+" "+(p.serial||"")).toLowerCase().indexOf(q)>=0;})); } }
+    }).filter(function(p){return !q||(p.name+" "+(p.sku||"")+" "+(p.serial||"")+" "+(p.category||"")).toLowerCase().indexOf(q)>=0;})); } }
   if(ui.view==="customers"){ var c=$("clist"); if(c)c.innerHTML=customerListHtml(); }
   if(ui.view==="orders"){ var o=$("olist"); if(o)o.innerHTML=orderListHtml(); }
   if(ui.view==="receipts"){ var r=$("rlist"); if(r)r.innerHTML=receiptListHtml(); }
@@ -1608,12 +1653,21 @@ function productForm(id){
     '<div class="f2"><label class="f"><span>SKU / code</span><input type="text" id="pf_sku" value="'+esc(p?p.sku||"":"")+'"></label>'+
     '<label class="f"><span>'+t("serial")+'</span><input type="text" id="pf_serial" value="'+esc(p?p.serial||"":"")+'" placeholder="electronics"></label></div>'+
     '<label class="f"><span>'+t("description")+'</span><textarea id="pf_desc" placeholder="Colour, size, condition…">'+esc(p?p.description||"":"")+"</textarea></label>"+
+    '<label class="f"><span>'+t("category")+'</span><input type="text" id="pf_cat" list="pf_cats" value="'+esc(p?p.category||"":"")+'" placeholder="'+esc(t("catPh"))+'">'+
+    '<datalist id="pf_cats">'+productCategories().map(function(c){return '<option value="'+esc(c)+'">';}).join("")+"</datalist>"+
+    '<span class="hint">'+t("catHint")+'</span></label>'+
     '<label class="f"><span>'+t("warrantyMonths")+' (0 = —)</span><input type="number" inputmode="numeric" min="0" id="pf_war" value="'+(p?p.warrantyMonths||0:0)+'"></label>'+
     '<button class="btn primary block" onclick="saveProduct()">'+t("save")+" "+t("product").toLowerCase()+"</button>"+
     (p?'<div class="row mt"><button class="btn grow" onclick="toggleArchive(\''+p.id+'\')">'+(p.archived?t("unarchive"):t("archive"))+'</button>'+
        '<button class="btn grow" onclick="openShare(\'product\',\''+p.id+'\')">'+icon("share")+t("shareBtn")+"</button>"+
        '<button class="btn danger grow" onclick="deleteProduct(\''+p.id+'\')">'+t("delete")+"</button></div>":""));
   renderPhotoEnhUI();
+}
+function productCategories(){
+  var seen={},out=[];
+  state.products.forEach(function(p){ var c=(p.category||"").trim();
+    if(c&&!seen[c.toLowerCase()]){seen[c.toLowerCase()]=1;out.push(c);} });
+  return out;
 }
 function saveProduct(){
   if(_photoBusy){toast("Enhancing your photo — one moment…");return;}
@@ -1622,7 +1676,7 @@ function saveProduct(){
   if(price<=0){toast("Enter a price above 0");return;}
   var stockRaw=val("pf_stock");
   var data={name:name,price:price,stock:stockRaw===""?null:Math.max(0,parseInt(stockRaw,10)||0),
-    sku:val("pf_sku"),serial:val("pf_serial"),description:val("pf_desc"),
+    sku:val("pf_sku"),serial:val("pf_serial"),description:val("pf_desc"),category:val("pf_cat").slice(0,40),
     warrantyMonths:Math.max(0,parseInt(val("pf_war"),10)||0),photo:_photo};
   if(ui.editId){ var p=productById(ui.editId); Object.assign(p,data); }
   else state.products.unshift(Object.assign({id:uid(),archived:false,createdAt:Date.now()},data));
@@ -1669,18 +1723,31 @@ function sharePayload(){
   }
   if(_share.kind==="shop"&&b){
     var meta=[catLabel(b.category),bizTown()].filter(Boolean).join(", ");
-    return {title:t("shareShop"), url:SHARE_URL, displayUrl:SHARE_URL,
-      body:"Shop at "+b.name+(meta?" ("+meta+")":"")+
-        " — message us on WhatsApp to order. Powered by Sama Biz:"};
+    var shopBody={
+      en:"🛍️ Shop at "+b.name+(meta?" ("+meta+")":"")+" — browse products, add to cart and order on WhatsApp:",
+      fr:"🛍️ Boutique "+b.name+(meta?" ("+meta+")":"")+" — parcourez les produits, ajoutez au panier et commandez sur WhatsApp :",
+      wo:"🛍️ "+b.name+(meta?" ("+meta+")":"")+" — xool produits yi, yokk ci panier bi te commande ci WhatsApp :"};
+    return {title:t("shareShop"), url:_share.url||SHARE_URL, displayUrl:"getsamabiz.com/#s=…",
+      body:shopBody[state.lang]||shopBody.en};
   }
   return {title:t("shareFriend"), url:SHARE_URL, displayUrl:SHARE_URL,
     body:"Sama Biz — organise your business: products, orders, receipts & warranties. Try free:"};
 }
 function shareFullText(){ var pl=sharePayload(); return pl.body+" "+pl.url; }
 var _shareToken=0;
+function startShopBuild(){
+  var token=++_shareToken;
+  _share.ready=false;
+  buildShopLink(function(res){
+    if(token!==_shareToken||_share.kind!=="shop") return;
+    _share.url=res.url; _share.shopMeta=res.meta; _share.shopStats=res.stats; _share.ready=true;
+    if($("shareModal").innerHTML) renderShareSheet();
+  });
+}
 function openShare(kind,productId){
-  _share={kind:kind||(state.biz?"shop":"app"),productId:productId||null,url:null,ready:true};
+  _share={kind:kind||(state.biz?"shop":"app"),productId:productId||null,url:null,ready:true,shopMeta:null,shopStats:null};
   renderShareSheet();
+  if(_share.kind==="shop"&&state.biz){ startShopBuild(); renderShareSheet(); }
   if(_share.kind==="product"){
     var p=productById(productId), token=++_shareToken;
     if(p){
@@ -1694,11 +1761,15 @@ function openShare(kind,productId){
   }
 }
 function closeShare(){ $("shareModal").innerHTML=""; }
-function setShareKind(k){ _share.kind=k; renderShareSheet(); }
+function setShareKind(k){
+  _share.kind=k;
+  if(k==="shop"&&state.biz&&!_share.url) startShopBuild();
+  renderShareSheet();
+}
 document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeShare(); });
 function renderShareSheet(){
   var pl=sharePayload(), full=pl.body+" "+pl.url;
-  var preparing=_share.kind==="product"&&!_share.ready;
+  var preparing=(_share.kind==="product"||_share.kind==="shop")&&!_share.ready;
   var u=encodeURIComponent(pl.url), body=encodeURIComponent(pl.body);
   var opts=[
     {label:"WhatsApp",cls:"sd-wa",icon:"wa",href:"https://wa.me/?text="+encodeURIComponent(full)},
@@ -1720,8 +1791,9 @@ function renderShareSheet(){
     '<div class="sheethead"><h2>'+esc(pl.title)+'</h2><button class="xbtn" onclick="closeShare()" aria-label="Close">✕</button></div>'+
     toggle+
     '<p class="small" style="margin-bottom:8px">Ready message — just pick where to send it:</p>'+
-    '<div class="sharepreview">'+(preparing?"⏳ Preparing your product link…":esc(pl.body+" "+pl.displayUrl))+"</div>"+
+    '<div class="sharepreview">'+(preparing?("⏳ "+(_share.kind==="shop"?t("preparingShop"):"Preparing your product link…")):esc(pl.body+" "+pl.displayUrl))+"</div>"+
     (_share.kind==="product"&&!preparing?'<p class="small mt8">🔗 Whoever opens the link sees this exact product'+(bizLogo()?" with your shop logo":"")+', with a button to order from you on WhatsApp.</p>':"")+
+    (_share.kind==="shop"&&!preparing?shopShareNotes():"")+
     '<div class="sharegrid">'+opts.map(function(o){
       var inner='<span class="sharedisc '+o.cls+'">'+brandIcon(o.icon)+"</span>"+o.label;
       if(preparing) return '<button type="button" class="shareopt" disabled style="opacity:.45" aria-label="'+o.label+'">'+inner+"</button>";
@@ -1897,9 +1969,528 @@ function viewProductLanding(landing){
       (state.biz?"Open Sama Biz":"Open Sama Biz — create your own shop free")+"</button></div>"+
     '<p class="small mt" style="text-align:center">Shared via Sama Biz 🇬🇲🇸🇳 · getsamabiz.com</p></div>';
 }
-ui.landing=parseProductHash();
+/* ---- customer shop: getsamabiz.com/#s=<catalogue> ----
+   The merchant shares one shop link encoding the catalogue (products
+   with photo thumbnails, prices, stock, shop name/logo/town, seller
+   WhatsApp, currency, language). The customer searches, filters by
+   category, adds to cart and sends a structured WhatsApp order.
+   No backend, no account, no in-app payment: the merchant confirms
+   payment and delivery on WhatsApp. Link size is budgeted so it
+   survives WhatsApp forwarding (thumbnails shrink, then photos drop,
+   then products cap at 60 — the merchant is warned in the share sheet). */
+var SHOP_I18N={
+ en:{searchPh:"Search products…",all:"All",inStock:"In stock",outOfStock:"Out of stock",
+   onlyLeft:"Only {n} left",add:"Add to cart",added:"Added to cart ✓",viewCart:"View cart",
+   cart:"Cart",yourCart:"Your cart",emptyCart:"Your cart is empty",
+   emptyCartSub:"Browse the shop and add products to order.",continueShopping:"Continue shopping",
+   total:"Total",subtotal:"Subtotal",checkout:"Your details",yourName:"Your name",
+   yourPhone:"Your phone (WhatsApp)",addressNote:"Address / delivery note",
+   namePh:"e.g. Fatou Diop",addressPh:"Town, neighbourhood, landmark… (optional)",
+   orderWa:"Order on WhatsApp",copyOrder:"Copy order",copied:"Order copied ✓",
+   honestNote:"Payment and delivery are confirmed by the seller on WhatsApp. There is no payment inside this page.",
+   noWaNote:"This shop link has no WhatsApp number. Copy your order and send it to the seller.",
+   noResults:"No products found",noResultsSub:"Try another search or category.",
+   noProducts:"No products in this shop yet",productsN:"{n} product(s)",
+   warranty:"Warranty {n} months",askWa:"Ask the seller on WhatsApp",chatWa:"Chat on WhatsApp",
+   orderTitle:"New order",viaShop:"via my Sama Biz shop",
+   confirmAsk:"Please confirm availability, payment and delivery. Thank you!",
+   nameReq:"Please enter your name",phoneBad:"Please check your phone number",
+   maxStock:"Only {n} in stock",itemS:"item(s)",remove:"Remove",each:"each",
+   previewBanner:"Preview — this is exactly what your customers see.",
+   backToShop:"Back to my shop",sellTitle:"🏪 Sell with Sama Biz",
+   sellSub:"Your own shop link with search, cart and WhatsApp orders — plus products, receipts and warranties. Free to start.",
+   openApp:"Open Sama Biz — create your own shop free",openAppBiz:"Open Sama Biz",
+   brokenTitle:"This shop link is broken or old",
+   brokenSub:"The link may have been cut short when it was forwarded. Ask the seller to share their shop again.",
+   openingWa:"Opening WhatsApp…",back:"Back",qty:"Quantity"},
+ fr:{searchPh:"Rechercher un produit…",all:"Tout",inStock:"En stock",outOfStock:"Rupture de stock",
+   onlyLeft:"Plus que {n}",add:"Ajouter au panier",added:"Ajouté au panier ✓",viewCart:"Voir le panier",
+   cart:"Panier",yourCart:"Votre panier",emptyCart:"Votre panier est vide",
+   emptyCartSub:"Parcourez la boutique et ajoutez des produits pour commander.",continueShopping:"Continuer mes achats",
+   total:"Total",subtotal:"Sous-total",checkout:"Vos coordonnées",yourName:"Votre nom",
+   yourPhone:"Votre téléphone (WhatsApp)",addressNote:"Adresse / note de livraison",
+   namePh:"ex. Fatou Diop",addressPh:"Ville, quartier, repère… (optionnel)",
+   orderWa:"Commander sur WhatsApp",copyOrder:"Copier la commande",copied:"Commande copiée ✓",
+   honestNote:"Le paiement et la livraison sont confirmés par le vendeur sur WhatsApp. Aucun paiement n'est effectué sur cette page.",
+   noWaNote:"Ce lien de boutique n'a pas de numéro WhatsApp. Copiez votre commande et envoyez-la au vendeur.",
+   noResults:"Aucun produit trouvé",noResultsSub:"Essayez une autre recherche ou catégorie.",
+   noProducts:"Aucun produit dans cette boutique pour le moment",productsN:"{n} produit(s)",
+   warranty:"Garantie {n} mois",askWa:"Demander au vendeur sur WhatsApp",chatWa:"Discuter sur WhatsApp",
+   orderTitle:"Nouvelle commande",viaShop:"via ma boutique Sama Biz",
+   confirmAsk:"Merci de confirmer la disponibilité, le paiement et la livraison. Merci !",
+   nameReq:"Veuillez saisir votre nom",phoneBad:"Veuillez vérifier votre numéro de téléphone",
+   maxStock:"Plus que {n} en stock",itemS:"article(s)",remove:"Retirer",each:"l'unité",
+   previewBanner:"Aperçu — voici exactement ce que voient vos clients.",
+   backToShop:"Retour à ma boutique",sellTitle:"🏪 Vendez avec Sama Biz",
+   sellSub:"Votre propre lien de boutique avec recherche, panier et commandes WhatsApp — plus produits, reçus et garanties. Gratuit pour commencer.",
+   openApp:"Ouvrir Sama Biz — créez votre boutique gratuitement",openAppBiz:"Ouvrir Sama Biz",
+   brokenTitle:"Ce lien de boutique est cassé ou ancien",
+   brokenSub:"Le lien a peut-être été coupé lors du transfert. Demandez au vendeur de partager à nouveau sa boutique.",
+   openingWa:"Ouverture de WhatsApp…",back:"Retour",qty:"Quantité"},
+ wo:{searchPh:"Seet produit…",all:"Yépp",inStock:"Am na stock",outOfStock:"Jeex na",
+   onlyLeft:"{n} rekk des na",add:"Yokk ci panier bi",added:"Yokk nañu ko ci panier bi ✓",viewCart:"Xool panier bi",
+   cart:"Panier",yourCart:"Sa panier",emptyCart:"Sa panier amul dara",
+   emptyCartSub:"Xool boutique bi te yokk produits ngir commande.",continueShopping:"Wéy di jënd",
+   total:"Total",subtotal:"Sous-total",checkout:"Sa coordonnées",yourName:"Sa tur",
+   yourPhone:"Sa telefon (WhatsApp)",addressNote:"Adresse / livraison",
+   namePh:"Misaal: Fatou Diop",addressPh:"Dëkk, quartier, repère… (optionnel)",
+   orderWa:"Commande ci WhatsApp",copyOrder:"Copier commande bi",copied:"Commande bi copier na ✓",
+   honestNote:"Paiement ak livraison: vendeur bi moo koy confirmer ci WhatsApp. Amul paiement ci page bi.",
+   noWaNote:"Lien boutique bi amul numéro WhatsApp. Copier sa commande te yónnee ko vendeur bi.",
+   noResults:"Gisunu produit",noResultsSub:"Jéemaatal beneen seet walla catégorie.",
+   noProducts:"Boutique bi amagul produit",productsN:"{n} produit(s)",
+   warranty:"Garantie {n} weer",askWa:"Laaj vendeur bi ci WhatsApp",chatWa:"Waxtaan ci WhatsApp",
+   orderTitle:"Commande bu bees",viaShop:"ci sama boutique Sama Biz",
+   confirmAsk:"Confirmer disponibilité, paiement ak livraison. Jërëjëf !",
+   nameReq:"Bindal sa tur",phoneBad:"Xoolal sa numéro telefon",
+   maxStock:"{n} rekk des na ci stock bi",itemS:"article(s)",remove:"Dindi",each:"benn",
+   previewBanner:"Aperçu — lii la sa clients yi di gis.",
+   backToShop:"Dellu ci sama boutique",sellTitle:"🏪 Jaay ak Sama Biz",
+   sellSub:"Sa lien boutique ak seet, panier ak commandes WhatsApp — ak produits, reçus ak garanties. Gratuit ngir tambali.",
+   openApp:"Ubbi Sama Biz — sos sa boutique gratuit",openAppBiz:"Ubbi Sama Biz",
+   brokenTitle:"Lien boutique bi am na problème walla mag na",
+   brokenSub:"Liens bi mën nañu ko dog bu ñu koy yónnee. Laajal vendeur bi mu yónnee boutique biwaat.",
+   openingWa:"Ubbi WhatsApp…",back:"Dellu",qty:"Lim"}
+};
+function shopT(k){
+  var lang=(ui.shop&&ui.shop.ok)?ui.shop.data.lang:"en";
+  var d=SHOP_I18N[lang]||SHOP_I18N.en;
+  return d[k]||SHOP_I18N.en[k]||k;
+}
+var SHOP_LINK_MAX=52000, SHOP_MAX_PRODUCTS=60;
+function shopWaIntl(){
+  var b=state.biz;
+  if(!b||b.publicPhone===false) return "";
+  var p=String(b.whatsapp||b.phone||"").replace(/[^0-9]/g,"");
+  if(p.indexOf("00")===0) p=p.slice(2);
+  var cfg=countryCfg(bizCountryCode());
+  if(p.length===cfg.localLen) p=cfg.dialDigits+p;
+  return p.length>=7?p:"";
+}
+function shopMetaBase(items){
+  var b=state.biz;
+  return {v:1,biz:String(b.name||"").slice(0,80),tw:bizTown(),
+    addr:(b.publicAddress&&b.address)?String(b.address).slice(0,120):"",
+    cat:catLabel(b.category),desc:String(b.description||"").slice(0,160),
+    wa:shopWaIntl(),cur:cur(),lang:state.lang,country:bizCountryCode(),
+    items:items.map(function(p){
+      var it={n:String(p.name||"").slice(0,100),pr:Math.max(0,Math.round(p.price||0))};
+      if(p.description) it.d=String(p.description).slice(0,200);
+      if(p.category) it.c=String(p.category).slice(0,40);
+      it.st=p.stock==null?null:(p.stock>0?1:0);
+      if(p.stock!=null) it.sq=Math.max(0,p.stock);
+      if(p.warrantyMonths) it.war=p.warrantyMonths;
+      return it;
+    })};
+}
+function shopThumb(photo,cap,cb){
+  var attempts=[[256,0.62],[224,0.58],[192,0.52],[160,0.46],[136,0.42],[112,0.38],[92,0.34],[76,0.3]];
+  var i=cap<2500?4:(cap<4500?2:0);
+  (function next(){
+    if(i>=attempts.length){ cb(null); return; }
+    var a=attempts[i++];
+    thumbB64(photo,a[0],a[1],function(ph){
+      if(ph&&ph.length<=cap) cb(ph);
+      else if(ph) next();
+      else cb(null);
+    });
+  })();
+}
+function buildShopLink(cb){
+  var all=state.products.filter(function(p){return !p.archived;});
+  var included=all.slice(0,SHOP_MAX_PRODUCTS);
+  var meta=shopMetaBase(included);
+  var prefix=SHARE_URL+"/#s=";
+  var jsonBudget=Math.floor((SHOP_LINK_MAX-prefix.length)*0.75)-64;
+  if(JSON.stringify(meta).length>jsonBudget){
+    meta.items.forEach(function(it){ if(it.d) it.d=it.d.slice(0,60); });
+  }
+  var remaining=Math.max(0,jsonBudget-JSON.stringify(meta).length);
+  var stats={total:all.length,included:included.length,photos:0,photosDropped:0,bytes:0};
+  function finish(){
+    var url=prefix+b64urlEncodeStr(JSON.stringify(meta));
+    stats.bytes=url.length;
+    cb({url:url,meta:meta,stats:stats});
+  }
+  function doPhotos(){
+    var withPhoto=included.map(function(p,i){return {p:p,i:i};})
+      .filter(function(x){return !!x.p.photo;});
+    if(!withPhoto.length||remaining<1200){
+      stats.photosDropped=withPhoto.length; finish(); return;
+    }
+    var per=Math.floor(remaining/withPhoto.length), cap, limit;
+    if(per>=1200){ cap=Math.min(per,7000); limit=withPhoto.length; }
+    else { cap=2000; limit=Math.floor(remaining/cap); }
+    var queue=withPhoto.slice(0,limit);
+    stats.photosDropped=withPhoto.length-queue.length;
+    var idx=0;
+    (function next(){
+      if(idx>=queue.length){ finish(); return; }
+      var job=queue[idx++];
+      shopThumb(job.p.photo,cap,function(ph){
+        if(ph){ meta.items[job.i].ph=ph; stats.photos++; }
+        else stats.photosDropped++;
+        next();
+      });
+    })();
+  }
+  var logo=bizLogo();
+  if(logo&&remaining>3000){
+    shopThumb(logo,2200,function(ph){
+      if(ph){ meta.logo=ph; remaining-=ph.length+10; }
+      doPhotos();
+    });
+  } else doPhotos();
+}
+function shopShareNotes(){
+  var st=_share.shopStats;
+  if(!st) return "";
+  var h='<p class="small mt8">🛍️ '+t("shopLinkNote")+"</p>"+
+    '<p class="small">📦 '+t("shopStats").replace("{n}",st.included).replace("{p}",st.photos)
+      .replace("{kb}",Math.max(1,Math.round(st.bytes/1024)))+"</p>";
+  if(!st.included) h+='<p class="notice amber mt8">'+t("shopEmpty")+"</p>";
+  if(st.total>st.included) h+='<p class="notice amber mt8">'+t("shopTrunc").replace("{total}",st.total)+"</p>";
+  if(st.photosDropped) h+='<p class="notice amber mt8">'+t("shopPhotosDropped").replace("{n}",st.photosDropped)+"</p>";
+  if(st.bytes>34000) h+='<p class="notice amber mt8">'+t("shopLongLink")+"</p>";
+  if(!shopWaIntl()) h+='<p class="notice amber mt8">'+t("shopNoWa")+"</p>";
+  h+='<button type="button" class="btn block mt8" onclick="previewShop()">👀 '+t("previewShop")+"</button>";
+  return h;
+}
+function normalizeShop(m){
+  if(!m||typeof m!=="object"||!Array.isArray(m.items)) return {ok:false};
+  function str(x,max){ return typeof x==="string"?x.slice(0,max):""; }
+  function photoOf(seg,maxLen){
+    if(!seg||typeof seg!=="string"||seg.length>maxLen||!/^[A-Za-z0-9_-]+$/.test(seg)) return "";
+    var b=seg.replace(/-/g,"+").replace(/_/g,"/");
+    while(b.length%4) b+="=";
+    return "data:image/jpeg;base64,"+b;
+  }
+  var items=[];
+  m.items.slice(0,80).forEach(function(it){
+    if(!it||typeof it.n!=="string"||!it.n.trim()||typeof it.pr!=="number"||
+       !isFinite(it.pr)||it.pr<0||it.pr>1e12) return;
+    items.push({name:it.n.slice(0,140),price:Math.round(it.pr),desc:str(it.d,300),
+      cat:str(it.c,50),stock:it.st===0?0:(it.st===1?1:null),
+      stockQty:(typeof it.sq==="number"&&isFinite(it.sq)&&it.sq>=0)?Math.floor(it.sq):null,
+      warranty:(typeof it.war==="number"&&it.war>0)?Math.floor(it.war):0,
+      photo:photoOf(it.ph,24000)});
+  });
+  var wa=str(m.wa,24).replace(/[^+0-9]/g,"");
+  if(wa.replace(/[^0-9]/g,"").length<7) wa="";
+  return {ok:true,preview:false,data:{biz:str(m.biz,100)||"Sama Biz seller",
+    town:str(m.tw,60),addr:str(m.addr,140),cat:str(m.cat,60),desc:str(m.desc,220),
+    wa:wa,cur:m.cur==="XOF"?"XOF":"GMD",
+    lang:["en","fr","wo"].indexOf(m.lang)>=0?m.lang:"en",
+    country:m.country==="SN"?"SN":"GM",logo:photoOf(m.logo,12000),items:items}};
+}
+function parseShopHash(){
+  var h=location.hash||"";
+  if(h.indexOf("#s=")!==0) return null;
+  var raw=h.slice(3);
+  if(!raw||raw.length>240000||!/^[A-Za-z0-9_-]+$/.test(raw)) return {ok:false};
+  var m;
+  try{ m=JSON.parse(b64urlDecodeStr(raw)); }catch(e){ return {ok:false}; }
+  return normalizeShop(m);
+}
+function resetShopState(){
+  ui.shopCart={}; ui.shopQ=""; ui.shopCat=""; ui.shopScreen="store";
+  ui.shopForm={name:"",phone:"",addr:""};
+}
+function openShopPreview(meta){
+  ui.shop=normalizeShop(meta);
+  if(ui.shop&&ui.shop.ok) ui.shop.preview=true;
+  resetShopState(); closeShare(); closeModal(); render(); window.scrollTo(0,0);
+}
+function previewShop(){ if(_share.shopMeta) openShopPreview(_share.shopMeta); }
+function previewMyShop(){
+  toast(t("preparingShop"));
+  buildShopLink(function(res){ openShopPreview(res.meta); });
+}
+function exitShop(){
+  var wasPreview=ui.shop&&ui.shop.preview;
+  ui.shop=null;
+  if(location.hash.indexOf("#s=")===0){
+    try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+  }
+  go(wasPreview&&state.biz?"catalogue":"home");
+}
+function shopCats(){
+  var seen={},out=[];
+  ui.shop.data.items.forEach(function(it){
+    if(it.cat&&!seen[it.cat.toLowerCase()]){ seen[it.cat.toLowerCase()]=1; out.push(it.cat); }
+  });
+  return out;
+}
+function shopCartLines(){
+  var d=ui.shop.data,out=[];
+  Object.keys(ui.shopCart).forEach(function(k){
+    var i=parseInt(k,10),qty=ui.shopCart[k];
+    if(d.items[i]&&qty>0) out.push({i:i,item:d.items[i],qty:qty});
+  });
+  return out.sort(function(a,b){return a.i-b.i;});
+}
+function shopCartCount(){
+  return shopCartLines().reduce(function(s,l){return s+l.qty;},0);
+}
+function shopCartTotal(){
+  return shopCartLines().reduce(function(s,l){return s+l.item.price*l.qty;},0);
+}
+function shopMaxQty(item){
+  return item.stockQty!=null?item.stockQty:99;
+}
+function shopAdd(i,delta){
+  var item=ui.shop.data.items[i];
+  if(!item) return;
+  var cur=ui.shopCart[i]||0,next=cur+delta;
+  if(delta>0&&next>shopMaxQty(item)){ toast(shopT("maxStock").replace("{n}",shopMaxQty(item))); return; }
+  if(next<=0) delete ui.shopCart[i]; else ui.shopCart[i]=Math.min(next,99);
+  refreshShopParts();
+}
+function refreshShopParts(){
+  if(!ui.shop||!ui.shop.ok) return;
+  if(ui.shopScreen==="cart"){
+    var c=$("shopcartwrap"); if(c) c.innerHTML=shopCartHtml();
+  } else {
+    var g=$("shopgrid"); if(g) g.innerHTML=shopGridHtml();
+    var b=$("shopbarwrap"); if(b) b.innerHTML=shopBarHtml();
+  }
+}
+function shopSetCatIdx(idx){
+  var cats=shopCats();
+  ui.shopCat=idx<0?"":(cats[idx]||"");
+  render();
+}
+function shopStockPill(item){
+  if(item.stock===0) return '<span class="pill red">'+shopT("outOfStock")+"</span>";
+  if(item.stockQty!=null&&item.stockQty>0&&item.stockQty<=5)
+    return '<span class="pill amber">'+shopT("onlyLeft").replace("{n}",item.stockQty)+"</span>";
+  if(item.stock===1) return '<span class="pill green">✓ '+shopT("inStock")+"</span>";
+  return "";
+}
+function shopStepperHtml(i){
+  var qty=ui.shopCart[i]||0;
+  return '<span class="stepper"><button type="button" onclick="shopAdd('+i+',-1)" aria-label="-">−</button>'+
+    "<b>"+qty+'</b><button type="button" onclick="shopAdd('+i+',1)" aria-label="+">+</button></span>';
+}
+function shopGridHtml(){
+  var d=ui.shop.data,q=(ui.shopQ||"").toLowerCase();
+  var list=d.items.map(function(it,i){return {it:it,i:i};}).filter(function(x){
+    if(ui.shopCat&&x.it.cat.toLowerCase()!==ui.shopCat.toLowerCase()) return false;
+    if(q&&(x.it.name+" "+x.it.cat+" "+x.it.desc).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+  if(!d.items.length)
+    return '<div class="card empty"><div class="big">🛍️</div><h3>'+shopT("noProducts")+"</h3></div>";
+  if(!list.length)
+    return '<div class="card empty"><div class="big">🔍</div><h3>'+shopT("noResults")+"</h3><p>"+shopT("noResultsSub")+"</p></div>";
+  return '<div class="prodgrid shopgrid">'+list.map(function(x){
+    var it=x.it,qty=ui.shopCart[x.i]||0,out=it.stock===0;
+    return '<div class="prodcard'+(out?" outcard":"")+'">'+
+      '<button class="prodmain" onclick="shopDetail('+x.i+')" aria-label="'+esc(it.name)+'">'+
+      (it.photo?'<img src="'+it.photo+'" alt="'+esc(it.name)+'">'
+               :'<span class="pini">'+esc(initials(it.name))+"</span>")+
+      '<span class="pb" style="display:block"><span class="t">'+esc(it.name)+"</span>"+
+      (it.cat?'<br><span class="small">'+esc(it.cat)+"</span>":"")+
+      '<br><b style="color:var(--blue);font-size:17px">'+fmtCur(it.price,d.cur)+"</b>"+
+      (shopStockPill(it)?"<br>"+shopStockPill(it):"")+"</span></button>"+
+      '<div class="addrow">'+(out
+        ? '<button class="btn" disabled>'+shopT("outOfStock")+"</button>"
+        : qty>0?shopStepperHtml(x.i)
+        : '<button class="btn primary" onclick="shopAdd('+x.i+',1)">'+icon("cart")+shopT("add")+"</button>")+
+      "</div></div>";
+  }).join("")+"</div>";
+}
+function shopBarHtml(){
+  var n=shopCartCount();
+  if(!n) return "";
+  return '<div class="shopspacer"></div><div class="shopbar"><div class="in">'+
+    '<span><span class="tot">'+fmtCur(shopCartTotal(),ui.shop.data.cur)+'</span><br>'+
+    '<span class="small">'+n+" "+shopT("itemS")+"</span></span>"+
+    '<button class="btn wa" onclick="shopGoCart()">'+icon("cart")+shopT("viewCart")+"</button>"+
+    "</div></div>";
+}
+function shopGoCart(){
+  ui.shopScreen="cart"; render(); window.scrollTo(0,0);
+}
+function shopGoStore(){
+  ui.shopScreen="store"; render(); window.scrollTo(0,0);
+}
+var _shopDetail={i:0,qty:1};
+function shopDetail(i){
+  var d=ui.shop.data,it=d.items[i];
+  if(!it) return;
+  _shopDetail={i:i,qty:Math.max(1,ui.shopCart[i]||1)};
+  var out=it.stock===0;
+  openSheet(it.name,
+    '<div class="shopdetail">'+
+    (it.photo?'<img src="'+it.photo+'" alt="'+esc(it.name)+'">'
+             :'<div class="pini2">'+esc(initials(it.name))+"</div>")+
+    '<div class="row between wrapflex mt"><span style="font-size:27px;font-weight:900;color:var(--blue)">'+
+      fmtCur(it.price,d.cur)+"</span>"+shopStockPill(it)+"</div>"+
+    (it.cat?'<p class="small" style="margin:2px 0">'+esc(it.cat)+"</p>":"")+
+    (it.desc?"<p>"+esc(it.desc)+"</p>":"")+
+    (it.warranty?'<p class="notice green">🛡️ '+shopT("warranty").replace("{n}",it.warranty)+"</p>":"")+
+    (out
+      ? (d.wa?'<a class="btn wa block mt" target="_blank" rel="noopener" href="'+
+          waLink(d.wa,"Hello "+d.biz+", is *"+it.name+"* ("+fmtCur(it.price,d.cur)+") available again?")+
+          '">'+icon("wa")+shopT("askWa")+"</a>"
+        : '<p class="notice mt">'+shopT("outOfStock")+"</p>")
+      : '<label class="f mt"><span>'+shopT("qty")+'</span></label>'+
+        '<div class="addrow" style="padding:0"><span class="stepper">'+
+        '<button type="button" onclick="shopDetailQty(-1)" aria-label="-">−</button>'+
+        '<b id="shopdq">'+_shopDetail.qty+'</b>'+
+        '<button type="button" onclick="shopDetailQty(1)" aria-label="+">+</button></span></div>'+
+        '<button class="btn primary block mt" id="shopdadd" onclick="shopDetailAdd()">'+
+        icon("cart")+shopT("add")+" · "+fmtCur(it.price*_shopDetail.qty,d.cur)+"</button>")+
+    "</div>");
+}
+function shopDetailQty(delta){
+  var it=ui.shop.data.items[_shopDetail.i];
+  var next=_shopDetail.qty+delta;
+  if(delta>0&&next>shopMaxQty(it)){ toast(shopT("maxStock").replace("{n}",shopMaxQty(it))); return; }
+  _shopDetail.qty=Math.max(1,Math.min(next,99));
+  var q=$("shopdq"); if(q) q.textContent=_shopDetail.qty;
+  var b=$("shopdadd");
+  if(b) b.innerHTML=icon("cart")+shopT("add")+" · "+fmtCur(it.price*_shopDetail.qty,ui.shop.data.cur);
+}
+function shopDetailAdd(){
+  ui.shopCart[_shopDetail.i]=_shopDetail.qty;
+  closeModal(); toast(shopT("added")); refreshShopParts();
+}
+function shopCartHtml(){
+  var d=ui.shop.data,lines=shopCartLines();
+  if(!lines.length)
+    return '<div class="card empty"><div class="big">🛒</div><h3>'+shopT("emptyCart")+"</h3><p>"+
+      shopT("emptyCartSub")+'</p><button class="btn primary" onclick="shopGoStore()">'+
+      shopT("continueShopping")+"</button></div>";
+  var h='<div class="list">'+lines.map(function(l){
+    return '<div class="oline">'+
+      (l.item.photo?'<img class="thumb" src="'+l.item.photo+'" alt="">'
+                   :'<span class="thumbini">'+esc(initials(l.item.name))+"</span>")+
+      '<span class="grow"><b style="color:var(--navy)">'+esc(l.item.name)+"</b><br>"+
+      '<span class="small">'+fmtCur(l.item.price,d.cur)+" "+shopT("each")+"</span></span>"+
+      '<span style="text-align:right"><span class="stepper" style="justify-content:flex-end">'+
+      '<button type="button" onclick="shopAdd('+l.i+',-1)" aria-label="-">−</button><b>'+l.qty+"</b>"+
+      '<button type="button" onclick="shopAdd('+l.i+',1)" aria-label="+">+</button></span>'+
+      '<b style="color:var(--navy)">'+fmtCur(l.item.price*l.qty,d.cur)+"</b></span></div>";
+  }).join("")+"</div>"+
+  '<div class="totbox mt"><div class="row between grand" style="border:0;margin:0;padding:0"><span>'+
+    shopT("total")+"</span><span>"+fmtCur(shopCartTotal(),d.cur)+"</span></div></div>"+
+  '<div class="card mt"><h2>'+shopT("checkout")+"</h2>"+
+  '<label class="f"><span>'+shopT("yourName")+' *</span><input type="text" id="sc_name" value="'+
+    esc(ui.shopForm.name)+'" placeholder="'+esc(shopT("namePh"))+'" oninput="ui.shopForm.name=this.value"></label>'+
+  '<label class="f"><span>'+shopT("yourPhone")+' *</span><input type="tel" id="sc_phone" value="'+
+    esc(ui.shopForm.phone)+'" placeholder="'+countryCfg(d.country).phoneExample+
+    '" oninput="ui.shopForm.phone=this.value"></label>'+
+  '<label class="f"><span>'+shopT("addressNote")+'</span><textarea id="sc_addr" placeholder="'+
+    esc(shopT("addressPh"))+'" oninput="ui.shopForm.addr=this.value">'+esc(ui.shopForm.addr)+"</textarea></label>"+
+  '<p class="notice">ℹ️ '+shopT("honestNote")+"</p>"+
+  (d.wa
+    ? '<button class="btn wa block mt" onclick="shopSendOrder()">'+icon("wa")+shopT("orderWa")+
+      " · "+fmtCur(shopCartTotal(),d.cur)+"</button>"
+    : '<p class="notice amber mt">'+shopT("noWaNote")+"</p>")+
+  '<button class="btn block mt8" onclick="shopCopyOrder()">'+icon("link")+shopT("copyOrder")+"</button>"+
+  "</div>";
+  return h;
+}
+function shopValidateForm(){
+  ui.shopForm.name=val("sc_name")||ui.shopForm.name.trim();
+  ui.shopForm.phone=val("sc_phone")||ui.shopForm.phone.trim();
+  ui.shopForm.addr=val("sc_addr");
+  if(!ui.shopForm.name){ toast(shopT("nameReq")); var n=$("sc_name"); if(n)n.focus(); return false; }
+  if(!ui.shopForm.phone||!phoneOk(ui.shopForm.phone,ui.shop.data.country)){
+    toast(shopT("phoneBad")); var p=$("sc_phone"); if(p)p.focus(); return false;
+  }
+  return true;
+}
+function shopOrderText(){
+  var d=ui.shop.data,lines=[];
+  lines.push("🛍️ *"+shopT("orderTitle")+" — "+d.biz+"*");
+  lines.push("("+shopT("viaShop")+")");
+  lines.push("");
+  shopCartLines().forEach(function(l){
+    lines.push("• "+l.qty+" × "+l.item.name+" — "+fmtCur(l.item.price,d.cur)+
+      " = *"+fmtCur(l.item.price*l.qty,d.cur)+"*");
+  });
+  lines.push("");
+  lines.push("*"+shopT("total")+": "+fmtCur(shopCartTotal(),d.cur)+"*");
+  lines.push("");
+  lines.push(shopT("yourName")+": "+ui.shopForm.name);
+  lines.push(shopT("yourPhone")+": "+ui.shopForm.phone);
+  if(ui.shopForm.addr) lines.push(shopT("addressNote")+": "+ui.shopForm.addr);
+  lines.push("");
+  lines.push(shopT("confirmAsk"));
+  return lines.join("\n");
+}
+function shopSendOrder(){
+  if(!shopValidateForm()) return;
+  toast(shopT("openingWa"));
+  window.open(waLink(ui.shop.data.wa,shopOrderText()),"_blank","noopener");
+}
+function shopCopyOrder(){
+  if(!shopValidateForm()) return;
+  copyText(shopOrderText(),shopT("copied"));
+}
+function viewShop(){
+  if(!ui.shop.ok){
+    return '<div class="landing"><div class="card empty" style="margin-top:24px"><div class="big">🔗</div>'+
+      "<h3>"+(SHOP_I18N[state.lang]||SHOP_I18N.en).brokenTitle+"</h3><p>"+(SHOP_I18N[state.lang]||SHOP_I18N.en).brokenSub+"</p>"+
+      '<button class="btn primary" onclick="exitShop()">'+(SHOP_I18N[state.lang]||SHOP_I18N.en).openAppBiz+"</button></div></div>";
+  }
+  var d=ui.shop.data;
+  if(ui.shopScreen==="cart"){
+    return (ui.shop.preview?shopPreviewBanner():"")+
+      '<button class="btn ghost" onclick="shopGoStore()">← '+shopT("back")+" · "+esc(d.biz)+"</button>"+
+      "<h1>"+shopT("yourCart")+'</h1><div id="shopcartwrap" class="mt">'+shopCartHtml()+"</div>"+
+      '<p class="small mt" style="text-align:center">Shared via Sama Biz 🇬🇲🇸🇳 · getsamabiz.com</p>';
+  }
+  var cats=shopCats();
+  var h=(ui.shop.preview?shopPreviewBanner():"")+
+    '<div class="hero"><div class="cathero">'+
+    (d.logo?'<img class="bizavatar lg" src="'+d.logo+'" alt="'+esc(d.biz)+' logo">'
+           :'<span class="bizavatar lg" aria-hidden="true">'+esc(initials(d.biz))+"</span>")+
+    '<div class="grow"><h1 style="font-size:26px;margin:0;overflow-wrap:break-word">'+esc(d.biz)+"</h1>"+
+    (d.desc?"<p style='margin:3px 0 0'>"+esc(d.desc)+"</p>":"")+
+    "<p style='margin:3px 0 0'>"+
+      ([d.cat,(d.addr||d.town)?"📍 "+(d.addr||d.town):""].filter(Boolean).map(esc).join(" · "))+
+      (d.items.length?" · "+shopT("productsN").replace("{n}",d.items.length):"")+"</p>"+
+    (d.wa?'<a class="btn onhero sm" target="_blank" rel="noopener" href="'+
+      waLink(d.wa,"Hello "+d.biz+"!")+'">'+icon("wa")+shopT("chatWa")+"</a>":"")+
+    "</div></div></div>"+
+    '<div class="searchbar mt"><div class="search">'+icon("search")+
+    '<input type="text" placeholder="'+esc(shopT("searchPh"))+'" value="'+esc(ui.shopQ)+
+    '" oninput="ui.shopQ=this.value;var g=document.getElementById(\'shopgrid\');if(g)g.innerHTML=shopGridHtml()"></div></div>';
+  if(cats.length){
+    h+='<div class="chips mt8"><button class="chip'+(!ui.shopCat?" on":"")+
+      '" onclick="shopSetCatIdx(-1)">'+shopT("all")+"</button>"+
+      cats.map(function(c,idx){
+        return '<button class="chip'+(ui.shopCat.toLowerCase()===c.toLowerCase()?" on":"")+
+          '" onclick="shopSetCatIdx('+idx+')">'+esc(c)+"</button>";
+      }).join("")+"</div>";
+  }
+  h+='<div id="shopgrid" class="mt">'+shopGridHtml()+"</div>"+
+    '<p class="notice mt">ℹ️ '+shopT("honestNote")+"</p>";
+  if(!ui.shop.preview){
+    h+='<div class="card mt" style="text-align:center"><h3>'+shopT("sellTitle")+"</h3>"+
+      '<p class="small">'+shopT("sellSub")+"</p>"+
+      '<button class="btn primary block" onclick="exitShop()">'+
+        (state.biz?shopT("openAppBiz"):shopT("openApp"))+"</button></div>";
+  }
+  h+='<p class="small mt" style="text-align:center">Shared via Sama Biz 🇬🇲🇸🇳 · getsamabiz.com</p>'+
+     '<div id="shopbarwrap">'+shopBarHtml()+"</div>";
+  return h;
+}
+function shopPreviewBanner(){
+  return '<div class="notice amber previewbanner mb"><span class="grow">👀 '+shopT("previewBanner")+
+    '</span><button class="btn sm" onclick="exitShop()">'+shopT("backToShop")+"</button></div>";
+}
+ui.shop=parseShopHash();
+ui.landing=ui.shop?null:parseProductHash();
+if(ui.shop) resetShopState();
 window.addEventListener("hashchange",function(){
-  ui.landing=parseProductHash();
+  ui.shop=parseShopHash();
+  ui.landing=ui.shop?null:parseProductHash();
+  if(ui.shop) resetShopState();
   closeShare(); closeModal(); render(); window.scrollTo(0,0);
 });
 
@@ -3182,6 +3773,7 @@ function viewCatalogue(){
     (b.description?"<p style='margin:2px 0 0'>"+esc(b.description)+"</p>":"")+
     "<p style='margin:2px 0 0'>"+(b.publicAddress&&b.address?"📍 "+esc(b.address)+"  ":"")+(b.publicPhone&&b.whatsapp?"· WhatsApp "+esc(b.whatsapp):"")+"</p></div></div></div>"+
     '<div class="catactions"><button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+t("shareShop")+"</button>"+
+    '<button class="btn" onclick="previewMyShop()">👀 '+t("previewShop")+"</button>"+
     '<a class="btn wa grow" target="_blank" rel="noopener" href="'+waLink("",catalogueText())+'">'+icon("wa")+t("shareCatalogueWa")+"</a>"+
     '<button class="btn grow" onclick="downloadCataloguePdf()">'+icon("dl")+t("cataloguePdf")+"</button>"+
     '<button class="btn grow" onclick="go(\'settings\')">'+t("publicInfo")+'</button></div>'+
@@ -3386,10 +3978,10 @@ function loadDemo(){
   var code=state.biz?bizCountryCode():(_ob.country||"GM"), sn=code==="SN";
   var now=Date.now(), day=86400000;
   var prices=sn?[7500000,5500000,750000,200000]:[1150000,750000,85000,25000];
-  var p1={id:uid(),name:"Samsung Galaxy A15 128GB",price:prices[0],stock:6,sku:"PH-A15",serial:"",description:"Dual SIM, 6.5 inch, black",warrantyMonths:12,photo:"",archived:false,createdAt:now-20*day};
-  var p2={id:uid(),name:"Tecno Spark 20",price:prices[1],stock:2,sku:"PH-SP20",serial:"",description:"128GB, 8GB RAM",warrantyMonths:12,photo:"",archived:false,createdAt:now-20*day};
-  var p3={id:uid(),name:sn?"Écouteurs sans fil Pro":"Wireless earbuds Pro",price:prices[2],stock:24,sku:"AC-EBP",serial:"",description:"Bluetooth 5.3, charging case",warrantyMonths:6,photo:"",archived:false,createdAt:now-18*day};
-  var p4={id:uid(),name:sn?"Coque + protection d'écran":"Phone case + screen guard",price:prices[3],stock:40,sku:"AC-CASE",serial:"",description:sn?"Tous modèles":"All models",warrantyMonths:0,photo:"",archived:false,createdAt:now-18*day};
+  var p1={id:uid(),name:"Samsung Galaxy A15 128GB",price:prices[0],stock:6,sku:"PH-A15",serial:"",description:"Dual SIM, 6.5 inch, black",category:sn?"Téléphones":"Phones",warrantyMonths:12,photo:"",archived:false,createdAt:now-20*day};
+  var p2={id:uid(),name:"Tecno Spark 20",price:prices[1],stock:2,sku:"PH-SP20",serial:"",description:"128GB, 8GB RAM",category:sn?"Téléphones":"Phones",warrantyMonths:12,photo:"",archived:false,createdAt:now-20*day};
+  var p3={id:uid(),name:sn?"Écouteurs sans fil Pro":"Wireless earbuds Pro",price:prices[2],stock:24,sku:"AC-EBP",serial:"",description:"Bluetooth 5.3, charging case",category:sn?"Accessoires":"Accessories",warrantyMonths:6,photo:"",archived:false,createdAt:now-18*day};
+  var p4={id:uid(),name:sn?"Coque + protection d'écran":"Phone case + screen guard",price:prices[3],stock:40,sku:"AC-CASE",serial:"",description:sn?"Tous modèles":"All models",category:sn?"Accessoires":"Accessories",warrantyMonths:0,photo:"",archived:false,createdAt:now-18*day};
   var c1=sn?{id:uid(),name:"Fatou Diop",phone:"+221 77 123 45 67",email:"",address:"Dakar",notes:"Préfère Samsung",createdAt:now-15*day}
            :{id:uid(),name:"Fatou Jallow",phone:"+220 712 3456",email:"",address:"Serrekunda",notes:"Prefers Samsung",createdAt:now-15*day};
   var c2=sn?{id:uid(),name:"Modou Fall",phone:"+221 78 234 56 78",email:"",address:"Mbour",notes:"",createdAt:now-10*day}
