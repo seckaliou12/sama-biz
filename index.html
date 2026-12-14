@@ -358,6 +358,31 @@ button.item{font:inherit;color:inherit}
 .shopdetail .pini2{width:100%;aspect-ratio:4/3;background:var(--light);color:var(--blue);display:grid;place-items:center;font-size:64px;font-weight:900;border-radius:14px}
 .previewbanner{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .previewbanner .grow{min-width:200px}
+/* entry role choice + customer marketplace (demo shops) */
+.rolegrid{display:grid;gap:12px}
+@media(min-width:640px){.rolegrid{grid-template-columns:1fr 1fr}}
+.rolebtn{display:flex;gap:14px;align-items:center;text-align:left;border:2.5px solid var(--line);background:var(--card);border-radius:18px;padding:18px 16px;min-height:104px;color:var(--ink);width:100%}
+.rolebtn:active{transform:scale(.99)}
+.rolebtn .ric{font-size:38px;line-height:1;flex:none}
+.rolebtn .rt{display:block;font-size:18px;font-weight:900;color:var(--navy);line-height:1.25}
+.rolebtn .rs{display:block;font-size:13.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+.rolebtn.customer{border-color:var(--blue);background:var(--light)}
+.rolebtn .go{margin-left:auto;font-size:22px;font-weight:900;color:var(--blue);flex:none}
+.mkthumb{width:100%;aspect-ratio:1;display:grid;place-items:center;position:relative}
+.mkthumb .em{font-size:56px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
+.mkthumb .ini2{position:absolute;bottom:10px;right:12px;color:rgba(255,255,255,.92);font-weight:900;font-size:15px;letter-spacing:.04em;text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.demobadge{position:absolute;top:10px;left:10px;background:#9A6200;color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:900;letter-spacing:.06em;z-index:2}
+.mkdetail .mkthumb{aspect-ratio:4/3;border-radius:14px}
+.mkdetail .mkthumb .em{font-size:88px}
+.mkshopgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:820px){.mkshopgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mkshopcard{display:flex;flex-direction:column;gap:7px;align-items:flex-start;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);color:var(--ink);width:100%}
+.mkshopcard.on{border-color:var(--blue);background:var(--light)}
+.mkshopcard .sn{font-weight:900;color:var(--navy);line-height:1.25;overflow-wrap:break-word}
+.cartgroup{margin-top:16px}
+.cartgroup .ghead{display:flex;gap:11px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.cartgroup .ghead .grow{min-width:160px}
+.pill.demo{background:var(--amberbg);color:var(--amber)}
 @media print{
   header.top,nav.bottom,nav.side,.noprint{display:none!important}
   body{background:#fff;padding:0}
@@ -783,27 +808,28 @@ function icon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 var NAV=[["home","home"],["products","box"],["customers","users"],["orders","cart"],["reports","chart"],["receipts","receipt"],
   ["warranties","shield"],["catalogue","grid"],["plans","crown"],["settings","gear"]];
 function go(view){
-  ui.view=view; ui.landing=null; ui.shop=null;
-  if(location.hash.indexOf("#p=")===0||location.hash.indexOf("#s=")===0){ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} }
+  ui.view=view; ui.landing=null; ui.shop=null; ui.market=null;
+  if(location.hash.indexOf("#p=")===0||location.hash.indexOf("#s=")===0||location.hash==="#market"){ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} }
   closeModal(); render(); window.scrollTo(0,0);
 }
 function exitLanding(){ go("home"); }
 function render(){
-  $("tagline").textContent=t("tagline");
+  $("tagline").textContent=ui.market?mkT("tagline"):t("tagline");
   var curLang=(ui.shop&&ui.shop.ok)?ui.shop.data.lang:state.lang;
   $("langEn").className = curLang==="en"?"on":"";
   $("langFr").className = curLang==="fr"?"on":"";
   $("langWo").className = curLang==="wo"?"on":"";
   document.documentElement.lang = state.lang==="fr"?"fr":state.lang==="wo"?"wo":"en";
   var chip=$("bizchip");
-  if(state.biz){
+  if(state.biz&&!ui.market){
     chip.innerHTML=(bizLogo()?'<img src="'+bizLogo()+'" alt="'+esc(state.biz.name)+' logo">':'<span class="ini">'+esc(initials(state.biz.name))+'</span>')+
       "<span>"+esc(state.biz.name)+" "+countryCfg(bizCountryCode()).flag+"</span>";
     warmLogoPdf();
   } else chip.innerHTML="";
   $("sidenav").innerHTML = NAV.map(function(n){
     return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+t(n[0]==="home"?"dashboard":n[0])+"</a>";
-  }).join("") + '<button class="btn primary newbtn" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button>";
+  }).join("") + '<a href="#" onclick="openMarket();return false">'+icon("cart")+mkT("marketplace")+"</a>"+
+    '<button class="btn primary newbtn" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button>";
   var bn=[["home","home"],["products","box"],["orders","cart"]];
   $("bottomnav").innerHTML =
     bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+t(n[0])+"</a>";}).join("")+
@@ -819,6 +845,11 @@ function render(){
   if(ui.landing){
     $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
     v.innerHTML=viewProductLanding(ui.landing);
+    return;
+  }
+  if(ui.market){
+    $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
+    v.innerHTML=viewMarket();
     return;
   }
   if(!state.biz){ v.innerHTML=viewOnboarding(); return; }
@@ -847,6 +878,8 @@ function bizAvatarHtml(cls){
 }
 function moreSheet(){
   openSheet(t("more"),
+    '<button class="item" onclick="openMarket()"><span class="thumbini">'+icon("cart")+'</span><span class="grow"><span class="t">🛒 '+mkT("shopAsCustomer")+'</span><br><span class="s">'+mkT("marketplace")+"</span></span></button>"+
+    '<div style="height:9px"></div>'+
     [["customers","users"],["reports","chart"],["receipts","receipt"],["warranties","shield"],["catalogue","grid"],["plans","crown"],["settings","gear"]]
     .map(function(n){return '<button class="item" onclick="go(\''+n[0]+'\')"><span class="thumbini">'+icon(n[1])+'</span><span class="grow"><span class="t">'+t(n[0])+"</span></span></button>";}).join('<div style="height:9px"></div>'));
 }
@@ -884,9 +917,20 @@ function viewOnboarding(){
     '<p class="promise">'+t("heroPromise")+'</p>'+
     "<p>"+t("heroSub")+"</p>"+
     '<button class="btn onhero" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>";
+  /* Entry role choice: merchant setup below, or straight into the
+     customer marketplace. Bilingual labels so nobody has to guess. */
+  h+='<div class="card mt"><h2>'+mkT("enterAs")+"</h2>"+
+    '<div class="rolegrid">'+
+    '<button type="button" class="rolebtn" onclick="enterAsBiz()"><span class="ric" aria-hidden="true">🏪</span>'+
+      '<span><span class="rt">Business owner · Je suis commerçant</span>'+
+      '<span class="rs">'+mkT("bizRoleSub")+'</span></span><span class="go" aria-hidden="true">→</span></button>'+
+    '<button type="button" class="rolebtn customer" onclick="openMarket()"><span class="ric" aria-hidden="true">🛒</span>'+
+      '<span><span class="rt">Customer — shop now · Je suis client</span>'+
+      '<span class="rs">'+mkT("custRoleSub")+'</span></span><span class="go" aria-hidden="true">→</span></button>'+
+    "</div></div>";
   /* Step 1 — country first, bilingual until chosen, so a Senegalese
      merchant never lands on +220 / Banjul examples. */
-  h+='<div class="card mt"><h2>1 · '+(cfg?t("whereBiz"):"Where is your business? · Où se trouve votre commerce ?")+"</h2>"+
+  h+='<div class="card mt" id="ob_country"><h2>1 · '+(cfg?t("whereBiz"):"Where is your business? · Où se trouve votre commerce ?")+"</h2>"+
     '<p class="small">'+(cfg?t("chooseCountrySub"):
       "Choose your country first — language, currency, phone code and examples are set for you.<br>"+
       "Choisissez d'abord votre pays — la langue, la devise, l'indicatif et les exemples sont réglés pour vous.")+"</p>"+
@@ -977,6 +1021,10 @@ function viewDashboard(){
     '<div style="min-width:0"><h1 style="overflow-wrap:break-word">'+esc(state.biz.name)+'</h1><p class="small" style="margin:0">'+t("tagline")+
     (state.biz.demo?' · <span class="pill amber">DEMO data</span>':"")+'</p></div></div>'+
     '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>";
+  h+='<div class="card sharecard mt"><span class="sharedisc sd-wa">'+icon("cart")+'</span>'+
+    '<div class="grow"><h3 style="margin:0">🛒 '+mkT("shopAsCustomer")+'</h3>'+
+    '<p class="small" style="margin:2px 0 0">'+mkT("dashMarketSub")+'</p></div>'+
+    '<button class="btn primary" onclick="openMarket()">'+mkT("shopNow")+"</button></div>";
   h+='<div class="card sharecard mt"><span class="sharedisc sd-more">'+icon("share")+'</span>'+
     '<div class="grow"><h3 style="margin:0">'+t("shareGrow")+'</h3>'+
     '<p class="small" style="margin:2px 0 0">'+t("shareGrowSub")+'</p></div>'+
@@ -2484,12 +2532,450 @@ function shopPreviewBanner(){
   return '<div class="notice amber previewbanner mb"><span class="grow">👀 '+shopT("previewBanner")+
     '</span><button class="btn sm" onclick="exitShop()">'+shopT("backToShop")+"</button></div>";
 }
+
+/* ---- customer marketplace: enter as a customer, shop across shops ----
+   Amazon-style entry for customers (not business owners): search,
+   category + country filters, product detail, cart grouped by shop,
+   WhatsApp order per shop. The catalogue below is DEMO data, clearly
+   labelled: real merchant products join the marketplace in phase 2
+   (backend). Merchant shop links (#s=…) already work today. Demo
+   shops have no WhatsApp number, so checkout opens WhatsApp's picker
+   (wa.me/?text=…) — the customer chooses who receives the test order;
+   no real shop is contacted and no payment happens in the page. */
+var MARKET_I18N={
+ en:{tagline:"Shop 🇸🇳 & 🇬🇲",marketplace:"Marketplace",enterAs:"How do you want to enter? · Comment voulez-vous entrer ?",
+   bizRoleSub:"Manage products, orders, receipts and warranties. Free to start.",
+   custRoleSub:"See products available on the platform, add to cart and order on WhatsApp.",
+   shopAsCustomer:"Shop as a customer",shopNow:"Shop now →",
+   dashMarketSub:"Enter the platform as a customer: browse products, add to cart, order on WhatsApp.",
+   heroTitle:"🛒 Sama Biz Marketplace",heroSub:"Products from shops in Senegal 🇸🇳 and The Gambia 🇬🇲 — search, add to cart, order on WhatsApp.",
+   demoNote:"Demo catalogue: these shops and prices are examples showing how shopping on Sama Biz will feel. Real merchant products join the marketplace in phase 2. Merchant shop links already work today — merchants can share their own shop from Catalogue.",
+   searchPh:"Search phones, wax, beauty, a shop, a town…",all:"All",allCountries:"🇬🇲🇸🇳 Both countries",
+   demoShops:"Demo shops",productsN:"{n} product(s)",demo:"DEMO",
+   inStock:"In stock",onlyLeft:"Only {n} left",outOfStock:"Out of stock",
+   warranty:"Warranty {n} months",add:"Add to cart",added:"Added to cart ✓",viewCart:"View cart",
+   yourCart:"Your cart",emptyCart:"Your cart is empty",emptyCartSub:"Browse the marketplace and add products to order.",
+   continueShopping:"Continue shopping",back:"Back to marketplace",subtotal:"Subtotal",total:"Total",
+   checkout:"Your details",yourName:"Your name",yourPhone:"Your phone (WhatsApp)",
+   addressNote:"Address / delivery note",namePh:"e.g. Fatou Diop",addressPh:"Town, neighbourhood, landmark… (optional)",
+   orderWa:"Order on WhatsApp",copyOrder:"Copy order",copied:"Order copied ✓",
+   demoCheckoutNote:"These are demo shops with no WhatsApp number yet. WhatsApp will ask you to choose who receives this test order — no real shop receives it, and there is no payment inside this page.",
+   nameReq:"Please enter your name",phoneBad:"Please check your phone number (+220 Gambia / +221 Senegal)",
+   maxStock:"Only {n} in stock",itemS:"item(s)",each:"each",qty:"Quantity",
+   noResults:"No products found",noResultsSub:"Try another search, category or country.",clearFilters:"Clear filters",
+   switchBiz:"🏪 I'm a business owner",backBiz:"🏪 Back to my business",
+   orderTitle:"New order",viaMarket:"via Sama Biz Marketplace (DEMO shop — test order)",
+   confirmAsk:"Please confirm availability, payment and delivery. Thank you!",
+   openingWa:"Opening WhatsApp…",
+   cat_electronics:"Electronics",cat_accessories:"Accessories",cat_clothing:"Clothing & fashion",cat_beauty:"Beauty & cosmetics"},
+ fr:{tagline:"Achetez 🇸🇳 & 🇬🇲",marketplace:"Marché",enterAs:"Comment voulez-vous entrer ? · How do you want to enter?",
+   bizRoleSub:"Gérez produits, commandes, reçus et garanties. Gratuit pour commencer.",
+   custRoleSub:"Voyez les produits disponibles sur la plateforme, ajoutez au panier et commandez sur WhatsApp.",
+   shopAsCustomer:"Acheter comme un client",shopNow:"Acheter →",
+   dashMarketSub:"Entrez sur la plateforme comme un client : parcourez les produits, ajoutez au panier, commandez sur WhatsApp.",
+   heroTitle:"🛒 Marché Sama Biz",heroSub:"Des produits de boutiques du Sénégal 🇸🇳 et de Gambie 🇬🇲 — recherchez, ajoutez au panier, commandez sur WhatsApp.",
+   demoNote:"Catalogue de démonstration : ces boutiques et prix sont des exemples pour montrer l'expérience d'achat sur Sama Biz. Les vrais produits des commerçants rejoindront le marché en phase 2. Les liens boutique des commerçants fonctionnent déjà — chaque commerçant peut partager sa boutique depuis Catalogue.",
+   searchPh:"Rechercher téléphones, wax, beauté, une boutique, une ville…",all:"Tout",allCountries:"🇬🇲🇸🇳 Les deux pays",
+   demoShops:"Boutiques démo",productsN:"{n} produit(s)",demo:"DÉMO",
+   inStock:"En stock",onlyLeft:"Plus que {n}",outOfStock:"Rupture de stock",
+   warranty:"Garantie {n} mois",add:"Ajouter au panier",added:"Ajouté au panier ✓",viewCart:"Voir le panier",
+   yourCart:"Votre panier",emptyCart:"Votre panier est vide",emptyCartSub:"Parcourez le marché et ajoutez des produits pour commander.",
+   continueShopping:"Continuer mes achats",back:"Retour au marché",subtotal:"Sous-total",total:"Total",
+   checkout:"Vos coordonnées",yourName:"Votre nom",yourPhone:"Votre téléphone (WhatsApp)",
+   addressNote:"Adresse / note de livraison",namePh:"ex. Fatou Diop",addressPh:"Ville, quartier, repère… (optionnel)",
+   orderWa:"Commander sur WhatsApp",copyOrder:"Copier la commande",copied:"Commande copiée ✓",
+   demoCheckoutNote:"Ce sont des boutiques démo sans numéro WhatsApp pour le moment. WhatsApp vous demandera de choisir qui reçoit cette commande test — aucune vraie boutique ne la reçoit, et aucun paiement n'est effectué sur cette page.",
+   nameReq:"Veuillez saisir votre nom",phoneBad:"Vérifiez votre numéro (+220 Gambie / +221 Sénégal)",
+   maxStock:"Plus que {n} en stock",itemS:"article(s)",each:"l'unité",qty:"Quantité",
+   noResults:"Aucun produit trouvé",noResultsSub:"Essayez une autre recherche, catégorie ou pays.",clearFilters:"Effacer les filtres",
+   switchBiz:"🏪 Je suis commerçant",backBiz:"🏪 Retour à mon commerce",
+   orderTitle:"Nouvelle commande",viaMarket:"via le Marché Sama Biz (boutique DÉMO — commande test)",
+   confirmAsk:"Merci de confirmer la disponibilité, le paiement et la livraison. Merci !",
+   openingWa:"Ouverture de WhatsApp…",
+   cat_electronics:"Électronique",cat_accessories:"Accessoires",cat_clothing:"Vêtements & mode",cat_beauty:"Beauté & cosmétiques"},
+ wo:{tagline:"Jënd 🇸🇳 & 🇬🇲",marketplace:"Marché bi",enterAs:"Nan nga bëgg a dugg ? · Comment voulez-vous entrer ?",
+   bizRoleSub:"Saytu produits, commandes, reçus ak garanties. Gratuit ngir tambali.",
+   custRoleSub:"Xool produits yi am ci plateforme bi, yokk ci panier bi te commande ci WhatsApp.",
+   shopAsCustomer:"Jënd ni client bi",shopNow:"Jënd léegi →",
+   dashMarketSub:"Dugg ci plateforme bi ni client: xool produits yi, yokk ci panier bi, commande ci WhatsApp.",
+   heroTitle:"🛒 Marché Sama Biz",heroSub:"Produits yu boutiques Sénégal 🇸🇳 ak Gambia 🇬🇲 — seet, yokk ci panier bi, commande ci WhatsApp.",
+   demoNote:"Catalogue démo: boutiques ak prix yii misaal lañu ngir won ni jënd ci Sama Biz dina mel. Produits commerçants yu dëgg dinañu dugg ci marché bi ci phase 2. Liens boutique commerçants yi liggéey nañu léegi — commerçant bu nekk mën na séddale boutiqueem ci Catalogue.",
+   searchPh:"Seet téléphones, wax, beauté, boutique, dëkk…",all:"Yépp",allCountries:"🇬🇲🇸🇳 Réew yépp",
+   demoShops:"Boutiques démo",productsN:"{n} produit(s)",demo:"DÉMO",
+   inStock:"Am na stock",onlyLeft:"{n} rekk des na",outOfStock:"Jeex na",
+   warranty:"Garantie {n} weer",add:"Yokk ci panier bi",added:"Yokk nañu ko ci panier bi ✓",viewCart:"Xool panier bi",
+   yourCart:"Sa panier",emptyCart:"Sa panier amul dara",emptyCartSub:"Xool marché bi te yokk produits ngir commande.",
+   continueShopping:"Wéy di jënd",back:"Dellu ci marché bi",subtotal:"Sous-total",total:"Total",
+   checkout:"Sa coordonnées",yourName:"Sa tur",yourPhone:"Sa telefon (WhatsApp)",
+   addressNote:"Adresse / livraison",namePh:"Misaal: Fatou Diop",addressPh:"Dëkk, quartier, repère… (optionnel)",
+   orderWa:"Commande ci WhatsApp",copyOrder:"Copier commande bi",copied:"Commande bi copier na ✓",
+   demoCheckoutNote:"Boutiques démo lañu, amunu numéro WhatsApp léegi. WhatsApp dina la laaj ku jël commande test bi — amul boutique bu dëgg bu koy jot, te amul paiement ci page bi.",
+   nameReq:"Bindal sa tur",phoneBad:"Xoolal sa numéro (+220 Gambia / +221 Sénégal)",
+   maxStock:"{n} rekk des na ci stock bi",itemS:"article(s)",each:"benn",qty:"Lim",
+   noResults:"Gisunu produit",noResultsSub:"Jéemaatal beneen seet, catégorie walla réew.",clearFilters:"Far filtres yi",
+   switchBiz:"🏪 Man commerçant laa",backBiz:"🏪 Dellu ci sama biz",
+   orderTitle:"Commande bu bees",viaMarket:"ci Marché Sama Biz (boutique DÉMO — commande test)",
+   confirmAsk:"Confirmer disponibilité, paiement ak livraison. Jërëjëf !",
+   openingWa:"Ubbi WhatsApp…",
+   cat_electronics:"Électronique",cat_accessories:"Accessoires",cat_clothing:"Yére ak mode",cat_beauty:"Beauté & cosmétiques"}
+};
+function mkT(k){
+  var d=MARKET_I18N[state.lang]||MARKET_I18N.en;
+  return d[k]||MARKET_I18N.en[k]||k;
+}
+var MK_GRADS={
+  electronics:["linear-gradient(145deg,#1557B0,#0E7A8A)","linear-gradient(145deg,#0E4390,#1557B0)","linear-gradient(145deg,#1B6AC9,#123E7C)"],
+  accessories:["linear-gradient(145deg,#0E7A4F,#1557B0)","linear-gradient(145deg,#B8860B,#8A5A00)","linear-gradient(145deg,#0E7A8A,#0B4F5C)"],
+  clothing:["linear-gradient(145deg,#C75109,#8A2E6B)","linear-gradient(145deg,#8A2E6B,#5B2A86)","linear-gradient(145deg,#B3261E,#C75109)"],
+  beauty:["linear-gradient(145deg,#8A2E6B,#C7517A)","linear-gradient(145deg,#5B2A86,#8A2E6B)","linear-gradient(145deg,#C7517A,#8A2E3B)"]
+};
+var MK_SHOPS=[
+ {id:"senegambia",name:"Senegambia Électronique",town:"Mbour",country:"SN",cur:"XOF",items:[
+   {n:"Samsung Galaxy A16 128 Go",pr:92000*100,cat:"electronics",em:"📱",stock:8,war:12,d:{en:"128 GB, dual SIM, 50 MP camera.",fr:"128 Go, double SIM, appareil photo 50 MP."}},
+   {n:"Tecno Spark 20 128 Go",pr:68500*100,cat:"electronics",em:"📱",stock:12,war:12,d:{en:"128 GB, big battery, dual SIM.",fr:"128 Go, grande batterie, double SIM."}},
+   {n:"Infinix Hot 40i 128 Go",pr:62000*100,cat:"electronics",em:"📱",stock:5,war:12,d:{en:"128 GB, 90 Hz screen.",fr:"128 Go, écran 90 Hz."}},
+   {n:"Écouteurs Bluetooth Oraimo FreePods",pr:12500*100,cat:"accessories",em:"🎧",stock:24,war:6,d:{en:"Wireless earbuds with charging case.",fr:"Écouteurs sans fil avec boîtier de charge."}},
+   {n:"Power bank 20 000 mAh",pr:9500*100,cat:"accessories",em:"🔋",stock:30,war:6,d:{en:"Fast charge, two USB ports.",fr:"Charge rapide, deux ports USB."}},
+   {n:"Chargeur rapide 25W + câble",pr:4500*100,cat:"accessories",em:"🔌",stock:40,war:3,d:{en:"USB-C fast charger with cable.",fr:"Chargeur rapide USB-C avec câble."}},
+   {n:"Montre connectée Smart Watch",pr:15000*100,cat:"accessories",em:"⌚",stock:9,war:6,d:{en:"Calls, notifications, heart rate.",fr:"Appels, notifications, rythme cardiaque."}}
+ ]},
+ {id:"banjul-electronics",name:"Banjul Electronics",town:"Banjul",country:"GM",cur:"GMD",items:[
+   {n:"Samsung Galaxy A15 128GB",pr:9500*100,cat:"electronics",em:"📱",stock:6,war:12,d:{en:"128 GB, dual SIM, 50 MP camera.",fr:"128 Go, double SIM, appareil photo 50 MP."}},
+   {n:"Tecno Camon 30 256GB",pr:12500*100,cat:"electronics",em:"📱",stock:4,war:12,d:{en:"256 GB, 50 MP selfie camera.",fr:"256 Go, caméra selfie 50 MP."}},
+   {n:"iPhone 11 128GB",pr:18500*100,cat:"electronics",em:"📱",stock:3,war:6,d:{en:"128 GB, Face ID, dual camera.",fr:"128 Go, Face ID, double appareil photo."}},
+   {n:"Wireless earbuds",pr:850*100,cat:"accessories",em:"🎧",stock:20,war:3,d:{en:"Bluetooth earbuds with charging case.",fr:"Écouteurs Bluetooth avec boîtier de charge."}},
+   {n:"Power bank 10,000 mAh",pr:750*100,cat:"accessories",em:"🔋",stock:25,war:3,d:{en:"Two USB ports, LED indicator.",fr:"Deux ports USB, indicateur LED."}},
+   {n:"Bluetooth speaker",pr:1250*100,cat:"accessories",em:"🔊",stock:10,war:6,d:{en:"Portable speaker, FM radio, USB.",fr:"Enceinte portable, radio FM, USB."}},
+   {n:"Smart watch",pr:1450*100,cat:"accessories",em:"⌚",stock:7,war:6,d:{en:"Calls, notifications, fitness tracking.",fr:"Appels, notifications, suivi sportif."}}
+ ]},
+ {id:"dakar-mode",name:"Dakar Mode & Wax",town:"Dakar",country:"SN",cur:"XOF",items:[
+   {n:"Boubou wax premium",pr:18500*100,cat:"clothing",em:"👘",stock:14,war:0,d:{en:"Premium wax fabric, several colours.",fr:"Tissu wax premium, plusieurs couleurs."}},
+   {n:"Robe wax",pr:15000*100,cat:"clothing",em:"👗",stock:11,war:0,d:{en:"Wax dress, sizes S to XL.",fr:"Robe en wax, tailles S à XL."}},
+   {n:"Ensemble bazin homme",pr:25000*100,cat:"clothing",em:"👔",stock:8,war:0,d:{en:"Bazin outfit, embroidered.",fr:"Ensemble bazin brodé."}},
+   {n:"Sneakers",pr:14500*100,cat:"clothing",em:"👟",stock:16,war:0,d:{en:"Sizes 40 to 45.",fr:"Pointures 40 à 45."}},
+   {n:"Sac à main",pr:9500*100,cat:"clothing",em:"👜",stock:9,war:0,d:{en:"Handbag, several colours.",fr:"Sac à main, plusieurs couleurs."}},
+   {n:"T-shirt coton",pr:3500*100,cat:"clothing",em:"👕",stock:50,war:0,d:{en:"Cotton t-shirt, sizes M to XXL.",fr:"T-shirt coton, tailles M à XXL."}},
+   {n:"Casquette",pr:3000*100,cat:"clothing",em:"🧢",stock:35,war:0,d:{en:"Adjustable cap.",fr:"Casquette réglable."}}
+ ]},
+ {id:"banjul-beauty",name:"Banjul Beauty & Cosmetics",town:"Banjul",country:"GM",cur:"GMD",items:[
+   {n:"Shea butter cream",pr:450*100,cat:"beauty",em:"🧴",stock:28,war:0,d:{en:"Natural shea butter body cream.",fr:"Crème corporelle naturelle au beurre de karité."}},
+   {n:"African black soap",pr:180*100,cat:"beauty",em:"🧼",stock:60,war:0,d:{en:"Traditional black soap bar.",fr:"Savon noir traditionnel."}},
+   {n:"Argan oil",pr:600*100,cat:"beauty",em:"💧",stock:18,war:0,d:{en:"Pure argan oil for hair and skin.",fr:"Huile d'argan pure pour cheveux et peau."}},
+   {n:"Perfume 50ml",pr:950*100,cat:"beauty",em:"🌸",stock:15,war:0,d:{en:"Long-lasting fragrance, 50 ml.",fr:"Parfum longue tenue, 50 ml."}},
+   {n:"Makeup kit",pr:750*100,cat:"beauty",em:"💄",stock:12,war:0,d:{en:"Complete makeup kit.",fr:"Kit de maquillage complet."}},
+   {n:"Lace wig",pr:3500*100,cat:"beauty",em:"💇",stock:5,war:0,d:{en:"Lace-front wig, natural look.",fr:"Perruque lace, aspect naturel."}},
+   {n:"Hair oil",pr:400*100,cat:"beauty",em:"🌿",stock:22,war:0,d:{en:"Nourishing hair oil.",fr:"Huile capillaire nourrissante."}}
+ ]}
+];
+var _mk={screen:"home",q:"",cat:"",country:"all",shopId:"",cart:{},form:{name:"",phone:"",addr:""}};
+var _mkDetail={key:"",qty:1};
+function enterAsBiz(){
+  var el=$("ob_country");
+  if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function openMarket(){
+  ui.market=_mk; _mk.screen="home"; ui.shop=null; ui.landing=null;
+  closeModal(); closeShare();
+  if(location.hash!=="#market"){ try{location.hash="market";}catch(e){} }
+  render(); window.scrollTo(0,0);
+}
+function exitMarket(){
+  ui.market=null;
+  go("home");
+}
+function mkShopById(id){ return MK_SHOPS.filter(function(s){return s.id===id;})[0]||null; }
+function mkAllItems(){
+  var out=[];
+  MK_SHOPS.forEach(function(s){
+    s.items.forEach(function(it,i){ out.push({key:s.id+":"+i,shop:s,item:it}); });
+  });
+  return out;
+}
+function mkByKey(key){
+  var p=String(key).split(":"),s=mkShopById(p[0]);
+  if(!s) return null;
+  var it=s.items[parseInt(p[1],10)];
+  return it?{key:key,shop:s,item:it}:null;
+}
+function mkDesc(it){ return (it.d&&(it.d[state.lang]||it.d.fr||it.d.en))||""; }
+function mkThumbHtml(x){
+  var grads=MK_GRADS[x.item.cat]||MK_GRADS.electronics;
+  var idx=parseInt(x.key.split(":")[1],10)||0;
+  return '<span class="mkthumb" style="background:'+grads[idx%grads.length]+'">'+
+    '<span class="demobadge">'+mkT("demo")+'</span>'+
+    '<span class="em" aria-hidden="true">'+x.item.em+'</span>'+
+    '<span class="ini2" aria-hidden="true">'+esc(initials(x.item.n))+"</span></span>";
+}
+function mkStockPill(it){
+  if(it.stock<=0) return '<span class="pill red">'+mkT("outOfStock")+"</span>";
+  if(it.stock<=5) return '<span class="pill amber">'+mkT("onlyLeft").replace("{n}",it.stock)+"</span>";
+  return '<span class="pill green">✓ '+mkT("inStock")+" · "+it.stock+"</span>";
+}
+function mkFiltered(){
+  var q=(_mk.q||"").toLowerCase();
+  return mkAllItems().filter(function(x){
+    if(_mk.country!=="all"&&x.shop.country!==_mk.country) return false;
+    if(_mk.shopId&&x.shop.id!==_mk.shopId) return false;
+    if(_mk.cat&&x.item.cat!==_mk.cat) return false;
+    if(q){
+      var hay=(x.item.n+" "+x.shop.name+" "+x.shop.town+" "+mkT("cat_"+x.item.cat)+" "+
+        MARKET_I18N.en["cat_"+x.item.cat]+" "+MARKET_I18N.fr["cat_"+x.item.cat]+" "+mkDesc(x.item)).toLowerCase();
+      if(hay.indexOf(q)<0) return false;
+    }
+    return true;
+  });
+}
+function mkStepperHtml(key){
+  var qty=_mk.cart[key]||0;
+  return '<span class="stepper"><button type="button" onclick="mkAdd(\''+key+'\',-1)" aria-label="-">−</button>'+
+    "<b>"+qty+'</b><button type="button" onclick="mkAdd(\''+key+'\',1)" aria-label="+">+</button></span>';
+}
+function mkGridHtml(){
+  var list=mkFiltered();
+  if(!list.length)
+    return '<div class="card empty"><div class="big">🔍</div><h3>'+mkT("noResults")+"</h3><p>"+mkT("noResultsSub")+
+      '</p><button class="btn primary" onclick="mkClearFilters()">'+mkT("clearFilters")+"</button></div>";
+  return '<div class="prodgrid shopgrid">'+list.map(function(x){
+    var it=x.item,qty=_mk.cart[x.key]||0,out=it.stock<=0;
+    return '<div class="prodcard'+(out?" outcard":"")+'">'+
+      '<button class="prodmain" onclick="mkDetail(\''+x.key+'\')" aria-label="'+esc(it.n)+'">'+
+      mkThumbHtml(x)+
+      '<span class="pb" style="display:block"><span class="t">'+esc(it.n)+"</span>"+
+      '<br><span class="small">'+countryCfg(x.shop.country).flag+" "+esc(x.shop.name)+" · "+esc(x.shop.town)+"</span>"+
+      '<br><b style="color:var(--blue);font-size:17px">'+fmtCur(it.pr,x.shop.cur)+"</b>"+
+      "<br>"+mkStockPill(it)+
+      (it.war?' <span class="pill green">🛡️ '+mkT("warranty").replace("{n}",it.war)+"</span>":"")+
+      "</span></button>"+
+      '<div class="addrow">'+(out
+        ? '<button class="btn" disabled>'+mkT("outOfStock")+"</button>"
+        : qty>0?mkStepperHtml(x.key)
+        : '<button class="btn primary" onclick="mkAdd(\''+x.key+'\',1)">'+icon("cart")+mkT("add")+"</button>")+
+      "</div></div>";
+  }).join("")+"</div>";
+}
+function mkCartGroups(){
+  var groups=[];
+  MK_SHOPS.forEach(function(s){
+    var lines=[];
+    s.items.forEach(function(it,i){
+      var key=s.id+":"+i,qty=_mk.cart[key]||0;
+      if(qty>0) lines.push({key:key,shop:s,item:it,qty:qty});
+    });
+    if(lines.length) groups.push({shop:s,lines:lines,
+      subtotal:lines.reduce(function(a,l){return a+l.item.pr*l.qty;},0)});
+  });
+  return groups;
+}
+function mkCartCount(){
+  return mkCartGroups().reduce(function(a,g){
+    return a+g.lines.reduce(function(b,l){return b+l.qty;},0);},0);
+}
+function mkCartTotalsText(){
+  var byCur={};
+  mkCartGroups().forEach(function(g){ byCur[g.shop.cur]=(byCur[g.shop.cur]||0)+g.subtotal; });
+  return Object.keys(byCur).map(function(c){return fmtCur(byCur[c],c);}).join(" + ");
+}
+function mkBarHtml(){
+  var n=mkCartCount();
+  if(!n) return "";
+  return '<div class="shopspacer"></div><div class="shopbar"><div class="in">'+
+    '<span style="min-width:0"><span class="tot" style="white-space:normal;font-size:16px">'+esc(mkCartTotalsText())+'</span><br>'+
+    '<span class="small">🛒 '+n+" "+mkT("itemS")+"</span></span>"+
+    '<button class="btn wa" onclick="mkGoCart()">'+icon("cart")+mkT("viewCart")+"</button>"+
+    "</div></div>";
+}
+function mkRefresh(){
+  if(!ui.market) return;
+  if(_mk.screen==="cart"){
+    var c=$("mkcartwrap"); if(c) c.innerHTML=mkCartHtml();
+  } else {
+    var g=$("mkgrid"); if(g) g.innerHTML=mkGridHtml();
+    var b=$("mkbarwrap"); if(b) b.innerHTML=mkBarHtml();
+  }
+}
+function mkAdd(key,delta){
+  var x=mkByKey(key);
+  if(!x) return;
+  var next=(_mk.cart[key]||0)+delta;
+  if(delta>0&&next>x.item.stock){ toast(mkT("maxStock").replace("{n}",x.item.stock)); return; }
+  if(next<=0) delete _mk.cart[key]; else _mk.cart[key]=Math.min(next,99);
+  mkRefresh();
+}
+function mkSetCountry(c){ _mk.country=c; render(); }
+function mkSetCat(c){ _mk.cat=c; render(); }
+function mkSetShop(id){ _mk.shopId=(_mk.shopId===id?"":id); render(); }
+function mkClearFilters(){ _mk.q=""; _mk.cat=""; _mk.country="all"; _mk.shopId=""; render(); }
+function mkGoCart(){ _mk.screen="cart"; render(); window.scrollTo(0,0); }
+function mkGoHome(){ _mk.screen="home"; render(); window.scrollTo(0,0); }
+function mkDetail(key){
+  var x=mkByKey(key);
+  if(!x) return;
+  var it=x.item,s=x.shop,out=it.stock<=0;
+  _mkDetail={key:key,qty:Math.max(1,_mk.cart[key]||1)};
+  openSheet(it.n,
+    '<div class="shopdetail mkdetail">'+mkThumbHtml(x)+
+    '<div class="row between wrapflex mt"><span style="font-size:27px;font-weight:900;color:var(--blue)">'+
+      fmtCur(it.pr,s.cur)+"</span>"+mkStockPill(it)+"</div>"+
+    '<p class="small" style="margin:2px 0">'+mkT("cat_"+it.cat)+"</p>"+
+    (mkDesc(it)?"<p>"+esc(mkDesc(it))+"</p>":"")+
+    (it.war?'<p class="notice green">🛡️ '+mkT("warranty").replace("{n}",it.war)+"</p>":"")+
+    '<div class="landing"><div class="shoprow" style="margin:14px 0">'+
+      '<span class="ini">'+esc(initials(s.name))+"</span>"+
+      '<span class="grow"><b style="color:var(--navy)">'+esc(s.name)+'</b> <span class="pill demo">'+mkT("demo")+"</span>"+
+      '<br><span class="small">📍 '+esc(s.town)+" "+countryCfg(s.country).flag+"</span></span></div></div>"+
+    (out
+      ? '<p class="notice">'+mkT("outOfStock")+"</p>"
+      : '<label class="f"><span>'+mkT("qty")+'</span></label>'+
+        '<div class="addrow" style="padding:0"><span class="stepper">'+
+        '<button type="button" onclick="mkDetailQty(-1)" aria-label="-">−</button>'+
+        '<b id="mkdq">'+_mkDetail.qty+'</b>'+
+        '<button type="button" onclick="mkDetailQty(1)" aria-label="+">+</button></span></div>'+
+        '<button class="btn primary block mt" id="mkdadd" onclick="mkDetailAdd()">'+
+        icon("cart")+mkT("add")+" · "+fmtCur(it.pr*_mkDetail.qty,s.cur)+"</button>")+
+    "</div>");
+}
+function mkDetailQty(delta){
+  var x=mkByKey(_mkDetail.key);
+  if(!x) return;
+  var next=_mkDetail.qty+delta;
+  if(delta>0&&next>x.item.stock){ toast(mkT("maxStock").replace("{n}",x.item.stock)); return; }
+  _mkDetail.qty=Math.max(1,Math.min(next,99));
+  var q=$("mkdq"); if(q) q.textContent=_mkDetail.qty;
+  var b=$("mkdadd");
+  if(b) b.innerHTML=icon("cart")+mkT("add")+" · "+fmtCur(x.item.pr*_mkDetail.qty,x.shop.cur);
+}
+function mkDetailAdd(){
+  _mk.cart[_mkDetail.key]=_mkDetail.qty;
+  closeModal(); toast(mkT("added")); mkRefresh();
+}
+function mkCartHtml(){
+  var groups=mkCartGroups();
+  if(!groups.length)
+    return '<div class="card empty"><div class="big">🛒</div><h3>'+mkT("emptyCart")+"</h3><p>"+
+      mkT("emptyCartSub")+'</p><button class="btn primary" onclick="mkGoHome()">'+
+      mkT("continueShopping")+"</button></div>";
+  var h='<div class="card"><h2>'+mkT("checkout")+"</h2>"+
+    '<label class="f"><span>'+mkT("yourName")+' *</span><input type="text" id="mk_name" value="'+
+      esc(_mk.form.name)+'" placeholder="'+esc(mkT("namePh"))+'" oninput="_mk.form.name=this.value"></label>'+
+    '<label class="f"><span>'+mkT("yourPhone")+' *</span><input type="tel" id="mk_phone" value="'+
+      esc(_mk.form.phone)+'" placeholder="+221 77 123 45 67 / +220 712 3456" oninput="_mk.form.phone=this.value"></label>'+
+    '<label class="f"><span>'+mkT("addressNote")+'</span><textarea id="mk_addr" placeholder="'+
+      esc(mkT("addressPh"))+'" oninput="_mk.form.addr=this.value">'+esc(_mk.form.addr)+"</textarea></label>"+
+    '<p class="notice amber">ℹ️ '+mkT("demoCheckoutNote")+"</p></div>";
+  h+=groups.map(function(g){
+    var s=g.shop;
+    return '<div class="card cartgroup"><div class="ghead">'+
+      '<span class="bizavatar sm" aria-hidden="true">'+esc(initials(s.name))+"</span>"+
+      '<span class="grow"><b style="color:var(--navy)">'+esc(s.name)+'</b> <span class="pill demo">'+mkT("demo")+"</span>"+
+      '<br><span class="small">📍 '+esc(s.town)+" "+countryCfg(s.country).flag+"</span></span>"+
+      '<b style="color:var(--navy)">'+fmtCur(g.subtotal,s.cur)+"</b></div>"+
+      '<div class="list">'+g.lines.map(function(l){
+        return '<div class="oline"><span class="thumbini" aria-hidden="true">'+l.item.em+"</span>"+
+          '<span class="grow"><b style="color:var(--navy)">'+esc(l.item.n)+"</b><br>"+
+          '<span class="small">'+fmtCur(l.item.pr,s.cur)+" "+mkT("each")+"</span></span>"+
+          '<span style="text-align:right"><span class="stepper" style="justify-content:flex-end">'+
+          '<button type="button" onclick="mkAdd(\''+l.key+'\',-1)" aria-label="-">−</button><b>'+l.qty+"</b>"+
+          '<button type="button" onclick="mkAdd(\''+l.key+'\',1)" aria-label="+">+</button></span>'+
+          '<b style="color:var(--navy)">'+fmtCur(l.item.pr*l.qty,s.cur)+"</b></span></div>";
+      }).join("")+"</div>"+
+      '<div class="totbox mt"><div class="row between grand" style="border:0;margin:0;padding:0"><span>'+
+        mkT("subtotal")+" · "+esc(s.name)+"</span><span>"+fmtCur(g.subtotal,s.cur)+"</span></div></div>"+
+      '<button class="btn wa block mt" onclick="mkSendOrder(\''+s.id+'\')">'+icon("wa")+mkT("orderWa")+
+        " · "+fmtCur(g.subtotal,s.cur)+"</button>"+
+      '<button class="btn block mt8" onclick="mkCopyOrder(\''+s.id+'\')">'+icon("link")+mkT("copyOrder")+"</button>"+
+      "</div>";
+  }).join("");
+  if(groups.length>1)
+    h+='<p class="notice mt">🛒 '+mkT("total")+": <b>"+esc(mkCartTotalsText())+"</b> · "+
+      groups.length+" × WhatsApp</p>";
+  return h;
+}
+function mkValidateForm(){
+  _mk.form.name=val("mk_name")||_mk.form.name.trim();
+  _mk.form.phone=val("mk_phone")||_mk.form.phone.trim();
+  _mk.form.addr=val("mk_addr");
+  if(!_mk.form.name){ toast(mkT("nameReq")); var n=$("mk_name"); if(n)n.focus(); return false; }
+  if(!_mk.form.phone||(!phoneOk(_mk.form.phone,"GM")&&!phoneOk(_mk.form.phone,"SN"))){
+    toast(mkT("phoneBad")); var p=$("mk_phone"); if(p)p.focus(); return false;
+  }
+  return true;
+}
+function mkOrderText(shopId){
+  var g=mkCartGroups().filter(function(x){return x.shop.id===shopId;})[0];
+  if(!g) return "";
+  var s=g.shop,lines=[];
+  lines.push("🛍️ *"+mkT("orderTitle")+" — "+s.name+" ("+s.town+")*");
+  lines.push("("+mkT("viaMarket")+")");
+  lines.push("");
+  g.lines.forEach(function(l){
+    lines.push("• "+l.qty+" × "+l.item.n+" — "+fmtCur(l.item.pr,s.cur)+
+      " = *"+fmtCur(l.item.pr*l.qty,s.cur)+"*");
+  });
+  lines.push("");
+  lines.push("*"+mkT("total")+": "+fmtCur(g.subtotal,s.cur)+"*");
+  lines.push("");
+  lines.push(mkT("yourName")+": "+_mk.form.name);
+  lines.push(mkT("yourPhone")+": "+_mk.form.phone);
+  if(_mk.form.addr) lines.push(mkT("addressNote")+": "+_mk.form.addr);
+  lines.push("");
+  lines.push(mkT("confirmAsk"));
+  return lines.join("\n");
+}
+function mkSendOrder(shopId){
+  if(!mkValidateForm()) return;
+  toast(mkT("openingWa"));
+  window.open(waLink("",mkOrderText(shopId)),"_blank","noopener");
+}
+function mkCopyOrder(shopId){
+  if(!mkValidateForm()) return;
+  copyText(mkOrderText(shopId),mkT("copied"));
+}
+function viewMarket(){
+  if(_mk.screen==="cart"){
+    return '<button class="btn ghost" onclick="mkGoHome()">← '+mkT("back")+"</button>"+
+      "<h1>🛒 "+mkT("yourCart")+'</h1><div id="mkcartwrap" class="mt">'+mkCartHtml()+"</div>"+
+      '<p class="small mt" style="text-align:center">Sama Biz Marketplace 🇬🇲🇸🇳 · getsamabiz.com</p>';
+  }
+  var cats=["electronics","accessories","clothing","beauty"];
+  var h='<div class="hero"><h1>'+mkT("heroTitle")+' <span class="pill demo" style="vertical-align:middle">'+mkT("demo")+"</span></h1>"+
+    "<p>"+mkT("heroSub")+"</p>"+
+    '<button class="btn onhero" onclick="exitMarket()">'+(state.biz?mkT("backBiz"):mkT("switchBiz"))+"</button></div>"+
+    '<p class="notice amber mt">ℹ️ '+mkT("demoNote")+"</p>"+
+    '<div class="searchbar mt"><div class="search">'+icon("search")+
+    '<input type="text" placeholder="'+esc(mkT("searchPh"))+'" value="'+esc(_mk.q)+
+    '" oninput="_mk.q=this.value;var g=document.getElementById(\'mkgrid\');if(g)g.innerHTML=mkGridHtml()"></div></div>'+
+    '<div class="chips mt8" role="group" aria-label="'+esc(t("country"))+'">'+
+      [["all",mkT("allCountries")],["GM","🇬🇲 The Gambia"],["SN","🇸🇳 Sénégal"]].map(function(c){
+        return '<button class="chip'+(_mk.country===c[0]?" on":"")+'" onclick="mkSetCountry(\''+c[0]+'\')">'+c[1]+"</button>";
+      }).join("")+"</div>"+
+    '<div class="chips mt8">'+
+      '<button class="chip'+(!_mk.cat?" on":"")+'" onclick="mkSetCat(\'\')">'+mkT("all")+"</button>"+
+      cats.map(function(c){
+        return '<button class="chip'+(_mk.cat===c?" on":"")+'" onclick="mkSetCat(\''+c+'\')">'+mkT("cat_"+c)+"</button>";
+      }).join("")+"</div>"+
+    '<div class="secttl"><h2>'+mkT("demoShops")+"</h2></div>"+
+    '<div class="mkshopgrid">'+MK_SHOPS.map(function(s){
+      return '<button type="button" class="mkshopcard'+(_mk.shopId===s.id?" on":"")+'" onclick="mkSetShop(\''+s.id+'\')" aria-pressed="'+(_mk.shopId===s.id)+'">'+
+        '<span class="bizavatar sm" aria-hidden="true">'+esc(initials(s.name))+"</span>"+
+        '<span class="sn">'+esc(s.name)+"</span>"+
+        '<span class="small">📍 '+esc(s.town)+" "+countryCfg(s.country).flag+" · "+
+          mkT("productsN").replace("{n}",s.items.length)+"</span>"+
+        '<span class="pill demo">'+mkT("demo")+"</span></button>";
+    }).join("")+"</div>"+
+    '<div id="mkgrid" class="mt">'+mkGridHtml()+"</div>"+
+    '<p class="small mt" style="text-align:center">Sama Biz Marketplace 🇬🇲🇸🇳 · getsamabiz.com</p>'+
+    '<div id="mkbarwrap">'+mkBarHtml()+"</div>";
+  return h;
+}
+
 ui.shop=parseShopHash();
 ui.landing=ui.shop?null:parseProductHash();
+ui.market=(!ui.shop&&!ui.landing&&location.hash==="#market")?_mk:null;
 if(ui.shop) resetShopState();
 window.addEventListener("hashchange",function(){
   ui.shop=parseShopHash();
   ui.landing=ui.shop?null:parseProductHash();
+  ui.market=(!ui.shop&&!ui.landing&&location.hash==="#market")?_mk:null;
   if(ui.shop) resetShopState();
   closeShare(); closeModal(); render(); window.scrollTo(0,0);
 });
