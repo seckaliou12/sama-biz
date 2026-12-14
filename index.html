@@ -407,6 +407,20 @@ button.item{font:inherit;color:inherit}
 .qrbig{width:min(80vw,340px);aspect-ratio:1;margin:0 auto;background:#fff;border:1px solid var(--line);
   border-radius:18px;padding:14px;box-shadow:var(--shadow)}
 .qrbig svg{width:100%;height:100%;display:block}
+.qrbig img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
+.paynumbig{font-size:34px;padding:14px 10px;background:var(--light);border:2px dashed var(--blue);border-radius:16px;margin-top:6px}
+.samaref{width:104px;height:104px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;opacity:.92}
+.samaref svg{width:100%;height:100%;display:block}
+.payqrbox{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);
+  border-radius:14px;padding:12px;background:var(--bg)}
+.payqrbox.warn{border-color:var(--amber);background:var(--amberbg)}
+.payqrbox.ok{border-color:var(--green);background:var(--greenbg)}
+.payqrbox .grow{min-width:0}
+.payqrthumb{width:76px;height:76px;flex:none;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px}
+.payqrthumb.empty{display:grid;place-items:center;font-size:28px;color:var(--muted)}
+.payprovset{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.payprovset label.f{margin-bottom:10px}
+@media(max-width:420px){.payqrbox{flex-wrap:wrap}.paynumbig{font-size:29px}}
 .payamt{font-size:38px;font-weight:900;color:var(--navy);letter-spacing:-.02em;text-align:center;line-height:1.15;overflow-wrap:break-word}
 .paynum{font-size:26px;font-weight:900;color:var(--navy);text-align:center;letter-spacing:.01em;overflow-wrap:anywhere}
 .paydone{font-size:64px;text-align:center;line-height:1.1}
@@ -1954,21 +1968,23 @@ var CROP_HANDLES=[["nw","top-left corner"],["n","top side"],["ne","top-right cor
   ["e","right side"],["se","bottom-right corner"],["s","bottom side"],
   ["sw","bottom-left corner"],["w","left side"]];
 function cropClampVal(v,lo,hi){ return Math.min(hi,Math.max(lo,v)); }
-function openCropEditor(){
-  if(!_photoSource||_photoBusy||_crop) return;
+function openCropEditor(session){
+  var sess=session||null;
+  var source=sess?sess.source:_photoSource;
+  if(!source||(!sess&&_photoBusy)||_crop) return;
   var token=_photoToken, img=new Image();
   img.onload=function(){
-    if(token!==_photoToken||_crop) return;
+    if((!sess&&token!==_photoToken)||_crop) return;
     var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
     if(!w||!h){ toast("Could not open that photo for cropping"); return; }
     $("cropModal").innerHTML=
       '<div class="overlay crop-overlay" onclick="if(event.target===this)closeCropEditor()">'+
       '<div class="sheet" role="dialog" aria-modal="true" aria-label="Crop photo">'+
-      '<div class="sheethead"><h2>✂️ Crop '+(_photoMode==="logo"?"logo":"photo")+'</h2>'+
+      '<div class="sheethead"><h2>'+(sess?esc(sess.title||"✂️ Crop"):"✂️ Crop "+(_photoMode==="logo"?"logo":"photo"))+'</h2>'+
       '<button type="button" class="xbtn" onclick="closeCropEditor()" aria-label="Cancel crop">✕</button></div>'+
-      '<p class="small crop-hint">'+(_photoMode==="logo"
+      '<p class="small crop-hint">'+(sess?(sess.hint||""):(_photoMode==="logo"
         ? 'Drag the <b>sides or corners</b> to trim your logo. <b>Square 1:1 works best</b> on receipts — or choose Free below. The bright part is your logo.'
-        : 'Drag the <b>sides or corners</b> to cut exactly what you want. Drag inside the frame to move it. The bright part is what customers will see.')+'</p>'+
+        : 'Drag the <b>sides or corners</b> to cut exactly what you want. Drag inside the frame to move it. The bright part is what customers will see.'))+'</p>'+
       '<div class="crop-stage" id="cropStage" tabindex="0" role="img" aria-label="Crop frame. Drag the sides or corners to crop, drag inside to move the frame. Arrow keys move the frame, Alt plus arrow keys resize it.">'+
       '<img id="cropImg" alt="" draggable="false">'+
       '<div class="crop-frame" id="cropFrame">'+
@@ -1983,16 +1999,16 @@ function openCropEditor(){
       }).join("")+"</div>"+
       '<div class="crop-actions">'+
       '<button type="button" class="btn" onclick="closeCropEditor()">'+t("cancel")+'</button>'+
-      '<button type="button" class="btn primary" onclick="applyCrop()">✓ Apply crop</button>'+
+      '<button type="button" class="btn primary" onclick="applyCrop()">'+(sess?esc(sess.applyLabel||"✓ Apply crop"):"✓ Apply crop")+'</button>'+
       "</div></div></div>";
-    var saved=_photoCrop, ratioKey=_photoMode==="logo"?"1:1":"free"; /* square suggested for logos */
+    var saved=sess?sess.savedRect:_photoCrop, ratioKey=sess?(sess.ratioKey||"free"):(_photoMode==="logo"?"1:1":"free"); /* square for logos + provider QRs */
     if(saved&&saved.ratioKey&&CROP_RATIOS.some(function(r){return r[0]===saved.ratioKey;}))
       ratioKey=saved.ratioKey;
-    _crop={img:img,w:w,h:h,stage:$("cropStage"),el:$("cropImg"),frame:$("cropFrame"),
+    _crop={img:img,w:w,h:h,session:sess,stage:$("cropStage"),el:$("cropImg"),frame:$("cropFrame"),
       pad:22,dispW:0,dispH:0,scale:1,minW:56,minH:56,rect:null,drag:null,
       ratioKey:ratioKey,
       ratio:(CROP_RATIOS.filter(function(r){return r[0]===ratioKey;})[0]||CROP_RATIOS[0])[2]};
-    _crop.el.src=_photoSource;
+    _crop.el.src=source;
     cropLayout(saved?cropSavedRect(saved):null);
     if(!saved&&_crop.ratio){ _crop.rect=cropFitRatio(_crop.rect); cropRender(); }
     bindCropEvents();
@@ -2000,9 +2016,9 @@ function openCropEditor(){
     try{ _crop.stage.focus({preventScroll:true}); }catch(e){ _crop.stage.focus(); }
   };
   img.onerror=function(){
-    if(token===_photoToken) toast("Could not open that photo for cropping");
+    if(sess||token===_photoToken) toast("Could not open that photo for cropping");
   };
-  img.src=_photoSource;
+  img.src=source;
 }
 function cropSavedRect(saved){
   /* source-pixel rect; legacy square crops stored {x,y,size} */
@@ -2186,9 +2202,11 @@ function cropOnResize(){
   cropLayout(src);
 }
 function closeCropEditor(){
+  var sess=_crop&&_crop.session;
   window.removeEventListener("resize",cropOnResize);
   _crop=null;
   $("cropModal").innerHTML="";
+  if(sess&&sess.onCancel&&!sess._applied) sess.onCancel();
 }
 function applyCrop(){
   var c=_crop; if(!c||!c.rect) return;
@@ -2196,7 +2214,8 @@ function applyCrop(){
            y:cropClampVal(c.rect.y/c.scale,0,c.h),
            w:Math.min(c.rect.w/c.scale,c.w),h:Math.min(c.rect.h/c.scale,c.h)};
   src.w=Math.min(src.w,c.w-src.x); src.h=Math.min(src.h,c.h-src.y);
-  var outScale=Math.min(1,(_photoMode==="logo"?512:800)/Math.max(src.w,src.h));
+  var sess=c.session||null;
+  var outScale=Math.min(1,(sess?(sess.maxOut||800):(_photoMode==="logo"?512:800))/Math.max(src.w,src.h));
   var outW=Math.max(1,Math.round(src.w*outScale));
   var outH=Math.max(1,Math.round(src.h*outScale));
   var cv=document.createElement("canvas");
@@ -2207,8 +2226,22 @@ function applyCrop(){
   try{ ctx.imageSmoothingQuality="high"; }catch(e){}
   ctx.drawImage(c.img,src.x,src.y,src.w,src.h,0,0,outW,outH);
   var data;
-  try{ data=cv.toDataURL("image/jpeg",0.85); }
+  try{
+    /* Provider QRs stay PNG (sharp modules scan reliably); fall back to
+       high-quality JPEG only if a busy background makes the PNG huge. */
+    data=(sess&&sess.png)?cv.toDataURL("image/png"):cv.toDataURL("image/jpeg",0.85);
+    if(sess&&sess.png&&data.length>700000){
+      var jpg=cv.toDataURL("image/jpeg",0.92);
+      if(jpg.length<data.length) data=jpg;
+    }
+  }
   catch(e){ toast("Crop failed — your photo is unchanged"); return; }
+  if(sess){
+    sess._applied=true;
+    closeCropEditor();
+    if(sess.onApply) sess.onApply(data,{x:src.x,y:src.y,w:src.w,h:src.h,ratioKey:c.ratioKey});
+    return;
+  }
   _photoCrop={x:src.x,y:src.y,w:src.w,h:src.h,ratioKey:c.ratioKey};
   _photoOriginal=data;   /* cropped photo becomes the Original that ✨ Enhance works on */
   _photoEnhanced=""; _photoChoice="original"; _photo=data; _photoDirty=true;
@@ -6251,21 +6284,30 @@ function loadDemo(){
   toast(sn?"Boutique DÉMO chargée 🇸🇳 — explorez librement":"DEMO shop loaded 🇬🇲 — explore freely");
 }
 
-/* ---- Encaisser / Collect: QR payment request (light, no aggregator) ----
+/* ---- Encaisser / Collect: payment request (light, no aggregator) ----
    The merchant picks Wave / Orange Money (SN) or Wave / Afrimoney /
-   QMoney (GM) — or Cash — enters the amount, and shows a big QR code
-   with the payment instructions. Money goes DIRECTLY to the merchant's
-   own mobile-money number: Sama Biz holds no wallet and never asks for
-   a PIN. The customer pays in their own app (scanning shows the
-   details; paying to the number shown is the manual path), the
-   merchant checks their app/SMS, taps "Payment received", and the sale
-   is marked paid with a receipt ready to share. Payment numbers are
+   QMoney (GM) — or Cash — chooses what the customer is buying, and
+   shows the payment screen. IMPORTANT (learned 2026-12-14, Wave
+   rejected our code with "Pas un code QR Wave"): provider apps only
+   accept their OWN proprietary QR format — Sama Biz CANNOT create a
+   Wave/Orange Money/Afrimoney/QMoney QR. So the merchant uploads a
+   photo/screenshot of their own provider QR (Settings, or right in
+   Encaisser; cropped square, saved per provider on biz.payQrImages,
+   on this phone + in backups, never published). With an uploaded QR
+   the payment screen shows it big: customer scans it in the provider
+   app and types the amount. Without one, the screen shows the number
+   + amount big with honest manual-pay instructions and only a small
+   Sama Biz reference code, clearly labelled NOT a provider QR.
+   Money goes DIRECTLY to the merchant's own mobile-money number:
+   Sama Biz holds no wallet and never asks for a PIN. The merchant
+   checks their app/SMS, taps "Payment received", and the sale is
+   marked paid with a receipt ready to share. Payment numbers are
    saved per provider on biz.payNumbers (optional field — older data
    defaults to the business WhatsApp/phone). */
 var PAY_I18N={
   en:{collect:"Collect payment",collectBtn:"Encaisser",
-    dashSub:"Show a QR code, the customer pays to your number, receipt generated.",
-    sub:"Choose what the customer is buying, how they pay, then show the QR code. The money goes directly to your number — Sama Biz holds no wallet.",
+    dashSub:"Customer scans your own provider QR or pays to your number, receipt generated.",
+    sub:"Choose what the customer is buying and how they pay, then show the payment screen. The money goes directly to your number — Sama Biz holds no wallet and cannot create a Wave / Orange Money QR code.",
     buying:"🛒 What is the customer buying?",
     buyingHint:"Tap a product to add it — the amount fills in automatically and the items appear on the receipt. Or skip and just type an amount below.",
     searchProducts:"Search your products (name, category)…",
@@ -6284,9 +6326,9 @@ var PAY_I18N={
     chooseProvider:"How will the customer pay?",amountToPay:"Amount to pay",
     paymentNumber:"Your {p} number",numberHint:"Customers pay to this number. Saved for next time — change it in Settings.",
     customerNameOpt:"Customer name (optional)",customerPhoneOpt:"Customer WhatsApp (optional, to send the request)",
-    reference:"Reference",generateQr:"Generate QR code",showAmount:"Show amount",
+    reference:"Reference",generateQr:"Show payment screen",showAmount:"Show amount",
     linkedSale:"Linked sale",balanceLeft:"Balance left",
-    scanNote:"The customer opens their {p} app, scans this QR to see the details — or pays manually to the number below. Check your {p} app or SMS before confirming: Sama Biz cannot see the payment.",
+    scanNote:"Check your {p} app or SMS that the money arrived before confirming: Sama Biz cannot see the payment.",
     cashNote:"Collect the cash, count it, then confirm below. The receipt is generated for your customer.",
     payTo:"Pay to",merchant:"Merchant",paymentReceived:"✓ Payment received",
     shareRequest:"Send request on WhatsApp",copyDetails:"Copy payment details",copied:"Payment details copied ✓",
@@ -6295,15 +6337,33 @@ var PAY_I18N={
     aboveBalance:"That is more than the balance left ({bal}). Lower the amount.",
     doneTitle:"Payment received ✓",doneSub:"{amt} by {p} · Reference {ref}. The sale is marked paid — send the receipt now:",
     viewReceipt:"View receipt",newCollection:"New collection",backHome:"Back to dashboard",
-    paymentItem:"Payment received",settingsTitle:"Payment numbers (Encaisser)",
-    settingsSub:"The number customers pay to for each provider when you tap Encaisser. Leave empty to use your WhatsApp/phone number. Money goes directly to you — Sama Biz holds no wallet and never asks for a PIN.",
+    paymentItem:"Payment received",settingsTitle:"Payment numbers & QR codes (Encaisser)",
+    settingsSub:"For each provider: the number customers pay to, plus a photo of your own QR code from that provider's app. Leave the number empty to use your WhatsApp/phone number. Money goes directly to you — Sama Biz holds no wallet, never asks for a PIN, and cannot create a provider QR code.",
     settingsDefault:"Empty = your WhatsApp/phone number",
     reqText:"💳 *Payment request — {biz}*\nAmount: *{amt}*{items}\nPay by {p} to: *{num}*\nReference: {ref}\nPlease pay in your {p} app to this number and send me the confirmation. Thank you!",
     reqCash:"💳 *Payment request — {biz}*\nAmount: *{amt}* (cash){items}\nReference: {ref}\nThank you!",
-    qrPay:"Pay in your {p} app to this number.",qrAmount:"Amount",qrNumber:"Number",qrRef:"Reference",qrCustomer:"Customer"},
+    qrPay:"Pay in your {p} app to this number.",qrAmount:"Amount",qrNumber:"Number",qrRef:"Reference",qrCustomer:"Customer",
+    qrRealTitle:"📱 Scan to pay with {p}",
+    qrRealNote:"Customer: open your {p} app, scan this QR code, then type {amt} and confirm. Check the name and number in {p} before you pay.",
+    manualTitle:"📱 Pay manually in {p} — no QR to scan",
+    manualNote:"Customer: open your {p} app, tap Send, type the number below, then type {amt} and confirm. Sama Biz cannot create a {p} QR code, so there is no {p} QR to scan here yet — please do not scan any other code in {p}.",
+    merchantCheck:"Merchant: check your {p} app or SMS that the money arrived before tapping \u201cPayment received\u201d. Sama Biz cannot see the payment.",
+    addQrBtn:"📷 Add my {p} QR photo",changeQrBtn:"📷 Change QR photo",cropQrBtn:"✂️ Crop QR",removeQrBtn:"Remove QR",
+    qrSavedStatus:"✓ Your real {p} QR is saved. In Encaisser the customer scans it with {p} and types the amount.",
+    qrMissingStatus:"⚠️ No {p} QR saved yet — the customer must pay manually to your number. Sama Biz cannot create a {p} QR code. Add a photo or screenshot of your own {p} QR (from your {p} app) so customers can scan it.",
+    qrSettingsLabel:"Your {p} QR code photo",
+    qrSettingsHint:"Open your {p} app, show your own QR code, screenshot it, then upload it here and crop tightly around the QR — keep its white border. Test it with another phone before using it with customers. Saved on this phone and in your backup; it is not published to the marketplace.",
+    qrSavedToast:"{p} QR saved ✓ Test it with another phone before using it with customers",
+    qrRemovedToast:"{p} QR removed — customers will pay manually to your number",
+    qrCropTitle:"✂️ Crop your {p} QR",
+    qrCropHint:"Drag the <b>sides or corners</b> so the frame is tight around the QR code only — keep the white border around it, cut out everything else. The bright part is what customers will scan.",
+    qrApply:"✓ Save this QR",qrUploadFail:"Could not read that photo — try another one",
+    samaRefLabel:"Sama Biz reference (for your records)",
+    samaRefNote:"⚠️ This small code is NOT a {p} QR code. Do not scan it in {p} — pay manually to the number above.",
+    typeAmount:"Type this amount in {p}:",payToNumber:"Pay to this {p} number:"},
   fr:{collect:"Encaisser",collectBtn:"Encaisser",
-    dashSub:"Montrez un QR code, le client paie sur votre numéro, reçu généré.",
-    sub:"Choisissez ce que le client achète, comment il paie, puis montrez le QR code. L'argent va directement sur votre numéro — Sama Biz ne détient aucun portefeuille.",
+    dashSub:"Le client scanne votre propre QR ou paie sur votre numéro, reçu généré.",
+    sub:"Choisissez ce que le client achète et comment il paie, puis montrez l'écran de paiement. L'argent va directement sur votre numéro — Sama Biz ne détient aucun portefeuille et ne peut pas créer un QR code Wave / Orange Money.",
     buying:"🛒 Qu'achète le client ?",
     buyingHint:"Touchez un produit pour l'ajouter — le montant se remplit tout seul et les articles apparaissent sur le reçu. Ou passez cette étape et tapez juste un montant ci-dessous.",
     searchProducts:"Rechercher vos produits (nom, catégorie)…",
@@ -6322,9 +6382,9 @@ var PAY_I18N={
     chooseProvider:"Comment le client va-t-il payer ?",amountToPay:"Montant à payer",
     paymentNumber:"Votre numéro {p}",numberHint:"Les clients paient sur ce numéro. Enregistré pour la prochaine fois — modifiable dans les Réglages.",
     customerNameOpt:"Nom du client (optionnel)",customerPhoneOpt:"WhatsApp du client (optionnel, pour envoyer la demande)",
-    reference:"Référence",generateQr:"Générer le QR code",showAmount:"Afficher le montant",
+    reference:"Référence",generateQr:"Afficher l'écran de paiement",showAmount:"Afficher le montant",
     linkedSale:"Vente liée",balanceLeft:"Reste à payer",
-    scanNote:"Le client ouvre son application {p}, scanne ce QR pour voir les détails — ou paie manuellement sur le numéro ci-dessous. Vérifiez votre application {p} ou votre SMS avant de confirmer : Sama Biz ne peut pas voir le paiement.",
+    scanNote:"Vérifiez dans votre application {p} ou votre SMS que l'argent est arrivé avant de confirmer : Sama Biz ne peut pas voir le paiement.",
     cashNote:"Encaissez les espèces, comptez-les, puis confirmez ci-dessous. Le reçu est généré pour votre client.",
     payTo:"Payer à",merchant:"Commerce",paymentReceived:"✓ Paiement reçu",
     shareRequest:"Envoyer la demande sur WhatsApp",copyDetails:"Copier les détails de paiement",copied:"Détails de paiement copiés ✓",
@@ -6333,15 +6393,33 @@ var PAY_I18N={
     aboveBalance:"C'est plus que le reste à payer ({bal}). Réduisez le montant.",
     doneTitle:"Paiement reçu ✓",doneSub:"{amt} par {p} · Référence {ref}. La vente est marquée payée — envoyez le reçu maintenant :",
     viewReceipt:"Voir le reçu",newCollection:"Nouvel encaissement",backHome:"Retour au tableau de bord",
-    paymentItem:"Encaissement",settingsTitle:"Numéros de paiement (Encaisser)",
-    settingsSub:"Le numéro sur lequel les clients paient pour chaque moyen quand vous touchez Encaisser. Laissez vide pour utiliser votre numéro WhatsApp/téléphone. L'argent va directement chez vous — Sama Biz ne détient aucun portefeuille et ne demande jamais de PIN.",
+    paymentItem:"Encaissement",settingsTitle:"Numéros et QR de paiement (Encaisser)",
+    settingsSub:"Pour chaque moyen : le numéro sur lequel les clients paient, plus une photo de votre propre QR code depuis l'application de ce moyen. Laissez le numéro vide pour utiliser votre numéro WhatsApp/téléphone. L'argent va directement chez vous — Sama Biz ne détient aucun portefeuille, ne demande jamais de PIN et ne peut pas créer un QR code Wave / Orange Money.",
     settingsDefault:"Vide = votre numéro WhatsApp/téléphone",
     reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*{items}\nPayez par {p} au : *{num}*\nRéférence : {ref}\nPayez dans votre application {p} sur ce numéro et envoyez-moi la confirmation. Merci !",
     reqCash:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}* (espèces){items}\nRéférence : {ref}\nMerci !",
-    qrPay:"Payez dans votre application {p} sur ce numéro.",qrAmount:"Montant",qrNumber:"Numéro",qrRef:"Référence",qrCustomer:"Client"},
+    qrPay:"Payez dans votre application {p} sur ce numéro.",qrAmount:"Montant",qrNumber:"Numéro",qrRef:"Référence",qrCustomer:"Client",
+    qrRealTitle:"📱 Scannez pour payer avec {p}",
+    qrRealNote:"Client : ouvrez votre application {p}, scannez ce QR code, puis tapez {amt} et confirmez. Vérifiez le nom et le numéro dans {p} avant de payer.",
+    manualTitle:"📱 Payez manuellement dans {p} — aucun QR à scanner",
+    manualNote:"Client : ouvrez votre application {p}, touchez Envoyer, tapez le numéro ci-dessous, puis tapez {amt} et confirmez. Sama Biz ne peut pas créer un QR code {p}, donc il n'y a pas encore de QR {p} à scanner ici — ne scannez aucun autre code dans {p}.",
+    merchantCheck:"Commerçant : vérifiez dans votre application {p} ou votre SMS que l'argent est arrivé avant de toucher « Paiement reçu ». Sama Biz ne peut pas voir le paiement.",
+    addQrBtn:"📷 Ajouter la photo de mon QR {p}",changeQrBtn:"📷 Changer la photo du QR",cropQrBtn:"✂️ Recadrer le QR",removeQrBtn:"Retirer le QR",
+    qrSavedStatus:"✓ Votre vrai QR {p} est enregistré. Dans Encaisser, le client le scanne avec {p} et tape le montant.",
+    qrMissingStatus:"⚠️ Aucun QR {p} enregistré pour le moment — le client devra payer manuellement sur votre numéro. Sama Biz ne peut pas créer un QR code {p}. Ajoutez une photo ou capture de votre propre QR {p} (depuis votre application {p}) pour que les clients puissent le scanner.",
+    qrSettingsLabel:"Photo de votre QR code {p}",
+    qrSettingsHint:"Ouvrez votre application {p}, affichez votre propre QR code, faites une capture d'écran, puis ajoutez-la ici et recadrez au plus près du QR — gardez sa bordure blanche. Testez-le avec un autre téléphone avant de l'utiliser avec des clients. Enregistré sur ce téléphone et dans votre sauvegarde ; il n'est pas publié sur le marché.",
+    qrSavedToast:"QR {p} enregistré ✓ Testez-le avec un autre téléphone avant de l'utiliser avec des clients",
+    qrRemovedToast:"QR {p} retiré — les clients paieront manuellement sur votre numéro",
+    qrCropTitle:"✂️ Recadrez votre QR {p}",
+    qrCropHint:"Faites glisser les <b>côtés ou les coins</b> pour serrer le cadre autour du QR code seulement — gardez la bordure blanche, coupez tout le reste. La partie claire est ce que les clients scanneront.",
+    qrApply:"✓ Enregistrer ce QR",qrUploadFail:"Impossible de lire cette photo — essayez-en une autre",
+    samaRefLabel:"Référence Sama Biz (pour vos dossiers)",
+    samaRefNote:"⚠️ Ce petit code n'est PAS un QR code {p}. Ne le scannez pas dans {p} — payez manuellement sur le numéro ci-dessus.",
+    typeAmount:"Tapez ce montant dans {p} :",payToNumber:"Payez sur ce numéro {p} :"},
   wo:{collect:"Encaisser (jot xaalis)",collectBtn:"Encaisser",
-    dashSub:"Wone QR code bi, client bi fey ci sa numéro, reçu bi génn.",
-    sub:"Tànnal li client bi di jënd, naka mu di fey, gannaaw wone QR code bi. Xaalis bi dem na ci sa numéro bu baax — Sama Biz amul portefeuille.",
+    dashSub:"Client bi scanner sa QR bu sa bopp walla fey ci sa numéro, reçu bi génn.",
+    sub:"Tànnal li client bi di jënd ak naka mu di fey, gannaaw wone écran de paiement bi. Xaalis bi dem na ci sa numéro bu baax — Sama Biz amul portefeuille te mënul sos QR code Wave / Orange Money.",
     buying:"🛒 Lan la client bi di jënd ?",
     buyingHint:"Tëral produit bi ngir yokk ko — xaalis bi dina fees boppam te articles yi dinañu feeñ ci reçu bi. Walla weesal te bindal xaalis rekk ci suuf.",
     searchProducts:"Seet sa produits (tur, catégorie)…",
@@ -6360,9 +6438,9 @@ var PAY_I18N={
     chooseProvider:"Naka client bi di fey ?",amountToPay:"Xaalis bi ñu wara fey",
     paymentNumber:"Sa numéro {p}",numberHint:"Clients yi dinañu fey ci numéro bii. Ñu aar ko ngir yoon wi ci topp — soppi ko ci Réglages.",
     customerNameOpt:"Tur client bi (optionnel)",customerPhoneOpt:"WhatsApp client bi (optionnel)",
-    reference:"Référence",generateQr:"Générer QR code bi",showAmount:"Wone xaalis bi",
+    reference:"Référence",generateQr:"Wone écran de paiement bi",showAmount:"Wone xaalis bi",
     linkedSale:"Jaay bi ñu lëkkale",balanceLeft:"Li des a fey",
-    scanNote:"Client bi na ubbi application {p} bi, scanner QR bi ngir xool détails yi — walla fey ci numéro bi ci suuf. Xool sa application {p} walla SMS bala nga confirmer : Sama Biz mënul gis fey bi.",
+    scanNote:"Xool sa application {p} walla SMS ne xaalis bi jot na bala nga confirmer : Sama Biz mënul gis fey bi.",
     cashNote:"Jël espèces yi, lim leen, gannaaw confirmer ci suuf. Reçu bi génn na ngir sa client.",
     payTo:"Feyal",merchant:"Commerce",paymentReceived:"✓ Jot naa xaalis bi",
     shareRequest:"Yónnee demande bi WhatsApp",copyDetails:"Copier détails yi",copied:"Détails yi copié nañu ✓",
@@ -6371,12 +6449,30 @@ var PAY_I18N={
     aboveBalance:"Lii ëpp na li des ({bal}). Wàññi xaalis bi.",
     doneTitle:"Jot naa xaalis bi ✓",doneSub:"{amt} ci {p} · Référence {ref}. Jaay bi marqué na fey — yónnee reçu bi léegi :",
     viewReceipt:"Xool reçu bi",newCollection:"Encaissement bu bees",backHome:"Dellu tableau de bord",
-    paymentItem:"Encaissement",settingsTitle:"Numéros de paiement (Encaisser)",
-    settingsSub:"Numéro bi clients yi di fey ci moyen bu nekk boo touché Encaisser. Bàyyi mu neen ngir jëfandikoo sa numéro WhatsApp/telefon. Xaalis bi dem na ci yaw — Sama Biz amul portefeuille te du laaj PIN mukk.",
+    paymentItem:"Encaissement",settingsTitle:"Numéros ak QR de paiement (Encaisser)",
+    settingsSub:"Ci moyen bu nekk : numéro bi clients yi di fey, ak photo sa QR code bu sa bopp ci application moyen boobu. Bàyyi numéro bi neen ngir jëfandikoo sa numéro WhatsApp/telefon. Xaalis bi dem na ci yaw — Sama Biz amul portefeuille, du laaj PIN mukk te mënul sos QR code Wave / Orange Money.",
     settingsDefault:"Neen = sa numéro WhatsApp/telefon",
     reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*{items}\nFey ci {p} ci : *{num}*\nRéférence : {ref}\nFey ci sa application {p} ci numéro bii te yónnee ma confirmation bi. Jërëjëf !",
     reqCash:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}* (espèces){items}\nRéférence : {ref}\nJërëjëf !",
-    qrPay:"Fey ci sa application {p} ci numéro bii.",qrAmount:"Montant",qrNumber:"Numéro",qrRef:"Référence",qrCustomer:"Client"}
+    qrPay:"Fey ci sa application {p} ci numéro bii.",qrAmount:"Montant",qrNumber:"Numéro",qrRef:"Référence",qrCustomer:"Client",
+    qrRealTitle:"📱 Scanner ngir fey ci {p}",
+    qrRealNote:"Client : ubbil sa application {p}, scanner QR code bii, gannaaw bindal {amt} te confirmer. Xool tur bi ak numéro bi ci {p} bala nga fey.",
+    manualTitle:"📱 Fey ci sa loxo ci {p} — amul QR bu ñu scanner",
+    manualNote:"Client : ubbil sa application {p}, tëral Envoyer, bindal numéro bi ci suuf, gannaaw bindal {amt} te confirmer. Sama Biz mënul sos QR code {p}, kon amul QR {p} bu ñu scanner fii léegi — bul scanner beneen code ci {p}.",
+    merchantCheck:"Commerçant : xool sa application {p} walla SMS ne xaalis bi jot na bala nga tëral « Paiement reçu ». Sama Biz mënul gis fey bi.",
+    addQrBtn:"📷 Yokk photo sama QR {p}",changeQrBtn:"📷 Soppi photo QR bi",cropQrBtn:"✂️ Recadrer QR bi",removeQrBtn:"Dindi QR bi",
+    qrSavedStatus:"✓ Sa QR {p} bu dëgg aar nañu ko. Ci Encaisser client bi dina ko scanner ci {p} te bind xaalis bi.",
+    qrMissingStatus:"⚠️ Amul QR {p} bu ñu aar léegi — client bi dina fey ci sa numéro ci loxo. Sama Biz mënul sos QR code {p}. Yokkal photo walla capture sa QR {p} bu sa bopp (ci sa application {p}) ngir clients yi mën ko scanner.",
+    qrSettingsLabel:"Photo sa QR code {p}",
+    qrSettingsHint:"Ubbil sa application {p}, wone sa QR code bu sa bopp, def capture d\'écran, gannaaw yokk ko fii te recadrer ko ci QR bi rekk — bàyyi bordure bu weex bi. Jéemal ko ak beneen telefon bala nga jëfandikoo ko ak clients. Ñu aar ko ci telefon bii ak ci sa sauvegarde ; duñu ko publier ci marché bi.",
+    qrSavedToast:"QR {p} aar nañu ko ✓ Jéemal ko ak beneen telefon bala nga jëfandikoo ko ak clients",
+    qrRemovedToast:"QR {p} dindi nañu ko — clients yi dinañu fey ci sa numéro ci loxo",
+    qrCropTitle:"✂️ Recadrer sa QR {p}",
+    qrCropHint:"Yëngal <b>côtés yi walla coins yi</b> ngir cadre bi serré ci QR code bi rekk — bàyyi bordure bu weex bi, dogal li des yépp. Partie bu leer bi mooy li clients yi di scanner.",
+    qrApply:"✓ Aar QR bii",qrUploadFail:"Mënul jàng photo bii — jéemal beneen",
+    samaRefLabel:"Référence Sama Biz (ngir sa dossiers)",
+    samaRefNote:"⚠️ Code bu ndaw bii QR {p} lañuul. Bul ko scanner ci {p} — fey ci sa loxo ci numéro bi ci kaw.",
+    typeAmount:"Bindal xaalis bii ci {p} :",payToNumber:"Feyal ci numéro {p} bii :"}
 };
 function payT(k){ var d=PAY_I18N[state.lang]||PAY_I18N.en; return d[k]||PAY_I18N.en[k]||k; }
 function payFill(s,map){
@@ -6401,13 +6497,102 @@ function payNumberFor(p){
   var saved=state.biz&&state.biz.payNumbers&&state.biz.payNumbers[p];
   return saved||payDefaultNumber();
 }
+/* Merchant's OWN provider QR photo, per provider, on biz.payQrImages.
+   Saved immediately on upload/crop/remove (independent of Save
+   profile), on this phone + in backups, never published. */
+function payQrImageFor(p){
+  var v=state.biz&&state.biz.payQrImages&&state.biz.payQrImages[p];
+  return (typeof v==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(v))?v:"";
+}
+function payQrSave(p,data){
+  if(!state.biz)return;
+  if(!state.biz.payQrImages)state.biz.payQrImages={};
+  if(data)state.biz.payQrImages[p]=data; else delete state.biz.payQrImages[p];
+  save();
+}
+function payQrUploadBtn(p,ctx,cls){
+  var label=payFill(payT(payQrImageFor(p)?"changeQrBtn":"addQrBtn"),{p:p});
+  return '<label class="btn '+(cls||"")+'" style="cursor:pointer">'+esc(label)+
+    '<input type="file" accept="image/*" style="display:none" onchange="pickPayQrPhoto(this,\''+p+'\',\''+ctx+'\')"></label>';
+}
+function payQrStatusHtml(p,ctx){
+  var img=payQrImageFor(p);
+  return '<div class="payqrbox '+(img?"ok":"warn")+'">'+
+    (img?'<img class="payqrthumb" src="'+esc(img)+'" alt="'+esc(p)+' QR code">'
+        :'<span class="payqrthumb empty" aria-hidden="true">📷</span>')+
+    '<div class="grow"><p class="small" style="margin:0 0 8px;color:var(--ink)">'+
+    esc(payFill(payT(img?"qrSavedStatus":"qrMissingStatus"),{p:p}))+'</p>'+
+    '<div class="row wrapflex">'+payQrUploadBtn(p,ctx,"sm")+
+    (img?'<button type="button" class="btn sm" onclick="cropSavedPayQr(\''+p+'\',\''+ctx+'\')">'+payT("cropQrBtn")+'</button>'+
+         '<button type="button" class="btn sm ghost" onclick="removePayQr(\''+p+'\',\''+ctx+'\')">'+payT("removeQrBtn")+'</button>':"")+
+    "</div></div></div>";
+}
+function payQrRefresh(p,ctx){
+  if(ctx==="settings"){
+    var cfg=countryCfg(_bsCountry||bizCountryCode());
+    var i=cfg.topProviders.indexOf(p), el=i>=0?$("bs_payqr_"+i):null;
+    if(el){ el.innerHTML=payQrStatusHtml(p,"settings"); return; }
+  }
+  if(ctx==="collect"&&_pay) render();
+}
+function openPayQrCrop(p,source,ctx){
+  openCropEditor({source:source,ratioKey:"1:1",maxOut:900,png:true,
+    title:payFill(payT("qrCropTitle"),{p:p}),
+    hint:payFill(payT("qrCropHint"),{p:p}),
+    applyLabel:payT("qrApply"),
+    onApply:function(data){
+      payQrSave(p,data);
+      toast(payFill(payT("qrSavedToast"),{p:p}));
+      payQrRefresh(p,ctx);
+    }});
+}
+function pickPayQrPhoto(input,p,ctx){
+  var f=input.files&&input.files[0];
+  input.value="";
+  if(!f)return;
+  if(ctx==="collect"&&_pay&&_pay.step==="form")payCapture(); /* keep typed amount/items */
+  var img=new Image(), url=URL.createObjectURL(f);
+  img.onload=function(){
+    URL.revokeObjectURL(url);
+    var sc=Math.min(1,1600/Math.max(img.width,img.height));
+    var cv=document.createElement("canvas");
+    cv.width=Math.max(1,Math.round(img.width*sc));
+    cv.height=Math.max(1,Math.round(img.height*sc));
+    var c2=cv.getContext("2d");
+    c2.fillStyle="#FFFFFF"; c2.fillRect(0,0,cv.width,cv.height);
+    c2.imageSmoothingEnabled=true;
+    try{ c2.imageSmoothingQuality="high"; }catch(e){}
+    c2.drawImage(img,0,0,cv.width,cv.height);
+    openPayQrCrop(p,cv.toDataURL("image/jpeg",0.92),ctx);
+  };
+  img.onerror=function(){
+    URL.revokeObjectURL(url);
+    toast(payT("qrUploadFail"));
+  };
+  img.src=url;
+}
+function cropSavedPayQr(p,ctx){
+  var img=payQrImageFor(p); if(!img)return;
+  if(ctx==="collect"&&_pay&&_pay.step==="form")payCapture();
+  openPayQrCrop(p,img,ctx);
+}
+function removePayQr(p,ctx){
+  if(ctx==="collect"&&_pay&&_pay.step==="form")payCapture();
+  payQrSave(p,"");
+  toast(payFill(payT("qrRemovedToast"),{p:p}));
+  payQrRefresh(p,ctx);
+}
 function paySettingsHtml(code){
   var cfg=countryCfg(code);
   return cfg.topProviders.map(function(p,i){
     var saved=(state.biz&&state.biz.payNumbers&&state.biz.payNumbers[p])||"";
-    return '<label class="f"><span>'+esc(p)+' <span class="hint">('+payT("settingsDefault")+')</span></span>'+
+    return '<div class="payprovset"><label class="f"><span>'+esc(p)+' <span class="hint">('+payT("settingsDefault")+')</span></span>'+
       '<input type="tel" id="bs_pay_'+i+'" value="'+esc(saved)+'" placeholder="'+
-      esc(payDefaultNumber()||cfg.phoneExample)+'" autocomplete="tel"></label>';
+      esc(payDefaultNumber()||cfg.phoneExample)+'" autocomplete="tel"></label>'+
+      '<p class="small" style="font-weight:800;color:var(--navy);margin:0 0 6px">'+
+      esc(payFill(payT("qrSettingsLabel"),{p:p}))+'</p>'+
+      '<div id="bs_payqr_'+i+'">'+payQrStatusHtml(p,"settings")+"</div>"+
+      '<p class="small mt8">'+esc(payFill(payT("qrSettingsHint"),{p:p}))+"</p></div>";
   }).join("");
 }
 var _pay=null;
@@ -6714,7 +6899,8 @@ function payFormHtml(){
     h+='<label class="f mt"><span>'+esc(payFill(payT("paymentNumber"),{p:_pay.provider}))+'</span>'+
       '<input type="tel" id="pay_number" value="'+esc(_pay.numbers[_pay.provider]||"")+
       '" placeholder="'+cfg.phoneExample+'" autocomplete="tel">'+
-      '<span class="hint">'+payT("numberHint")+"</span></label>";
+      '<span class="hint">'+payT("numberHint")+"</span></label>"+
+      '<div class="mt">'+payQrStatusHtml(_pay.provider,"collect")+"</div>";
   }
   h+='<div class="f2"><label class="f"><span>'+payT("customerNameOpt")+'</span>'+
     '<input type="text" id="pay_custname" value="'+esc(_pay.customerName)+'" autocomplete="name"></label>'+
@@ -6760,7 +6946,8 @@ function payGenerate(){
   _pay.step="qr"; render(); window.scrollTo(0,0);
 }
 function payPayloadText(){
-  var lines=["SAMA BIZ — "+payT("collect").toUpperCase(),
+  var lines=[_pay.provider==="Cash"?"SAMA BIZ — "+payT("collect").toUpperCase()
+      :"SAMA BIZ REFERENCE — NOT A "+_pay.provider.toUpperCase()+" QR CODE",
     payT("merchant")+": "+state.biz.name,
     _pay.provider];
   lines.push(payT("qrAmount")+": "+(_pay.amount/100)+" "+cur()+" ("+fmt(_pay.amount)+")");
@@ -6809,12 +6996,41 @@ function payQrHtml(){
     h+='<div class="paydone mt" aria-hidden="true">💵</div>'+
       '<p class="mt8">'+payT("cashNote")+"</p>";
   } else {
-    h+='<div class="qrbig mt">'+qrSvg(payPayloadText(),payT("collect")+" QR — "+_pay.provider+" "+fmt(_pay.amount))+"</div>"+
-      '<p class="small mt" style="margin-bottom:2px">'+payFill(payT("payTo"),{})+" · "+esc(state.biz.name)+
-      " ("+esc(_pay.provider)+')</p>'+
-      '<div class="paynum">'+esc(_pay.numbers[_pay.provider]||"")+"</div>"+
-      '<div class="notice amber mt" style="text-align:left">ℹ️ '+
-      esc(payFill(payT("scanNote"),{p:_pay.provider}))+"</div>";
+    var qrImg=payQrImageFor(_pay.provider), payNum=_pay.numbers[_pay.provider]||"";
+    if(qrImg){
+      /* Merchant's real provider QR, big: scan in the provider app,
+         then type the amount (provider QRs carry no amount here). */
+      h+='<p class="mt" style="font-weight:900;color:var(--navy);font-size:18px;margin-bottom:8px">'+
+        esc(payFill(payT("qrRealTitle"),{p:_pay.provider}))+"</p>"+
+        '<div class="qrbig"><img src="'+esc(qrImg)+'" alt="'+esc(_pay.provider)+' QR code — '+esc(state.biz.name)+'"></div>'+
+        '<div class="notice green mt" style="text-align:left">'+
+        esc(payFill(payT("qrRealNote"),{p:_pay.provider,amt:fmt(_pay.amount)}))+"</div>"+
+        '<p class="small mt" style="margin-bottom:2px">'+esc(payFill(payT("payToNumber"),{p:_pay.provider}))+
+        " · "+esc(state.biz.name)+"</p>"+
+        '<div class="paynum">'+esc(payNum)+"</div>"+
+        '<div class="notice amber mt" style="text-align:left">ℹ️ '+
+        esc(payFill(payT("merchantCheck"),{p:_pay.provider}))+"</div>";
+    } else {
+      /* No provider QR uploaded: NEVER show a Sama-made code as
+         scannable by the provider app. Number + amount big, manual
+         instructions, add-QR button for the merchant, and only a
+         small Sama reference code, labelled not for the provider. */
+      h+='<div class="notice amber mt" style="text-align:left"><b>'+
+        esc(payFill(payT("manualTitle"),{p:_pay.provider}))+"</b><br>"+
+        esc(payFill(payT("manualNote"),{p:_pay.provider,amt:fmt(_pay.amount)}))+"</div>"+
+        '<p class="small mt" style="margin-bottom:2px">'+esc(payFill(payT("payToNumber"),{p:_pay.provider}))+
+        " · "+esc(state.biz.name)+"</p>"+
+        '<div class="paynum paynumbig">'+esc(payNum)+"</div>"+
+        '<p class="small mt" style="margin-bottom:2px">'+esc(payFill(payT("typeAmount"),{p:_pay.provider}))+"</p>"+
+        '<div class="payamt" style="font-size:34px">'+fmt(_pay.amount)+"</div>"+
+        '<div class="mt">'+payQrUploadBtn(_pay.provider,"collect","block")+"</div>"+
+        '<div class="notice amber mt" style="text-align:left">ℹ️ '+
+        esc(payFill(payT("merchantCheck"),{p:_pay.provider}))+"</div>"+
+        '<div class="dashed"></div><p class="small" style="margin-bottom:6px">'+payT("samaRefLabel")+"</p>"+
+        '<div class="samaref">'+qrSvg(payPayloadText(),payT("samaRefLabel"))+"</div>"+
+        '<p class="small mt8" style="color:var(--red);font-weight:800">'+
+        esc(payFill(payT("samaRefNote"),{p:_pay.provider}))+"</p>";
+    }
   }
   var linked=_pay.orderId?orderById(_pay.orderId):null;
   var its=linked?linked.items:_pay.items;
