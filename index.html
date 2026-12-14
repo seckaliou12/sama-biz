@@ -564,7 +564,7 @@ input[type=color]{width:58px;height:48px;border:1.5px solid var(--line);border-r
 .sheet .navsec{margin:18px 2px 8px}
 /* dashboard quick actions + setup checklist + monthly bars */
 .quickgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media(min-width:760px){.quickgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:760px){.quickgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .quickbtn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:var(--card);
   border:1.5px solid var(--line);border-radius:var(--radius);padding:14px;min-height:92px;color:var(--ink);box-shadow:var(--shadow)}
 .quickbtn:active{border-color:var(--blue);background:var(--light)}
@@ -647,7 +647,7 @@ var LS_KEY = "samaBiz.v1";
 var state = load() || {biz:null,products:[],customers:[],orders:[],warranties:[],seq:0,lang:"en",plan:"free"};
 var ui = {view:"home",dashFilter:"30",dashFrom:"",dashTo:"",prodQ:"",prodFilter:"all",custQ:"",
   ordQ:"",ordFilter:"all",recQ:"",warQ:"",orderDraft:null,editId:null,
-  repPeriod:"month",repFrom:"",repTo:""};
+  repPeriod:"month",repFrom:"",repTo:"",debtQ:"",debtFilter:"all"};
 function load(){ try{ var s = localStorage.getItem(LS_KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ toast("Storage full — export a backup in Settings"); } }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
@@ -1532,7 +1532,10 @@ var ICONS={
  ig:'<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/>',
  chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
  link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 1 0-6.4-6.4l-1.5 1.5"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 1 0 6.4 6.4l1.5-1.5"/>',
- qr:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 13.5h3v3h-3zM20.5 13.5v.01M13.5 20.5v.01M17.5 17.5h3v3h-3z"/>'
+ qr:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 13.5h3v3h-3zM20.5 13.5v.01M13.5 20.5v.01M17.5 17.5h3v3h-3z"/>',
+ book:'<path d="M5 3h13a1 1 0 0 1 1 1v17H6a2 2 0 0 1-2-2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/><path d="M9 7h6"/>',
+ moon:'<path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/>',
+ gift:'<rect x="3.5" y="8" width="17" height="4"/><path d="M5.5 12v9h13v-9M12 8v13"/><path d="M12 8a3 3 0 1 1 3-3c0 2-3 3-3 3zM12 8a3 3 0 1 0-3-3c0 2 3 3 3 3z"/>'
 };
 function icon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+'</svg>'; }
 
@@ -1757,8 +1760,8 @@ function quickReceipt(){
 /* Navigation in logical sections; every existing feature stays. */
 var NAV_SECTIONS=[
   ["navBusiness",[["home","home"],["products","box"],["customers","users"],["orders","cart"]]],
-  ["navFinancial",[["collect","qr"],["receipts","receipt"],["reports","chart"]]],
-  ["navGrowth",[["catalogue","grid"],["marketplace","cart"]]],
+  ["navFinancial",[["collect","qr"],["debts","book"],["closing","moon"],["receipts","receipt"],["reports","chart"]]],
+  ["navGrowth",[["catalogue","grid"],["marketplace","cart"],["referral","gift"]]],
   ["navSettingsSec",[["warranties","shield"],["plans","crown"],["settings","gear"],["account","users"]]]
 ];
 function navLabel(view){
@@ -1766,6 +1769,7 @@ function navLabel(view){
   if(view==="collect") return payT("collect");
   if(view==="marketplace") return mkT("marketplace");
   if(view==="account") return sbSession()?sbT("account"):sbT("signUp");
+  if(view==="debts"||view==="closing"||view==="referral") return stkT(view);
   return t(view);
 }
 function navAction(view){
@@ -1816,7 +1820,7 @@ function render(){
     bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+t(n[0])+"</a>";}).join("")+
     '<button class="fab" onclick="newOrder()" aria-label="'+t("newSale")+'">'+icon("plus")+t("newSale")+"</button>"+
     '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" onclick="go(\'orders\');return false">'+icon("cart")+t("orders")+"</a>"+
-    '<button class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","founder"].indexOf(ui.view)>=0?"on":"")+'" onclick="moreSheet()">'+icon("dots")+t("more")+"</button>";
+    '<button class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","closing","referral","founder"].indexOf(ui.view)>=0?"on":"")+'" onclick="moreSheet()">'+icon("dots")+t("more")+"</button>";
   var v=$("view");
   if(ui.shop){
     $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
@@ -1836,7 +1840,8 @@ function render(){
   if(ui.view==="founder"){ v.innerHTML=viewFounder(); return; }
   if(!state.biz){ v.innerHTML=viewOnboarding(); return; }
   var views={home:viewDashboard,products:viewProducts,customers:viewCustomers,orders:viewOrders,reports:viewReports,
-    receipts:viewReceipts,warranties:viewWarranties,catalogue:viewCatalogue,plans:viewPlans,settings:viewSettings,collect:viewCollect,founder:viewFounder};
+    receipts:viewReceipts,warranties:viewWarranties,catalogue:viewCatalogue,plans:viewPlans,settings:viewSettings,collect:viewCollect,
+    debts:viewDebts,closing:viewClosing,referral:viewReferral,founder:viewFounder};
   v.innerHTML=(views[ui.view]||viewDashboard)();
   if(ui.view==="home") bindDash();
 }
@@ -1867,7 +1872,9 @@ function moreSheet(){
     h+='<div class="navsec">'+esc(uxT(sec[0]))+"</div>"+
       sec[1].filter(function(n){return n[0]!=="account";}).map(function(n){
         var sub=n[0]==="collect"?esc(activeCountry().topProviders.join(" · "))+" · "+t("cash")
-              :n[0]==="marketplace"?mkT("shopAsCustomer"):"";
+              :n[0]==="marketplace"?mkT("shopAsCustomer")
+              :n[0]==="debts"?esc(fmt(debtTotals().total))+" · "+stkT("totalOwed")
+              :n[0]==="referral"?stkT("referralCardSub"):"";
         return '<button class="item" onclick="'+navAction(n[0])+'"><span class="thumbini">'+icon(n[1])+
           '</span><span class="grow"><span class="t">'+esc(navLabel(n[0]))+"</span>"+
           (sub?'<br><span class="s">'+sub+"</span>":"")+"</span></button>";
@@ -2025,7 +2032,8 @@ function viewDashboard(){
   var collected=ords.reduce(function(a,o){return a+Math.min(o.amountPaid,orderTotal(o));},0);
   var debtOrds=live.filter(function(o){return o.payStatus!=="refunded"&&orderBalance(o)>0;})
     .sort(function(a,b){return orderBalance(b)-orderBalance(a);});
-  var outstanding=debtOrds.reduce(function(a,o){return a+orderBalance(o);},0);
+  var debtTot=debtTotals();
+  var outstanding=debtTot.total;
   var activeProducts=state.products.filter(function(p){return !p.archived;});
   var low=activeProducts.filter(function(p){return p.stock!=null&&p.stock<=3;})
     .sort(function(a,b){return a.stock-b.stock;});
@@ -2046,7 +2054,7 @@ function viewDashboard(){
   var months=[5,4,3,2,1,0].map(monthAgg);
   var maxMonth=Math.max.apply(null,months.map(function(m){return m.sales;}).concat([1]));
   var delta=lastMonth.sales>0?Math.round((thisMonth.sales-lastMonth.sales)/lastMonth.sales*100):null;
-  var isNew=!state.biz.demo&&!activeProducts.length&&!state.orders.length&&!state.customers.length;
+  var isNew=!state.biz.demo&&!activeProducts.length&&!state.orders.length&&!state.customers.length&&!(state.debts&&state.debts.length);
 
   var h='<div class="row between wrapflex"><div class="row" style="min-width:0">'+bizAvatarHtml("lg")+
     '<div style="min-width:0"><h1 style="overflow-wrap:break-word">'+esc(state.biz.name)+'</h1><p class="small" style="margin:0">'+t("tagline")+
@@ -2066,6 +2074,11 @@ function viewDashboard(){
       '<span class="qt">'+uxT("createReceipt")+'</span><span class="qs">'+uxT("createReceiptSub")+"</span></button>"+
     '<button class="quickbtn" onclick="openCollect()">'+icon("qr")+
       '<span class="qt">💳 '+payT("collect")+'</span><span class="qs">'+uxT("collectSub")+"</span></button>"+
+    '<button class="quickbtn" onclick="go(\'debts\')">'+icon("book")+
+      '<span class="qt">📒 '+stkT("debts")+'</span><span class="qs">'+
+      (outstanding>0?fmt(outstanding)+" · "+stkT("totalOwed"):stkT("noDebtsTitle"))+"</span></button>"+
+    '<button class="quickbtn" onclick="closingOpen(dateInputVal(Date.now()))">'+icon("moon")+
+      '<span class="qt">🌙 '+stkT("closing")+'</span><span class="qs">'+stkT("salesOfDay")+": "+fmt(todaySales)+"</span></button>"+
     "</div>";
 
   h+=cloudDashCardHtml();
@@ -2099,15 +2112,17 @@ function viewDashboard(){
   }
 
   /* Alerts: debts, low stock, expiring warranties */
-  if(debtOrds.length){
-    h+='<div class="secttl"><h2>💸 '+uxT("debtors")+' · '+fmt(outstanding)+'</h2>'+
-      '<button class="btn ghost sm" onclick="go(\'orders\')">'+t("viewAll")+'</button></div><div class="list">'+
-      debtOrds.slice(0,4).map(function(o){
-        var cust=customerById(o.customerId);
-        return '<button class="item" onclick="orderDetail(\''+o.id+'\')"><span class="thumbini">💸</span>'+
-          '<span class="grow"><span class="t">'+esc(cust?cust.name:(o.customerName||t("walkIn")))+'</span><br>'+
-          '<span class="s">'+esc(o.receiptNo)+" · "+fmtDay(o.createdAt)+'</span></span>'+
-          '<span><span class="amt">'+fmt(orderBalance(o))+'</span><br>'+payPill(o)+"</span></button>";
+  if(debtTot.open.length){
+    h+='<div class="secttl"><h2>📒 '+uxT("debtors")+' · '+fmt(outstanding)+'</h2>'+
+      '<button class="btn ghost sm" onclick="go(\'debts\')">'+t("viewAll")+'</button></div><div class="list">'+
+      debtTot.open.slice().sort(function(a,b){
+        var oa=debtIsOverdue(a)?0:1,ob=debtIsOverdue(b)?0:1;
+        return oa!==ob?oa-ob:b.remaining-a.remaining;
+      }).slice(0,4).map(function(e){
+        return '<button class="item" onclick="debtDetail(\''+e.kind+"','"+e.id+'\')"><span class="thumbini">💸</span>'+
+          '<span class="grow"><span class="t">'+esc(e.name)+'</span><br>'+
+          '<span class="s">'+(e.kind==="order"?esc(e.ref):stkT("manualDebt"))+" · "+fmtDay(e.date)+'</span></span>'+
+          '<span><span class="amt">'+fmt(e.remaining)+'</span><br>'+debtDuePill(e)+"</span></button>";
       }).join("")+"</div>";
   }
   if(low.length){
@@ -2174,6 +2189,7 @@ function viewDashboard(){
     '<div class="grow"><h3 style="margin:0">'+t("shareGrow")+'</h3>'+
     '<p class="small" style="margin:2px 0 0">'+t("shareGrowSub")+'</p></div>'+
     '<button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+t("shareBtn")+"</button></div>";
+  h+=stickyDashCardsHtml();
   h+=founderDashCardHtml();
   return h;
 }
@@ -5257,7 +5273,9 @@ function customerSpent(id){
 }
 function customerOwes(id){
   return state.orders.filter(function(o){return o.customerId===id&&o.status!=="cancelled"&&o.payStatus!=="refunded";})
-    .reduce(function(s,o){return s+orderBalance(o);},0);
+    .reduce(function(s,o){return s+orderBalance(o);},0)
+    +(state.debts||[]).filter(function(d){return d.customerId===id;})
+      .reduce(function(s,d){return s+manualDebtRemaining(d);},0);
 }
 function viewCustomers(){
   return '<div class="row between wrapflex"><div><h1>'+t("customers")+'</h1><p class="small">'+t("everyCustomer")+'</p></div>'+
@@ -5320,6 +5338,7 @@ function customerDetail(id){
     '<div class="row mt wrapflex">'+
     (c.phone?'<a class="btn wa grow" target="_blank" rel="noopener" href="'+waLink(c.phone,"Hello "+c.name+", this is "+state.biz.name+".")+'">'+icon("wa")+"WhatsApp</a>":"")+
     '<button class="btn primary grow" onclick="closeModal();newOrder(\''+c.id+'\')">'+icon("plus")+t("newSale")+"</button>"+
+    '<button class="btn grow" onclick="closeModal();debtForm(null,\''+c.id+'\')">📒 '+stkT("addDebt")+"</button>"+
     '<button class="btn grow" onclick="customerForm(\''+c.id+'\')">'+t("edit")+"</button></div>"+
     '<h3 class="mt">'+t("purchaseHistory")+'</h3>'+
     (ords.length?'<div class="list">'+ords.map(orderItem).join("")+"</div>":'<p class="small">No purchases yet.</p>'));
@@ -5558,8 +5577,10 @@ function saveOrder(){
     warrantyMonths:Math.max(0,parseInt(val("of_war"),10)||0),serial:val("of_serial"),
     docType:d.docType==="invoice"?"invoice":"receipt",
     dueDate:(tt.balance>0&&val("of_due"))?new Date(val("of_due")+"T12:00:00").getTime():null,
-    createdAt:Date.now(),stockApplied:false};
+    initialPaid:tt.paid,createdAt:Date.now(),stockApplied:false};
   state.orders.unshift(o);
+  if(tt.paid>0)recordPaymentEvent({orderId:o.id,amt:Math.min(tt.paid,tt.total),
+    method:o.method,provider:o.provider,kind:"sale",at:o.createdAt});
   applyStock(o);
   if(o.warrantyMonths>0){
     var exp=new Date(); exp.setMonth(exp.getMonth()+o.warrantyMonths);
@@ -5613,23 +5634,29 @@ function methodLabel(o){
 function setOrderStatus(id,s){ var o=orderById(id); o.status=s; applyStock(o); save(); orderDetail(id); toast("Status: "+s); }
 function setPayStatus(id,s){
   var o=orderById(id);
+  var before=o.amountPaid||0;
   if(s==="paid"){o.amountPaid=orderTotal(o);o.payStatus="paid";}
   else if(s==="unpaid"){o.amountPaid=0;o.payStatus="unpaid";}
   else if(s==="refunded"){o.payStatus="refunded";}
   else {o.payStatus="partial"; if(o.amountPaid>=orderTotal(o))o.amountPaid=0;}
+  if(o.amountPaid!==before&&s!=="refunded")
+    recordPaymentEvent({orderId:id,amt:o.amountPaid-before,method:o.method,provider:o.provider,kind:"debt"});
   save(); orderDetail(id); toast("Payment updated");
 }
 function recordPayment(id){
   var o=orderById(id), amt=parseMoney(val("od_addpay"));
   if(amt<=0){toast("Enter the payment amount");return;}
+  var applied=Math.min(amt,orderBalance(o));
   o.amountPaid=Math.min(orderTotal(o),o.amountPaid+amt);
   o.payStatus=o.amountPaid>=orderTotal(o)?"paid":"partial";
+  if(applied>0)recordPaymentEvent({orderId:id,amt:applied,method:o.method,provider:o.provider,kind:"debt"});
   save(); orderDetail(id); toast("Payment recorded ✓");
 }
 function deleteOrder(id){
   confirmSheet("Delete this order?","The receipt "+orderById(id).receiptNo+" will be removed and stock restored.","Delete",function(){
     var o=orderById(id); o.status="cancelled"; applyStock(o);
     state.orders=state.orders.filter(function(x){return x.id!==id;});
+    state.payments=(state.payments||[]).filter(function(p){return p.orderId!==id;});
     save(); ui.view="orders"; render(); toast("Order deleted");
   });
 }
@@ -5740,7 +5767,8 @@ function reportPeriodName(){
 function viewReports(){
   var r=reportRange(), cur=computeReport(r.start,r.end), prev=computeReport(r.prevStart,r.prevEnd);
   var allOpen=state.orders.filter(function(o){return o.status!=="cancelled"&&o.payStatus!=="refunded";})
-    .reduce(function(s,o){return s+orderBalance(o);},0);
+    .reduce(function(s,o){return s+orderBalance(o);},0)
+    +(state.debts||[]).reduce(function(s,d){return s+manualDebtRemaining(d);},0);
   var h='<div class="row between wrapflex"><div><h1>📊 '+t("reports")+'</h1><p class="small">'+t("reportsSub")+"</p></div>"+
     bizAvatarHtml("lg")+"</div>";
   h+='<div class="chips mt">'+[["week",t("week")],["month",t("month")],["year",t("year")],["custom",t("custom")]]
@@ -6692,6 +6720,11 @@ function viewPlans(){
              :p.id==="free"?uxT("switchFree")
              :uxT("upgradeTo").replace("{plan}",p.name))+"</button></div>";
     }).join("")+"</div>";
+  var refN=Math.min((state.referral?state.referral.invites.length:0),3);
+  h+='<div class="card sharecard mt"><span class="sharedisc sd-wa">'+icon("gift")+"</span>"+
+    '<div class="grow"><h3 style="margin:0">🎁 '+stkT("referral")+" · "+refN+'/3</h3>'+
+    '<p class="small" style="margin:2px 0 0">'+stkT("referralSub")+"</p></div>"+
+    '<button class="btn primary" onclick="go(\'referral\')">'+stkT("shareWa")+"</button></div>";
   /* Manual activation today + aggregator interface for tomorrow */
   h+='<div class="card mt"><h2>'+uxT("manualTitle")+"</h2><ol style='margin:0;padding-left:20px'>"+
     "<li>"+esc(uxT("manual1").replace("{pay}",cfg.payText[state.lang]||cfg.payText.en))+"</li>"+
@@ -6852,7 +6885,7 @@ function importBackup(input){
     try{
       var data=JSON.parse(rd.result);
       if(!data||!data.biz||!Array.isArray(data.orders))throw new Error("bad");
-      state=data; save(); ui.view="home"; render(); toast("Backup imported ✓");
+      state=data; ensureStickyState(); save(); ui.view="home"; render(); toast("Backup imported ✓");
     }catch(e){ toast("That file is not a Sama Biz backup"); }
   };
   rd.readAsText(f);
@@ -6874,6 +6907,7 @@ function removeDemo(){
   });
 }
 function loadDemo(){
+  var keepReferredBy=state.referredBy||"";
   /* Demo follows the chosen country: a Senegalese merchant explores a
      Mbour / FCFA / +221 shop, a Gambian merchant the Banjul one. */
   var code=state.biz?bizCountryCode():(_ob.country||"GM"), sn=code==="SN";
@@ -6924,7 +6958,17 @@ function loadDemo(){
       currency:"GMD",footer:"Thank you! Keep your receipt for warranty claims.",logo:"",social:"",
       publicPhone:true,publicAddress:true,demo:true,createdAt:now-20*day},
     products:[p1,p2,p3,p4],customers:[c1,c2,c3],orders:[],warranties:[]};
+  o2.dueDate=now-1*day; o4.dueDate=now+3*day;
   [o4,o3,o2,o1].forEach(function(o){o.receiptNo=nextReceiptNo();state.orders.unshift(o);});
+  var demoDebtAmt=sn?1500000:300000, demoDebtPaid=sn?500000:100000;
+  state.debts=[{id:uid(),customerId:c2.id,customerName:c2.name,phone:c2.phone,
+    amount:demoDebtAmt,initialPaid:0,date:now-5*day,dueDate:now-1*day,
+    note:sn?"Crédit démo — accessoires pris à crédit":"Demo credit — accessories taken on credit",
+    repayments:[{id:uid(),amt:demoDebtPaid,method:"mobile",provider:"Wave",at:now-2*day}],
+    createdAt:now-5*day}];
+  if(keepReferredBy)state.referredBy=keepReferredBy;
+  ensureStickyState();
+  recordPaymentEvent({debtId:state.debts[0].id,amt:demoDebtPaid,method:"mobile",provider:"Wave",kind:"debt",at:now-2*day});
   var exp=new Date(now-2*day); exp.setMonth(exp.getMonth()+12);
   state.warranties=[{id:uid(),orderId:o1.id,receiptNo:o1.receiptNo,customerId:c1.id,customerName:c1.name,
     productName:p1.name,serial:"358240051111110",start:now-2*day,expiry:exp.getTime(),months:12,
@@ -7757,6 +7801,7 @@ function payConfirm(){
     o.provider=cash?"":_pay.provider;
     if(_pay.ref&&_pay.ref!==o.receiptNo)o.ref=_pay.ref;
     o.payStatus=o.amountPaid>=orderTotal(o)?"paid":"partial";
+    recordPaymentEvent({orderId:o.id,amt:_pay.amount,method:o.method,provider:o.provider,kind:"debt"});
     _pay.doneOrderId=o.id;
   } else {
     var customerId=null, customerName=_pay.customerName||t("walkIn");
@@ -7792,8 +7837,9 @@ function payConfirm(){
       amountPaid:_pay.amount,method:cash?"cash":"mobile",provider:cash?"":_pay.provider,
       ref:_pay.ref,status:"completed",payStatus:bal>0?"partial":"paid",
       warrantyMonths:warMonths,serial:serial,
-      docType:bal>0?"invoice":"receipt",dueDate:null,createdAt:Date.now(),stockApplied:false};
+      docType:bal>0?"invoice":"receipt",dueDate:null,initialPaid:_pay.amount,createdAt:Date.now(),stockApplied:false};
     state.orders.unshift(no);
+    recordPaymentEvent({orderId:no.id,amt:_pay.amount,method:no.method,provider:no.provider,kind:"sale",at:no.createdAt});
     applyStock(no);
     if(warMonths>0&&warItem){
       var exp=new Date(); exp.setMonth(exp.getMonth()+warMonths);
@@ -9418,6 +9464,845 @@ function fdForecastHtml(){
     fdTargetsHtml();
   return h;
 }
+
+/* ---- Sticky daily features: customer debt ledger (Crédit / Leb),
+   end-of-day closing, referral (invite 3 shop owners -> Pro free
+   3 months, activated manually after verification — never faked).
+   Manual debts, payment events, closings and referral invites live
+   in the main state, so backups include them. Payment events are
+   recorded for every collection from now on (initial sale payment,
+   debt repayment, Encaisser confirmation); older orders are
+   backfilled once with their paid amount at the order date. */
+var STK_I18N={
+ en:{debts:"Customer debts",closing:"Close day",referral:"Referral",
+  debtsSub:"Who owes you money — unpaid receipts and manual credit (Leb) in one list.",
+  addDebt:"Add a debt",totalOwed:"Total owed to you",overdue:"Overdue",
+  debtorsN:"{n} customer(s) owe you",fOverdue:"Overdue",fOrders:"From receipts",
+  fManual:"Manual credit",fSettled:"Settled",searchDebtPh:"Search name or receipt…",
+  noDebtsTitle:"No debts here ✓",noDebtsSub:"Unpaid or partly paid sales appear here automatically. You can also add a manual credit (Leb) for money owed outside a receipt.",
+  dueOn:"due {d}",dueToday:"due today",dueIn:"due in {n} day(s)",overdueBy:"{n} day(s) late",
+  manualDebt:"Manual credit",fromReceipt:"Receipt {no}",remaining:"Still owed",
+  recordRepay:"Record a repayment",repayAmt:"Amount repaid",repayMethod:"Paid by",
+  repayDate:"Date",repaySaved:"Repayment recorded ✓",debtSaved:"Debt saved ✓",
+  debtSettled:"Debt fully settled 🎉",remindWa:"WhatsApp reminder",
+  noPhoneHint:"Add the customer's phone number to send a WhatsApp reminder.",
+  openOrder:"Open order",editDebt:"Edit debt",deleteDebt:"Delete debt",
+  deleteDebtQ:"This manual debt and its repayment history will be removed.",
+  newCustomerOpt:"— New customer / name only —",existingCustomer:"Existing customer",
+  amountOwed:"Total amount owed",alreadyPaid:"Already repaid (optional)",
+  debtDate:"Date of the debt",dueDateOpt:"Due date (optional)",noteOpt:"Note (optional)",
+  notePh:"e.g. Took 2 bags of rice, pays after harvest…",history:"Repayment history",
+  noHistory:"No repayment recorded yet.",enterAmount:"Enter an amount above 0",
+  enterName:"Enter the customer name",paidTooMuch:"Already repaid cannot be more than the amount owed",
+  dueBeforeDate:"The due date is before the debt date",
+  reminderTpl:"Hello {name}, friendly reminder from *{biz}* 🙏\nYou still owe *{amt}* ({ref}).\nYou can pay by cash or mobile money ({pay}). Thank you very much!",
+  reminderDueTpl:"Hello {name}, friendly reminder from *{biz}* 🙏\nYou still owe *{amt}* ({ref}), due on {due}.\nYou can pay by cash or mobile money ({pay}). Thank you very much!",
+  closingSub:"Close the shop in 30 seconds: today's sales, money collected, expenses and what should be in the drawer.",
+  salesOfDay:"Sales of the day",ordersOfDay:"{n} order(s)",collectedBy:"Collected by",
+  collectedTotal:"Total collected",expenses:"Expenses of the day",addExpense:"Add an expense",
+  expLabelPh:"e.g. Transport, stock, electricity…",expAmount:"Amount",
+  paidCash:"Cash (drawer)",paidMobile:"Mobile money",debtsGiven:"New credit given",
+  debtsCollected:"Old debts collected",openingCash:"Cash in drawer at opening",
+  expectedDrawer:"Expected in drawer",countedCash:"Cash counted now (optional)",
+  difference:"Difference",netAfterExp:"Collected − expenses",
+  drawerNote:"Expected drawer = opening cash + cash collected − expenses paid in cash. Mobile money stays in your Wave / Orange Money account, not in the drawer.",
+  saveClosing:"Save this closing",closingSaved:"Day closed ✓",closingUpdated:"Closing updated ✓",
+  closingHistory:"Past closings",noClosings:"No closing saved yet. Your saved days will appear here.",
+  deleteClosing:"Delete closing",deleteClosingQ:"This saved closing will be removed. Sales and payments are not changed.",
+  closedToday:"Today is closed ✓",notClosedYet:"Today is not closed yet",
+  closingDate:"Day to close",closeDayBtn:"Close the day",viewClosing:"View",
+  sumTitle:"🌙 *End of day — {biz}*",sumSales:"🧾 Sales: *{amt}* ({n} orders)",
+  sumCollected:"✅ Collected: *{amt}*",sumExpenses:"💸 Expenses: {amt}",
+  sumDebts:"📒 New credit given: {given} · Old debts collected: {collected}",
+  sumDrawer:"💵 Expected in drawer: *{amt}*",sumCounted:"Counted: {amt} (difference {diff})",
+  referralSub:"Invite 3 fellow shop owners to Sama Biz and unlock Pro free for 3 months.",
+  yourCode:"Your referral code",yourLink:"Your invite link",copyCode:"Copy code",
+  copyLink:"Copy link",shareWa:"Share on WhatsApp",addInvite:"I invited a shop owner",
+  inviteName:"Shop owner / shop name",invitePhone:"Their WhatsApp (optional)",
+  invites:"Your invites",noInvites:"No invite recorded yet. Share your link, then add each shop owner you invited here.",
+  claimed:"Claimed",verified:"Verified ✓",progressOf:"{n} of 3 shop owners invited",
+  claimReward:"Claim my 3 months Pro free",claimTitle:"Claim your reward",
+  claimNote:"Send this claim to the Sama Biz team. We check that the 3 shops are real and active, then we activate Pro free for 3 months on your business manually. Nothing is activated automatically inside the app — that is how we keep the offer honest for everyone.",
+  copyClaim:"Copy my claim",invitedBy:"You joined with referral code {code} — it is included in your claim.",
+  inviteTpl:"Salaam! I use *Sama Biz* to manage my shop: receipts, customer debts (Leb), stock and end-of-day closing, on my phone. It is free to start 🇸🇳🇬🇲\nOpen it here: {link}\nMy referral code: *{code}*",
+  inviteSaved:"Invite recorded ✓",needMore:"Invite {n} more shop owner(s) to unlock Pro free for 3 months.",
+  readyClaim:"🎉 3 shop owners invited — you can claim Pro free for 3 months!",
+  manualVerify:"Invites are tracked on this phone and verified manually by the Sama Biz team before Pro is activated.",
+  referralCardSub:"Invite 3 shop owners → Pro free for 3 months.",
+  claimIntro:"Sama Biz referral claim — Pro free 3 months",
+  claimBiz:"Business: {biz}",claimCode:"My referral code: {code}",
+  claimInvites:"Shop owners I invited:",claimBy:"I joined with code: {code}"},
+ fr:{debts:"Crédits clients",closing:"Clôturer la journée",referral:"Parrainage",
+  debtsSub:"Qui vous doit de l'argent — reçus impayés et crédits manuels (Leb) dans une seule liste.",
+  addDebt:"Ajouter un crédit",totalOwed:"Total qu'on vous doit",overdue:"En retard",
+  debtorsN:"{n} client(s) vous doivent de l'argent",fOverdue:"En retard",fOrders:"Reçus",
+  fManual:"Crédits manuels",fSettled:"Soldés",searchDebtPh:"Rechercher un nom ou un reçu…",
+  noDebtsTitle:"Aucun crédit ici ✓",noDebtsSub:"Les ventes impayées ou partiellement payées apparaissent ici automatiquement. Vous pouvez aussi ajouter un crédit manuel (Leb) pour de l'argent dû hors reçu.",
+  dueOn:"échéance {d}",dueToday:"échéance aujourd'hui",dueIn:"échéance dans {n} jour(s)",overdueBy:"{n} jour(s) de retard",
+  manualDebt:"Crédit manuel",fromReceipt:"Reçu {no}",remaining:"Reste à payer",
+  recordRepay:"Enregistrer un remboursement",repayAmt:"Montant remboursé",repayMethod:"Payé par",
+  repayDate:"Date",repaySaved:"Remboursement enregistré ✓",debtSaved:"Crédit enregistré ✓",
+  debtSettled:"Crédit entièrement soldé 🎉",remindWa:"Rappel WhatsApp",
+  noPhoneHint:"Ajoutez le numéro du client pour envoyer un rappel WhatsApp.",
+  openOrder:"Ouvrir la commande",editDebt:"Modifier le crédit",deleteDebt:"Supprimer le crédit",
+  deleteDebtQ:"Ce crédit manuel et son historique de remboursements seront supprimés.",
+  newCustomerOpt:"— Nouveau client / nom seulement —",existingCustomer:"Client existant",
+  amountOwed:"Montant total dû",alreadyPaid:"Déjà remboursé (optionnel)",
+  debtDate:"Date du crédit",dueDateOpt:"Date d'échéance (optionnel)",noteOpt:"Note (optionnel)",
+  notePh:"ex. A pris 2 sacs de riz, paie après la récolte…",history:"Historique des remboursements",
+  noHistory:"Aucun remboursement enregistré.",enterAmount:"Entrez un montant supérieur à 0",
+  enterName:"Entrez le nom du client",paidTooMuch:"Le déjà remboursé ne peut pas dépasser le montant dû",
+  dueBeforeDate:"L'échéance est avant la date du crédit",
+  reminderTpl:"Bonjour {name}, petit rappel amical de *{biz}* 🙏\nIl vous reste *{amt}* à payer ({ref}).\nVous pouvez payer en espèces ou par mobile money ({pay}). Merci beaucoup !",
+  reminderDueTpl:"Bonjour {name}, petit rappel amical de *{biz}* 🙏\nIl vous reste *{amt}* à payer ({ref}), échéance le {due}.\nVous pouvez payer en espèces ou par mobile money ({pay}). Merci beaucoup !",
+  closingSub:"Fermez la boutique en 30 secondes : ventes du jour, argent encaissé, dépenses et ce qui doit rester dans la caisse.",
+  salesOfDay:"Ventes du jour",ordersOfDay:"{n} commande(s)",collectedBy:"Encaissé par",
+  collectedTotal:"Total encaissé",expenses:"Dépenses du jour",addExpense:"Ajouter une dépense",
+  expLabelPh:"ex. Transport, stock, électricité…",expAmount:"Montant",
+  paidCash:"Espèces (caisse)",paidMobile:"Mobile money",debtsGiven:"Nouveaux crédits donnés",
+  debtsCollected:"Anciens crédits récupérés",openingCash:"Espèces en caisse à l'ouverture",
+  expectedDrawer:"Attendu dans la caisse",countedCash:"Espèces comptées maintenant (optionnel)",
+  difference:"Différence",netAfterExp:"Encaissé − dépenses",
+  drawerNote:"Caisse attendue = espèces à l'ouverture + espèces encaissées − dépenses payées en espèces. Le mobile money reste sur votre compte Wave / Orange Money, pas dans la caisse.",
+  saveClosing:"Enregistrer cette clôture",closingSaved:"Journée clôturée ✓",closingUpdated:"Clôture mise à jour ✓",
+  closingHistory:"Clôtures passées",noClosings:"Aucune clôture enregistrée. Vos journées clôturées apparaîtront ici.",
+  deleteClosing:"Supprimer la clôture",deleteClosingQ:"Cette clôture enregistrée sera supprimée. Les ventes et paiements ne changent pas.",
+  closedToday:"Aujourd'hui est clôturé ✓",notClosedYet:"Aujourd'hui n'est pas encore clôturé",
+  closingDate:"Jour à clôturer",closeDayBtn:"Clôturer la journée",viewClosing:"Voir",
+  sumTitle:"🌙 *Fin de journée — {biz}*",sumSales:"🧾 Ventes : *{amt}* ({n} commandes)",
+  sumCollected:"✅ Encaissé : *{amt}*",sumExpenses:"💸 Dépenses : {amt}",
+  sumDebts:"📒 Nouveaux crédits : {given} · Anciens crédits récupérés : {collected}",
+  sumDrawer:"💵 Attendu en caisse : *{amt}*",sumCounted:"Compté : {amt} (différence {diff})",
+  referralSub:"Invitez 3 commerçants sur Sama Biz et débloquez Pro gratuit pendant 3 mois.",
+  yourCode:"Votre code de parrainage",yourLink:"Votre lien d'invitation",copyCode:"Copier le code",
+  copyLink:"Copier le lien",shareWa:"Partager sur WhatsApp",addInvite:"J'ai invité un commerçant",
+  inviteName:"Nom du commerçant / de la boutique",invitePhone:"Son WhatsApp (optionnel)",
+  invites:"Vos invitations",noInvites:"Aucune invitation enregistrée. Partagez votre lien, puis ajoutez ici chaque commerçant invité.",
+  claimed:"Déclaré",verified:"Vérifié ✓",progressOf:"{n} commerçant(s) invité(s) sur 3",
+  claimReward:"Réclamer mes 3 mois Pro gratuits",claimTitle:"Réclamer votre récompense",
+  claimNote:"Envoyez cette demande à l'équipe Sama Biz. Nous vérifions que les 3 boutiques sont réelles et actives, puis nous activons Pro gratuit 3 mois sur votre commerce, manuellement. Rien n'est activé automatiquement dans l'app — c'est ainsi que l'offre reste honnête pour tout le monde.",
+  copyClaim:"Copier ma demande",invitedBy:"Vous avez rejoint avec le code {code} — il est inclus dans votre demande.",
+  inviteTpl:"Salaam ! J'utilise *Sama Biz* pour gérer ma boutique : reçus, crédits clients (Leb), stock et clôture de journée, sur mon téléphone. C'est gratuit pour commencer 🇸🇳🇬🇲\nOuvre-le ici : {link}\nMon code de parrainage : *{code}*",
+  inviteSaved:"Invitation enregistrée ✓",needMore:"Invitez encore {n} commerçant(s) pour débloquer Pro gratuit 3 mois.",
+  readyClaim:"🎉 3 commerçants invités — vous pouvez réclamer Pro gratuit 3 mois !",
+  manualVerify:"Les invitations sont suivies sur ce téléphone et vérifiées manuellement par l'équipe Sama Biz avant l'activation de Pro.",
+  referralCardSub:"Invitez 3 commerçants → Pro gratuit 3 mois.",
+  claimIntro:"Demande de parrainage Sama Biz — Pro gratuit 3 mois",
+  claimBiz:"Commerce : {biz}",claimCode:"Mon code de parrainage : {code}",
+  claimInvites:"Commerçants que j'ai invités :",claimBy:"J'ai rejoint avec le code : {code}"},
+ wo:{debts:"Leb yi (crédits)",closing:"Tëj bés bi",referral:"Parrainage",
+  debtsSub:"Ñi la am bor — reçus yu ñu feyagul ak leb yu nga bind, lépp ci benn liste.",
+  addDebt:"Yokk leb",totalOwed:"Lépp li ñu la am bor",overdue:"Ñaaw na (retard)",
+  debtorsN:"{n} client(s) am nañu la bor",fOverdue:"Retard",fOrders:"Reçus yi",
+  fManual:"Leb yu bind",fSettled:"Fey nañu lépp",searchDebtPh:"Seet tur walla reçu…",
+  noDebtsTitle:"Amul leb fii ✓",noDebtsSub:"Ventes yu ñu feyagul walla fey nañu xaaj, dinañu feeñ fii. Mën nga yokk itam leb bu nga bind.",
+  dueOn:"échéance {d}",dueToday:"échéance tey",dueIn:"échéance ci {n} bés",overdueBy:"{n} bés retard",
+  manualDebt:"Leb bu bind",fromReceipt:"Reçu {no}",remaining:"Li des ngir fey",
+  recordRepay:"Bind fey bi",repayAmt:"Xaalis bi ñu fey",repayMethod:"Fey nañu ak",
+  repayDate:"Bés bi",repaySaved:"Fey bi bind nañu ko ✓",debtSaved:"Leb bi bind nañu ko ✓",
+  debtSettled:"Leb bi fey nañu ko lépp 🎉",remindWa:"Rappel WhatsApp",
+  noPhoneHint:"Yokk numéro client bi ngir yónnee rappel WhatsApp.",
+  openOrder:"Ubbi commande bi",editDebt:"Soppi leb bi",deleteDebt:"Far leb bi",
+  deleteDebtQ:"Leb bii ak fey yi ñu bind, dinañu far.",
+  newCustomerOpt:"— Client bu bees / tur rekk —",existingCustomer:"Client bu am",
+  amountOwed:"Bor bi lépp",alreadyPaid:"Li ñu fey ba noppi (optionnel)",
+  debtDate:"Bésu leb bi",dueDateOpt:"Échéance (optionnel)",noteOpt:"Note (optionnel)",
+  notePh:"Misaal: Jël na 2 saaku ceeb, dina fey ginnaaw récolte…",history:"Fey yi ñu bind",
+  noHistory:"Amul fey bu ñu bind ba léegi.",enterAmount:"Dugal xaalis bu ëpp 0",
+  enterName:"Dugal turu client bi",paidTooMuch:"Li ñu fey mënul ëpp bor bi",
+  dueBeforeDate:"Échéance bi jiitu na bésu leb bi",
+  reminderTpl:"Salaam {name}, rappel bu ndaw bu *{biz}* 🙏\nDes na la *{amt}* ngir fey ({ref}).\nMën nga fey espèces walla mobile money ({pay}). Jërëjëf lool!",
+  reminderDueTpl:"Salaam {name}, rappel bu ndaw bu *{biz}* 🙏\nDes na la *{amt}* ngir fey ({ref}), échéance {due}.\nMën nga fey espèces walla mobile money ({pay}). Jërëjëf lool!",
+  closingSub:"Tëj boutique bi ci 30 secondes : ventes yu tey, xaalis bi nga jot, dépenses yi ak li wara des ci caisse bi.",
+  salesOfDay:"Ventes yu bés bi",ordersOfDay:"{n} commande(s)",collectedBy:"Jot nañu ak",
+  collectedTotal:"Lépp li nga jot",expenses:"Dépenses yu bés bi",addExpense:"Yokk dépense",
+  expLabelPh:"Misaal: Transport, stock, courant…",expAmount:"Xaalis",
+  paidCash:"Espèces (caisse)",paidMobile:"Mobile money",debtsGiven:"Leb yu bees yu nga joxe",
+  debtsCollected:"Leb yu mag yi nga jot",openingCash:"Espèces ci caisse bi suba",
+  expectedDrawer:"Li wara am ci caisse bi",countedCash:"Espèces yi nga waññ léegi (optionnel)",
+  difference:"Différence",netAfterExp:"Jot − dépenses",
+  drawerNote:"Caisse bi : espèces suba + espèces yu nga jot − dépenses espèces. Mobile money des na ci sa compte Wave / Orange Money, du ci caisse bi.",
+  saveClosing:"Bind clôture bii",closingSaved:"Bés bi tëj nañu ko ✓",closingUpdated:"Clôture bi soppi nañu ko ✓",
+  closingHistory:"Clôtures yu weesu",noClosings:"Amul clôture bu ñu bind. Sa bés yu tëj dinañu feeñ fii.",
+  deleteClosing:"Far clôture bi",deleteClosingQ:"Clôture bii dina far. Ventes ak paiements duñu soppi.",
+  closedToday:"Tey tëj nañu ko ✓",notClosedYet:"Tey tëjagul ba léegi",
+  closingDate:"Bés bi nga bëgg a tëj",closeDayBtn:"Tëj bés bi",viewClosing:"Xool",
+  sumTitle:"🌙 *Tëj bés bi — {biz}*",sumSales:"🧾 Ventes : *{amt}* ({n} commandes)",
+  sumCollected:"✅ Jot : *{amt}*",sumExpenses:"💸 Dépenses : {amt}",
+  sumDebts:"📒 Leb yu bees : {given} · Leb yu mag yu jot : {collected}",
+  sumDrawer:"💵 Li wara am ci caisse : *{amt}*",sumCounted:"Waññ : {amt} (différence {diff})",
+  referralSub:"Inviter 3 commerçants ci Sama Biz te débloquer Pro gratuit 3 weer.",
+  yourCode:"Sa code parrainage",yourLink:"Sa lien invitation",copyCode:"Copier code bi",
+  copyLink:"Copier lien bi",shareWa:"Partager ci WhatsApp",addInvite:"Inviter naa commerçant",
+  inviteName:"Turu commerçant / boutique bi",invitePhone:"WhatsApp-am (optionnel)",
+  invites:"Sa invitations",noInvites:"Amul invitation bu ñu bind. Partager sa lien, ginnaaw bi yokk commerçant bu nekk bu nga inviter fii.",
+  claimed:"Déclaré",verified:"Vérifié ✓",progressOf:"{n} commerçant(s) invité(s) ci 3",
+  claimReward:"Réclamer sama 3 weer Pro gratuit",claimTitle:"Réclamer sa récompense",
+  claimNote:"Yónnee demande bii équipe Sama Biz. Dinañu seet ndax 3 boutiques yi dëgg lañu te actif lañu, ginnaaw bi activer Pro gratuit 3 weer ci sa commerce, manuellement. Amul lu ñu activer automatiquement ci app bi.",
+  copyClaim:"Copier sama demande",invitedBy:"Dugg nga ak code {code} — am na ci sa demande.",
+  inviteTpl:"Salaam! Dama jëfandikoo *Sama Biz* ngir gérer sama boutique : reçus, leb clients, stock ak tëj bés bi, ci sama telefon. Gratuit la ngir tambali 🇸🇳🇬🇲\nUbbi ko fii : {link}\nSama code parrainage : *{code}*",
+  inviteSaved:"Invitation bi bind nañu ko ✓",needMore:"Inviter {n} commerçant(s) yu des ngir débloquer Pro gratuit 3 weer.",
+  readyClaim:"🎉 3 commerçants invités — mën nga réclamer Pro gratuit 3 weer!",
+  manualVerify:"Invitations yi ñu ngi ci telefon bii, équipe Sama Biz dina leen vérifier manuellement bala Pro activé.",
+  referralCardSub:"Inviter 3 commerçants → Pro gratuit 3 weer.",
+  claimIntro:"Demande parrainage Sama Biz — Pro gratuit 3 weer",
+  claimBiz:"Commerce : {biz}",claimCode:"Sama code parrainage : {code}",
+  claimInvites:"Commerçants yi ma inviter :",claimBy:"Dugg naa ak code : {code}"}
+};
+function stkT(k){ var d=STK_I18N[state.lang]||STK_I18N.en; return d[k]||STK_I18N.en[k]||k; }
+function stkFill(s,map){ return String(s).replace(/\{(\w+)\}/g,function(m,k){return map[k]!=null?map[k]:m;}); }
+
+function ensureStickyState(){
+  if(!Array.isArray(state.debts))state.debts=[];
+  if(!Array.isArray(state.closings))state.closings=[];
+  if(!Array.isArray(state.payments))state.payments=[];
+  if(!state.referral||typeof state.referral!=="object")state.referral={code:"",invites:[]};
+  if(!Array.isArray(state.referral.invites))state.referral.invites=[];
+  if(!state.paymentsInit){
+    /* One-time backfill: each existing order's paid amount counts as
+       collected on its creation date, with its recorded method. */
+    (state.orders||[]).forEach(function(o){
+      var amt=Math.min(o.amountPaid||0,orderTotal(o));
+      if(amt>0&&o.payStatus!=="refunded")
+        state.payments.push({id:uid(),orderId:o.id,debtId:null,amt:amt,
+          method:o.method||"cash",provider:o.provider||"",kind:"sale",at:o.createdAt});
+    });
+    state.paymentsInit=true;
+  }
+}
+function recordPaymentEvent(ev){
+  ensureStickyState();
+  if(!ev||!ev.amt)return;
+  state.payments.push({id:uid(),orderId:ev.orderId||null,debtId:ev.debtId||null,
+    amt:ev.amt,method:ev.method||"cash",provider:ev.provider||"",
+    kind:ev.kind||"sale",at:ev.at||Date.now()});
+}
+function parseReferralLink(){
+  try{
+    var code="";
+    var m=location.search.match(/[?&]ref=([A-Za-z0-9-]{3,24})/);
+    if(m)code=m[1];
+    if(!code){ m=location.hash.match(/^#ref=([A-Za-z0-9-]{3,24})$/); if(m)code=m[1]; }
+    if(code&&code.toUpperCase()!==String(state.referral&&state.referral.code||"").toUpperCase()){
+      state.referredBy=code.toUpperCase(); save();
+    }
+  }catch(e){}
+}
+
+/* ---------- debt ledger ---------- */
+function debtById(id){ return (state.debts||[]).filter(function(d){return d.id===id;})[0]||null; }
+function manualDebtPaid(d){
+  return (d.repayments||[]).reduce(function(s,r){return s+(r.amt||0);},0);
+}
+function manualDebtRemaining(d){ return Math.max(0,(d.amount||0)-manualDebtPaid(d)); }
+function dayStartTs(ts){ var d=new Date(ts); return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); }
+function debtEntries(){
+  ensureStickyState();
+  var out=[];
+  state.orders.forEach(function(o){
+    if(o.status==="cancelled"||o.payStatus==="refunded")return;
+    var rem=orderBalance(o); if(rem<=0)return;
+    var cust=customerById(o.customerId);
+    out.push({kind:"order",id:o.id,name:cust?cust.name:(o.customerName||t("walkIn")),
+      phone:cust?(cust.phone||""):"",total:orderTotal(o),paid:Math.min(o.amountPaid||0,orderTotal(o)),
+      remaining:rem,date:o.createdAt,due:o.dueDate||null,ref:o.receiptNo,note:""});
+  });
+  state.debts.forEach(function(d){
+    var cust=d.customerId?customerById(d.customerId):null;
+    out.push({kind:"manual",id:d.id,name:cust?cust.name:(d.customerName||t("walkIn")),
+      phone:d.phone||(cust?(cust.phone||""):""),total:d.amount||0,paid:manualDebtPaid(d),
+      remaining:manualDebtRemaining(d),date:d.date||d.createdAt,due:d.dueDate||null,
+      ref:"",note:d.note||""});
+  });
+  return out;
+}
+function debtIsOverdue(e){
+  return e.remaining>0&&e.due&&dayStartTs(e.due)<dayStartTs(Date.now());
+}
+function debtTotals(){
+  var open=debtEntries().filter(function(e){return e.remaining>0;});
+  var overdue=open.filter(debtIsOverdue);
+  return {open:open,total:open.reduce(function(s,e){return s+e.remaining;},0),
+    overdueTotal:overdue.reduce(function(s,e){return s+e.remaining;},0),
+    overdueCount:overdue.length,customers:open.length};
+}
+function debtDuePill(e){
+  if(e.remaining<=0)return '<span class="pill green">✓ '+stkT("fSettled")+"</span>";
+  if(!e.due)return "";
+  var days=Math.round((dayStartTs(e.due)-dayStartTs(Date.now()))/86400000);
+  if(days<0)return '<span class="pill red">⏰ '+stkFill(stkT("overdueBy"),{n:-days})+"</span>";
+  if(days===0)return '<span class="pill amber">⏰ '+stkT("dueToday")+"</span>";
+  return '<span class="pill amber">'+stkFill(stkT("dueIn"),{n:days})+"</span>";
+}
+function viewDebts(){
+  var tot=debtTotals();
+  var filters=[["all",t("all")],["overdue",stkT("fOverdue")],["order",stkT("fOrders")],
+    ["manual",stkT("fManual")],["settled",stkT("fSettled")]];
+  var h='<div class="row between wrapflex"><div><h1>📒 '+stkT("debts")+'</h1><p class="small">'+stkT("debtsSub")+"</p></div>"+
+    '<button class="btn primary" onclick="debtForm()">'+icon("plus")+stkT("addDebt")+"</button></div>";
+  h+='<div class="grid stats mt">'+
+    stat(stkT("totalOwed"),fmt(tot.total),stkFill(stkT("debtorsN"),{n:tot.customers}),tot.total>0?"warn":"good")+
+    stat(stkT("overdue"),fmt(tot.overdueTotal),tot.overdueCount+" · "+stkT("fOverdue"),tot.overdueTotal>0?"warn":"")+
+    "</div>";
+  h+='<div class="chips mt">'+filters.map(function(f){
+      return '<button class="chip'+(ui.debtFilter===f[0]?" on":"")+'" onclick="ui.debtFilter=\''+f[0]+'\';render()">'+f[1]+"</button>";
+    }).join("")+"</div>";
+  h+='<div class="searchbar mt"><div class="search">'+icon("search")+
+    '<input type="text" placeholder="'+esc(stkT("searchDebtPh"))+'" value="'+esc(ui.debtQ||"")+
+    '" oninput="ui.debtQ=this.value;refreshDebtList()"></div></div>';
+  h+='<div id="debtlist" class="mt">'+debtListHtml()+"</div>";
+  return h;
+}
+function refreshDebtList(){ var el=$("debtlist"); if(el)el.innerHTML=debtListHtml(); }
+function debtListHtml(){
+  var q=String(ui.debtQ||"").toLowerCase();
+  var list=debtEntries().filter(function(e){
+    if(ui.debtFilter==="settled")return e.kind==="manual"&&e.remaining<=0;
+    if(e.remaining<=0)return false;
+    if(ui.debtFilter==="overdue"&&!debtIsOverdue(e))return false;
+    if(ui.debtFilter==="order"&&e.kind!=="order")return false;
+    if(ui.debtFilter==="manual"&&e.kind!=="manual")return false;
+    return true;
+  }).filter(function(e){
+    return !q||(e.name+" "+e.ref+" "+e.phone).toLowerCase().indexOf(q)>=0;
+  }).sort(function(a,b){
+    var oa=debtIsOverdue(a)?0:1,ob=debtIsOverdue(b)?0:1;
+    if(oa!==ob)return oa-ob;
+    var da=a.due||Infinity,db=b.due||Infinity;
+    if(da!==db)return da-db;
+    return b.remaining-a.remaining;
+  });
+  if(!list.length)
+    return '<div class="card empty"><div class="big">📒</div><h3>'+stkT("noDebtsTitle")+"</h3><p>"+stkT("noDebtsSub")+"</p>"+
+      '<button class="btn primary" onclick="debtForm()">'+icon("plus")+stkT("addDebt")+"</button></div>";
+  return '<div class="list">'+list.map(function(e){
+    return '<button class="item" onclick="debtDetail(\''+e.kind+"','"+e.id+'\')">'+
+      '<span class="thumbini">'+esc(initials(e.name))+"</span>"+
+      '<span class="grow"><span class="t">'+esc(e.name)+"</span><br>"+
+      '<span class="s">'+(e.kind==="order"?esc(stkFill(stkT("fromReceipt"),{no:e.ref})):stkT("manualDebt"))+
+      " · "+fmtDay(e.date)+(e.due?" · "+esc(stkFill(stkT("dueOn"),{d:fmtDay(e.due)})):"")+
+      (e.note?" · "+esc(e.note):"")+"</span></span>"+
+      '<span style="text-align:right;flex:none"><span class="amt">'+fmt(e.remaining)+'</span><br><span class="small">'+
+      stkT("remaining")+"</span>"+(debtDuePill(e)?"<br>"+debtDuePill(e):"")+"</span></button>";
+  }).join("")+"</div>";
+}
+function repayMethodOptions(selected){
+  var opts=[["cash",t("cash")]];
+  activeCountry().providers.forEach(function(p){
+    if(p!=="Other mobile money")opts.push(["mobile:"+p,p]);
+  });
+  opts.push(["bank",t("bank")],["other",t("other")]);
+  return opts.map(function(o){
+    return '<option value="'+esc(o[0])+'"'+(selected===o[0]?" selected":"")+">"+esc(o[1])+"</option>";
+  }).join("");
+}
+function parseRepayMethod(v){
+  if(v&&v.indexOf("mobile:")===0)return {method:"mobile",provider:v.slice(7)};
+  return {method:v||"cash",provider:""};
+}
+function debtEntryOf(kind,id){
+  return debtEntries().filter(function(e){return e.kind===kind&&e.id===id;})[0]||null;
+}
+function debtReminderText(e){
+  var cfg=activeCountry();
+  var ref=e.kind==="order"?stkFill(stkT("fromReceipt"),{no:e.ref}):stkT("manualDebt");
+  var map={name:e.name,biz:state.biz.name,amt:fmt(e.remaining),ref:ref,
+    pay:cfg.payText[state.lang]||cfg.payText.en,due:e.due?fmtDay(e.due):""};
+  return stkFill(stkT(e.due?"reminderDueTpl":"reminderTpl"),map);
+}
+function debtDetail(kind,id){
+  var e=debtEntryOf(kind,id); if(!e){render();return;}
+  var hist=[];
+  if(kind==="manual"){
+    var d=debtById(id);
+    hist=(d.repayments||[]).slice().sort(function(a,b){return b.at-a.at;})
+      .map(function(r){return {at:r.at,amt:r.amt,method:r.method,provider:r.provider};});
+  }else{
+    hist=(state.payments||[]).filter(function(p){return p.orderId===id;})
+      .slice().sort(function(a,b){return b.at-a.at;});
+  }
+  var h='<div class="card"><div class="kv"><span>'+t("customer")+"</span><b>"+esc(e.name)+"</b></div>"+
+    (e.phone?'<div class="kv"><span>'+t("phone")+"</span><b>"+esc(e.phone)+"</b></div>":"")+
+    '<div class="kv"><span>'+(e.kind==="order"?stkFill(stkT("fromReceipt"),{no:e.ref}):stkT("manualDebt"))+
+    " · "+fmtDay(e.date)+"</span><b>"+fmt(e.total)+"</b></div>"+
+    '<div class="kv"><span>'+t("paid")+"</span><b>"+fmt(e.paid)+"</b></div>"+
+    '<div class="kv"><span>'+stkT("remaining")+"</span><b>"+fmt(e.remaining)+"</b></div>"+
+    (e.due?'<div class="kv"><span>'+stkFill(stkT("dueOn"),{d:fmtDay(e.due)})+"</span><b>"+debtDuePill(e)+"</b></div>":"")+
+    (e.note?'<div class="kv"><span>'+t("notes")+"</span><b>"+esc(e.note)+"</b></div>":"")+"</div>";
+  if(e.remaining>0){
+    h+='<h3 class="mt">'+stkT("recordRepay")+"</h3>"+
+      '<div class="f2"><label class="f"><span>'+stkT("repayAmt")+" ("+(cur()==="XOF"?"FCFA":"dalasi")+
+      ')</span><input type="number" inputmode="decimal" min="0" step="any" id="db_amt" placeholder="'+
+      esc(moneyInput(e.remaining))+'"></label>'+
+      '<label class="f"><span>'+stkT("repayMethod")+'</span><select id="db_method">'+
+      repayMethodOptions("cash")+"</select></label></div>"+
+      '<label class="f"><span>'+stkT("repayDate")+'</span><input type="date" id="db_date" value="'+
+      dateInputVal(Date.now())+'"></label>'+
+      '<button class="btn primary block" onclick="recordDebtRepayment(\''+kind+"','"+id+'\')">'+
+      icon("plus")+stkT("recordRepay")+"</button>";
+    if(e.phone)
+      h+='<a class="btn wa block mt8" target="_blank" rel="noopener" href="'+
+        waLink(e.phone,debtReminderText(e))+'">'+icon("wa")+stkT("remindWa")+"</a>";
+    else h+='<p class="notice amber mt8">📱 '+stkT("noPhoneHint")+"</p>";
+  }
+  h+='<h3 class="mt">'+stkT("history")+"</h3>"+
+    (hist.length?'<div class="card">'+hist.map(function(r){
+        return '<div class="kv"><span>'+fmtDay(r.at)+" · "+
+          esc(methodLabel({method:r.method,provider:r.provider}))+"</span><b>"+fmt(r.amt)+"</b></div>";
+      }).join("")+"</div>"
+      :'<p class="small">'+stkT("noHistory")+"</p>");
+  h+='<div class="grid mt" style="grid-template-columns:1fr 1fr">';
+  if(kind==="order")
+    h+='<button class="btn" onclick="orderDetail(\''+id+'\')">'+icon("receipt")+stkT("openOrder")+"</button>";
+  else
+    h+='<button class="btn" onclick="debtForm(\''+id+'\')">'+stkT("editDebt")+"</button>"+
+       '<button class="btn danger" onclick="deleteDebt(\''+id+'\')">'+stkT("deleteDebt")+"</button>";
+  h+="</div>";
+  openSheet("📒 "+e.name,h);
+}
+function recordDebtRepayment(kind,id){
+  var e=debtEntryOf(kind,id); if(!e)return;
+  var amt=parseMoney(val("db_amt"));
+  if(amt<=0){toast(stkT("enterAmount"));return;}
+  amt=Math.min(amt,e.remaining);
+  var mp=parseRepayMethod(val("db_method"));
+  var at=val("db_date")?new Date(val("db_date")+"T12:00:00").getTime():Date.now();
+  if(kind==="order"){
+    var o=orderById(id); if(!o)return;
+    o.amountPaid=Math.min(orderTotal(o),(o.amountPaid||0)+amt);
+    o.payStatus=o.amountPaid>=orderTotal(o)?"paid":"partial";
+    o.method=mp.method; o.provider=mp.provider;
+    recordPaymentEvent({orderId:id,amt:amt,method:mp.method,provider:mp.provider,kind:"debt",at:at});
+  }else{
+    var d=debtById(id); if(!d)return;
+    if(!Array.isArray(d.repayments))d.repayments=[];
+    d.repayments.push({id:uid(),amt:amt,method:mp.method,provider:mp.provider,at:at});
+    recordPaymentEvent({debtId:id,amt:amt,method:mp.method,provider:mp.provider,kind:"debt",at:at});
+  }
+  save(); render();
+  var left=debtEntryOf(kind,id);
+  if(left&&left.remaining<=0){closeModal();toast(stkT("debtSettled"));}
+  else{debtDetail(kind,id);toast(stkT("repaySaved"));}
+}
+function deleteDebt(id){
+  confirmSheet(stkT("deleteDebt"),stkT("deleteDebtQ"),t("delete"),function(){
+    state.debts=state.debts.filter(function(d){return d.id!==id;});
+    state.payments=(state.payments||[]).filter(function(p){return p.debtId!==id;});
+    save(); ui.view="debts"; render(); toast(t("delete")+" ✓");
+  });
+}
+var _debtEditId=null;
+function debtForm(id,presetCustomerId){
+  ensureStickyState();
+  var d=id?debtById(id):null;
+  _debtEditId=id||null;
+  var custId=d?(d.customerId||""):(presetCustomerId||"");
+  var cust=custId?customerById(custId):null;
+  var opts='<option value="">'+esc(stkT("newCustomerOpt"))+"</option>"+
+    state.customers.map(function(c){
+      return '<option value="'+c.id+'"'+(custId===c.id?" selected":"")+">"+esc(c.name)+
+        (c.phone?" · "+esc(c.phone):"")+"</option>";
+    }).join("");
+  openSheet(d?stkT("editDebt"):stkT("addDebt"),
+    '<label class="f"><span>'+stkT("existingCustomer")+'</span><select id="df_cust" onchange="debtFormCustToggle()">'+opts+"</select></label>"+
+    '<div id="df_new" style="display:'+(cust?"none":"block")+'">'+
+    '<label class="f"><span>'+t("fullName")+' *</span><input type="text" id="df_name" value="'+
+      esc(d&&!cust?(d.customerName||""):"")+'" autocomplete="name"></label>'+
+    '<label class="f"><span>'+t("phone")+" / WhatsApp ("+activeCountry().dial+
+      ')</span><input type="tel" id="df_phone" value="'+esc(d?(d.phone||""):"")+
+      '" placeholder="'+activeCountry().phoneExample+'"></label></div>'+
+    '<div class="f2"><label class="f"><span>'+stkT("amountOwed")+" ("+(cur()==="XOF"?"FCFA":"dalasi")+
+      ')</span><input type="number" inputmode="decimal" min="0" step="any" id="df_amount" value="'+
+      esc(d?moneyInput(d.amount):"")+'"></label>'+
+    (d?"":'<label class="f"><span>'+stkT("alreadyPaid")+
+      '</span><input type="number" inputmode="decimal" min="0" step="any" id="df_paid" value=""></label>')+
+    "</div>"+
+    '<div class="f2"><label class="f"><span>'+stkT("debtDate")+
+      '</span><input type="date" id="df_date" value="'+dateInputVal(d?(d.date||d.createdAt):Date.now())+'"></label>'+
+    '<label class="f"><span>'+stkT("dueDateOpt")+
+      '</span><input type="date" id="df_due" value="'+(d&&d.dueDate?dateInputVal(d.dueDate):"")+'"></label></div>'+
+    '<label class="f"><span>'+stkT("noteOpt")+'</span><textarea id="df_note" placeholder="'+
+      esc(stkT("notePh"))+'">'+esc(d?(d.note||""):"")+"</textarea></label>"+
+    (d?'<p class="small">'+t("paid")+": "+fmt(manualDebtPaid(d))+" · "+stkT("remaining")+": "+
+      fmt(manualDebtRemaining(d))+"</p>":"")+
+    '<button class="btn primary block" onclick="saveDebt()">'+t("save")+"</button>");
+}
+function debtFormCustToggle(){
+  var sel=$("df_cust"),box=$("df_new");
+  if(sel&&box)box.style.display=sel.value?"none":"block";
+}
+function saveDebt(){
+  ensureStickyState();
+  var custId=val("df_cust"),cust=custId?customerById(custId):null;
+  var name=cust?cust.name:val("df_name");
+  var phone=cust?(cust.phone||""):val("df_phone");
+  if(!name){toast(stkT("enterName"));return;}
+  if(!cust&&phone&&!checkPhoneField("df_phone",bizCountryCode()))return;
+  phone=cust?phone:normalizePhone(phone,bizCountryCode());
+  var amount=parseMoney(val("df_amount"));
+  if(amount<=0){toast(stkT("enterAmount"));return;}
+  var date=val("df_date")?new Date(val("df_date")+"T12:00:00").getTime():Date.now();
+  var due=val("df_due")?new Date(val("df_due")+"T12:00:00").getTime():null;
+  if(due&&dayStartTs(due)<dayStartTs(date)){toast(stkT("dueBeforeDate"));return;}
+  var note=val("df_note");
+  if(_debtEditId){
+    var d=debtById(_debtEditId); if(!d)return;
+    if(amount<manualDebtPaid(d)){toast(stkT("paidTooMuch"));return;}
+    d.customerId=custId||null; d.customerName=name; d.phone=phone;
+    d.amount=amount; d.date=date; d.dueDate=due; d.note=note;
+    save(); render(); debtDetail("manual",d.id); toast(stkT("debtSaved"));
+    return;
+  }
+  var paid=parseMoney(val("df_paid"));
+  if(paid>amount){toast(stkT("paidTooMuch"));return;}
+  var nd={id:uid(),customerId:custId||null,customerName:name,phone:phone,
+    amount:amount,initialPaid:paid,date:date,dueDate:due,note:note,
+    repayments:[],createdAt:Date.now()};
+  if(paid>0){
+    nd.repayments.push({id:uid(),amt:paid,method:"cash",provider:"",at:date});
+    recordPaymentEvent({debtId:nd.id,amt:paid,method:"cash",provider:"",kind:"debt",at:date});
+  }
+  state.debts.unshift(nd);
+  save(); closeModal(); ui.view="debts"; render(); toast(stkT("debtSaved"));
+}
+
+/* ---------- end-of-day closing ---------- */
+var _closing=null;
+function closingFor(dateKey){
+  return (state.closings||[]).filter(function(c){return c.dateKey===dateKey;})[0]||null;
+}
+function closingCompute(dateKey){
+  ensureStickyState();
+  var start=new Date(dateKey+"T00:00:00").getTime(),end=start+86400000;
+  var ords=state.orders.filter(function(o){
+    return o.createdAt>=start&&o.createdAt<end&&o.status!=="cancelled";});
+  var sales=ords.reduce(function(s,o){return s+orderTotal(o);},0);
+  var byMethod={},collectedTotal=0,debtsCollected=0;
+  (state.payments||[]).forEach(function(p){
+    if(p.at<start||p.at>=end)return;
+    var key=p.method==="mobile"?(ALL_PROVIDERS.indexOf(p.provider)>=0?p.provider:"other")
+      :(p.method||"cash");
+    byMethod[key]=(byMethod[key]||0)+p.amt;
+    collectedTotal+=p.amt;
+    if(p.kind==="debt")debtsCollected+=p.amt;
+  });
+  var debtsGiven=ords.reduce(function(s,o){
+    var init=o.initialPaid!=null?o.initialPaid:Math.min(o.amountPaid||0,orderTotal(o));
+    return s+Math.max(0,orderTotal(o)-init);
+  },0);
+  state.debts.forEach(function(d){
+    var dt=d.date||d.createdAt;
+    if(dt>=start&&dt<end)debtsGiven+=Math.max(0,(d.amount||0)-(d.initialPaid||0));
+  });
+  return {dateKey:dateKey,start:start,sales:sales,orders:ords.length,
+    byMethod:byMethod,collectedTotal:collectedTotal,
+    cashCollected:byMethod.cash||0,debtsGiven:debtsGiven,debtsCollected:debtsCollected};
+}
+function closingDraft(dateKey){
+  var saved=closingFor(dateKey);
+  if(saved)return {dateKey:dateKey,expenses:(saved.expenses||[]).map(function(e){
+      return {label:e.label,amt:e.amt,method:e.method||"cash"};}),
+    opening:saved.openingCash||0,counted:saved.countedCash,note:saved.note||""};
+  var prev=(state.closings||[]).filter(function(c){return c.dateKey<dateKey;})
+    .sort(function(a,b){return a.dateKey<b.dateKey?1:-1;})[0];
+  return {dateKey:dateKey,expenses:[],opening:prev?(prev.countedCash!=null?prev.countedCash:prev.expectedDrawer||0):0,
+    counted:null,note:""};
+}
+function viewClosing(){
+  ensureStickyState();
+  if(!_closing)_closing=closingDraft(dateInputVal(Date.now()));
+  var c=closingCompute(_closing.dateKey);
+  var saved=closingFor(_closing.dateKey);
+  var h="<h1>🌙 "+stkT("closing")+'</h1><p class="small">'+stkT("closingSub")+"</p>";
+  h+='<div class="f2 mt"><label class="f"><span>'+stkT("closingDate")+
+    '</span><input type="date" id="cl_date" value="'+_closing.dateKey+
+    '" onchange="closingSetDate(this.value)"></label>'+
+    '<label class="f"><span>'+stkT("openingCash")+" ("+(cur()==="XOF"?"FCFA":"dalasi")+
+    ')</span><input type="number" inputmode="decimal" min="0" step="any" id="cl_opening" value="'+
+    esc(moneyInput(_closing.opening))+'" oninput="closingRecalc()"></label></div>';
+  if(saved)h+='<p class="notice green">✓ '+stkT("closingSaved")+" · "+fmtDay(saved.at)+"</p>";
+  h+='<div class="grid stats mt">'+
+    stat(stkT("salesOfDay"),fmt(c.sales),stkFill(stkT("ordersOfDay"),{n:c.orders}),"good")+
+    stat(stkT("collectedTotal"),fmt(c.collectedTotal),stkT("collectedBy"),"")+
+    stat(stkT("debtsGiven"),fmt(c.debtsGiven),stkT("debts"),c.debtsGiven>0?"warn":"")+
+    stat(stkT("debtsCollected"),fmt(c.debtsCollected),stkT("debts"),"good")+"</div>";
+  var groups=payGroups().filter(function(g){return c.byMethod[g];});
+  h+='<div class="secttl"><h2>💳 '+stkT("collectedBy")+"</h2></div>"+
+    '<div class="card">'+(groups.length?groups.map(function(g){
+        return '<div class="kv"><span>'+esc(payGroupLabel(g))+"</span><b>"+fmt(c.byMethod[g])+"</b></div>";
+      }).join("")
+      :'<div class="kv"><span>'+stkT("collectedTotal")+"</span><b>"+fmt(0)+"</b></div>")+"</div>";
+  h+='<div class="secttl"><h2>💸 '+stkT("expenses")+"</h2>"+
+    '<button class="btn ghost sm" onclick="closingAddExpense()">'+icon("plus")+stkT("addExpense")+"</button></div>"+
+    '<div id="cl_expenses">'+closingExpensesHtml()+"</div>";
+  h+='<div class="card mt" id="cl_summary">'+closingSummaryHtml(c)+"</div>";
+  h+='<label class="f mt"><span>'+stkT("countedCash")+" ("+(cur()==="XOF"?"FCFA":"dalasi")+
+    ')</span><input type="number" inputmode="decimal" min="0" step="any" id="cl_counted" value="'+
+    esc(_closing.counted!=null?moneyInput(_closing.counted):"")+'" oninput="closingRecalc()"></label>';
+  h+='<p class="small">ℹ️ '+stkT("drawerNote")+"</p>";
+  h+='<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+    '<button class="btn primary" onclick="saveClosing()">🌙 '+stkT("saveClosing")+"</button>"+
+    '<a class="btn wa" target="_blank" rel="noopener" id="cl_wa" href="'+
+    waLink("",closingSummaryText(c))+'">'+icon("wa")+t("waSummary")+"</a></div>"+
+    (saved?'<button class="btn danger block mt8" onclick="deleteClosing(\''+_closing.dateKey+'\')">'+
+      stkT("deleteClosing")+"</button>":"");
+  var hist=(state.closings||[]).slice().sort(function(a,b){
+    return a.dateKey<b.dateKey?1:-1;});
+  h+='<div class="secttl"><h2>'+stkT("closingHistory")+"</h2></div>";
+  h+=hist.length?'<div class="list">'+hist.map(function(x){
+      return '<button class="item" onclick="closingOpen(\''+x.dateKey+'\')">'+
+        '<span class="thumbini">🌙</span><span class="grow"><span class="t">'+
+        esc(fmtDay(new Date(x.dateKey+"T12:00:00").getTime()))+"</span><br>"+
+        '<span class="s">'+stkT("salesOfDay")+": "+fmt(x.sales)+" · "+stkT("collectedTotal")+": "+
+        fmt(x.collectedTotal)+" · "+stkT("expenses")+": "+fmt(x.expensesTotal)+"</span></span>"+
+        '<span><span class="amt">'+fmt(x.expectedDrawer)+'</span><br><span class="small">'+
+        stkT("expectedDrawer")+"</span></span></button>";
+    }).join("")+"</div>"
+    :'<div class="card empty"><div class="big">🌙</div><p>'+stkT("noClosings")+"</p></div>";
+  return h;
+}
+function closingExpensesHtml(){
+  if(!_closing.expenses.length)
+    return '<div class="card"><p class="small" style="margin:0">'+stkT("expenses")+": "+fmt(0)+"</p></div>";
+  return _closing.expenses.map(function(e,i){
+    return '<div class="card" style="margin-bottom:10px">'+
+      '<div class="row"><input type="text" class="grow" id="cl_explabel'+i+'" value="'+esc(e.label)+
+      '" placeholder="'+esc(stkT("expLabelPh"))+'" oninput="closingCapture()">'+
+      '<button class="xbtn" onclick="closingRemoveExpense('+i+')" aria-label="'+t("delete")+'">✕</button></div>'+
+      '<div class="f2 mt8"><label class="f" style="margin:0"><span>'+stkT("expAmount")+
+      '</span><input type="number" inputmode="decimal" min="0" step="any" id="cl_expamt'+i+'" value="'+
+      esc(moneyInput(e.amt))+'" oninput="closingRecalc()"></label>'+
+      '<label class="f" style="margin:0"><span>'+stkT("repayMethod")+
+      '</span><select id="cl_expmethod'+i+'" onchange="closingRecalc()">'+
+      '<option value="cash"'+(e.method==="cash"?" selected":"")+">"+stkT("paidCash")+"</option>"+
+      '<option value="mobile"'+(e.method==="mobile"?" selected":"")+">"+stkT("paidMobile")+"</option>"+
+      "</select></label></div></div>";
+  }).join("");
+}
+function closingCapture(){
+  if(!_closing)return;
+  _closing.expenses=_closing.expenses.map(function(e,i){
+    return {label:val("cl_explabel"+i),amt:parseMoney(val("cl_expamt"+i)),
+      method:val("cl_expmethod"+i)||"cash"};
+  });
+  _closing.opening=parseMoney(val("cl_opening"));
+  var counted=val("cl_counted");
+  _closing.counted=counted===""?null:parseMoney(counted);
+}
+function closingFigures(c){
+  var expTotal=_closing.expenses.reduce(function(s,e){return s+e.amt;},0);
+  var cashExp=_closing.expenses.filter(function(e){return e.method==="cash";})
+    .reduce(function(s,e){return s+e.amt;},0);
+  var expected=_closing.opening+c.cashCollected-cashExp;
+  return {expensesTotal:expTotal,cashExpenses:cashExp,expectedDrawer:expected,
+    difference:_closing.counted!=null?_closing.counted-expected:null,
+    net:c.collectedTotal-expTotal};
+}
+function closingSummaryHtml(c){
+  var f=closingFigures(c);
+  return '<div class="kv"><span>'+stkT("openingCash")+"</span><b>"+fmt(_closing.opening)+"</b></div>"+
+    '<div class="kv"><span>+ '+t("cash")+" ("+stkT("collectedTotal")+")</span><b>"+fmt(c.cashCollected)+"</b></div>"+
+    '<div class="kv"><span>− '+stkT("expenses")+" ("+stkT("paidCash")+")</span><b>"+fmt(f.cashExpenses)+"</b></div>"+
+    '<div class="kv"><span><b>'+stkT("expectedDrawer")+'</b></span><b style="font-size:19px">'+fmt(f.expectedDrawer)+"</b></div>"+
+    '<div class="kv"><span>'+stkT("expenses")+" ("+t("total")+")</span><b>"+fmt(f.expensesTotal)+"</b></div>"+
+    '<div class="kv"><span>'+stkT("netAfterExp")+"</span><b>"+fmt(f.net)+"</b></div>"+
+    (f.difference!=null?'<div class="kv"><span>'+stkT("difference")+"</span><b>"+
+      (f.difference>0?"+":"")+fmt(f.difference)+"</b></div>":"");
+}
+function closingRecalc(){
+  closingCapture();
+  var c=closingCompute(_closing.dateKey);
+  var el=$("cl_summary"); if(el)el.innerHTML=closingSummaryHtml(c);
+  var wa=$("cl_wa"); if(wa)wa.href=waLink("",closingSummaryText(c));
+}
+function closingSetDate(v){
+  if(!v)return;
+  _closing=closingDraft(v); render();
+}
+function closingOpen(dateKey){
+  _closing=closingDraft(dateKey); ui.view="closing"; render(); window.scrollTo(0,0);
+}
+function closingAddExpense(){
+  closingCapture();
+  _closing.expenses.push({label:"",amt:0,method:"cash"});
+  render();
+  var el=$("cl_explabel"+(_closing.expenses.length-1)); if(el)el.focus();
+}
+function closingRemoveExpense(i){
+  closingCapture();
+  _closing.expenses.splice(i,1);
+  render();
+}
+function closingSummaryText(c){
+  var f=closingFigures(c);
+  var lines=[stkFill(stkT("sumTitle"),{biz:state.biz.name}),
+    "📅 "+fmtDay(new Date(c.dateKey+"T12:00:00").getTime()),
+    stkFill(stkT("sumSales"),{amt:fmt(c.sales),n:c.orders}),
+    stkFill(stkT("sumCollected"),{amt:fmt(c.collectedTotal)})];
+  payGroups().filter(function(g){return c.byMethod[g];}).forEach(function(g){
+    lines.push("  • "+payGroupLabel(g)+": "+fmt(c.byMethod[g]));
+  });
+  lines.push(stkFill(stkT("sumExpenses"),{amt:fmt(f.expensesTotal)}));
+  _closing.expenses.filter(function(e){return e.amt>0;}).forEach(function(e){
+    lines.push("  • "+(e.label||stkT("expenses"))+": "+fmt(e.amt));
+  });
+  lines.push(stkFill(stkT("sumDebts"),{given:fmt(c.debtsGiven),collected:fmt(c.debtsCollected)}));
+  lines.push(stkFill(stkT("sumDrawer"),{amt:fmt(f.expectedDrawer)}));
+  if(_closing.counted!=null)
+    lines.push(stkFill(stkT("sumCounted"),{amt:fmt(_closing.counted),
+      diff:(f.difference>0?"+":"")+fmt(f.difference)}));
+  lines.push("— via Sama Biz");
+  return lines.join("\n");
+}
+function saveClosing(){
+  closingCapture();
+  var c=closingCompute(_closing.dateKey),f=closingFigures(c);
+  var existing=closingFor(_closing.dateKey);
+  var rec={id:existing?existing.id:uid(),dateKey:_closing.dateKey,at:Date.now(),
+    sales:c.sales,orders:c.orders,byMethod:c.byMethod,collectedTotal:c.collectedTotal,
+    cashCollected:c.cashCollected,debtsGiven:c.debtsGiven,debtsCollected:c.debtsCollected,
+    expenses:_closing.expenses.filter(function(e){return e.amt>0||e.label;}),
+    expensesTotal:f.expensesTotal,openingCash:_closing.opening,
+    expectedDrawer:f.expectedDrawer,countedCash:_closing.counted,
+    difference:f.difference,note:_closing.note||""};
+  if(existing)Object.assign(existing,rec);
+  else state.closings.unshift(rec);
+  save(); render();
+  toast(existing?stkT("closingUpdated"):stkT("closingSaved"));
+}
+function deleteClosing(dateKey){
+  confirmSheet(stkT("deleteClosing"),stkT("deleteClosingQ"),t("delete"),function(){
+    state.closings=state.closings.filter(function(c){return c.dateKey!==dateKey;});
+    if(_closing&&_closing.dateKey===dateKey)_closing=closingDraft(dateKey);
+    save(); render(); toast(t("delete")+" ✓");
+  });
+}
+
+/* ---------- referral ---------- */
+function referralCode(){
+  ensureStickyState();
+  if(!state.referral.code){
+    var base=String(state.biz?state.biz.name:"SB").toUpperCase().replace(/[^A-Z]/g,"").slice(0,4)||"SB";
+    var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789",suffix="";
+    for(var i=0;i<4;i++)suffix+=chars.charAt(Math.floor(Math.random()*chars.length));
+    state.referral.code=base+"-"+suffix;
+    save();
+  }
+  return state.referral.code;
+}
+function referralLink(){ return SHARE_URL+"/?ref="+referralCode(); }
+function referralInviteText(){
+  return stkFill(stkT("inviteTpl"),{link:referralLink(),code:referralCode()});
+}
+function viewReferral(){
+  ensureStickyState();
+  var code=referralCode(),invites=state.referral.invites;
+  var n=Math.min(invites.length,3),pct=Math.round(n/3*100);
+  var h="<h1>🎁 "+stkT("referral")+'</h1><p class="small">'+stkT("referralSub")+"</p>";
+  if(state.referredBy)
+    h+='<p class="notice mt">🎁 '+esc(stkFill(stkT("invitedBy"),{code:state.referredBy}))+"</p>";
+  h+='<div class="card mt" style="text-align:center">'+
+    '<div class="small">'+stkT("yourCode")+'</div>'+
+    '<div style="font-size:34px;font-weight:900;letter-spacing:.06em;color:var(--navy)">'+esc(code)+"</div>"+
+    '<div class="small" style="word-break:break-all">'+esc(referralLink())+"</div>"+
+    '<div class="meter mt" role="img" aria-label="'+esc(stkFill(stkT("progressOf"),{n:n}))+
+    '"><i style="width:'+pct+'%"></i></div>'+
+    '<p class="mt8"><b>'+stkFill(stkT("progressOf"),{n:n})+"</b><br>"+
+    '<span class="small">'+(n>=3?stkT("readyClaim"):stkFill(stkT("needMore"),{n:3-n}))+"</span></p>"+
+    '<div class="grid" style="grid-template-columns:1fr 1fr">'+
+    '<button class="btn" onclick="copyText(referralCode(),stkT(\'copyCode\')+\' ✓\')">'+icon("link")+stkT("copyCode")+"</button>"+
+    '<button class="btn" onclick="copyText(referralLink(),stkT(\'copyLink\')+\' ✓\')">'+icon("link")+stkT("copyLink")+"</button>"+
+    '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink("",referralInviteText())+'">'+
+    icon("wa")+stkT("shareWa")+"</a>"+
+    '<button class="btn" onclick="referralNativeShare()">'+icon("share")+t("shareBtn")+"</button>"+
+    "</div></div>";
+  h+='<div class="secttl"><h2>'+stkT("invites")+" ("+invites.length+")</h2></div>";
+  h+=invites.length?'<div class="list">'+invites.map(function(inv,i){
+      return '<div class="item"><span class="thumbini">'+esc(initials(inv.name))+"</span>"+
+        '<span class="grow"><span class="t">'+esc(inv.name)+"</span><br>"+
+        '<span class="s">'+fmtDay(inv.at)+(inv.phone?" · "+esc(inv.phone):"")+"</span></span>"+
+        '<span class="pill '+(inv.status==="verified"?"green":"amber")+'">'+
+        (inv.status==="verified"?stkT("verified"):stkT("claimed"))+"</span>"+
+        (inv.phone?'<a class="btn wa sm" target="_blank" rel="noopener" href="'+
+          waLink(inv.phone,referralInviteText())+'" aria-label="WhatsApp">'+icon("wa")+"</a>":"")+
+        '<button class="xbtn" onclick="deleteInvite('+i+')" aria-label="'+t("delete")+'">✕</button></div>';
+    }).join("")+"</div>"
+    :'<div class="card empty"><div class="big">🎁</div><p>'+stkT("noInvites")+"</p></div>";
+  h+='<div class="card mt"><h3>'+stkT("addInvite")+"</h3>"+
+    '<label class="f"><span>'+stkT("inviteName")+' *</span><input type="text" id="rf_name"></label>'+
+    '<label class="f"><span>'+stkT("invitePhone")+" ("+activeCountry().dial+
+    ')</span><input type="tel" id="rf_phone" placeholder="'+activeCountry().phoneExample+'"></label>'+
+    '<button class="btn primary block" onclick="addInvite()">'+icon("plus")+stkT("addInvite")+"</button></div>";
+  h+='<button class="btn primary block mt" '+(invites.length>=3?"":"disabled")+
+    ' onclick="referralClaim()">🎁 '+stkT("claimReward")+"</button>"+
+    '<p class="notice amber mt">ℹ️ '+stkT("manualVerify")+"</p>";
+  return h;
+}
+function referralNativeShare(){
+  if(navigator.share){
+    navigator.share({title:"Sama Biz",text:referralInviteText(),url:referralLink()})
+      .catch(function(){});
+  }else copyText(referralInviteText(),stkT("copyLink")+" ✓");
+}
+function addInvite(){
+  ensureStickyState();
+  var name=val("rf_name");
+  if(!name){toast(stkT("enterName"));return;}
+  if(val("rf_phone")&&!checkPhoneField("rf_phone",bizCountryCode()))return;
+  state.referral.invites.unshift({id:uid(),name:name,
+    phone:normalizePhone(val("rf_phone"),bizCountryCode()),
+    at:Date.now(),status:"claimed"});
+  save(); render(); toast(stkT("inviteSaved"));
+}
+function deleteInvite(i){
+  state.referral.invites.splice(i,1);
+  save(); render();
+}
+function referralClaimText(){
+  var lines=[stkT("claimIntro"),
+    stkFill(stkT("claimBiz"),{biz:state.biz.name}),
+    stkFill(stkT("claimCode"),{code:referralCode()})];
+  if(state.referredBy)lines.push(stkFill(stkT("claimBy"),{code:state.referredBy}));
+  lines.push(stkT("claimInvites"));
+  state.referral.invites.forEach(function(inv,i){
+    lines.push((i+1)+". "+inv.name+(inv.phone?" · "+inv.phone:"")+" · "+fmtDay(inv.at));
+  });
+  return lines.join("\n");
+}
+function referralClaim(){
+  var txt=referralClaimText();
+  openSheet("🎁 "+stkT("claimTitle"),
+    "<p>"+stkT("claimNote")+"</p>"+
+    '<div class="card" style="white-space:pre-wrap;word-break:break-word">'+esc(txt)+"</div>"+
+    '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+    '<button class="btn primary" onclick="copyText(referralClaimText(),stkT(\'copyClaim\')+\' ✓\')">'+
+    icon("link")+stkT("copyClaim")+"</button>"+
+    '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink("",txt)+'">'+
+    icon("wa")+stkT("shareWa")+"</a></div>");
+}
+/* dashboard cards for the sticky features */
+function stickyDashCardsHtml(){
+  ensureStickyState();
+  var todayKey=dateInputVal(Date.now());
+  var c=closingCompute(todayKey);
+  var closed=closingFor(todayKey);
+  var n=Math.min(state.referral.invites.length,3);
+  return '<div class="card sharecard mt"><span class="sharedisc sd-more">'+icon("moon")+"</span>"+
+    '<div class="grow"><h3 style="margin:0">🌙 '+stkT("closing")+"</h3>"+
+    '<p class="small" style="margin:2px 0 0">'+
+    (closed?stkT("closedToday")+" · "+stkT("expectedDrawer")+": "+fmt(closed.expectedDrawer)
+      :stkT("notClosedYet")+" · "+stkT("salesOfDay")+": "+fmt(c.sales)+" · "+
+       stkT("collectedTotal")+": "+fmt(c.collectedTotal))+"</p></div>"+
+    '<button class="btn primary" onclick="closingOpen(\''+todayKey+'\')">'+stkT("closeDayBtn")+"</button></div>"+
+    '<div class="card sharecard mt"><span class="sharedisc sd-wa">'+icon("gift")+"</span>"+
+    '<div class="grow"><h3 style="margin:0">🎁 '+stkT("referral")+" · "+n+"/3</h3>"+
+    '<p class="small" style="margin:2px 0 0">'+stkT("referralCardSub")+"</p></div>"+
+    '<button class="btn primary" onclick="go(\'referral\')">'+icon("share")+stkT("shareWa")+"</button></div>";
+}
+ensureStickyState();
+parseReferralLink();
+
+
 /* Founder init: #admin / #founder deep link (still admin-gated). */
 if(location.hash==="#admin"||location.hash==="#founder"){
   ui.view="founder"; ui.shop=null; ui.landing=null; ui.market=null;
