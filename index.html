@@ -305,6 +305,10 @@ button.item{font:inherit;color:inherit}
 .crop-ratios{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;width:min(100%,460px);margin:14px auto 0}
 .crop-actions{display:flex;gap:10px;width:min(100%,460px);margin:12px auto 0}
 .crop-actions .btn{flex:1}
+.repbar{height:9px;border-radius:99px;background:var(--line);overflow:hidden;margin:3px 0 10px}
+.repbar i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.delta{font-weight:800;white-space:nowrap}
+.delta.up{color:var(--green,#0B7A4B)}.delta.down{color:#C0392B}.delta.flat{color:var(--muted)}
 @media print{
   header.top,nav.bottom,nav.side,.noprint{display:none!important}
   body{background:#fff;padding:0}
@@ -324,6 +328,7 @@ button.item{font:inherit;color:inherit}
     <div class="bizchip" id="bizchip"></div>
     <div class="langtog" role="group" aria-label="Language">
       <button id="langEn" onclick="setLang('en')">EN</button>
+      <button id="langFr" onclick="setLang('fr')">FR</button>
       <button id="langWo" onclick="setLang('wo')">Wolof</button>
     </div>
   </div>
@@ -345,7 +350,8 @@ button.item{font:inherit;color:inherit}
 var LS_KEY = "samaBiz.v1";
 var state = load() || {biz:null,products:[],customers:[],orders:[],warranties:[],seq:0,lang:"en",plan:"free"};
 var ui = {view:"home",dashFilter:"30",dashFrom:"",dashTo:"",prodQ:"",prodFilter:"all",custQ:"",
-  ordQ:"",ordFilter:"all",recQ:"",warQ:"",orderDraft:null,editId:null};
+  ordQ:"",ordFilter:"all",recQ:"",warQ:"",orderDraft:null,editId:null,
+  repPeriod:"month",repFrom:"",repTo:""};
 function load(){ try{ var s = localStorage.getItem(LS_KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ toast("Storage full — export a backup in Settings"); } }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
@@ -353,24 +359,143 @@ function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){retu
 function $(id){ return document.getElementById(id); }
 function val(id){ var e=$(id); return e ? e.value.trim() : ""; }
 
-/* ---- i18n: English default, Wolof for key labels ---- */
+/* ---- i18n: English, French (Senegal), Wolof for key labels ---- */
 var I18N = {
   en:{tagline:"Your business, organised.",home:"Home",products:"Products",customers:"Customers",orders:"Orders",
-    receipts:"Receipts",warranties:"Warranties",catalogue:"Catalogue",plans:"Plans",settings:"Business & Settings",
+    reports:"Reports",receipts:"Receipts",warranties:"Warranties",catalogue:"Catalogue",plans:"Plans",settings:"Business & Settings",
     newSale:"New sale",more:"More",dashboard:"Dashboard",totalSales:"Total sales",collected:"Collected",
     outstanding:"Outstanding",ordersN:"Orders",customersN:"Customers",recent:"Recent transactions",
     bestSellers:"Best sellers",addProduct:"Add product",addCustomer:"Add customer",search:"Search",
     today:"Today",d7:"7 days",d30:"30 days",custom:"Custom",save:"Save",cancel:"Cancel",delete:"Delete",
     edit:"Edit",share:"Share on WhatsApp",receipt:"Receipt",paid:"Paid",unpaid:"Unpaid",partial:"Partially paid",
-    lowStock:"Low stock",expiring:"Warranties expiring soon",welcome:"Welcome to Sama Biz"},
+    lowStock:"Low stock",expiring:"Warranties expiring soon",welcome:"Welcome to Sama Biz",
+    week:"Week",month:"Month",year:"Year",vsPrev:"vs previous period",prevPeriod:"Previous period",
+    avgOrder:"Average order",newCustomers:"New customers",byPayment:"Collected by payment method",
+    downloadPdf:"Download PDF",sharePdf:"Share PDF",waSummary:"WhatsApp summary",viewAll:"View all",
+    all:"All",archived:"Archived",inStock:"in stock",left:"left",sold:"sold",itemS:"item(s)",
+    walkIn:"Walk-in customer",customer:"Customer",total:"Total",subtotal:"Subtotal",discount:"Discount",
+    balance:"Balance",balanceDue:"Balance due",payment:"Payment",paymentMethod:"Payment method",
+    status:"Status",reference:"Reference",item:"Item",qty:"Qty",price:"Price",amount:"Amount",
+    warranty:"Warranty",validUntil:"Valid until",months:"months",keepReceipt:"Keep this receipt for any claim.",
+    scanVerify:"Scan to verify this document",issuedWith:"Issued with Sama Biz",
+    thankYou:"Thank you for your business!",cash:"Cash",mobileMoney:"Mobile money",bank:"Bank transfer",
+    other:"Other",otherMobile:"Other mobile money",refunded:"Refunded",pending:"Pending",
+    confirmed:"Confirmed",processing:"Processing",completed:"Completed",cancelled:"Cancelled",
+    paidInFull:"Paid in full",partlyPaid:"Partly paid",notPaidYet:"Not paid yet",amountPaid:"Amount paid",
+    orderStatus:"Order status",paymentStatus:"Payment status",record:"Record",confirmOrder:"Confirm order",
+    payReminder:"Payment reminder",addWarranty:"Add warranty",orderDetails:"Order details",
+    copyText:"Copy receipt text",waReceipt:"WhatsApp receipt",shareReceipt:"Share receipt",
+    saleSaved:"Sale saved. Send the receipt to your customer now:",generatedOn:"Generated on",
+    period:"Period",from:"From",to:"To",noDataPeriod:"No sales in this period yet.",
+    allOpen:"all open balances",shareGrow:"Share & grow",
+    shareGrowSub:"Send your shop — or Sama Biz itself — to friends and customers on WhatsApp, Facebook, Instagram and more. No copying links by hand.",
+    shareBtn:"Share",reportsSub:"Weekly, monthly and annual reports for your business.",
+    openReports:"Open reports",language:"Language",currency:"Currency",phone:"Phone",address:"Address",
+    description:"Description",bizName:"Business name",bizType:"Business type",setupBiz:"Set up your business",
+    startUsing:"Start using Sama Biz",productName:"Product name",stockQty:"Stock quantity",
+    serial:"Serial number",fullName:"Full name",notes:"Notes",totalSpent:"Total spent",owes:"owes",
+    customerSince:"Customer since",purchaseHistory:"Purchase history",registerWarranty:"Register warranty",
+    product:"Product",startDate:"Start date",durationMonths:"Duration (months)",conditions:"Conditions",
+    claims:"Claims",expires:"Expires",start:"Start",expired:"Expired",daysLeft:"days left",until:"Until",
+    shareShop:"Share my shop",shareCatalogueWa:"Share catalogue on WhatsApp",cataloguePdf:"Catalogue PDF",
+    publicInfo:"Public info settings",items:"Items",add:"Add",each:"each",
+    saveSale:"Save sale & create receipt",newCustomerOpt:"+ New customer…",addProductOpt:"+ Add a product…",
+    warrantyMonths:"Warranty (months)",payRef:"Payment reference",allSettled:"all settled",
+    active:"active",stockValue:"stock value",noPhone:"no phone",orderS:"order(s)",newWord:"new",
+    noLowStock:"No low stock — everything is well stocked ✓",shopReady:"Your shop is ready",noSalesYet:"No sales yet.",
+    cat_electronics:"Electronics",cat_clothing:"Clothing & fashion",cat_beauty:"Beauty & cosmetics",cat_other:"Other business",
+    heroPromise:"Every order recorded. Every sale documented. Every customer remembered.",
+    heroSub:"Sama Biz helps shops and sellers manage products, orders, customers, digital receipts and warranties — and share them on WhatsApp.",
+    shareFriend:"Share Sama Biz with a friend",setupSub:"Takes one minute. Your data is saved on this phone — export a backup anytime in Settings.",
+    demoText:"Just looking? Explore with sample data first.",demoBtn:"Load DEMO shop (sample data)",
+    noProducts:"No products here",editProduct:"Edit product",productPhoto:"Product photo",archive:"Archive",unarchive:"Unarchive",
+    everyCustomer:"Every customer remembered.",noCustomers:"No customers yet",editCustomer:"Edit customer",
+    email:"Email",category:"Category",everyOrder:"Every order recorded.",noOrders:"No orders found",
+    orderWord:"Order",noItems:"No items yet — add a product above.",outOfStock:"out of stock",
+    bizProfile:"Business profile",bizLogoLabel:"Business logo",socialLink:"Social link",receiptFooter:"Receipt footer",
+    showPhonePublic:"Show phone/WhatsApp in public catalogue",showAddrPublic:"Show address in public catalogue",
+    saveProfile:"Save profile",backupData:"Backup & data",exportBackup:"Export backup",importBackup:"Import backup",
+    perMonth:"/month",currentPlan:"Current plan",copyLink:"Copy link",moreApps:"More apps",myShop:"My shop",
+    langNote:"English, French and Wolof. French covers the full app and your receipts; Wolof covers the main labels.",
+    settingsSub:"Your business profile appears on receipts and your catalogue.",
+    receiptsSub:"Every sale documented — search, download, print or send on WhatsApp.",
+    catalogueSub:"Your public shop window. Only the details you choose to show are shared.",
+    warrantiesSub:"Serial numbers, expiry dates and claims — your electronics edge.",
+    addClaim:"Add claim",linkOrder:"Link to order / receipt",customerName:"Customer name"},
+  fr:{tagline:"Votre commerce, bien organisé.",home:"Accueil",products:"Produits",customers:"Clients",orders:"Commandes",
+    reports:"Rapports",receipts:"Reçus",warranties:"Garanties",catalogue:"Catalogue",plans:"Formules",settings:"Commerce & Réglages",
+    newSale:"Nouvelle vente",more:"Plus",dashboard:"Tableau de bord",totalSales:"Ventes totales",collected:"Encaissé",
+    outstanding:"Reste à payer",ordersN:"Commandes",customersN:"Clients",recent:"Transactions récentes",
+    bestSellers:"Meilleures ventes",addProduct:"Ajouter un produit",addCustomer:"Ajouter un client",search:"Rechercher",
+    today:"Aujourd'hui",d7:"7 jours",d30:"30 jours",custom:"Personnalisé",save:"Enregistrer",cancel:"Annuler",delete:"Supprimer",
+    edit:"Modifier",share:"Partager sur WhatsApp",receipt:"Reçu",paid:"Payé",unpaid:"Non payé",partial:"Partiellement payé",
+    lowStock:"Stock faible",expiring:"Garanties bientôt expirées",welcome:"Bienvenue sur Sama Biz",
+    week:"Semaine",month:"Mois",year:"Année",vsPrev:"vs période précédente",prevPeriod:"Période précédente",
+    avgOrder:"Commande moyenne",newCustomers:"Nouveaux clients",byPayment:"Encaissements par moyen de paiement",
+    downloadPdf:"Télécharger le PDF",sharePdf:"Partager le PDF",waSummary:"Résumé WhatsApp",viewAll:"Tout voir",
+    all:"Tout",archived:"Archivés",inStock:"en stock",left:"restant(s)",sold:"vendu(s)",itemS:"article(s)",
+    walkIn:"Client de passage",customer:"Client",total:"Total",subtotal:"Sous-total",discount:"Remise",
+    balance:"Reste",balanceDue:"Reste à payer",payment:"Paiement",paymentMethod:"Moyen de paiement",
+    status:"Statut",reference:"Référence",item:"Article",qty:"Qté",price:"Prix",amount:"Montant",
+    warranty:"Garantie",validUntil:"Valable jusqu'au",months:"mois",keepReceipt:"Gardez ce reçu pour toute réclamation.",
+    scanVerify:"Scannez pour vérifier ce document",issuedWith:"Émis avec Sama Biz",
+    thankYou:"Merci pour votre confiance !",cash:"Espèces",mobileMoney:"Mobile money",bank:"Virement bancaire",
+    other:"Autre",otherMobile:"Autre mobile money",refunded:"Remboursé",pending:"En attente",
+    confirmed:"Confirmée",processing:"En cours",completed:"Terminée",cancelled:"Annulée",
+    paidInFull:"Payé intégralement",partlyPaid:"Partiellement payé",notPaidYet:"Pas encore payé",amountPaid:"Montant payé",
+    orderStatus:"Statut de la commande",paymentStatus:"Statut du paiement",record:"Enregistrer",confirmOrder:"Confirmer la commande",
+    payReminder:"Rappel de paiement",addWarranty:"Ajouter une garantie",orderDetails:"Détails de la commande",
+    copyText:"Copier le texte du reçu",waReceipt:"Reçu WhatsApp",shareReceipt:"Partager le reçu",
+    saleSaved:"Vente enregistrée. Envoyez le reçu à votre client maintenant :",generatedOn:"Généré le",
+    period:"Période",from:"Du",to:"Au",noDataPeriod:"Aucune vente sur cette période pour le moment.",
+    allOpen:"tous les soldes ouverts",shareGrow:"Partager & grandir",
+    shareGrowSub:"Envoyez votre boutique — ou Sama Biz — à vos amis et clients sur WhatsApp, Facebook, Instagram et plus. Sans copier de liens à la main.",
+    shareBtn:"Partager",reportsSub:"Rapports hebdomadaires, mensuels et annuels de votre commerce.",
+    openReports:"Ouvrir les rapports",language:"Langue",currency:"Devise",phone:"Téléphone",address:"Adresse",
+    description:"Description",bizName:"Nom du commerce",bizType:"Type de commerce",setupBiz:"Configurez votre commerce",
+    startUsing:"Commencer avec Sama Biz",productName:"Nom du produit",stockQty:"Quantité en stock",
+    serial:"Numéro de série",fullName:"Nom complet",notes:"Notes",totalSpent:"Total dépensé",owes:"doit",
+    customerSince:"Client depuis",purchaseHistory:"Historique d'achats",registerWarranty:"Enregistrer une garantie",
+    product:"Produit",startDate:"Date de début",durationMonths:"Durée (mois)",conditions:"Conditions",
+    claims:"Réclamations",expires:"Expire le",start:"Début",expired:"Expirée le",daysLeft:"jours restants",until:"Jusqu'au",
+    shareShop:"Partager ma boutique",shareCatalogueWa:"Partager le catalogue sur WhatsApp",cataloguePdf:"Catalogue PDF",
+    publicInfo:"Réglages infos publiques",items:"Articles",add:"Ajouter",each:"l'unité",
+    saveSale:"Enregistrer la vente & créer le reçu",newCustomerOpt:"+ Nouveau client…",addProductOpt:"+ Ajouter un produit…",
+    warrantyMonths:"Garantie (mois)",payRef:"Référence de paiement",allSettled:"tout est réglé",
+    active:"actif(s)",stockValue:"valeur du stock",noPhone:"sans téléphone",orderS:"commande(s)",newWord:"nouveau",
+    noLowStock:"Aucun stock faible — tout est bien approvisionné ✓",shopReady:"Votre boutique est prête",noSalesYet:"Aucune vente pour le moment.",
+    cat_electronics:"Électronique",cat_clothing:"Vêtements & mode",cat_beauty:"Beauté & cosmétiques",cat_other:"Autre commerce",
+    heroPromise:"Chaque commande enregistrée. Chaque vente documentée. Chaque client mémorisé.",
+    heroSub:"Sama Biz aide les boutiques et vendeurs à gérer produits, commandes, clients, reçus numériques et garanties — et à les partager sur WhatsApp.",
+    shareFriend:"Partager Sama Biz avec un ami",setupSub:"Une minute suffit. Vos données sont enregistrées sur ce téléphone — exportez une sauvegarde à tout moment dans les Réglages.",
+    demoText:"Vous regardez seulement ? Explorez d'abord avec des données d'exemple.",demoBtn:"Charger la boutique DÉMO (exemple)",
+    noProducts:"Aucun produit ici",editProduct:"Modifier le produit",productPhoto:"Photo du produit",archive:"Archiver",unarchive:"Désarchiver",
+    everyCustomer:"Chaque client mémorisé.",noCustomers:"Aucun client pour le moment",editCustomer:"Modifier le client",
+    email:"E-mail",category:"Catégorie",everyOrder:"Chaque commande enregistrée.",noOrders:"Aucune commande trouvée",
+    orderWord:"Commande",noItems:"Aucun article — ajoutez un produit ci-dessus.",outOfStock:"rupture de stock",
+    bizProfile:"Profil du commerce",bizLogoLabel:"Logo du commerce",socialLink:"Lien social",receiptFooter:"Pied de page du reçu",
+    showPhonePublic:"Afficher téléphone/WhatsApp dans le catalogue public",showAddrPublic:"Afficher l'adresse dans le catalogue public",
+    saveProfile:"Enregistrer le profil",backupData:"Sauvegarde & données",exportBackup:"Exporter la sauvegarde",importBackup:"Importer une sauvegarde",
+    perMonth:"/mois",currentPlan:"Formule actuelle",copyLink:"Copier le lien",moreApps:"Plus d'apps",myShop:"Ma boutique",
+    langNote:"Anglais, français et wolof. Le français couvre toute l'application et vos reçus ; le wolof couvre les libellés principaux.",
+    settingsSub:"Le profil de votre commerce apparaît sur les reçus et votre catalogue.",
+    receiptsSub:"Chaque vente documentée — recherchez, téléchargez, imprimez ou envoyez sur WhatsApp.",
+    catalogueSub:"Votre vitrine publique. Seules les informations que vous choisissez sont partagées.",
+    warrantiesSub:"Numéros de série, dates d'expiration et réclamations — votre atout électronique.",
+    addClaim:"Ajouter une réclamation",linkOrder:"Lier à une commande / un reçu",customerName:"Nom du client"},
   wo:{tagline:"Sa biz, mu tegu.",home:"Kër",products:"Produits",customers:"Clients",orders:"Commandes",
-    receipts:"Reçus",warranties:"Garanties",catalogue:"Catalogue",plans:"Plans",settings:"Biz & Réglages",
+    reports:"Rapports",receipts:"Reçus",warranties:"Garanties",catalogue:"Catalogue",plans:"Plans",settings:"Biz & Réglages",
     newSale:"Jaay bu bees",more:"Yeneen",dashboard:"Tableau de bord",totalSales:"Jaay yépp",collected:"Xaalis bu ñu jot",
     outstanding:"Li des",ordersN:"Commandes",customersN:"Clients",recent:"Jaay yu mujj",
     bestSellers:"Li gën a jaay",addProduct:"Yokk produit",addCustomer:"Yokk client",search:"Seet",
     today:"Tay",d7:"7 fan",d30:"30 fan",custom:"Tànnal",save:"Aar",cancel:"Bàyyi",delete:"Far",
     edit:"Soppi",share:"Yónnee WhatsApp",receipt:"Reçu",paid:"Fey na",unpaid:"Feyul",partial:"Fey na xaaj",
-    lowStock:"Stock bu néew",expiring:"Garanties yu jege jeex",welcome:"Dalal ak jàmm ci Sama Biz"}
+    lowStock:"Stock bu néew",expiring:"Garanties yu jege jeex",welcome:"Dalal ak jàmm ci Sama Biz",
+    week:"Ayubés",month:"Weer",year:"At",avgOrder:"Commande bu digg",newCustomers:"Clients yu bees",
+    downloadPdf:"Yeb PDF bi",sharePdf:"Séddale PDF bi",viewAll:"Xool yépp",customer:"Client",
+    total:"Total",discount:"Wàññi",balanceDue:"Li des a fey",payment:"Fey",cash:"Espèces",
+    warranty:"Garantie",thankYou:"Jërëjëf ci sa confiance !",language:"Làkk",phone:"Telefon",
+    address:"Adresse",serial:"Numéro de série",product:"Produit"}
 };
 function t(k){ var d=I18N[state.lang]||I18N.en; return d[k]||I18N.en[k]||k; }
 function setLang(l){ state.lang=l; save(); render(); }
@@ -382,25 +507,33 @@ function fmtCur(minor,code){
   var neg = minor<0; minor = Math.abs(minor);
   var whole = Math.floor(minor/100), cents = minor%100;
   var w = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, code==="XOF" ? " " : ",");
-  var s = w + (cents ? "." + (cents<10?"0":"") + cents : "");
+  var s = w + (cents ? (code==="XOF" ? "," : ".") + (cents<10?"0":"") + cents : "");
   return (neg?"-":"") + (code==="XOF" ? s + " FCFA" : "D " + s);
 }
 function fmt(minor){ return fmtCur(minor,cur()); }
 function parseMoney(s){
   if(s==null) return 0;
-  var n = parseFloat(String(s).replace(/[^0-9.\-]/g,""));
+  var str = String(s).replace(/[\s\u00A0\u202F]/g,"").replace(/[^0-9.,\-]/g,"");
+  if(str.indexOf(",")>=0 && str.indexOf(".")>=0) str = str.replace(/,/g,"");
+  else if(str.indexOf(",")>=0){
+    var parts = str.split(",");
+    str = (parts.length===2 && parts[1].length<=2) ? parts.join(".") : str.replace(/,/g,"");
+  }
+  var n = parseFloat(str);
   return isNaN(n) ? 0 : Math.round(n*100);
 }
 function moneyInput(minor){ return minor ? String(minor/100) : ""; }
+function dateLocale(){ return state.lang==="fr" ? "fr-FR" : "en-GB"; }
 function fmtDate(ts){
   var d = new Date(ts);
-  return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) + ", " +
-         d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  return d.toLocaleDateString(dateLocale(),{day:"numeric",month:"short",year:"numeric"}) + ", " +
+         d.toLocaleTimeString(dateLocale(),{hour:"2-digit",minute:"2-digit"});
 }
-function fmtDay(ts){ return new Date(ts).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }
+function fmtDay(ts){ return new Date(ts).toLocaleDateString(dateLocale(),{day:"numeric",month:"short",year:"numeric"}); }
 function waLink(phone,text){
   var p = String(phone||"").replace(/[^0-9]/g,"");
   if(p && p.length===7) p = "220" + p; /* Gambian local number */
+  else if(p && p.length===9 && p.charAt(0)==="7") p = "221" + p; /* Senegalese local number */
   return "https://wa.me/" + p + "?text=" + encodeURIComponent(text);
 }
 function toast(msg){
@@ -425,12 +558,13 @@ var ICONS={
  print:'<path d="M7 8V3h10v5"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 13h10v8H7z"/>',
  share:'<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/>',
  ig:'<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
  link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 1 0-6.4-6.4l-1.5 1.5"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 1 0 6.4 6.4l1.5-1.5"/>'
 };
 function icon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+'</svg>'; }
 
 /* ---- navigation / shell ---- */
-var NAV=[["home","home"],["products","box"],["customers","users"],["orders","cart"],["receipts","receipt"],
+var NAV=[["home","home"],["products","box"],["customers","users"],["orders","cart"],["reports","chart"],["receipts","receipt"],
   ["warranties","shield"],["catalogue","grid"],["plans","crown"],["settings","gear"]];
 function go(view){
   ui.view=view; ui.landing=null;
@@ -441,7 +575,9 @@ function exitLanding(){ go("home"); }
 function render(){
   $("tagline").textContent=t("tagline");
   $("langEn").className = state.lang==="en"?"on":"";
+  $("langFr").className = state.lang==="fr"?"on":"";
   $("langWo").className = state.lang==="wo"?"on":"";
+  document.documentElement.lang = state.lang==="fr"?"fr":state.lang==="wo"?"wo":"en";
   var chip=$("bizchip");
   if(state.biz){
     chip.innerHTML=(bizLogo()?'<img src="'+bizLogo()+'" alt="'+esc(state.biz.name)+' logo">':'<span class="ini">'+esc(initials(state.biz.name))+'</span>')+
@@ -456,7 +592,7 @@ function render(){
     bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+t(n[0])+"</a>";}).join("")+
     '<button class="fab" onclick="newOrder()" aria-label="'+t("newSale")+'">'+icon("plus")+t("newSale")+"</button>"+
     '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" onclick="go(\'orders\');return false">'+icon("cart")+t("orders")+"</a>"+
-    '<button class="'+(["customers","receipts","warranties","catalogue","plans","settings"].indexOf(ui.view)>=0?"on":"")+'" onclick="moreSheet()">'+icon("dots")+t("more")+"</button>";
+    '<button class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings"].indexOf(ui.view)>=0?"on":"")+'" onclick="moreSheet()">'+icon("dots")+t("more")+"</button>";
   var v=$("view");
   if(ui.landing){
     $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
@@ -464,7 +600,7 @@ function render(){
     return;
   }
   if(!state.biz){ v.innerHTML=viewOnboarding(); return; }
-  var views={home:viewDashboard,products:viewProducts,customers:viewCustomers,orders:viewOrders,
+  var views={home:viewDashboard,products:viewProducts,customers:viewCustomers,orders:viewOrders,reports:viewReports,
     receipts:viewReceipts,warranties:viewWarranties,catalogue:viewCatalogue,plans:viewPlans,settings:viewSettings};
   v.innerHTML=(views[ui.view]||viewDashboard)();
   if(ui.view==="home") bindDash();
@@ -489,7 +625,7 @@ function bizAvatarHtml(cls){
 }
 function moreSheet(){
   openSheet(t("more"),
-    [["customers","users"],["receipts","receipt"],["warranties","shield"],["catalogue","grid"],["plans","crown"],["settings","gear"]]
+    [["customers","users"],["reports","chart"],["receipts","receipt"],["warranties","shield"],["catalogue","grid"],["plans","crown"],["settings","gear"]]
     .map(function(n){return '<button class="item" onclick="go(\''+n[0]+'\')"><span class="thumbini">'+icon(n[1])+'</span><span class="grow"><span class="t">'+t(n[0])+"</span></span></button>";}).join('<div style="height:9px"></div>'));
 }
 function openSheet(title,html){
@@ -508,22 +644,23 @@ var CATS=[["electronics","📱","Electronics"],["clothing","👗","Clothing & fa
 var _cat="electronics", _logo="";
 function viewOnboarding(){
   _cat="electronics"; _logo="";
-  return '<div class="hero"><h1>'+t("welcome")+' 🇬🇲</h1>'+
-    '<p class="promise">Every order recorded. Every sale documented. Every customer remembered.</p>'+
-    "<p>Sama Biz helps Gambian shops and sellers manage products, orders, customers, digital receipts and warranties — and share them on WhatsApp.</p>"+
-    '<button class="btn onhero" onclick="openShare(\'app\')">'+icon("share")+"Share Sama Biz with a friend</button></div>"+
-    '<div class="card mt"><h2>Set up your business</h2>'+
-    '<p class="small">Takes one minute. Your data is saved on this phone — export a backup anytime in Settings. Cloud accounts for multi-phone access arrive in the next phase.</p>'+
-    '<label class="f"><span>Business name *</span><input type="text" id="ob_name" placeholder="e.g. Banjul Electronics" autocomplete="organization"></label>'+
-    '<label class="f"><span>Business type</span></label><div class="catgrid mb" id="ob_cats">'+
-    CATS.map(function(c){return '<button type="button" class="cat'+(c[0]===_cat?" on":"")+'" data-cat="'+c[0]+'" onclick="pickCat(this)"><span class="ic">'+c[1]+"</span>"+c[2]+"</button>";}).join("")+"</div>"+
-    '<div class="f2"><label class="f"><span>Phone</span><input type="tel" id="ob_phone" placeholder="+220 …"></label>'+
-    '<label class="f"><span>WhatsApp number</span><input type="tel" id="ob_wa" placeholder="+220 …"></label></div>'+
-    '<label class="f"><span>Address</span><input type="text" id="ob_addr" placeholder="e.g. Kairaba Avenue, Serrekunda"></label>'+
-    '<label class="f"><span>Currency</span><select id="ob_cur"><option value="GMD">Gambian dalasi (GMD) 🇬🇲</option><option value="XOF">CFA franc (XOF) 🇸🇳</option></select></label>'+
-    '<button class="btn primary block" onclick="createBiz()">Start using Sama Biz →</button>'+
-    '<div class="dashed"></div><p class="small" style="text-align:center">Just looking? Explore with sample data first.</p>'+
-    '<button class="btn block" onclick="loadDemo()">Load DEMO shop (sample data)</button></div>';
+  var fr=state.lang==="fr";
+  return '<div class="hero"><h1>'+t("welcome")+' 🇬🇲🇸🇳</h1>'+
+    '<p class="promise">'+t("heroPromise")+'</p>'+
+    "<p>"+t("heroSub")+"</p>"+
+    '<button class="btn onhero" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>"+
+    '<div class="card mt"><h2>'+t("setupBiz")+'</h2>'+
+    '<p class="small">'+t("setupSub")+'</p>'+
+    '<label class="f"><span>'+t("bizName")+' *</span><input type="text" id="ob_name" placeholder="'+(fr?"ex. Senegambia Électronique, Mbour":"e.g. Banjul Electronics")+'" autocomplete="organization"></label>'+
+    '<label class="f"><span>'+t("bizType")+'</span></label><div class="catgrid mb" id="ob_cats">'+
+    CATS.map(function(c){return '<button type="button" class="cat'+(c[0]===_cat?" on":"")+'" data-cat="'+c[0]+'" onclick="pickCat(this)"><span class="ic">'+c[1]+"</span>"+t("cat_"+c[0])+"</button>";}).join("")+"</div>"+
+    '<div class="f2"><label class="f"><span>'+t("phone")+'</span><input type="tel" id="ob_phone" placeholder="'+(fr?"+221 …":"+220 …")+'"></label>'+
+    '<label class="f"><span>WhatsApp</span><input type="tel" id="ob_wa" placeholder="'+(fr?"+221 …":"+220 …")+'"></label></div>'+
+    '<label class="f"><span>'+t("address")+'</span><input type="text" id="ob_addr" placeholder="'+(fr?"ex. Mbour, Sénégal":"e.g. Kairaba Avenue, Serrekunda")+'"></label>'+
+    '<label class="f"><span>'+t("currency")+'</span><select id="ob_cur"><option value="GMD"'+(fr?"":" selected")+'>Gambian dalasi (GMD) 🇬🇲</option><option value="XOF"'+(fr?" selected":"")+'>Franc CFA (FCFA / XOF) 🇸🇳</option></select></label>'+
+    '<button class="btn primary block" onclick="createBiz()">'+t("startUsing")+' →</button>'+
+    '<div class="dashed"></div><p class="small" style="text-align:center">'+t("demoText")+'</p>'+
+    '<button class="btn block" onclick="loadDemo()">'+t("demoBtn")+"</button></div>";
 }
 function pickCat(el){
   _cat=el.getAttribute("data-cat");
@@ -534,7 +671,7 @@ function createBiz(){
   var name=val("ob_name");
   if(!name){ toast("Enter your business name"); $("ob_name").focus(); return; }
   state.biz={name:name,category:_cat,phone:val("ob_phone"),whatsapp:val("ob_wa")||val("ob_phone"),
-    address:val("ob_addr"),description:"",currency:val("ob_cur")||"GMD",footer:"Thank you for your business!",
+    address:val("ob_addr"),description:"",currency:val("ob_cur")||"GMD",footer:t("thankYou"),
     logo:"",social:"",publicPhone:true,publicAddress:true,createdAt:Date.now()};
   save(); ui.view="home"; render(); toast("Welcome, "+name+" 🎉");
 }
@@ -579,9 +716,13 @@ function viewDashboard(){
     (state.biz.demo?' · <span class="pill amber">DEMO data</span>':"")+'</p></div></div>'+
     '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>";
   h+='<div class="card sharecard mt"><span class="sharedisc sd-more">'+icon("share")+'</span>'+
-    '<div class="grow"><h3 style="margin:0">Share &amp; grow</h3>'+
-    '<p class="small" style="margin:2px 0 0">Send your shop — or Sama Biz itself — to friends and customers on WhatsApp, Facebook, Instagram and more. No copying links by hand.</p></div>'+
-    '<button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+"Share</button></div>";
+    '<div class="grow"><h3 style="margin:0">'+t("shareGrow")+'</h3>'+
+    '<p class="small" style="margin:2px 0 0">'+t("shareGrowSub")+'</p></div>'+
+    '<button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+t("shareBtn")+"</button></div>";
+  h+='<div class="card sharecard mt"><span class="sharedisc sd-more">'+icon("chart")+'</span>'+
+    '<div class="grow"><h3 style="margin:0">📊 '+t("reports")+'</h3>'+
+    '<p class="small" style="margin:2px 0 0">'+t("reportsSub")+'</p></div>'+
+    '<button class="btn primary" onclick="go(\'reports\')">'+icon("chart")+t("openReports")+"</button></div>";
   if(state.plan==="free"&&monthOrders>=24){
     h+='<div class="notice amber mt">You have recorded <b>'+monthOrders+' orders this month</b> on the Free plan (soft limit 30). '+
       'Your data is never blocked — see <a href="#" onclick="go(\'plans\');return false">Plans</a> to upgrade from D100/month.</div>';
@@ -596,33 +737,33 @@ function viewDashboard(){
   h+='<div class="grid stats mt">'+
     stat(t("totalSales"),fmt(sales),ords.length+" "+t("ordersN").toLowerCase(),"")+
     stat(t("collected"),fmt(collected),"✓ "+t("paid"),"good")+
-    stat(t("outstanding"),fmt(outstanding),"all open balances",outstanding>0?"warn":"")+
+    stat(t("outstanding"),fmt(outstanding),t("allOpen"),outstanding>0?"warn":"")+
     stat(t("customersN"),state.customers.length,state.products.filter(function(p){return !p.archived;}).length+" "+t("products").toLowerCase(),"")+
     "</div>";
   if(!state.orders.length&&!state.products.length){
-    h+='<div class="card mt empty"><div class="big">🧾</div><h3>Your shop is ready</h3>'+
+    h+='<div class="card mt empty"><div class="big">🧾</div><h3>'+t("shopReady")+'</h3>'+
       "<p>Add your first product, then record a sale — Sama Biz creates the receipt automatically.</p>"+
       '<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn primary" onclick="productForm()">'+icon("plus")+t("addProduct")+
       '</button><button class="btn" onclick="newOrder()">'+icon("cart")+t("newSale")+"</button></div></div>";
   }
   if(low.length){
-    h+='<div class="secttl"><h2>⚠️ '+t("lowStock")+'</h2><button class="btn ghost sm" onclick="go(\'products\')">View all</button></div><div class="list">'+
+    h+='<div class="secttl"><h2>⚠️ '+t("lowStock")+'</h2><button class="btn ghost sm" onclick="go(\'products\')">'+t("viewAll")+'</button></div><div class="list">'+
       low.slice(0,4).map(function(p){return '<button class="item" onclick="productForm(\''+p.id+'\')">'+thumb(p)+
         '<span class="grow"><span class="t">'+esc(p.name)+'</span><br><span class="s">'+fmt(p.price)+'</span></span>'+
-        '<span class="pill '+(p.stock<=0?"red":"amber")+'">'+p.stock+" left</span></button>";}).join("")+"</div>";
+        '<span class="pill '+(p.stock<=0?"red":"amber")+'">'+p.stock+" "+t("left")+"</span></button>";}).join("")+"</div>";
   }
   if(expSoon.length){
-    h+='<div class="secttl"><h2>🛡️ '+t("expiring")+'</h2><button class="btn ghost sm" onclick="go(\'warranties\')">View all</button></div><div class="list">'+
+    h+='<div class="secttl"><h2>🛡️ '+t("expiring")+'</h2><button class="btn ghost sm" onclick="go(\'warranties\')">'+t("viewAll")+'</button></div><div class="list">'+
       expSoon.slice(0,4).map(function(w){return '<button class="item" onclick="go(\'warranties\')"><span class="thumbini">🛡️</span>'+
         '<span class="grow"><span class="t">'+esc(w.productName)+'</span><br><span class="s">'+esc(w.customerName||"")+" · "+esc(w.receiptNo||"")+'</span></span>'+
         '<span class="pill amber">'+fmtDay(w.expiry)+"</span></button>";}).join("")+"</div>";
   }
-  h+='<div class="secttl"><h2>'+t("recent")+'</h2><button class="btn ghost sm" onclick="go(\'orders\')">View all</button></div>';
+  h+='<div class="secttl"><h2>'+t("recent")+'</h2><button class="btn ghost sm" onclick="go(\'orders\')">'+t("viewAll")+'</button></div>';
   h+= recent.length?'<div class="list">'+recent.map(orderItem).join("")+"</div>"
     :'<div class="card empty"><div class="big">🛒</div><p>No sales yet. Tap <b>'+t("newSale")+"</b> to record your first one.</p></div>";
   if(bestList.length){
     h+='<div class="secttl"><h2>'+t("bestSellers")+"</h2></div><div class='card'>"+
-      bestList.map(function(b,i){return '<div class="kv"><span>'+(i+1)+". "+esc(b[0])+"</span><b>"+b[1]+" sold</b></div>";}).join("")+"</div>";
+      bestList.map(function(b,i){return '<div class="kv"><span>'+(i+1)+". "+esc(b[0])+"</span><b>"+b[1]+" "+t("sold")+"</b></div>";}).join("")+"</div>";
   }
   return h;
 }
@@ -641,18 +782,18 @@ function thumb(p){
 }
 function payPill(o){
   var s=payStatusOf(o);
-  var map={paid:["green","✓ "+t("paid")],partial:["amber",t("partial")],unpaid:["red",t("unpaid")],refunded:["grey","Refunded"]};
+  var map={paid:["green","✓ "+t("paid")],partial:["amber",t("partial")],unpaid:["red",t("unpaid")],refunded:["grey",t("refunded")]};
   return '<span class="pill '+map[s][0]+'">'+map[s][1]+"</span>";
 }
 function statusPill(s){
   var map={pending:"amber",confirmed:"",processing:"",completed:"green",cancelled:"red"};
-  return '<span class="pill '+(map[s]||"grey")+'">'+esc(s.charAt(0).toUpperCase()+s.slice(1))+"</span>";
+  return '<span class="pill '+(map[s]||"grey")+'">'+esc(t(s))+"</span>";
 }
 function orderItem(o){
   var cust=customerById(o.customerId);
   return '<button class="item" onclick="orderDetail(\''+o.id+'\')"><span class="thumbini">🧾</span>'+
-    '<span class="grow"><span class="t">'+esc(cust?cust.name:(o.customerName||"Walk-in customer"))+'</span><br>'+
-    '<span class="s">'+esc(o.receiptNo)+" · "+fmtDay(o.createdAt)+" · "+o.items.reduce(function(s,i){return s+i.qty;},0)+' item(s)</span></span>'+
+    '<span class="grow"><span class="t">'+esc(cust?cust.name:(o.customerName||t("walkIn")))+'</span><br>'+
+    '<span class="s">'+esc(o.receiptNo)+" · "+fmtDay(o.createdAt)+" · "+o.items.reduce(function(s,i){return s+i.qty;},0)+" "+t("itemS")+'</span></span>'+
     '<span><span class="amt">'+fmt(orderTotal(o))+'</span><br>'+payPill(o)+"</span></button>";
 }
 function customerById(id){ return state.customers.filter(function(c){return c.id===id;})[0]||null; }
@@ -669,25 +810,25 @@ function viewProducts(){
     return true;
   }).filter(function(p){return !q||(p.name+" "+(p.sku||"")+" "+(p.serial||"")).toLowerCase().indexOf(q)>=0;});
   var h='<div class="row between wrapflex"><div><h1>'+t("products")+'</h1><p class="small">'+
-    state.products.filter(function(p){return !p.archived;}).length+' active · stock value '+
+    state.products.filter(function(p){return !p.archived;}).length+' '+t("active")+' · '+t("stockValue")+' '+
     fmt(state.products.filter(function(p){return !p.archived;}).reduce(function(s,p){return s+p.price*(p.stock||0);},0))+'</p></div>'+
     '<button class="btn primary" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button></div>"+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+t("search")+' name, SKU, serial…" value="'+esc(ui.prodQ)+'" oninput="ui.prodQ=this.value;refreshList()"></div></div>'+
-    '<div class="chips mt8">'+[["all","All"],["low","⚠️ "+t("lowStock")],["archived","Archived"]].map(function(c){
+    '<div class="chips mt8">'+[["all",t("all")],["low","⚠️ "+t("lowStock")],["archived",t("archived")]].map(function(c){
       return '<button class="chip'+(ui.prodFilter===c[0]?" on":"")+'" onclick="ui.prodFilter=\''+c[0]+'\';render()">'+c[1]+"</button>";}).join("")+"</div>"+
     '<div id="plist" class="mt">'+productListHtml(list)+"</div>";
   return h;
 }
 function productListHtml(list){
-  if(!list.length) return '<div class="card empty"><div class="big">📦</div><h3>No products here</h3><p>Add products with prices and stock so sales take seconds.</p>'+
+  if(!list.length) return '<div class="card empty"><div class="big">📦</div><h3>'+t("noProducts")+'</h3><p>Add products with prices and stock so sales take seconds.</p>'+
     '<button class="btn primary" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button></div>";
   return '<div class="prodgrid">'+list.map(function(p){
     return '<div class="prodcard"><button class="prodmain" onclick="productForm(\''+p.id+'\')" aria-label="Edit '+esc(p.name)+'">'+
       (p.photo?'<img src="'+p.photo+'" alt="">':'<span class="pini">'+esc(initials(p.name))+"</span>")+
       '<span class="pb" style="display:block"><span class="t" style="font-weight:800;color:var(--navy)">'+esc(p.name)+"</span><br>"+
       '<b style="color:var(--blue)">'+fmt(p.price)+"</b>"+
-      (p.stock!=null?' · <span class="pill '+(p.stock<=0?"red":p.stock<=3?"amber":"grey")+'">'+p.stock+" in stock</span>":"")+
+      (p.stock!=null?' · <span class="pill '+(p.stock<=0?"red":p.stock<=3?"amber":"grey")+'">'+p.stock+" "+t("inStock")+"</span>":"")+
       (p.sku?'<br><span class="small">SKU '+esc(p.sku)+"</span>":"")+"</span></button>"+
       '<button class="prodshare" onclick="openShare(\'product\',\''+p.id+'\')" aria-label="Share '+esc(p.name)+'" title="Share">'+icon("share")+"</button></div>";
   }).join("")+"</div>";
@@ -1241,18 +1382,18 @@ function sharpenPhotoPixels(d,w,h){
 function productForm(id){
   var p=id?productById(id):null;
   ui.editId=id||null;
-  openSheet(p?t("edit")+" product":t("addProduct"),
-    photoField(p?p.photo:"","Product photo",true)+
-    '<label class="f"><span>Product name *</span><input type="text" id="pf_name" value="'+esc(p?p.name:"")+'" placeholder="e.g. Samsung Galaxy A15 128GB"></label>'+
-    '<div class="f2"><label class="f"><span>Price ('+(cur()==="XOF"?"FCFA":"dalasi")+') *</span><input type="number" inputmode="decimal" min="0" step="any" id="pf_price" value="'+(p?moneyInput(p.price):"")+'" placeholder="0"></label>'+
-    '<label class="f"><span>Stock quantity</span><input type="number" inputmode="numeric" min="0" id="pf_stock" value="'+(p&&p.stock!=null?p.stock:"")+'" placeholder="—"></label></div>'+
+  openSheet(p?t("editProduct"):t("addProduct"),
+    photoField(p?p.photo:"",t("productPhoto"),true)+
+    '<label class="f"><span>'+t("productName")+' *</span><input type="text" id="pf_name" value="'+esc(p?p.name:"")+'" placeholder="e.g. Samsung Galaxy A15 128GB"></label>'+
+    '<div class="f2"><label class="f"><span>'+t("price")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+') *</span><input type="number" inputmode="decimal" min="0" step="any" id="pf_price" value="'+(p?moneyInput(p.price):"")+'" placeholder="0"></label>'+
+    '<label class="f"><span>'+t("stockQty")+'</span><input type="number" inputmode="numeric" min="0" id="pf_stock" value="'+(p&&p.stock!=null?p.stock:"")+'" placeholder="—"></label></div>'+
     '<div class="f2"><label class="f"><span>SKU / code</span><input type="text" id="pf_sku" value="'+esc(p?p.sku||"":"")+'"></label>'+
-    '<label class="f"><span>Serial number</span><input type="text" id="pf_serial" value="'+esc(p?p.serial||"":"")+'" placeholder="electronics"></label></div>'+
-    '<label class="f"><span>Description</span><textarea id="pf_desc" placeholder="Colour, size, condition…">'+esc(p?p.description||"":"")+"</textarea></label>"+
-    '<label class="f"><span>Warranty (months, 0 = none)</span><input type="number" inputmode="numeric" min="0" id="pf_war" value="'+(p?p.warrantyMonths||0:0)+'"></label>'+
-    '<button class="btn primary block" onclick="saveProduct()">'+t("save")+" product</button>"+
-    (p?'<div class="row mt"><button class="btn grow" onclick="toggleArchive(\''+p.id+'\')">'+(p.archived?"Unarchive":"Archive")+'</button>'+
-       '<button class="btn grow" onclick="openShare(\'product\',\''+p.id+'\')">'+icon("share")+"Share</button>"+
+    '<label class="f"><span>'+t("serial")+'</span><input type="text" id="pf_serial" value="'+esc(p?p.serial||"":"")+'" placeholder="electronics"></label></div>'+
+    '<label class="f"><span>'+t("description")+'</span><textarea id="pf_desc" placeholder="Colour, size, condition…">'+esc(p?p.description||"":"")+"</textarea></label>"+
+    '<label class="f"><span>'+t("warrantyMonths")+' (0 = —)</span><input type="number" inputmode="numeric" min="0" id="pf_war" value="'+(p?p.warrantyMonths||0:0)+'"></label>'+
+    '<button class="btn primary block" onclick="saveProduct()">'+t("save")+" "+t("product").toLowerCase()+"</button>"+
+    (p?'<div class="row mt"><button class="btn grow" onclick="toggleArchive(\''+p.id+'\')">'+(p.archived?t("unarchive"):t("archive"))+'</button>'+
+       '<button class="btn grow" onclick="openShare(\'product\',\''+p.id+'\')">'+icon("share")+t("shareBtn")+"</button>"+
        '<button class="btn danger grow" onclick="deleteProduct(\''+p.id+'\')">'+t("delete")+"</button></div>":""));
   renderPhotoEnhUI();
 }
@@ -1288,7 +1429,7 @@ function brandIcon(n){
   if(BRAND_FILL[n]) return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+BRAND_FILL[n]+"</svg>";
   return icon(n);
 }
-function catLabel(id){
+function catLabel(id){ var k="cat_"+id; if(I18N.en[k])return t(k);
   var c=CATS.filter(function(x){return x[0]===id;})[0];
   return c&&c[0]!=="other"?c[2]:"";
 }
@@ -1310,11 +1451,11 @@ function sharePayload(){
   }
   if(_share.kind==="shop"&&b){
     var meta=[catLabel(b.category),bizTown()].filter(Boolean).join(", ");
-    return {title:"Share my shop", url:SHARE_URL, displayUrl:SHARE_URL,
+    return {title:t("shareShop"), url:SHARE_URL, displayUrl:SHARE_URL,
       body:"Shop at "+b.name+(meta?" ("+meta+")":"")+
         " — message us on WhatsApp to order. Powered by Sama Biz:"};
   }
-  return {title:"Share Sama Biz", url:SHARE_URL, displayUrl:SHARE_URL,
+  return {title:t("shareFriend"), url:SHARE_URL, displayUrl:SHARE_URL,
     body:"Sama Biz — organise your business: products, orders, receipts & warranties. Try free:"};
 }
 function shareFullText(){ var pl=sharePayload(); return pl.body+" "+pl.url; }
@@ -1347,12 +1488,12 @@ function renderShareSheet(){
     {label:"Instagram",cls:"sd-ig",icon:"ig",fn:"shareInstagram()"},
     {label:"Telegram",cls:"sd-tg",icon:"tg",href:"https://t.me/share/url?url="+u+"&text="+body},
     {label:"X",cls:"sd-x",icon:"x",href:"https://x.com/intent/post?text="+body+"&url="+u},
-    {label:"Copy link",cls:"sd-copy",icon:"link",fn:"copyShareLink()"}
+    {label:t("copyLink"),cls:"sd-copy",icon:"link",fn:"copyShareLink()"}
   ];
-  if(navigator.share) opts.push({label:"More apps",cls:"sd-more",icon:"share",fn:"nativeShare()"});
+  if(navigator.share) opts.push({label:t("moreApps"),cls:"sd-more",icon:"share",fn:"nativeShare()"});
   var toggle=(state.biz&&_share.kind!=="product")
     ? '<div class="seg" style="margin:0 0 14px" role="group" aria-label="What to share">'+
-      '<button type="button" class="'+(_share.kind==="shop"?"on":"")+'" aria-pressed="'+(_share.kind==="shop")+'" onclick="setShareKind(\'shop\')">🏪 My shop</button>'+
+      '<button type="button" class="'+(_share.kind==="shop"?"on":"")+'" aria-pressed="'+(_share.kind==="shop")+'" onclick="setShareKind(\'shop\')">🏪 '+t("myShop")+'</button>'+
       '<button type="button" class="'+(_share.kind==="app"?"on":"")+'" aria-pressed="'+(_share.kind==="app")+'" onclick="setShareKind(\'app\')">📲 Sama Biz app</button></div>'
     : "";
   $("shareModal").innerHTML=
@@ -1554,7 +1695,7 @@ function customerOwes(id){
     .reduce(function(s,o){return s+orderBalance(o);},0);
 }
 function viewCustomers(){
-  return '<div class="row between wrapflex"><div><h1>'+t("customers")+'</h1><p class="small">Every customer remembered.</p></div>'+
+  return '<div class="row between wrapflex"><div><h1>'+t("customers")+'</h1><p class="small">'+t("everyCustomer")+'</p></div>'+
     '<button class="btn primary" onclick="customerForm()">'+icon("plus")+t("addCustomer")+"</button></div>"+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+t("search")+' name or phone…" value="'+esc(ui.custQ)+'" oninput="ui.custQ=this.value;refreshList()"></div></div>'+
@@ -1563,26 +1704,26 @@ function viewCustomers(){
 function customerListHtml(){
   var q=ui.custQ.toLowerCase();
   var list=state.customers.filter(function(c){return !q||(c.name+" "+c.phone).toLowerCase().indexOf(q)>=0;});
-  if(!list.length) return '<div class="card empty"><div class="big">👥</div><h3>No customers yet</h3><p>Customers you add — or create during a sale — appear here with their full purchase history.</p>'+
+  if(!list.length) return '<div class="card empty"><div class="big">👥</div><h3>'+t("noCustomers")+'</h3><p>Customers you add — or create during a sale — appear here with their full purchase history.</p>'+
     '<button class="btn primary" onclick="customerForm()">'+icon("plus")+t("addCustomer")+"</button></div>";
   return '<div class="list">'+list.map(function(c){
     var owes=customerOwes(c.id);
     return '<button class="item" onclick="customerDetail(\''+c.id+'\')"><span class="thumbini">'+esc(initials(c.name))+"</span>"+
-      '<span class="grow"><span class="t">'+esc(c.name)+'</span><br><span class="s">'+esc(c.phone||"no phone")+"</span></span>"+
-      '<span><span class="amt">'+fmt(customerSpent(c.id))+'</span><br><span class="small">total spent</span>'+
-      (owes>0?'<br><span class="pill amber">owes '+fmt(owes)+"</span>":"")+"</span></button>";
+      '<span class="grow"><span class="t">'+esc(c.name)+'</span><br><span class="s">'+esc(c.phone||t("noPhone"))+"</span></span>"+
+      '<span><span class="amt">'+fmt(customerSpent(c.id))+'</span><br><span class="small">'+t("totalSpent")+'</span>'+
+      (owes>0?'<br><span class="pill amber">'+t("owes")+' '+fmt(owes)+"</span>":"")+"</span></button>";
   }).join("")+"</div>";
 }
 function customerForm(id){
   var c=id?customerById(id):null; ui.editId=id||null;
-  openSheet(c?t("edit")+" customer":t("addCustomer"),
-    '<label class="f"><span>Full name *</span><input type="text" id="cf_name" value="'+esc(c?c.name:"")+'" autocomplete="name"></label>'+
-    '<label class="f"><span>Phone / WhatsApp</span><input type="tel" id="cf_phone" value="'+esc(c?c.phone:"")+'" placeholder="+220 …"></label>'+
-    '<label class="f"><span>Email (optional)</span><input type="email" id="cf_email" value="'+esc(c?c.email||"":"")+'"></label>'+
-    '<label class="f"><span>Address</span><input type="text" id="cf_addr" value="'+esc(c?c.address||"":"")+'"></label>'+
-    '<label class="f"><span>Notes</span><textarea id="cf_notes" placeholder="Preferences, sizes, delivery notes…">'+esc(c?c.notes||"":"")+"</textarea></label>"+
-    '<button class="btn primary block" onclick="saveCustomer()">'+t("save")+" customer</button>"+
-    (c?'<button class="btn danger block mt8" onclick="deleteCustomer(\''+c.id+'\')">'+t("delete")+" customer</button>":""));
+  openSheet(c?t("editCustomer"):t("addCustomer"),
+    '<label class="f"><span>'+t("fullName")+' *</span><input type="text" id="cf_name" value="'+esc(c?c.name:"")+'" autocomplete="name"></label>'+
+    '<label class="f"><span>'+t("phone")+' / WhatsApp</span><input type="tel" id="cf_phone" value="'+esc(c?c.phone:"")+'" placeholder="+220 …"></label>'+
+    '<label class="f"><span>'+t("email")+'</span><input type="email" id="cf_email" value="'+esc(c?c.email||"":"")+'"></label>'+
+    '<label class="f"><span>'+t("address")+'</span><input type="text" id="cf_addr" value="'+esc(c?c.address||"":"")+'"></label>'+
+    '<label class="f"><span>'+t("notes")+'</span><textarea id="cf_notes" placeholder="Preferences, sizes, delivery notes…">'+esc(c?c.notes||"":"")+"</textarea></label>"+
+    '<button class="btn primary block" onclick="saveCustomer()">'+t("save")+" "+t("customer").toLowerCase()+"</button>"+
+    (c?'<button class="btn danger block mt8" onclick="deleteCustomer(\''+c.id+'\')">'+t("delete")+" "+t("customer").toLowerCase()+"</button>":""));
 }
 function saveCustomer(){
   var name=val("cf_name"); if(!name){toast("Enter the customer name");return;}
@@ -1602,33 +1743,33 @@ function customerDetail(id){
   var owes=customerOwes(id);
   openSheet(c.name,
     '<div class="grid stats" style="grid-template-columns:1fr 1fr">'+
-    stat("Total spent",fmt(customerSpent(id)),ords.length+" order(s)","")+
-    stat(t("outstanding"),fmt(owes),owes>0?"balance due":"all settled",owes>0?"warn":"good")+"</div>"+
+    stat(t("totalSpent"),fmt(customerSpent(id)),ords.length+" "+t("orderS"),"")+
+    stat(t("outstanding"),fmt(owes),owes>0?t("balanceDue"):t("allSettled"),owes>0?"warn":"good")+"</div>"+
     '<div class="card mt">'+
-    (c.phone?'<div class="kv"><span>Phone</span><b>'+esc(c.phone)+"</b></div>":"")+
-    (c.email?'<div class="kv"><span>Email</span><b>'+esc(c.email)+"</b></div>":"")+
-    (c.address?'<div class="kv"><span>Address</span><b>'+esc(c.address)+"</b></div>":"")+
-    (c.notes?'<div class="kv"><span>Notes</span><b>'+esc(c.notes)+"</b></div>":"")+
-    '<div class="kv"><span>Customer since</span><b>'+fmtDay(c.createdAt)+"</b></div></div>"+
+    (c.phone?'<div class="kv"><span>'+t("phone")+'</span><b>'+esc(c.phone)+"</b></div>":"")+
+    (c.email?'<div class="kv"><span>'+t("email")+'</span><b>'+esc(c.email)+"</b></div>":"")+
+    (c.address?'<div class="kv"><span>'+t("address")+'</span><b>'+esc(c.address)+"</b></div>":"")+
+    (c.notes?'<div class="kv"><span>'+t("notes")+'</span><b>'+esc(c.notes)+"</b></div>":"")+
+    '<div class="kv"><span>'+t("customerSince")+'</span><b>'+fmtDay(c.createdAt)+"</b></div></div>"+
     '<div class="row mt wrapflex">'+
     (c.phone?'<a class="btn wa grow" target="_blank" rel="noopener" href="'+waLink(c.phone,"Hello "+c.name+", this is "+state.biz.name+".")+'">'+icon("wa")+"WhatsApp</a>":"")+
     '<button class="btn primary grow" onclick="closeModal();newOrder(\''+c.id+'\')">'+icon("plus")+t("newSale")+"</button>"+
     '<button class="btn grow" onclick="customerForm(\''+c.id+'\')">'+t("edit")+"</button></div>"+
-    '<h3 class="mt">Purchase history</h3>'+
+    '<h3 class="mt">'+t("purchaseHistory")+'</h3>'+
     (ords.length?'<div class="list">'+ords.map(orderItem).join("")+"</div>":'<p class="small">No purchases yet.</p>'));
 }
 
 /* ---- orders ---- */
 var ORDER_STATUSES=["pending","confirmed","processing","completed","cancelled"];
-var PAY_METHODS=[["cash","Cash"],["mobile","Mobile money"],["bank","Bank transfer"],["other","Other"]];
-var MM_PROVIDERS=["Wave","Afrimoney","QMoney","Other mobile money"];
+var PAY_METHODS=[["cash","cash"],["mobile","mobileMoney"],["bank","bank"],["other","other"]];
+var MM_PROVIDERS=["Wave","Orange Money","Afrimoney","QMoney","Other mobile money"];
 function viewOrders(){
-  return '<div class="row between wrapflex"><div><h1>'+t("orders")+'</h1><p class="small">Every order recorded.</p></div>'+
+  return '<div class="row between wrapflex"><div><h1>'+t("orders")+'</h1><p class="small">'+t("everyOrder")+'</p></div>'+
     '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>"+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+t("search")+' receipt no., customer…" value="'+esc(ui.ordQ)+'" oninput="ui.ordQ=this.value;refreshList()"></div></div>'+
-    '<div class="chips mt8">'+[["all","All"],["unpaid","🔴 "+t("unpaid")],["partial","🟠 "+t("partial")],["paid","🟢 "+t("paid")],
-      ["pending","Pending"],["completed","Completed"],["cancelled","Cancelled"]].map(function(c){
+    '<div class="chips mt8">'+[["all",t("all")],["unpaid","🔴 "+t("unpaid")],["partial","🟠 "+t("partial")],["paid","🟢 "+t("paid")],
+      ["pending",t("pending")],["completed",t("completed")],["cancelled",t("cancelled")]].map(function(c){
       return '<button class="chip'+(ui.ordFilter===c[0]?" on":"")+'" onclick="ui.ordFilter=\''+c[0]+'\';render()">'+c[1]+"</button>";}).join("")+"</div>"+
     '<div id="olist" class="mt">'+orderListHtml()+"</div>";
 }
@@ -1641,7 +1782,7 @@ function orderListHtml(){
     if(["unpaid","partial","paid"].indexOf(ui.ordFilter)>=0)return payStatusOf(o)===ui.ordFilter;
     return o.status===ui.ordFilter;
   });
-  if(!list.length)return '<div class="card empty"><div class="big">🧾</div><h3>No orders found</h3><p>Record a sale and the receipt is created for you.</p>'+
+  if(!list.length)return '<div class="card empty"><div class="big">🧾</div><h3>'+t("noOrders")+'</h3><p>Record a sale and the receipt is created for you.</p>'+
     '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>";
   return '<div class="list">'+list.map(orderItem).join("")+"</div>";
 }
@@ -1654,36 +1795,36 @@ function newOrder(customerId){
 }
 function orderFormHtml(){
   var d=ui.orderDraft;
-  var custOpts='<option value="">Walk-in customer</option>'+state.customers.map(function(c){
+  var custOpts='<option value="">'+t("walkIn")+'</option>'+state.customers.map(function(c){
     return '<option value="'+c.id+'"'+(d.customerId===c.id?" selected":"")+">"+esc(c.name)+(c.phone?" · "+esc(c.phone):"")+"</option>";}).join("")+
-    '<option value="__new"'+(d.customerId==="__new"?" selected":"")+">+ New customer…</option>";
-  var prodOpts='<option value="">+ Add a product…</option>'+state.products.filter(function(p){return !p.archived;}).map(function(p){
-    return '<option value="'+p.id+'">'+esc(p.name)+" — "+fmt(p.price)+(p.stock!=null?" ("+p.stock+" in stock)":"")+"</option>";}).join("");
-  return '<label class="f"><span>Customer</span><select id="of_cust">'+custOpts+"</select></label>"+
+    '<option value="__new"'+(d.customerId==="__new"?" selected":"")+">"+t("newCustomerOpt")+"</option>";
+  var prodOpts='<option value="">'+t("addProductOpt")+'</option>'+state.products.filter(function(p){return !p.archived;}).map(function(p){
+    return '<option value="'+p.id+'">'+esc(p.name)+" — "+fmt(p.price)+(p.stock!=null?" ("+p.stock+" "+t("inStock")+")":"")+"</option>";}).join("");
+  return '<label class="f"><span>'+t("customer")+'</span><select id="of_cust">'+custOpts+"</select></label>"+
     '<div id="of_newcust" style="display:'+(d.customerId==="__new"?"block":"none")+'"><div class="f2">'+
-    '<label class="f"><span>Name *</span><input type="text" id="of_newname" value="'+esc(d.newName)+'"></label>'+
-    '<label class="f"><span>Phone / WhatsApp</span><input type="tel" id="of_newphone" value="'+esc(d.newPhone)+'"></label></div></div>'+
-    '<label class="f"><span>Items</span><select id="of_addprod">'+prodOpts+"</select></label>"+
+    '<label class="f"><span>'+t("fullName")+' *</span><input type="text" id="of_newname" value="'+esc(d.newName)+'"></label>'+
+    '<label class="f"><span>'+t("phone")+' / WhatsApp</span><input type="tel" id="of_newphone" value="'+esc(d.newPhone)+'"></label></div></div>'+
+    '<label class="f"><span>'+t("items")+'</span><select id="of_addprod">'+prodOpts+"</select></label>"+
     '<div id="of_lines"></div>'+
     '<div class="row"><input type="text" id="of_manualname" placeholder="Or type an item (e.g. Repair service)" class="grow">'+
-    '<input type="number" inputmode="decimal" id="of_manualprice" placeholder="Price" style="width:110px;flex:none">'+
-    '<button class="btn" onclick="addManualItem()">Add</button></div>'+
+    '<input type="number" inputmode="decimal" id="of_manualprice" placeholder="'+t("price")+'" style="width:110px;flex:none">'+
+    '<button class="btn" onclick="addManualItem()">'+t("add")+'</button></div>'+
     '<div class="totbox mt" id="of_totals"></div>'+
-    '<div class="f2 mt"><label class="f"><span>Discount ('+(cur()==="XOF"?"FCFA":"dalasi")+')</span><input type="number" inputmode="decimal" min="0" step="any" id="of_discount" value="'+(d.discount?d.discount/100:"")+'" placeholder="0"></label>'+
-    '<label class="f"><span>Order status</span><select id="of_status">'+
-      ORDER_STATUSES.map(function(s){return '<option value="'+s+'"'+(d.status===s?" selected":"")+">"+s.charAt(0).toUpperCase()+s.slice(1)+"</option>";}).join("")+"</select></label></div>"+
-    '<div class="f2"><label class="f"><span>Payment</span><select id="of_paychoice">'+
-      [["paid","Paid in full"],["partial","Partly paid"],["unpaid","Not paid yet"]].map(function(o){
+    '<div class="f2 mt"><label class="f"><span>'+t("discount")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+')</span><input type="number" inputmode="decimal" min="0" step="any" id="of_discount" value="'+(d.discount?d.discount/100:"")+'" placeholder="0"></label>'+
+    '<label class="f"><span>'+t("orderStatus")+'</span><select id="of_status">'+
+      ORDER_STATUSES.map(function(s){return '<option value="'+s+'"'+(d.status===s?" selected":"")+">"+t(s)+"</option>";}).join("")+"</select></label></div>"+
+    '<div class="f2"><label class="f"><span>'+t("payment")+'</span><select id="of_paychoice">'+
+      [["paid",t("paidInFull")],["partial",t("partlyPaid")],["unpaid",t("notPaidYet")]].map(function(o){
         return '<option value="'+o[0]+'"'+(d.payChoice===o[0]?" selected":"")+">"+o[1]+"</option>";}).join("")+"</select></label>"+
-    '<label class="f"><span>Amount paid</span><input type="number" inputmode="decimal" min="0" step="any" id="of_paid" value="'+esc(d.amountPaid)+'" placeholder="0"></label></div>'+
-    '<div class="f2"><label class="f"><span>Payment method</span><select id="of_method">'+
-      PAY_METHODS.map(function(m){return '<option value="'+m[0]+'"'+(d.method===m[0]?" selected":"")+">"+m[1]+"</option>";}).join("")+"</select></label>"+
-    '<label class="f" id="of_provider_wrap" style="display:'+(d.method==="mobile"?"block":"none")+'"><span>Mobile money</span><select id="of_provider">'+
-      MM_PROVIDERS.map(function(m){return '<option'+(d.provider===m?" selected":"")+">"+m+"</option>";}).join("")+"</select></label></div>"+
-    '<label class="f"><span>Payment reference <span class="hint">(transaction ID — never a PIN)</span></span><input type="text" id="of_ref" value="'+esc(d.ref)+'"></label>'+
-    '<div class="f2"><label class="f"><span>Warranty (months)</span><input type="number" inputmode="numeric" min="0" id="of_war" value="'+(d.warrantyMonths||0)+'"></label>'+
-    '<label class="f"><span>Serial number</span><input type="text" id="of_serial" value="'+esc(d.serial)+'" placeholder="for warranty"></label></div>'+
-    '<button class="btn primary block" onclick="saveOrder()">Save sale & create receipt 🧾</button>';
+    '<label class="f"><span>'+t("amountPaid")+'</span><input type="number" inputmode="decimal" min="0" step="any" id="of_paid" value="'+esc(d.amountPaid)+'" placeholder="0"></label></div>'+
+    '<div class="f2"><label class="f"><span>'+t("paymentMethod")+'</span><select id="of_method">'+
+      PAY_METHODS.map(function(m){return '<option value="'+m[0]+'"'+(d.method===m[0]?" selected":"")+">"+t(m[1])+"</option>";}).join("")+"</select></label>"+
+    '<label class="f" id="of_provider_wrap" style="display:'+(d.method==="mobile"?"block":"none")+'"><span>'+t("mobileMoney")+'</span><select id="of_provider">'+
+      MM_PROVIDERS.map(function(m){return '<option value="'+m+'"'+(d.provider===m?" selected":"")+">"+(m==="Other mobile money"?t("otherMobile"):m)+"</option>";}).join("")+"</select></label></div>"+
+    '<label class="f"><span>'+t("payRef")+' <span class="hint">(ID — PIN ✕)</span></span><input type="text" id="of_ref" value="'+esc(d.ref)+'"></label>'+
+    '<div class="f2"><label class="f"><span>'+t("warrantyMonths")+'</span><input type="number" inputmode="numeric" min="0" id="of_war" value="'+(d.warrantyMonths||0)+'"></label>'+
+    '<label class="f"><span>'+t("serial")+'</span><input type="text" id="of_serial" value="'+esc(d.serial)+'" placeholder="for warranty"></label></div>'+
+    '<button class="btn primary block" onclick="saveOrder()">'+t("saveSale")+' 🧾</button>';
 }
 function bindOrderForm(){
   $("of_cust").onchange=function(){ ui.orderDraft.customerId=this.value;
@@ -1721,20 +1862,20 @@ function draftTotals(){
 function drawOrderLines(){
   var d=ui.orderDraft, box=$("of_lines"); if(!box)return;
   box.innerHTML=d.items.length?d.items.map(function(i,idx){
-    return '<div class="oline"><span class="grow"><b>'+esc(i.name)+'</b><br><span class="small">'+fmt(i.price)+" each</span></span>"+
+    return '<div class="oline"><span class="grow"><b>'+esc(i.name)+'</b><br><span class="small">'+fmt(i.price)+" "+t("each")+"</span></span>"+
       '<span class="qty"><button onclick="chgQty('+idx+',-1)" aria-label="Less">−</button>'+
       '<input type="number" min="1" value="'+i.qty+'" onchange="setQty('+idx+',this.value)" aria-label="Quantity">'+
       '<button onclick="chgQty('+idx+',1)" aria-label="More">+</button></span>'+
       '<b style="min-width:74px;text-align:right">'+fmt(i.price*i.qty)+'</b>'+
       '<button class="xbtn" style="width:38px;height:38px" onclick="rmLine('+idx+')" aria-label="Remove">✕</button></div>';
-  }).join(""):'<p class="small">No items yet — add a product above.</p>';
+  }).join(""):'<p class="small">'+t("noItems")+'</p>';
   var tt=draftTotals();
   $("of_totals").innerHTML=
-    '<div class="row between"><span>Subtotal</span><b>'+fmt(tt.sub)+"</b></div>"+
-    (d.discount?'<div class="row between"><span>Discount</span><b>− '+fmt(d.discount)+"</b></div>":"")+
-    '<div class="row between grand"><span>Total</span><span>'+fmt(tt.total)+"</span></div>"+
-    '<div class="row between"><span>Paid</span><b style="color:var(--green)">'+fmt(tt.paid)+"</b></div>"+
-    (tt.balance>0?'<div class="row between"><span>Balance due</span><b style="color:var(--amber)">'+fmt(tt.balance)+"</b></div>":"");
+    '<div class="row between"><span>'+t("subtotal")+'</span><b>'+fmt(tt.sub)+"</b></div>"+
+    (d.discount?'<div class="row between"><span>'+t("discount")+'</span><b>− '+fmt(d.discount)+"</b></div>":"")+
+    '<div class="row between grand"><span>'+t("total")+'</span><span>'+fmt(tt.total)+"</span></div>"+
+    '<div class="row between"><span>'+t("paid")+'</span><b style="color:var(--green)">'+fmt(tt.paid)+"</b></div>"+
+    (tt.balance>0?'<div class="row between"><span>'+t("balanceDue")+'</span><b style="color:var(--amber)">'+fmt(tt.balance)+"</b></div>":"");
   var paidInput=$("of_paid");
   if(paidInput){ paidInput.disabled=d.payChoice!=="partial";
     if(d.payChoice==="paid")paidInput.value=tt.total/100;
@@ -1765,7 +1906,7 @@ function applyStock(o){
 function saveOrder(){
   var d=ui.orderDraft, tt=draftTotals();
   if(!d.items.length){toast("Add at least one item");return;}
-  var customerId=null, customerName="Walk-in customer";
+  var customerId=null, customerName=t("walkIn");
   if(d.customerId==="__new"){
     var nm=val("of_newname"); if(!nm){toast("Enter the new customer name");return;}
     var nc={id:uid(),name:nm,phone:val("of_newphone"),email:"",address:"",notes:"",createdAt:Date.now()};
@@ -1794,34 +1935,36 @@ function orderDetail(id){
   var o=orderById(id); if(!o)return;
   var cust=customerById(o.customerId);
   var phone=cust?cust.phone:"";
-  openSheet("Order "+o.receiptNo,
+  openSheet(t("orderWord")+" "+o.receiptNo,
     '<div class="row wrapflex">'+statusPill(o.status)+payPill(o)+
     '<span class="small">'+fmtDate(o.createdAt)+"</span></div>"+
-    '<div class="card mt"><div class="kv"><span>Customer</span><b>'+esc(cust?cust.name:o.customerName)+"</b></div>"+
+    '<div class="card mt"><div class="kv"><span>'+t("customer")+'</span><b>'+esc(cust?cust.name:o.customerName)+"</b></div>"+
     o.items.map(function(i){return '<div class="kv"><span>'+esc(i.name)+" × "+i.qty+'</span><b>'+fmt(i.price*i.qty)+"</b></div>";}).join("")+
-    (o.discount?'<div class="kv"><span>Discount</span><b>− '+fmt(o.discount)+"</b></div>":"")+
-    '<div class="kv"><span>Total</span><b>'+fmt(orderTotal(o))+"</b></div>"+
-    '<div class="kv"><span>Paid ('+esc(methodLabel(o))+')</span><b>'+fmt(o.amountPaid)+"</b></div>"+
-    '<div class="kv"><span>Balance</span><b>'+fmt(orderBalance(o))+"</b></div>"+
-    (o.ref?'<div class="kv"><span>Reference</span><b>'+esc(o.ref)+"</b></div>":"")+"</div>"+
-    '<div class="f2 mt"><label class="f"><span>Order status</span><select id="od_status" onchange="setOrderStatus(\''+o.id+'\',this.value)">'+
-      ORDER_STATUSES.map(function(s){return '<option value="'+s+'"'+(o.status===s?" selected":"")+">"+s.charAt(0).toUpperCase()+s.slice(1)+"</option>";}).join("")+"</select></label>"+
-    '<label class="f"><span>Payment status</span><select id="od_pay" onchange="setPayStatus(\''+o.id+'\',this.value)">'+
-      [["unpaid",t("unpaid")],["partial",t("partial")],["paid",t("paid")],["refunded","Refunded"]].map(function(s){
+    (o.discount?'<div class="kv"><span>'+t("discount")+'</span><b>− '+fmt(o.discount)+"</b></div>":"")+
+    '<div class="kv"><span>'+t("total")+'</span><b>'+fmt(orderTotal(o))+"</b></div>"+
+    '<div class="kv"><span>'+t("paid")+' ('+esc(methodLabel(o))+')</span><b>'+fmt(o.amountPaid)+"</b></div>"+
+    '<div class="kv"><span>'+t("balance")+'</span><b>'+fmt(orderBalance(o))+"</b></div>"+
+    (o.ref?'<div class="kv"><span>'+t("reference")+'</span><b>'+esc(o.ref)+"</b></div>":"")+"</div>"+
+    '<div class="f2 mt"><label class="f"><span>'+t("orderStatus")+'</span><select id="od_status" onchange="setOrderStatus(\''+o.id+'\',this.value)">'+
+      ORDER_STATUSES.map(function(s){return '<option value="'+s+'"'+(o.status===s?" selected":"")+">"+t(s)+"</option>";}).join("")+"</select></label>"+
+    '<label class="f"><span>'+t("paymentStatus")+'</span><select id="od_pay" onchange="setPayStatus(\''+o.id+'\',this.value)">'+
+      [["unpaid",t("unpaid")],["partial",t("partial")],["paid",t("paid")],["refunded",t("refunded")]].map(function(s){
         return '<option value="'+s[0]+'"'+(payStatusOf(o)===s[0]?" selected":"")+">"+s[1]+"</option>";}).join("")+"</select></label></div>"+
     (orderBalance(o)>0&&o.payStatus!=="refunded"?
-      '<div class="row"><input type="number" inputmode="decimal" min="0" step="any" id="od_addpay" placeholder="Record payment ('+(cur()==="XOF"?"FCFA":"dalasi")+')" class="grow">'+
-      '<button class="btn primary" onclick="recordPayment(\''+o.id+'\')">Record</button></div>':"")+
+      '<div class="row"><input type="number" inputmode="decimal" min="0" step="any" id="od_addpay" placeholder="'+t("record")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+')" class="grow">'+
+      '<button class="btn primary" onclick="recordPayment(\''+o.id+'\')">'+t("record")+'</button></div>':"")+
     '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
     '<button class="btn primary" onclick="receiptDetail(\''+o.id+'\')">'+icon("receipt")+t("receipt")+"</button>"+
-    (phone?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,orderConfirmText(o))+'">'+icon("wa")+"Confirm order</a>":"")+
-    (phone&&orderBalance(o)>0?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,paymentReminderText(o))+'">'+icon("wa")+"Payment reminder</a>":"")+
-    '<button class="btn" onclick="warrantyForm(null,\''+o.id+'\')">'+icon("shield")+"Add warranty</button>"+
-    '<button class="btn danger" onclick="deleteOrder(\''+o.id+'\')">'+t("delete")+" order</button></div>");
+    (phone?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,orderConfirmText(o))+'">'+icon("wa")+t("confirmOrder")+"</a>":"")+
+    (phone&&orderBalance(o)>0?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,paymentReminderText(o))+'">'+icon("wa")+t("payReminder")+"</a>":"")+
+    '<button class="btn" onclick="warrantyForm(null,\''+o.id+'\')">'+icon("shield")+t("addWarranty")+"</button>"+
+    '<button class="btn danger" onclick="deleteOrder(\''+o.id+'\')">'+t("delete")+" "+t("orderWord").toLowerCase()+"</button></div>");
 }
 function methodLabel(o){
-  var m=PAY_METHODS.filter(function(x){return x[0]===o.method;})[0];
-  return (m?m[1]:o.method)+(o.provider?" · "+o.provider:"");
+  var base=o.method==="cash"?t("cash"):o.method==="mobile"?t("mobileMoney"):
+    o.method==="bank"?t("bank"):o.method==="other"?t("other"):o.method;
+  var prov=o.provider==="Other mobile money"?t("otherMobile"):o.provider;
+  return base+(prov?" · "+prov:"");
 }
 function setOrderStatus(id,s){ var o=orderById(id); o.status=s; applyStock(o); save(); orderDetail(id); toast("Status: "+s); }
 function setPayStatus(id,s){
@@ -1861,9 +2004,217 @@ function paymentReminderText(o){
     "You can pay by cash or mobile money. Thank you!";
 }
 
+
+/* ---- reports: week / month / year / custom, vs previous period ---- */
+var PAY_GROUPS=["cash","Wave","Orange Money","Afrimoney","QMoney","bank","other"];
+function payGroupKey(o){
+  if(o.method==="cash")return "cash";
+  if(o.method==="bank")return "bank";
+  if(o.method==="mobile")return PAY_GROUPS.indexOf(o.provider)>=0?o.provider:"other";
+  return "other";
+}
+function payGroupLabel(k){
+  return k==="cash"?t("cash"):k==="bank"?t("bank"):k==="other"?t("other"):k;
+}
+function reportRange(){
+  var now=new Date(), start, end, prevStart, prevEnd;
+  if(ui.repPeriod==="week"){ /* last 7 days incl. today, vs the 7 before */
+    var d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    end=d.getTime()+86400000; start=end-7*86400000; prevEnd=start; prevStart=start-7*86400000;
+  } else if(ui.repPeriod==="year"){
+    start=new Date(now.getFullYear(),0,1).getTime();
+    end=new Date(now.getFullYear()+1,0,1).getTime();
+    prevStart=new Date(now.getFullYear()-1,0,1).getTime(); prevEnd=start;
+  } else if(ui.repPeriod==="custom"){
+    var today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    start=ui.repFrom?new Date(ui.repFrom+"T00:00:00").getTime():today.getTime()-29*86400000;
+    end=ui.repTo?new Date(ui.repTo+"T00:00:00").getTime()+86400000:today.getTime()+86400000;
+    if(end<=start)end=start+86400000;
+    prevEnd=start; prevStart=start-(end-start);
+  } else { /* month */
+    start=new Date(now.getFullYear(),now.getMonth(),1).getTime();
+    end=new Date(now.getFullYear(),now.getMonth()+1,1).getTime();
+    prevStart=new Date(now.getFullYear(),now.getMonth()-1,1).getTime(); prevEnd=start;
+  }
+  var label=fmtDay(start)+" – "+fmtDay(end-86400000);
+  if(ui.repPeriod==="month")
+    label=new Date(start).toLocaleDateString(dateLocale(),{month:"long",year:"numeric"})+" ("+label+")";
+  if(ui.repPeriod==="year") label=new Date(start).getFullYear()+" ("+label+")";
+  return {start:start,end:end,prevStart:prevStart,prevEnd:prevEnd,label:label};
+}
+function computeReport(start,end){
+  var ords=state.orders.filter(function(o){return o.createdAt>=start&&o.createdAt<end&&o.status!=="cancelled";});
+  var sales=0,collected=0,outstanding=0,best={},byMethod={};
+  ords.forEach(function(o){
+    var tot=orderTotal(o), paid=o.payStatus==="refunded"?0:Math.min(o.amountPaid,tot);
+    sales+=tot; collected+=paid;
+    if(o.payStatus!=="refunded")outstanding+=orderBalance(o);
+    o.items.forEach(function(i){
+      if(!best[i.name])best[i.name]={qty:0,rev:0};
+      best[i.name].qty+=i.qty; best[i.name].rev+=i.price*i.qty;
+    });
+    if(paid>0){ var g=payGroupKey(o); byMethod[g]=(byMethod[g]||0)+paid; }
+  });
+  var bestList=Object.keys(best).map(function(k){return {name:k,qty:best[k].qty,rev:best[k].rev};})
+    .sort(function(a,b){return b.qty-a.qty||b.rev-a.rev;}).slice(0,5);
+  var methodList=PAY_GROUPS.filter(function(g){return byMethod[g]>0;})
+    .map(function(g){return {key:g,amt:byMethod[g]};})
+    .sort(function(a,b){return b.amt-a.amt;});
+  return {orders:ords.length,sales:sales,collected:collected,outstanding:outstanding,
+    avg:ords.length?(cur()==="XOF"?Math.round(sales/ords.length/100)*100:Math.round(sales/ords.length)):0,best:bestList,methods:methodList,
+    newCustomers:state.customers.filter(function(c){return c.createdAt>=start&&c.createdAt<end;}).length,
+    low:state.products.filter(function(p){return !p.archived&&p.stock!=null&&p.stock<=3;})
+      .sort(function(a,b){return a.stock-b.stock;})};
+}
+function pctChange(cur,prev){
+  if(!prev)return cur?null:0;
+  return Math.round((cur-prev)/prev*100);
+}
+function deltaText(cur,prev){
+  var pc=pctChange(cur,prev);
+  if(pc===null)return t("newWord");
+  return (pc>0?"+":"")+pc+"%";
+}
+function deltaHtml(cur,prev){
+  var pc=pctChange(cur,prev);
+  if(pc===null)return '<span class="delta up">▲ '+t("newWord")+"</span>";
+  var cls=pc>0?"up":pc<0?"down":"flat", arrow=pc>0?"▲":pc<0?"▼":"→";
+  return '<span class="delta '+cls+'">'+arrow+" "+(pc>0?"+":"")+pc+"%</span>";
+}
+function reportPeriodName(){
+  return ui.repPeriod==="week"?t("week"):ui.repPeriod==="year"?t("year"):
+    ui.repPeriod==="custom"?t("custom"):t("month");
+}
+function viewReports(){
+  var r=reportRange(), cur=computeReport(r.start,r.end), prev=computeReport(r.prevStart,r.prevEnd);
+  var allOpen=state.orders.filter(function(o){return o.status!=="cancelled"&&o.payStatus!=="refunded";})
+    .reduce(function(s,o){return s+orderBalance(o);},0);
+  var h='<div class="row between wrapflex"><div><h1>📊 '+t("reports")+'</h1><p class="small">'+t("reportsSub")+"</p></div>"+
+    bizAvatarHtml("lg")+"</div>";
+  h+='<div class="chips mt">'+[["week",t("week")],["month",t("month")],["year",t("year")],["custom",t("custom")]]
+    .map(function(c){return '<button class="chip'+(ui.repPeriod===c[0]?" on":"")+
+      '" onclick="ui.repPeriod=\''+c[0]+'\';render()">'+c[1]+"</button>";}).join("")+"</div>";
+  if(ui.repPeriod==="custom"){
+    h+='<div class="f2 mt8"><label class="f"><span>'+t("from")+'</span><input type="date" value="'+esc(ui.repFrom)+
+      '" onchange="ui.repFrom=this.value;render()"></label>'+
+      '<label class="f"><span>'+t("to")+'</span><input type="date" value="'+esc(ui.repTo)+
+      '" onchange="ui.repTo=this.value;render()"></label></div>';
+  }
+  h+='<p class="small mt8"><b>'+esc(reportPeriodName())+" · "+esc(r.label)+"</b> · "+t("vsPrev")+"</p>";
+  h+='<div class="grid stats mt">'+
+    stat(t("totalSales"),fmt(cur.sales),deltaText(cur.sales,prev.sales)+" "+t("vsPrev"),"")+
+    stat(t("collected"),fmt(cur.collected),deltaText(cur.collected,prev.collected)+" "+t("vsPrev"),"good")+
+    stat(t("outstanding"),fmt(cur.outstanding),t("allOpen")+": "+fmt(allOpen),cur.outstanding>0?"warn":"")+
+    stat(t("ordersN"),cur.orders,deltaText(cur.orders,prev.orders)+" "+t("vsPrev"),"")+
+    stat(t("avgOrder"),fmt(cur.avg),t("period")+": "+reportPeriodName(),"")+
+    stat(t("newCustomers"),cur.newCustomers,t("period")+": "+reportPeriodName(),"")+
+    "</div>";
+  if(!cur.orders)h+='<div class="card mt empty"><div class="big">📊</div><p>'+t("noDataPeriod")+"</p></div>";
+  h+='<div class="secttl"><h2>'+t("vsPrev")+'</h2></div><div class="card">'+
+    '<div class="kv"><span>'+t("totalSales")+'</span><b>'+fmt(prev.sales)+" → "+fmt(cur.sales)+" &nbsp;"+deltaHtml(cur.sales,prev.sales)+"</b></div>"+
+    '<div class="kv"><span>'+t("collected")+'</span><b>'+fmt(prev.collected)+" → "+fmt(cur.collected)+" &nbsp;"+deltaHtml(cur.collected,prev.collected)+"</b></div>"+
+    '<div class="kv"><span>'+t("ordersN")+'</span><b>'+prev.orders+" → "+cur.orders+" &nbsp;"+deltaHtml(cur.orders,prev.orders)+"</b></div>"+
+    '<p class="small mt8">'+t("prevPeriod")+": "+fmtDay(r.prevStart)+" – "+fmtDay(r.prevEnd-86400000)+"</p></div>";
+  h+='<div class="secttl"><h2>'+t("bestSellers")+'</h2></div><div class="card">'+
+    (cur.best.length?cur.best.map(function(b,i){
+      return '<div class="kv"><span>'+(i+1)+". "+esc(b.name)+'</span><b>'+b.qty+" "+t("sold")+" · "+fmt(b.rev)+"</b></div>";
+    }).join(""):'<p class="small">'+t("noDataPeriod")+"</p>")+"</div>";
+  h+='<div class="secttl"><h2>'+t("byPayment")+'</h2></div><div class="card">'+
+    (cur.methods.length?cur.methods.map(function(m){
+      var pct=cur.collected?Math.round(m.amt/cur.collected*100):0;
+      return '<div class="kv"><span>'+esc(payGroupLabel(m.key))+'</span><b>'+fmt(m.amt)+" · "+pct+"%</b></div>"+
+        '<div class="repbar"><i style="width:'+pct+'%"></i></div>';
+    }).join(""):'<p class="small">'+t("noDataPeriod")+"</p>")+"</div>";
+  h+='<div class="secttl"><h2>⚠️ '+t("lowStock")+'</h2><button class="btn ghost sm" onclick="go(\'products\')">'+t("viewAll")+"</button></div>";
+  h+=cur.low.length?'<div class="list">'+cur.low.slice(0,8).map(function(p){
+      return '<button class="item" onclick="productForm(\''+p.id+'\')">'+thumb(p)+
+        '<span class="grow"><span class="t">'+esc(p.name)+'</span><br><span class="s">'+fmt(p.price)+'</span></span>'+
+        '<span class="pill '+(p.stock<=0?"red":"amber")+'">'+p.stock+" "+t("left")+"</span></button>";
+    }).join("")+"</div>"
+    :'<div class="card"><p class="small" style="margin:0">'+t("noLowStock")+"</p></div>";
+  h+='<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+    '<button class="btn primary" onclick="downloadReportPdf()">'+icon("dl")+t("downloadPdf")+"</button>"+
+    '<button class="btn" onclick="shareReportPdf()">'+icon("share")+t("sharePdf")+"</button>"+
+    '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink("",reportText(r,cur,prev))+'">'+icon("wa")+t("waSummary")+"</a>"+
+    '<button class="btn" onclick="go(\'orders\')">'+icon("cart")+t("orders")+"</button></div>";
+  return h;
+}
+function reportText(r,cur,prev){
+  var lines=["📊 *"+t("reports")+" — "+state.biz.name+"*",
+    reportPeriodName()+" · "+r.label,
+    "💰 "+t("totalSales")+": *"+fmt(cur.sales)+"* ("+deltaText(cur.sales,prev.sales)+" "+t("vsPrev")+")",
+    "✅ "+t("collected")+": "+fmt(cur.collected),
+    "⏳ "+t("outstanding")+": "+fmt(cur.outstanding),
+    "🧾 "+t("ordersN")+": "+cur.orders+" · "+t("avgOrder")+": "+fmt(cur.avg),
+    "👥 "+t("newCustomers")+": "+cur.newCustomers];
+  if(cur.best.length)lines.push("🏆 "+t("bestSellers")+": "+
+    cur.best.slice(0,3).map(function(b){return b.name+" ×"+b.qty;}).join(", "));
+  if(cur.methods.length)lines.push("💳 "+t("byPayment")+": "+
+    cur.methods.map(function(m){return payGroupLabel(m.key)+" "+fmt(m.amt);}).join(" · "));
+  if(cur.low.length)lines.push("⚠️ "+t("lowStock")+": "+
+    cur.low.slice(0,5).map(function(p){return p.name+" ("+p.stock+")";}).join(", "));
+  lines.push("— via Sama Biz");
+  return lines.join("\n");
+}
+function reportPdfBlob(r,cur,prev,logoImg){
+  var b=state.biz;
+  var lines=[
+    {t:b.name,size:19,bold:true,space:24},
+    {t:[b.address,b.phone?"Tel "+b.phone:"",b.whatsapp&&b.whatsapp!==b.phone?"WhatsApp "+b.whatsapp:""].filter(Boolean).join("  ·  "),size:10.5,color:"0.36 0.42 0.51",gap:10},
+    {t:t("reports").toUpperCase()+" — "+reportPeriodName(),size:14,bold:true,color:"0.08 0.34 0.69"},
+    {t:t("period")+": "+r.label,size:11.5},
+    {t:t("generatedOn")+" "+fmtDate(Date.now()),size:10.5,color:"0.36 0.42 0.51",gap:10},
+    {t:t("totalSales")+":  "+fmt(cur.sales)+"   ("+deltaText(cur.sales,prev.sales)+" "+t("vsPrev")+")",size:13,bold:true,space:20},
+    {t:t("collected")+":  "+fmt(cur.collected)+"   ("+deltaText(cur.collected,prev.collected)+" "+t("vsPrev")+")",size:11.5},
+    {t:t("outstanding")+":  "+fmt(cur.outstanding),size:11.5},
+    {t:t("ordersN")+":  "+cur.orders+"   ("+deltaText(cur.orders,prev.orders)+" "+t("vsPrev")+")",size:11.5},
+    {t:t("avgOrder")+":  "+fmt(cur.avg),size:11.5},
+    {t:t("newCustomers")+":  "+cur.newCustomers,size:11.5,gap:10}
+  ];
+  lines.push({t:t("bestSellers"),size:12.5,bold:true,color:"0.08 0.34 0.69",space:18});
+  if(cur.best.length)cur.best.forEach(function(x,i){
+    lines.push({t:(i+1)+". "+x.name+" — "+x.qty+" "+t("sold")+" · "+fmt(x.rev),size:11.5});
+  }); else lines.push({t:t("noDataPeriod"),size:11.5});
+  lines.push({t:t("byPayment"),size:12.5,bold:true,color:"0.08 0.34 0.69",space:18,gap:2});
+  if(cur.methods.length)cur.methods.forEach(function(m){
+    var pct=cur.collected?Math.round(m.amt/cur.collected*100):0;
+    lines.push({t:payGroupLabel(m.key)+":  "+fmt(m.amt)+"  ("+pct+"%)",size:11.5});
+  }); else lines.push({t:t("noDataPeriod"),size:11.5});
+  lines.push({t:t("lowStock"),size:12.5,bold:true,color:"0.6 0.38 0",space:18,gap:2});
+  if(cur.low.length)cur.low.slice(0,10).forEach(function(p){
+    lines.push({t:p.name+" — "+p.stock+" "+t("left"),size:11.5});
+  }); else lines.push({t:t("noLowStock"),size:11.5});
+  lines.push({t:b.footer||t("thankYou"),size:11,gap:8});
+  return buildPdf(t("reports")+" "+b.name,lines,null,{image:logoImg,indentLines:2});
+}
+function reportFileName(){
+  return "sama-biz-report-"+new Date().toISOString().slice(0,10)+".pdf";
+}
+function downloadReportPdf(){
+  var r=reportRange(), cur=computeReport(r.start,r.end), prev=computeReport(r.prevStart,r.prevEnd);
+  prepareLogoPdf(function(logoImg){
+    downloadBlob(reportPdfBlob(r,cur,prev,logoImg),reportFileName());
+    toast(t("downloadPdf")+" ✓");
+  });
+}
+function shareReportPdf(){
+  var r=reportRange(), cur=computeReport(r.start,r.end), prev=computeReport(r.prevStart,r.prevEnd);
+  prepareLogoPdf(function(logoImg){
+    var blob=reportPdfBlob(r,cur,prev,logoImg);
+    var file=new File([blob],reportFileName(),{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:t("reports")+" — "+state.biz.name,text:reportText(r,cur,prev)}).catch(function(){});
+    }else{
+      downloadBlob(blob,file.name);
+      toast(t("downloadPdf")+" ✓");
+      setTimeout(function(){window.open(waLink("",reportText(r,cur,prev)),"_blank");},600);
+    }
+  });
+}
+
 /* ---- receipts ---- */
 function viewReceipts(){
-  return "<h1>"+t("receipts")+'</h1><p class="small">Every sale documented — search, download, print or send on WhatsApp.</p>'+
+  return "<h1>"+t("receipts")+'</h1><p class="small">'+t("receiptsSub")+'</p>'+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+t("search")+' receipt number or customer…" value="'+esc(ui.recQ)+'" oninput="ui.recQ=this.value;refreshList()"></div></div>'+
     '<div id="rlist" class="mt">'+receiptListHtml()+"</div>";
@@ -1874,7 +2225,7 @@ function receiptListHtml(){
     var cust=customerById(o.customerId);
     return !q||(o.receiptNo+" "+(cust?cust.name:o.customerName||"")).toLowerCase().indexOf(q)>=0;
   });
-  if(!list.length)return '<div class="card empty"><div class="big">🧾</div><h3>No receipts yet</h3><p>Each sale creates a numbered receipt automatically.</p></div>';
+  if(!list.length)return '<div class="card empty"><div class="big">🧾</div><h3>'+t("receipts")+' — 0</h3><p>Each sale creates a numbered receipt automatically.</p></div>';
   return '<div class="list">'+list.map(function(o){
     var cust=customerById(o.customerId);
     return '<button class="item" onclick="receiptDetail(\''+o.id+'\')"><span class="thumbini">🧾</span>'+
@@ -1904,50 +2255,50 @@ function receiptDetail(id,justCreated){
     '<div class="grow"><h2 style="margin:0;overflow-wrap:break-word">'+esc(b.name)+'</h2>'+
     '<div class="small muted">'+esc(b.address||"")+(b.phone?"<br>☎ "+esc(b.phone):"")+
     (b.whatsapp&&b.whatsapp!==b.phone?" · WhatsApp "+esc(b.whatsapp):"")+"</div></div></div>"+
-    '<div class="dashed"></div><div class="row between"><b>RECEIPT</b><b>'+esc(o.receiptNo)+"</b></div>"+
-    '<div class="row between small muted"><span>'+fmtDate(o.createdAt)+'</span><span>'+esc(o.status)+"</span></div>"+
-    '<p class="small" style="margin-top:8px">Customer: <b>'+esc(cust?cust.name:o.customerName)+"</b>"+
+    '<div class="dashed"></div><div class="row between"><b>'+t("receipt").toUpperCase()+'</b><b>'+esc(o.receiptNo)+"</b></div>"+
+    '<div class="row between small muted"><span>'+fmtDate(o.createdAt)+'</span><span>'+esc(t(o.status))+"</span></div>"+
+    '<p class="small" style="margin-top:8px">'+t("customer")+': <b>'+esc(cust?cust.name:o.customerName)+"</b>"+
     (cust&&cust.phone?" · "+esc(cust.phone):"")+"</p>"+
-    "<table><tr><th>Item</th><th class='r'>Qty</th><th class='r'>Price</th><th class='r'>Amount</th></tr>"+
+    "<table><tr><th>"+t("item")+"</th><th class='r'>"+t("qty")+"</th><th class='r'>"+t("price")+"</th><th class='r'>"+t("amount")+"</th></tr>"+
     o.items.map(function(i){return "<tr><td>"+esc(i.name)+(i.serial?'<br><span class="small muted">S/N '+esc(i.serial)+"</span>":"")+
       "</td><td class='r'>"+i.qty+"</td><td class='r'>"+fmt(i.price)+"</td><td class='r'>"+fmt(i.price*i.qty)+"</td></tr>";}).join("")+
-    (o.discount?"<tr><td colspan='3'>Discount</td><td class='r'>− "+fmt(o.discount)+"</td></tr>":"")+
-    "<tr class='totrow'><td colspan='3'>TOTAL</td><td class='r'>"+fmt(orderTotal(o))+"</td></tr>"+
-    "<tr><td colspan='3'>Paid ("+esc(methodLabel(o))+")</td><td class='r'>"+fmt(o.amountPaid)+"</td></tr>"+
-    (orderBalance(o)>0?"<tr><td colspan='3'><b>Balance due</b></td><td class='r'><b>"+fmt(orderBalance(o))+"</b></td></tr>":"")+
+    (o.discount?"<tr><td colspan='3'>"+t("discount")+"</td><td class='r'>− "+fmt(o.discount)+"</td></tr>":"")+
+    "<tr class='totrow'><td colspan='3'>"+t("total").toUpperCase()+"</td><td class='r'>"+fmt(orderTotal(o))+"</td></tr>"+
+    "<tr><td colspan='3'>"+t("paid")+" ("+esc(methodLabel(o))+")</td><td class='r'>"+fmt(o.amountPaid)+"</td></tr>"+
+    (orderBalance(o)>0?"<tr><td colspan='3'><b>"+t("balanceDue")+"</b></td><td class='r'><b>"+fmt(orderBalance(o))+"</b></td></tr>":"")+
     "</table>"+
-    (o.ref?'<p class="small muted">Payment reference: '+esc(o.ref)+"</p>":"")+
+    (o.ref?'<p class="small muted">'+t("payRef")+': '+esc(o.ref)+"</p>":"")+
     (w?'<div class="notice green warbox" style="margin-top:12px">'+
       (bizLogo()?bizAvatarHtml(""):'<span aria-hidden="true" style="font-size:22px">🛡️</span>')+
-      '<span><b>Warranty — '+esc(b.name)+':</b> '+esc(w.productName)+
-      (w.serial?" · S/N "+esc(w.serial):"")+"<br>Valid until <b>"+fmtDay(w.expiry)+"</b> ("+w.months+" months). Keep this receipt for any claim.</span></div>":"")+
+      '<span><b>'+t("warranty")+' — '+esc(b.name)+':</b> '+esc(w.productName)+
+      (w.serial?" · S/N "+esc(w.serial):"")+"<br>"+t("validUntil")+" <b>"+fmtDay(w.expiry)+"</b> ("+w.months+" "+t("months")+"). "+t("keepReceipt")+"</span></div>":"")+
     '<div class="dashed"></div><div class="qrbox">'+qrSvg(payload,"Receipt QR proof")+"</div>"+
-    '<p class="small muted" style="text-align:center">Scan to verify receipt '+esc(o.receiptNo)+"<br>"+esc(b.footer||"Thank you for your business!")+
-    "<br>Issued with Sama Biz · Your business, organised.</p></div>";
+    '<p class="small muted" style="text-align:center">'+t("scanVerify")+' '+esc(o.receiptNo)+"<br>"+esc(b.footer||t("thankYou"))+
+    "<br>"+t("issuedWith")+" · "+t("tagline")+"</p></div>";
   var phone=cust?cust.phone:"";
   openSheet(t("receipt")+" "+o.receiptNo,
-    (justCreated?'<div class="notice green mb">✅ Sale saved. Send the receipt to your customer now:</div>':"")+
+    (justCreated?'<div class="notice green mb">✅ '+t("saleSaved")+'</div>':"")+
     paper+
     '<div class="grid mt noprint" style="grid-template-columns:1fr 1fr">'+
-    (phone?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+"WhatsApp receipt</a>":
-      '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink("",receiptText(o))+'">'+icon("wa")+"Share receipt</a>")+
-    '<button class="btn primary" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+"Download PDF</button>"+
-    '<button class="btn" onclick="shareReceiptPdf(\''+o.id+'\')">'+icon("share")+"Share PDF</button>"+
-    '<button class="btn" onclick="copyReceiptText(\''+o.id+'\')">'+icon("receipt")+"Copy receipt text</button>"+
-    '<button class="btn" onclick="orderDetail(\''+o.id+'\')">Order details</button>'+
+    (phone?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+t("waReceipt")+"</a>":
+      '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink("",receiptText(o))+'">'+icon("wa")+t("shareReceipt")+"</a>")+
+    '<button class="btn primary" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
+    '<button class="btn" onclick="shareReceiptPdf(\''+o.id+'\')">'+icon("share")+t("sharePdf")+"</button>"+
+    '<button class="btn" onclick="copyReceiptText(\''+o.id+'\')">'+icon("receipt")+t("copyText")+"</button>"+
+    '<button class="btn" onclick="orderDetail(\''+o.id+'\')">'+t("orderDetails")+"</button>"+
     '<button class="btn" onclick="closeModal();newOrder()">'+icon("plus")+t("newSale")+"</button></div>");
 }
 function receiptText(o){
   var cust=customerById(o.customerId), w=receiptWarranty(o);
-  return "🧾 *Receipt "+o.receiptNo+"* — "+state.biz.name+"\n"+fmtDate(o.createdAt)+"\n"+
-    "Customer: "+(cust?cust.name:o.customerName)+"\n"+
+  return "🧾 *"+t("receipt")+" "+o.receiptNo+"* — "+state.biz.name+"\n"+fmtDate(o.createdAt)+"\n"+
+    t("customer")+": "+(cust?cust.name:o.customerName)+"\n"+
     o.items.map(function(i){return "• "+i.name+" × "+i.qty+" — "+fmt(i.price*i.qty);}).join("\n")+
-    (o.discount?"\nDiscount: − "+fmt(o.discount):"")+
-    "\n*Total: "+fmt(orderTotal(o))+"* · Paid: "+fmt(o.amountPaid)+
-    (orderBalance(o)>0?" · Balance: "+fmt(orderBalance(o)):"")+
-    "\nPayment: "+methodLabel(o)+(o.ref?" · Ref "+o.ref:"")+
-    (w?"\n🛡️ Warranty until "+fmtDay(w.expiry)+(w.serial?" · S/N "+w.serial:""):"")+
-    "\n"+(state.biz.footer||"Thank you for your business!")+"\n— via Sama Biz";
+    (o.discount?"\n"+t("discount")+": − "+fmt(o.discount):"")+
+    "\n*"+t("total")+": "+fmt(orderTotal(o))+"* · "+t("paid")+": "+fmt(o.amountPaid)+
+    (orderBalance(o)>0?" · "+t("balance")+": "+fmt(orderBalance(o)):"")+
+    "\n"+t("payment")+": "+methodLabel(o)+(o.ref?" · "+t("reference")+" "+o.ref:"")+
+    (w?"\n🛡️ "+t("warranty")+" "+t("until").toLowerCase()+" "+fmtDay(w.expiry)+(w.serial?" · S/N "+w.serial:""):"")+
+    "\n"+(state.biz.footer||t("thankYou"))+"\n— via Sama Biz";
 }
 
 /* ---- built-in PDF writer (no CDN) ---- */
@@ -2021,7 +2372,7 @@ function buildPdf(title,lines,qrPayload,opts){
   function header(){
     put("0.08 0.34 0.69 rg 0 "+(PH-46)+" "+PW+" 46 re f");
     text("Sama Biz",M,30,14,true,"1 1 1");
-    var tag="Your business, organised.";
+    var tag=t("tagline");
     text(tag,PW-M-tag.length*4.6,30,9,false,"0.85 0.91 1");
   }
   header();
@@ -2060,7 +2411,7 @@ function buildPdf(title,lines,qrPayload,opts){
         put((qx+(start+quiet)*cell).toFixed(2)+" "+(PH-qy-(r+quiet+1)*cell).toFixed(2)+" "+
           ((c-start)*cell).toFixed(2)+" "+cell.toFixed(2)+" re f");
       }}
-      text("Scan to verify this document",PW/2-72,qy+qs+20,9.5,true,"0.08 0.34 0.69");
+      var cap=t("scanVerify"); text(cap,PW/2-cap.length*2.7,qy+qs+20,9.5,true,"0.08 0.34 0.69");
       y=qy+qs+40;
     }catch(e){}
   }
@@ -2108,26 +2459,26 @@ function receiptPdfBlob(o,logoImg){
   var lines=[
     {t:b.name,size:19,bold:true,space:24},
     {t:[b.address,b.phone?"Tel "+b.phone:"",b.whatsapp&&b.whatsapp!==b.phone?"WhatsApp "+b.whatsapp:""].filter(Boolean).join("  ·  "),size:10.5,color:"0.36 0.42 0.51",gap:10},
-    {t:"RECEIPT  "+o.receiptNo,size:14,bold:true,color:"0.08 0.34 0.69"},
-    {t:fmtDate(o.createdAt)+"   ·   Status: "+o.status,size:10.5,color:"0.36 0.42 0.51"},
-    {t:"Customer: "+(cust?cust.name:o.customerName)+(cust&&cust.phone?"  ·  "+cust.phone:""),size:11.5,gap:8}
+    {t:t("receipt").toUpperCase()+"  "+o.receiptNo,size:14,bold:true,color:"0.08 0.34 0.69"},
+    {t:fmtDate(o.createdAt)+"   ·   "+t("status")+": "+t(o.status),size:10.5,color:"0.36 0.42 0.51"},
+    {t:t("customer")+": "+(cust?cust.name:o.customerName)+(cust&&cust.phone?"  ·  "+cust.phone:""),size:11.5,gap:8}
   ];
   o.items.forEach(function(i){
     lines.push({t:i.name+"  x"+i.qty+"  @ "+fmt(i.price)+"   =   "+fmt(i.price*i.qty),size:11.5});
-    if(i.serial)lines.push({t:"   Serial: "+i.serial,size:10,color:"0.36 0.42 0.51"});
+    if(i.serial)lines.push({t:"   "+t("serial")+": "+i.serial,size:10,color:"0.36 0.42 0.51"});
   });
-  if(o.discount)lines.push({t:"Discount:  - "+fmt(o.discount),size:11.5});
-  lines.push({t:"TOTAL:  "+fmt(orderTotal(o)),size:15,bold:true,space:22});
-  lines.push({t:"Paid ("+methodLabel(o)+"):  "+fmt(o.amountPaid),size:11.5});
-  if(orderBalance(o)>0)lines.push({t:"Balance due:  "+fmt(orderBalance(o)),size:12,bold:true,color:"0.6 0.38 0"});
-  if(o.ref)lines.push({t:"Payment reference: "+o.ref,size:10.5,color:"0.36 0.42 0.51"});
+  if(o.discount)lines.push({t:t("discount")+":  - "+fmt(o.discount),size:11.5});
+  lines.push({t:t("total").toUpperCase()+":  "+fmt(orderTotal(o)),size:15,bold:true,space:22});
+  lines.push({t:t("paid")+" ("+methodLabel(o)+"):  "+fmt(o.amountPaid),size:11.5});
+  if(orderBalance(o)>0)lines.push({t:t("balanceDue")+":  "+fmt(orderBalance(o)),size:12,bold:true,color:"0.6 0.38 0"});
+  if(o.ref)lines.push({t:t("payRef")+": "+o.ref,size:10.5,color:"0.36 0.42 0.51"});
   if(w){
     var wx=logoImg?86:48; /* warranty text sits beside the small logo */
-    lines.push({t:"Warranty — "+b.name,size:12,bold:true,color:"0.05 0.48 0.31",x:wx,logoThumb:true,space:16});
-    lines.push({t:w.productName+(w.serial?" · S/N "+w.serial:"")+" — valid until "+fmtDay(w.expiry)+" ("+w.months+" months). Keep this receipt for any claim.",size:11,x:wx,gap:6});
+    lines.push({t:t("warranty")+" — "+b.name,size:12,bold:true,color:"0.05 0.48 0.31",x:wx,logoThumb:true,space:16});
+    lines.push({t:w.productName+(w.serial?" · S/N "+w.serial:"")+" — "+t("validUntil").toLowerCase()+" "+fmtDay(w.expiry)+" ("+w.months+" "+t("months")+"). "+t("keepReceipt"),size:11,x:wx,gap:6});
   }
-  lines.push({t:b.footer||"Thank you for your business!",size:11,gap:4});
-  return buildPdf("Receipt "+o.receiptNo,lines,receiptPayload(o),{image:logoImg,indentLines:2});
+  lines.push({t:b.footer||t("thankYou"),size:11,gap:4});
+  return buildPdf(t("receipt")+" "+o.receiptNo,lines,receiptPayload(o),{image:logoImg,indentLines:2});
 }
 function downloadBlob(blob,name){
   var a=document.createElement("a");
@@ -2169,8 +2520,8 @@ function shareReceiptPdf(id){
 var CLAIM_STATUSES=["submitted","under review","approved","rejected","resolved"];
 function viewWarranties(){
   var expSoon=state.warranties.filter(function(w){var d=(w.expiry-Date.now())/86400000;return d>=-1&&d<=30;}).length;
-  return '<div class="row between wrapflex"><div><h1>'+t("warranties")+'</h1><p class="small">Serial numbers, expiry dates and claims — your electronics edge.</p></div>'+
-    '<button class="btn primary" onclick="warrantyForm()">'+icon("plus")+"Register warranty</button></div>"+
+  return '<div class="row between wrapflex"><div><h1>'+t("warranties")+'</h1><p class="small">'+t("warrantiesSub")+'</p></div>'+
+    '<button class="btn primary" onclick="warrantyForm()">'+icon("plus")+t("registerWarranty")+"</button></div>"+
     (expSoon?'<div class="notice amber mt">⏰ <b>'+expSoon+"</b> warranty(ies) expire within 30 days.</div>":"")+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+t("search")+' receipt, customer or serial…" value="'+esc(ui.warQ)+'" oninput="ui.warQ=this.value;refreshList()"></div></div>'+
@@ -2186,9 +2537,9 @@ function warrantyListHtml(){
     '<button class="btn primary" onclick="warrantyForm()">'+icon("plus")+"Register warranty</button></div>";
   return '<div class="list">'+list.map(function(w){
     var days=Math.ceil((w.expiry-Date.now())/86400000);
-    var pill=days<0?'<span class="pill red">Expired '+fmtDay(w.expiry)+"</span>":
-      days<=30?'<span class="pill amber">'+days+" days left</span>":
-      '<span class="pill green">Until '+fmtDay(w.expiry)+"</span>";
+    var pill=days<0?'<span class="pill red">'+t("expired")+' '+fmtDay(w.expiry)+"</span>":
+      days<=30?'<span class="pill amber">'+days+" "+t("daysLeft")+"</span>":
+      '<span class="pill green">'+t("until")+' '+fmtDay(w.expiry)+"</span>";
     var openClaims=(w.claims||[]).filter(function(c){return c.status!=="resolved"&&c.status!=="rejected";}).length;
     return '<button class="item" onclick="warrantyDetail(\''+w.id+'\')"><span class="thumbini">🛡️</span>'+
       '<span class="grow"><span class="t">'+esc(w.productName)+'</span><br><span class="s">'+
@@ -2201,18 +2552,18 @@ function warrantyForm(id,orderId){
   var o=orderId?orderById(orderId):null;
   ui.editId=id||null;
   var startVal=w?new Date(w.start).toISOString().slice(0,10):new Date().toISOString().slice(0,10);
-  openSheet(w?t("edit")+" warranty":"Register warranty",
-    '<label class="f"><span>Link to order / receipt</span><select id="wf_order"><option value="">— none —</option>'+
+  openSheet(w?t("edit")+" "+t("warranty").toLowerCase():t("registerWarranty"),
+    '<label class="f"><span>'+t("linkOrder")+'</span><select id="wf_order"><option value="">— none —</option>'+
     state.orders.map(function(ord){var c=customerById(ord.customerId);
       return '<option value="'+ord.id+'"'+((w&&w.orderId===ord.id)||(o&&o.id===ord.id)?" selected":"")+">"+
         esc(ord.receiptNo)+" · "+esc(c?c.name:ord.customerName)+" · "+fmt(orderTotal(ord))+"</option>";}).join("")+"</select></label>"+
-    '<label class="f"><span>Product *</span><input type="text" id="wf_product" value="'+esc(w?w.productName:(o?o.items[0].name:""))+'"></label>'+
-    '<div class="f2"><label class="f"><span>Customer name</span><input type="text" id="wf_customer" value="'+esc(w?w.customerName:(o?(customerById(o.customerId)||{}).name||o.customerName:""))+'"></label>'+
-    '<label class="f"><span>Serial number</span><input type="text" id="wf_serial" value="'+esc(w?w.serial||"":(o?o.serial||"":""))+'"></label></div>'+
-    '<div class="f2"><label class="f"><span>Start date</span><input type="date" id="wf_start" value="'+startVal+'"></label>'+
-    '<label class="f"><span>Duration (months)</span><input type="number" inputmode="numeric" min="1" id="wf_months" value="'+(w?w.months:(o&&o.warrantyMonths?o.warrantyMonths:12))+'"></label></div>'+
-    '<label class="f"><span>Conditions</span><textarea id="wf_cond" placeholder="e.g. Covers manufacturing defects. No water or screen damage. Bring receipt + ID.">'+esc(w?w.conditions||"":"")+"</textarea></label>"+
-    '<button class="btn primary block" onclick="saveWarranty()">'+t("save")+" warranty</button>"+
+    '<label class="f"><span>'+t("product")+' *</span><input type="text" id="wf_product" value="'+esc(w?w.productName:(o?o.items[0].name:""))+'"></label>'+
+    '<div class="f2"><label class="f"><span>'+t("customerName")+'</span><input type="text" id="wf_customer" value="'+esc(w?w.customerName:(o?(customerById(o.customerId)||{}).name||o.customerName:""))+'"></label>'+
+    '<label class="f"><span>'+t("serial")+'</span><input type="text" id="wf_serial" value="'+esc(w?w.serial||"":(o?o.serial||"":""))+'"></label></div>'+
+    '<div class="f2"><label class="f"><span>'+t("startDate")+'</span><input type="date" id="wf_start" value="'+startVal+'"></label>'+
+    '<label class="f"><span>'+t("durationMonths")+'</span><input type="number" inputmode="numeric" min="1" id="wf_months" value="'+(w?w.months:(o&&o.warrantyMonths?o.warrantyMonths:12))+'"></label></div>'+
+    '<label class="f"><span>'+t("conditions")+'</span><textarea id="wf_cond" placeholder="e.g. Covers manufacturing defects. No water or screen damage. Bring receipt + ID.">'+esc(w?w.conditions||"":"")+"</textarea></label>"+
+    '<button class="btn primary block" onclick="saveWarranty()">'+t("save")+" "+t("warranty").toLowerCase()+"</button>"+
     (w?'<button class="btn danger block mt8" onclick="deleteWarranty(\''+w.id+'\')">'+t("delete")+"</button>":""));
 }
 function saveWarranty(){
@@ -2241,24 +2592,24 @@ function warrantyDetail(id){
     '<div class="row mb">'+bizAvatarHtml("")+
     '<div class="grow"><b style="color:var(--navy)">'+esc(state.biz.name)+'</b><br><span class="small">Warranty'+
     (w.receiptNo?" · "+esc(w.receiptNo):"")+"</span></div></div>"+
-    '<div class="card"><div class="kv"><span>Customer</span><b>'+esc(w.customerName||"—")+"</b></div>"+
-    '<div class="kv"><span>Receipt</span><b>'+esc(w.receiptNo||"—")+"</b></div>"+
-    '<div class="kv"><span>Serial number</span><b>'+esc(w.serial||"—")+"</b></div>"+
-    '<div class="kv"><span>Start</span><b>'+fmtDay(w.start)+"</b></div>"+
-    '<div class="kv"><span>Expires</span><b>'+fmtDay(w.expiry)+" ("+w.months+" months)</b></div>"+
-    (w.conditions?'<div class="kv"><span>Conditions</span><b>'+esc(w.conditions)+"</b></div>":"")+"</div>"+
+    '<div class="card"><div class="kv"><span>'+t("customer")+'</span><b>'+esc(w.customerName||"—")+"</b></div>"+
+    '<div class="kv"><span>'+t("receipt")+'</span><b>'+esc(w.receiptNo||"—")+"</b></div>"+
+    '<div class="kv"><span>'+t("serial")+'</span><b>'+esc(w.serial||"—")+"</b></div>"+
+    '<div class="kv"><span>'+t("start")+'</span><b>'+fmtDay(w.start)+"</b></div>"+
+    '<div class="kv"><span>'+t("expires")+'</span><b>'+fmtDay(w.expiry)+" ("+w.months+" "+t("months")+")</b></div>"+
+    (w.conditions?'<div class="kv"><span>'+t("conditions")+'</span><b>'+esc(w.conditions)+"</b></div>":"")+"</div>"+
     '<div class="row mt wrapflex">'+
     (phone?'<a class="btn wa grow" target="_blank" rel="noopener" href="'+waLink(phone,warrantyText(w))+'">'+icon("wa")+"Send warranty info</a>":"")+
     '<button class="btn grow" onclick="warrantyForm(\''+w.id+'\')">'+t("edit")+"</button>"+
     (w.orderId?'<button class="btn grow" onclick="receiptDetail(\''+w.orderId+'\')">'+t("receipt")+"</button>":"")+"</div>"+
-    '<h3 class="mt">Claims</h3>'+
+    '<h3 class="mt">'+t("claims")+'</h3>'+
     ((w.claims&&w.claims.length)?'<div class="list">'+w.claims.map(function(c,idx){
       return '<div class="item"><span class="grow"><span class="t">'+esc(c.issue)+'</span><br><span class="s">'+fmtDay(c.createdAt)+"</span></span>"+
         '<select style="width:auto;min-height:42px" onchange="setClaimStatus(\''+w.id+"',"+idx+',this.value)">'+
         CLAIM_STATUSES.map(function(s){return '<option value="'+s+'"'+(c.status===s?" selected":"")+">"+s+"</option>";}).join("")+"</select></div>";
     }).join("")+"</div>":'<p class="small">No claims yet.</p>')+
     '<div class="row mt"><input type="text" id="claim_issue" placeholder="New claim: describe the problem…" class="grow">'+
-    '<button class="btn primary" onclick="addClaim(\''+w.id+'\')">Add claim</button></div>'+
+    '<button class="btn primary" onclick="addClaim(\''+w.id+'\')">'+t("addClaim")+'</button></div>'+
     '<p class="small mt">Merchant-recorded warranty — not independently verified by Sama Biz.</p>');
 }
 function addClaim(id){
@@ -2272,10 +2623,10 @@ function setClaimStatus(id,idx,s){
   w.claims[idx].status=s; save(); toast("Claim: "+s);
 }
 function warrantyText(w){
-  return "🛡️ *Warranty — "+state.biz.name+"*\nProduct: "+w.productName+
-    (w.serial?"\nSerial: "+w.serial:"")+"\nReceipt: "+(w.receiptNo||"—")+
-    "\nValid: "+fmtDay(w.start)+" → *"+fmtDay(w.expiry)+"* ("+w.months+" months)"+
-    (w.conditions?"\nConditions: "+w.conditions:"")+
+  return "🛡️ *"+t("warranty")+" — "+state.biz.name+"*\n"+t("product")+": "+w.productName+
+    (w.serial?"\n"+t("serial")+": "+w.serial:"")+"\n"+t("receipt")+": "+(w.receiptNo||"—")+
+    "\n"+t("validUntil")+": *"+fmtDay(w.expiry)+"* ("+w.months+" "+t("months")+")"+
+    (w.conditions?"\n"+t("conditions")+": "+w.conditions:"")+
     "\nKeep your receipt and contact us on WhatsApp for any claim.";
 }
 
@@ -2286,21 +2637,21 @@ function catalogueText(){
   return "🛍️ *"+b.name+"*"+(b.description?"\n"+b.description:"")+
     (b.publicAddress&&b.address?"\n📍 "+b.address:"")+
     (b.publicPhone&&b.whatsapp?"\nWhatsApp: "+b.whatsapp:"")+"\n\n"+
-    (items.length?items.map(function(p){return "• "+p.name+" — *"+fmt(p.price)+"*"+(p.stock!=null&&p.stock<=0?" (out of stock)":"");}).join("\n"):"Catalogue coming soon.")+
+    (items.length?items.map(function(p){return "• "+p.name+" — *"+fmt(p.price)+"*"+(p.stock!=null&&p.stock<=0?" ("+t("outOfStock")+")":"");}).join("\n"):"Catalogue coming soon.")+
     "\n\nOrder on WhatsApp — digital receipt & warranty included where applicable.\n— via Sama Biz";
 }
 function viewCatalogue(){
   var b=state.biz, items=state.products.filter(function(p){return !p.archived;});
-  return "<h1>"+t("catalogue")+'</h1><p class="small">Your public shop window. Only the details you choose to show are shared.</p>'+
+  return "<h1>"+t("catalogue")+'</h1><p class="small">'+t("catalogueSub")+'</p>'+
     '<div class="hero mt"><div class="cathero">'+bizAvatarHtml("lg")+
     '<div class="grow"><h1 style="font-size:25px;margin:0">'+esc(b.name)+"</h1>"+
     (b.description?"<p style='margin:2px 0 0'>"+esc(b.description)+"</p>":"")+
     "<p style='margin:2px 0 0'>"+(b.publicAddress&&b.address?"📍 "+esc(b.address)+"  ":"")+(b.publicPhone&&b.whatsapp?"· WhatsApp "+esc(b.whatsapp):"")+"</p></div></div></div>"+
-    '<div class="catactions"><button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+"Share my shop</button>"+
-    '<a class="btn wa grow" target="_blank" rel="noopener" href="'+waLink("",catalogueText())+'">'+icon("wa")+"Share catalogue on WhatsApp</a>"+
-    '<button class="btn grow" onclick="downloadCataloguePdf()">'+icon("dl")+"Catalogue PDF</button>"+
-    '<button class="btn grow" onclick="go(\'settings\')">Public info settings</button></div>'+
-    '<div class="secttl"><h2>'+items.length+" product(s)</h2>"+
+    '<div class="catactions"><button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+t("shareShop")+"</button>"+
+    '<a class="btn wa grow" target="_blank" rel="noopener" href="'+waLink("",catalogueText())+'">'+icon("wa")+t("shareCatalogueWa")+"</a>"+
+    '<button class="btn grow" onclick="downloadCataloguePdf()">'+icon("dl")+t("cataloguePdf")+"</button>"+
+    '<button class="btn grow" onclick="go(\'settings\')">'+t("publicInfo")+'</button></div>'+
+    '<div class="secttl"><h2>'+items.length+" "+t("products").toLowerCase()+"</h2>"+
     '<button class="btn ghost sm" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button></div>"+
     (items.length?productListHtml(items):'<div class="card empty"><div class="big">🛍️</div><p>Add products and they appear in your catalogue automatically.</p></div>');
 }
@@ -2312,7 +2663,7 @@ function downloadCataloguePdf(){
   if(b.publicPhone&&b.whatsapp)lines.push({t:"WhatsApp: "+b.whatsapp,size:11,gap:10});
   var indentLines=lines.length; /* logo sits beside this header block */
   items.forEach(function(p){
-    lines.push({t:p.name+"   —   "+fmt(p.price)+(p.stock!=null&&p.stock<=0?"  (out of stock)":""),size:12,bold:true,space:17});
+    lines.push({t:p.name+"   —   "+fmt(p.price)+(p.stock!=null&&p.stock<=0?"  ("+t("outOfStock")+")":""),size:12,bold:true,space:17});
     if(p.description)lines.push({t:p.description,size:10.5,color:"0.36 0.42 0.51"});
   });
   if(!items.length)lines.push({t:"Catalogue coming soon.",size:12});
@@ -2336,7 +2687,7 @@ function viewPlans(){
   var pct=Math.min(100,Math.round(monthOrders/30*100));
   return "<h1>"+t("plans")+'</h1><p class="small">Simple pricing in dalasi. Start free, upgrade when your shop grows.</p>'+
     '<div class="card mt"><div class="row between"><b>Current plan: '+esc((PLANS.filter(function(p){return p.id===state.plan;})[0]||PLANS[0]).name)+
-    '</b><span class="pill">this month</span></div>'+
+    '</b><span class="pill">'+t("month")+'</span></div>'+
     '<p class="small mt8">'+monthOrders+" order(s) recorded this month"+(state.plan==="free"?" · Free soft limit 30":"")+"</p>"+
     '<div class="meter'+(pct>=80?" hot":"")+'"><i style="width:'+pct+'%"></i></div>'+
     (state.plan==="free"&&monthOrders>=30?'<p class="small mt8">⚠️ You passed the Free soft limit — your data keeps working. Please upgrade to support Sama Biz.</p>':"")+"</div>"+
@@ -2344,10 +2695,10 @@ function viewPlans(){
       var cur2=state.plan===p.id;
       return '<div class="card plan'+(p.pop?" pop":"")+'">'+
         (p.pop?'<span class="pill" style="position:absolute;top:14px;right:14px">Popular</span>':"")+
-        "<h3>"+p.name+'</h3><div class="price">'+(p.price?fmt(p.price):"D 0")+'<span class="small"> /month</span></div>'+
+        "<h3>"+p.name+'</h3><div class="price">'+(p.price?fmt(p.price):fmt(0))+'<span class="small"> '+t("perMonth")+'</span></div>'+
         "<ul>"+p.features.map(function(f){return "<li>"+esc(f)+"</li>";}).join("")+"</ul>"+
         '<button class="btn '+(cur2?"":"primary")+' block mt" '+(cur2?"disabled":"")+' onclick="choosePlan(\''+p.id+'\')">'+
-        (cur2?"Current plan":"Choose "+p.name)+"</button></div>";
+        (cur2?t("currentPlan"):t("save")+" — "+p.name)+"</button></div>";
     }).join("")+"</div>"+
     '<div class="notice mt">💳 <b>How upgrading works now:</b> pay by mobile money (Wave, Afrimoney or QMoney) and send the payment reference to the Sama Biz team — your plan is activated manually. Automatic in-app payment and cloud accounts arrive with the Supabase phase; no wallet, no PINs, ever.</div>';
 }
@@ -2366,33 +2717,34 @@ function choosePlan(id){
 /* ---- settings / business profile ---- */
 function viewSettings(){
   var b=state.biz;
-  return "<h1>"+t("settings")+'</h1><p class="small">Your business profile appears on receipts and your catalogue.</p>'+
-    '<div class="card mt"><h2>Business profile</h2>'+
-    photoField(bizLogo(),"Business logo","logo")+
-    '<label class="f"><span>Business name *</span><input type="text" id="bs_name" value="'+esc(b.name)+'"></label>'+
-    '<label class="f"><span>Category</span><select id="bs_cat">'+
-      CATS.map(function(c){return '<option value="'+c[0]+'"'+(b.category===c[0]?" selected":"")+">"+c[1]+" "+c[2]+"</option>";}).join("")+"</select></label>"+
-    '<div class="f2"><label class="f"><span>Phone</span><input type="tel" id="bs_phone" value="'+esc(b.phone||"")+'"></label>'+
-    '<label class="f"><span>WhatsApp number</span><input type="tel" id="bs_wa" value="'+esc(b.whatsapp||"")+'"></label></div>'+
-    '<label class="f"><span>Address</span><input type="text" id="bs_addr" value="'+esc(b.address||"")+'"></label>'+
-    '<label class="f"><span>Description</span><textarea id="bs_desc" placeholder="What do you sell?">'+esc(b.description||"")+"</textarea></label>"+
-    '<div class="f2"><label class="f"><span>Currency</span><select id="bs_cur">'+
+  return "<h1>"+t("settings")+'</h1><p class="small">'+t("settingsSub")+'</p>'+
+    '<div class="card mt"><h2>'+t("bizProfile")+'</h2>'+
+    photoField(bizLogo(),t("bizLogoLabel"),"logo")+
+    '<label class="f"><span>'+t("bizName")+' *</span><input type="text" id="bs_name" value="'+esc(b.name)+'"></label>'+
+    '<label class="f"><span>'+t("category")+'</span><select id="bs_cat">'+
+      CATS.map(function(c){return '<option value="'+c[0]+'"'+(b.category===c[0]?" selected":"")+">"+c[1]+" "+t("cat_"+c[0])+"</option>";}).join("")+"</select></label>"+
+    '<div class="f2"><label class="f"><span>'+t("phone")+'</span><input type="tel" id="bs_phone" value="'+esc(b.phone||"")+'"></label>'+
+    '<label class="f"><span>WhatsApp</span><input type="tel" id="bs_wa" value="'+esc(b.whatsapp||"")+'"></label></div>'+
+    '<label class="f"><span>'+t("address")+'</span><input type="text" id="bs_addr" value="'+esc(b.address||"")+'"></label>'+
+    '<label class="f"><span>'+t("description")+'</span><textarea id="bs_desc" placeholder="What do you sell?">'+esc(b.description||"")+"</textarea></label>"+
+    '<div class="f2"><label class="f"><span>'+t("currency")+'</span><select id="bs_cur">'+
       '<option value="GMD"'+(b.currency==="GMD"?" selected":"")+'>Dalasi (GMD) 🇬🇲</option>'+
-      '<option value="XOF"'+(b.currency==="XOF"?" selected":"")+'>CFA franc (XOF) 🇸🇳</option></select></label>'+
-    '<label class="f"><span>Social link</span><input type="text" id="bs_social" value="'+esc(b.social||"")+'" placeholder="Instagram / Facebook"></label></div>'+
-    '<label class="f"><span>Receipt footer</span><input type="text" id="bs_footer" value="'+esc(b.footer||"")+'"></label>'+
-    '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_pubphone" '+(b.publicPhone?"checked":"")+' style="width:22px;height:22px"> Show phone/WhatsApp in public catalogue</label>'+
-    '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_pubaddr" '+(b.publicAddress?"checked":"")+' style="width:22px;height:22px"> Show address in public catalogue</label>'+
-    '<button class="btn primary block mt8" onclick="saveBiz()">'+t("save")+" profile</button></div>"+
-    '<div class="card mt"><h2>Language</h2><div class="row">'+
+      '<option value="XOF"'+(b.currency==="XOF"?" selected":"")+'>Franc CFA (FCFA / XOF) 🇸🇳</option></select></label>'+
+    '<label class="f"><span>'+t("socialLink")+'</span><input type="text" id="bs_social" value="'+esc(b.social||"")+'" placeholder="Instagram / Facebook"></label></div>'+
+    '<label class="f"><span>'+t("receiptFooter")+'</span><input type="text" id="bs_footer" value="'+esc(b.footer||"")+'"></label>'+
+    '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_pubphone" '+(b.publicPhone?"checked":"")+' style="width:22px;height:22px"> '+t("showPhonePublic")+'</label>'+
+    '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_pubaddr" '+(b.publicAddress?"checked":"")+' style="width:22px;height:22px"> '+t("showAddrPublic")+'</label>'+
+    '<button class="btn primary block mt8" onclick="saveBiz()">'+t("saveProfile")+"</button></div>"+
+    '<div class="card mt"><h2>'+t("language")+'</h2><div class="row">'+
     '<button class="btn grow'+(state.lang==="en"?" primary":"")+'" onclick="setLang(\'en\')">English</button>'+
+    '<button class="btn grow'+(state.lang==="fr"?" primary":"")+'" onclick="setLang(\'fr\')">Français</button>'+
     '<button class="btn grow'+(state.lang==="wo"?" primary":"")+'" onclick="setLang(\'wo\')">Wolof</button></div>'+
-    '<p class="small mt8">Wolof covers the main labels; full Wolof & French arrive with the Senegal expansion.</p></div>'+
-    '<div class="card mt"><h2>Backup & data</h2>'+
+    '<p class="small mt8">'+t("langNote")+'</p></div>'+
+    '<div class="card mt"><h2>'+t("backupData")+'</h2>'+
     '<p class="small">Your data is saved on this phone only. Export a backup regularly — if you change phones, import it there. Cloud sync arrives with the Supabase phase.</p>'+
     '<div class="grid" style="grid-template-columns:1fr 1fr">'+
-    '<button class="btn" onclick="exportBackup()">'+icon("dl")+"Export backup</button>"+
-    '<label class="btn" style="cursor:pointer">Import backup<input type="file" accept="application/json" style="display:none" onchange="importBackup(this)"></label></div>'+
+    '<button class="btn" onclick="exportBackup()">'+icon("dl")+t("exportBackup")+"</button>"+
+    '<label class="btn" style="cursor:pointer">'+t("importBackup")+'<input type="file" accept="application/json" style="display:none" onchange="importBackup(this)"></label></div>'+
     '<div class="dashed"></div>'+
     (b.demo?'<button class="btn block" onclick="removeDemo()">Remove DEMO data & start fresh</button>'
            :'<button class="btn block" onclick="loadDemoConfirm()">Load DEMO shop (replaces current data)</button>')+
