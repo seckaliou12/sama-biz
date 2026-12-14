@@ -204,6 +204,20 @@ button.item{font:inherit;color:inherit}
 .secttl h2{margin:0}
 .photobtn{display:flex;align-items:center;gap:13px}
 .photobtn img,.photobtn .ini{width:66px;height:66px;border-radius:16px;object-fit:cover;background:var(--light);color:var(--blue);display:grid;place-items:center;font-size:24px;font-weight:900;flex:none}
+[hidden]{display:none!important}
+/* product photo enhancer */
+.photoenh-prev{width:min(100%,320px);aspect-ratio:1;margin:0 auto;background:var(--light);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;position:relative;display:grid;place-items:center}
+.photoenh-prev img{width:100%;height:100%;object-fit:contain;display:block}
+.photoenh-empty{text-align:center;color:var(--muted);padding:20px;font-weight:700}
+.photoenh-empty .ic{font-size:44px;display:block;margin-bottom:6px}
+.photoenh-badge{position:absolute;top:10px;left:10px;background:rgba(11,36,71,.85);color:#fff;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:800}
+.photoenh-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.photoenh-actions .btn{flex:1 1 140px}
+.photoenh-actions .btn.ghost{flex:0 1 auto}
+.seg{display:flex;background:var(--light);border:1.5px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-top:12px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:10px;min-height:44px;font-weight:800;color:var(--muted)}
+.seg button.on{background:var(--blue);color:#fff}
+#enhanceNote{margin:9px 0 0}
 @media print{
   header.top,nav.bottom,nav.side,.noprint{display:none!important}
   body{background:#fff;padding:0}
@@ -562,33 +576,204 @@ function refreshList(){
   if(ui.view==="receipts"){ var r=$("rlist"); if(r)r.innerHTML=receiptListHtml(); }
   if(ui.view==="warranties"){ var w=$("wlist"); if(w)w.innerHTML=warrantyListHtml(); }
 }
-var _photo="";
-function photoField(current,label){
+var _photo="", _photoOriginal="", _photoEnhanced="", _photoChoice="original",
+    _photoEnhanceable=false, _photoBusy=false, _photoToken=0;
+function photoField(current,label,enhanceable){
+  _photoToken++;
   _photo=current||"";
-  return '<label class="f"><span>'+label+'</span></label><div class="photobtn mb">'+
-    '<span id="photoPrev">'+(current?'<img src="'+current+'" alt="">':'<span class="ini">📷</span>')+"</span>"+
-    '<label class="btn sm" style="cursor:pointer">Choose photo<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
-    (current?'<button type="button" class="btn sm ghost" onclick="_photo=\'\';document.getElementById(\'photoPrev\').innerHTML=\'<span class=&quot;ini&quot;>📷</span>\'">Remove</button>':"")+"</div>";
+  _photoEnhanceable=!!enhanceable;
+  _photoOriginal=enhanceable?(current||""):"";
+  _photoEnhanced=""; _photoChoice="original"; _photoBusy=false;
+  if(!enhanceable){
+    return '<label class="f"><span>'+label+'</span></label><div class="photobtn mb">'+
+      '<span id="photoPrev">'+(current?'<img src="'+current+'" alt="">':'<span class="ini">📷</span>')+"</span>"+
+      '<label class="btn sm" style="cursor:pointer">Choose photo<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
+      (current?'<button type="button" class="btn sm ghost" onclick="_photo=\'\';document.getElementById(\'photoPrev\').innerHTML=\'<span class=&quot;ini&quot;>📷</span>\'">Remove</button>':"")+"</div>";
+  }
+  return '<label class="f"><span>'+label+'</span></label><div class="mb">'+
+    '<div class="photoenh-prev" id="photoPrev"></div>'+
+    '<div class="photoenh-actions">'+
+    '<label class="btn" style="cursor:pointer">📷 <span id="photoChooseLabel">Choose photo</span>'+
+    '<input type="file" id="photoFile" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
+    '<button type="button" class="btn primary" id="enhanceBtn" onclick="enhancePhoto()" hidden>✨ Enhance photo</button>'+
+    '<button type="button" class="btn ghost" id="photoRemoveBtn" onclick="removePhoto()" hidden>Remove</button>'+
+    "</div>"+
+    '<div class="seg" id="enhanceCompare" role="group" aria-label="Choose which photo to keep" hidden>'+
+    '<button type="button" id="segOriginal" onclick="choosePhotoVersion(\'original\')" aria-pressed="true">Original</button>'+
+    '<button type="button" id="segEnhanced" onclick="choosePhotoVersion(\'enhanced\')" aria-pressed="false">✨ Enhanced</button>'+
+    "</div>"+
+    '<p class="small" id="enhanceNote"></p></div>';
+}
+function renderPhotoEnhUI(){
+  if(!_photoEnhanceable) return;
+  var prev=$("photoPrev"); if(!prev) return;
+  var src=(_photoChoice==="enhanced"&&_photoEnhanced)?_photoEnhanced:_photoOriginal;
+  prev.innerHTML=src
+    ? '<img src="'+src+'" alt="Product photo preview">'+
+      (_photoEnhanced?'<span class="photoenh-badge">'+(_photoChoice==="enhanced"?"✨ Enhanced":"Original")+"</span>":"")
+    : '<span class="photoenh-empty"><span class="ic">📷</span>No photo yet</span>';
+  $("photoChooseLabel").textContent=_photoOriginal?"Change photo":"Choose photo";
+  $("photoFile").disabled=_photoBusy;
+  var eb=$("enhanceBtn");
+  eb.hidden=!_photoOriginal||!!_photoEnhanced;
+  eb.disabled=_photoBusy;
+  eb.textContent=_photoBusy?"Enhancing…":"✨ Enhance photo";
+  var rb=$("photoRemoveBtn");
+  rb.hidden=!_photoOriginal;
+  rb.disabled=_photoBusy;
+  $("enhanceCompare").hidden=!_photoEnhanced;
+  if(_photoEnhanced){
+    $("segOriginal").className=_photoChoice==="original"?"on":"";
+    $("segEnhanced").className=_photoChoice==="enhanced"?"on":"";
+    $("segOriginal").setAttribute("aria-pressed",_photoChoice==="original"?"true":"false");
+    $("segEnhanced").setAttribute("aria-pressed",_photoChoice==="enhanced"?"true":"false");
+  }
+  $("enhanceNote").textContent=!_photoOriginal
+    ? "Choose or take a photo, then tap ✨ Enhance photo to make it look more professional."
+    : !_photoEnhanced
+    ? "✨ Enhance makes a clean square crop with brighter light, richer colour and sharper detail — right on your phone, nothing is uploaded."
+    : _photoChoice==="enhanced"
+    ? "✓ The enhanced photo will be saved with this product and shown in your catalogue."
+    : "The original photo will be saved. Tap ✨ Enhanced to compare again.";
+}
+function removePhoto(){
+  if(_photoBusy) return;
+  _photo=""; _photoOriginal=""; _photoEnhanced=""; _photoChoice="original";
+  renderPhotoEnhUI();
+}
+function choosePhotoVersion(v){
+  if(v==="enhanced"&&!_photoEnhanced) return;
+  _photoChoice=v;
+  _photo=(v==="enhanced")?_photoEnhanced:_photoOriginal;
+  renderPhotoEnhUI();
 }
 function pickPhoto(input){
-  var f=input.files&&input.files[0]; if(!f)return;
-  var img=new Image(), url=URL.createObjectURL(f);
+  var f=input.files&&input.files[0];
+  input.value="";
+  if(!f)return;
+  var token=_photoToken, img=new Image(), url=URL.createObjectURL(f);
   img.onload=function(){
-    var max=640, sc=Math.min(1,max/Math.max(img.width,img.height));
-    var cv=document.createElement("canvas");
-    cv.width=Math.round(img.width*sc); cv.height=Math.round(img.height*sc);
-    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
-    _photo=cv.toDataURL("image/jpeg",0.78);
-    $("photoPrev").innerHTML='<img src="'+_photo+'" alt="">';
     URL.revokeObjectURL(url);
+    if(token!==_photoToken) return;
+    var max=_photoEnhanceable?800:640, sc=Math.min(1,max/Math.max(img.width,img.height));
+    var cv=document.createElement("canvas");
+    cv.width=Math.max(1,Math.round(img.width*sc)); cv.height=Math.max(1,Math.round(img.height*sc));
+    var ctx=cv.getContext("2d");
+    if(_photoEnhanceable){ ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,cv.width,cv.height); }
+    ctx.drawImage(img,0,0,cv.width,cv.height);
+    var data=cv.toDataURL("image/jpeg",_photoEnhanceable?0.8:0.78);
+    if(_photoEnhanceable){
+      _photoOriginal=data; _photoEnhanced=""; _photoChoice="original"; _photo=data;
+      renderPhotoEnhUI();
+    } else {
+      _photo=data;
+      var prev=$("photoPrev");
+      if(prev) prev.innerHTML='<img src="'+_photo+'" alt="">';
+    }
+  };
+  img.onerror=function(){
+    URL.revokeObjectURL(url);
+    if(token===_photoToken) toast("Could not read that photo — try another one");
   };
   img.src=url;
+}
+/* ---- on-device photo enhancer (canvas, no upload, no AI) ---- */
+function enhancePhoto(){
+  if(!_photoOriginal||_photoBusy) return;
+  var token=_photoToken;
+  _photoBusy=true;
+  renderPhotoEnhUI();
+  setTimeout(function(){
+    enhancePhotoData(_photoOriginal,function(url){
+      if(token!==_photoToken) return;
+      _photoBusy=false;
+      if(url){
+        _photoEnhanced=url; _photoChoice="enhanced"; _photo=url;
+      } else {
+        toast("Enhance failed — your original photo is kept");
+      }
+      renderPhotoEnhUI();
+    });
+  },40);
+}
+function enhancePhotoData(src,done){
+  var img=new Image();
+  img.onload=function(){
+    try{
+      var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+      var side=Math.min(w,h), out=Math.min(side,720);
+      var cv=document.createElement("canvas");
+      cv.width=out; cv.height=out;
+      var ctx=cv.getContext("2d");
+      ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,out,out);
+      ctx.imageSmoothingEnabled=true;
+      try{ ctx.imageSmoothingQuality="high"; }catch(e){}
+      /* centre square crop, product-focused */
+      ctx.drawImage(img,(w-side)/2,(h-side)/2,side,side,0,0,out,out);
+      var idata=ctx.getImageData(0,0,out,out);
+      adjustPhotoPixels(idata.data);
+      sharpenPhotoPixels(idata.data,out,out);
+      ctx.putImageData(idata,0,0);
+      done(cv.toDataURL("image/jpeg",0.85));
+    }catch(e){ done(null); }
+  };
+  img.onerror=function(){ done(null); };
+  img.src=src;
+}
+function adjustPhotoPixels(d){
+  var n=d.length, total=n/4, hist=new Int32Array(256), sum=0, i, lum;
+  for(i=0;i<n;i+=4){
+    lum=Math.round(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);
+    hist[lum]++; sum+=lum;
+  }
+  var mean=sum/total, loTarget=total*0.01, hiTarget=total*0.99,
+      cum=0, lo=0, hi=255, foundLo=false, v;
+  for(v=0;v<256;v++){
+    cum+=hist[v];
+    if(!foundLo&&cum>=loTarget){ lo=v; foundLo=true; }
+    if(cum>=hiTarget){ hi=v; break; }
+  }
+  if(hi-lo<24){ lo=0; hi=255; } /* near-flat image: don't stretch noise */
+  var gain=Math.min(255/(hi-lo),1.9);
+  /* Full stretch only when highlights are genuinely dark. If the photo
+     already has bright areas (e.g. white background), blend gently so
+     the product itself is not crushed to black. */
+  var k=hi<=160?1:(hi>=240?0.3:1-(hi-160)/80*0.7);
+  var gamma=mean<100?0.90:(mean<130?0.95:1);
+  var lut=new Uint8ClampedArray(256);
+  for(v=0;v<256;v++){
+    var x=v+k*((v-lo)*gain-v);
+    x=x<0?0:(x>255?255:x);
+    lut[v]=255*Math.pow(x/255,gamma);
+  }
+  for(i=0;i<n;i+=4){
+    var r=lut[d[i]], g=lut[d[i+1]], b=lut[d[i+2]];
+    var mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+    var gray=0.299*r+0.587*g+0.114*b;
+    /* vibrance: muted colours get a bigger boost than vivid ones */
+    var amt=1.06+0.10*(1-(mx-mn)/255);
+    d[i]=gray+(r-gray)*amt;
+    d[i+1]=gray+(g-gray)*amt;
+    d[i+2]=gray+(b-gray)*amt;
+  }
+}
+function sharpenPhotoPixels(d,w,h){
+  if(w<3||h<3) return;
+  var src=new Uint8ClampedArray(d), a=0.38, center=1+4*a, x, y, i, c;
+  for(y=1;y<h-1;y++){
+    for(x=1;x<w-1;x++){
+      i=(y*w+x)*4;
+      for(c=0;c<3;c++){
+        d[i+c]=src[i+c]*center-a*(src[i-w*4+c]+src[i+w*4+c]+src[i-4+c]+src[i+4+c]);
+      }
+    }
+  }
 }
 function productForm(id){
   var p=id?productById(id):null;
   ui.editId=id||null;
   openSheet(p?t("edit")+" product":t("addProduct"),
-    photoField(p?p.photo:"","Product photo")+
+    photoField(p?p.photo:"","Product photo",true)+
     '<label class="f"><span>Product name *</span><input type="text" id="pf_name" value="'+esc(p?p.name:"")+'" placeholder="e.g. Samsung Galaxy A15 128GB"></label>'+
     '<div class="f2"><label class="f"><span>Price ('+(cur()==="XOF"?"FCFA":"dalasi")+') *</span><input type="number" inputmode="decimal" min="0" step="any" id="pf_price" value="'+(p?moneyInput(p.price):"")+'" placeholder="0"></label>'+
     '<label class="f"><span>Stock quantity</span><input type="number" inputmode="numeric" min="0" id="pf_stock" value="'+(p&&p.stock!=null?p.stock:"")+'" placeholder="—"></label></div>'+
@@ -600,8 +785,10 @@ function productForm(id){
     (p?'<div class="row mt"><button class="btn grow" onclick="toggleArchive(\''+p.id+'\')">'+(p.archived?"Unarchive":"Archive")+'</button>'+
        '<a class="btn wa grow" target="_blank" rel="noopener" href="'+waLink("",productShareText(p))+'">'+icon("wa")+"Share</a>"+
        '<button class="btn danger grow" onclick="deleteProduct(\''+p.id+'\')">'+t("delete")+"</button></div>":""));
+  renderPhotoEnhUI();
 }
 function saveProduct(){
+  if(_photoBusy){toast("Enhancing your photo — one moment…");return;}
   var name=val("pf_name"), price=parseMoney(val("pf_price"));
   if(!name){toast("Enter a product name");return;}
   if(price<=0){toast("Enter a price above 0");return;}
