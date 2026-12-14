@@ -23,7 +23,6 @@
 <meta name="twitter:title" content="Sama Biz — Your business, organised.">
 <meta name="twitter:description" content="Products, orders, customers, receipts and warranties for Gambian businesses.">
 <meta name="twitter:image" content="https://getsamabiz.com/og-image.jpg">
-
 <style>
 :root{
   --blue:#1557B0;--blue2:#0E4390;--light:#EAF2FF;--navy:#0B2447;--ink:#14263F;--muted:#5B6B82;
@@ -414,6 +413,31 @@ button.item{font:inherit;color:inherit}
 .collectcard{background:linear-gradient(150deg,var(--blue) 0%,var(--blue2) 82%);color:#fff;border:0}
 .collectcard h3{color:#fff}.collectcard .small{color:#D9E9FF}
 .collectcard .btn{background:#fff;border-color:#fff;color:#0E4390}
+/* Encaisser product picker: what is the customer buying? */
+.payprod{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);
+  border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;min-height:66px;color:var(--ink)}
+.payprod:active{border-color:var(--blue);background:var(--light)}
+.payprod .grow{min-width:0}
+.payprod .pname{font-weight:800;color:var(--navy);overflow-wrap:break-word}
+.payprod .pmeta{font-size:13px;color:var(--muted);overflow-wrap:break-word}
+.payprod .pprice{font-weight:900;color:var(--navy);white-space:nowrap;text-align:right}
+.payprod .padd{width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;flex:none;
+  display:grid;place-items:center;font-size:22px;font-weight:900;line-height:1}
+.paythumb{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:var(--light)}
+.paythumbini{width:52px;height:52px;border-radius:12px;flex:none;background:var(--light);color:var(--blue);
+  display:grid;place-items:center;font-weight:900;font-size:18px}
+.paylines .oline{flex-wrap:wrap}
+.paylines .oline .grow{min-width:140px}
+.paylines .paylineprice{width:118px;flex:none;min-height:42px;padding:7px 9px}
+.paycustom{display:grid;grid-template-columns:minmax(0,1fr) 118px 74px auto;gap:8px;align-items:end}
+.paycustom input{min-width:0}
+@media(max-width:560px){.paycustom{grid-template-columns:minmax(0,1fr) 74px}
+  .paycustom .pcname{grid-column:1/-1}}
+.paysum{margin-top:12px;border-top:1.5px dashed var(--line);padding-top:10px}
+.paysum .kv{margin:3px 0}
+.payitemsbox{text-align:left;margin-top:14px}
+.payitemsbox .kv{align-items:flex-start}
+.payitemsbox .kv span:first-child{min-width:0;overflow-wrap:break-word}
 /* Founder dashboard (admin only) */
 .fdtabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .fdtabs .chip{min-height:44px}
@@ -1441,7 +1465,7 @@ function render(){
   document.documentElement.lang = state.lang==="fr"?"fr":state.lang==="wo"?"wo":"en";
   var chip=$("bizchip");
   if(state.biz&&!ui.market){
-    chip.innerHTML=(bizLogo()?'<img src="'+bizLogo()+'" alt="'+esc(state.biz.name)+' logo">':'<span class="ini">'+esc(initials(state.biz.name))+'</span>')+
+    chip.innerHTML=(bizLogo()?'<img src="'+esc(bizLogo())+'" alt="'+esc(state.biz.name)+' logo">':'<span class="ini">'+esc(initials(state.biz.name))+'</span>')+
       "<span>"+esc(state.biz.name)+" "+countryCfg(bizCountryCode()).flag+"</span>";
     warmLogoPdf();
   } else chip.innerHTML="";
@@ -1495,7 +1519,7 @@ function bizLogo(){
 function bizAvatarHtml(cls){
   var logo=bizLogo(), name=state.biz?state.biz.name:"";
   return logo
-    ? '<img class="bizavatar '+(cls||"")+'" src="'+logo+'" alt="'+esc(name)+' logo">'
+    ? '<img class="bizavatar '+(cls||"")+'" src="'+esc(logo)+'" alt="'+esc(name)+' logo">'
     : '<span class="bizavatar '+(cls||"")+'" aria-hidden="true">'+esc(initials(name))+"</span>";
 }
 function moreSheet(){
@@ -1722,7 +1746,7 @@ function bindDash(){
   if(to)to.onchange=function(){ui.dashTo=to.value;render();};
 }
 function thumb(p){
-  return p.photo?'<img class="thumb" src="'+p.photo+'" alt="">':'<span class="thumbini">'+esc(initials(p.name))+"</span>";
+  return p.photo?'<img class="thumb" src="'+esc(p.photo)+'" alt="">':'<span class="thumbini">'+esc(initials(p.name))+"</span>";
 }
 function payPill(o){
   var s=payStatusOf(o);
@@ -1769,7 +1793,7 @@ function productListHtml(list){
     '<button class="btn primary" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button></div>";
   return '<div class="prodgrid">'+list.map(function(p){
     return '<div class="prodcard"><button class="prodmain" onclick="productForm(\''+p.id+'\')" aria-label="Edit '+esc(p.name)+'">'+
-      (p.photo?'<img src="'+p.photo+'" alt="">':'<span class="pini">'+esc(initials(p.name))+"</span>")+
+      (p.photo?'<img src="'+esc(p.photo)+'" alt="">':'<span class="pini">'+esc(initials(p.name))+"</span>")+
       '<span class="pb" style="display:block"><span class="t" style="font-weight:800;color:var(--navy)">'+esc(p.name)+"</span><br>"+
       '<b style="color:var(--blue)">'+fmt(p.price)+"</b>"+
       (p.stock!=null?' · <span class="pill '+(p.stock<=0?"red":p.stock<=3?"amber":"grey")+'">'+p.stock+" "+t("inStock")+"</span>":"")+
@@ -1816,7 +1840,7 @@ function photoField(current,label,mode){
   }
   if(!_photoEnhanceable){
     return '<label class="f"><span>'+label+'</span></label><div class="photobtn mb">'+
-      '<span id="photoPrev">'+(current?'<img src="'+current+'" alt="">':'<span class="ini">📷</span>')+"</span>"+
+      '<span id="photoPrev">'+(current?'<img src="'+esc(current)+'" alt="">':'<span class="ini">📷</span>')+"</span>"+
       '<label class="btn sm" style="cursor:pointer">Choose photo<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
       (current?'<button type="button" class="btn sm ghost" onclick="_photo=\'\';document.getElementById(\'photoPrev\').innerHTML=\'<span class=&quot;ini&quot;>📷</span>\'">Remove</button>':"")+"</div>";
   }
@@ -1840,10 +1864,10 @@ function photoField(current,label,mode){
 function logoPreviewHtml(src){
   var name=val("bs_name")||(state.biz?state.biz.name:"Your business");
   var avatar=src
-    ? '<img class="bizavatar lg" src="'+src+'" alt="'+esc(name)+' logo">'
+    ? '<img class="bizavatar lg" src="'+esc(src)+'" alt="'+esc(name)+' logo">'
     : '<span class="bizavatar lg" aria-hidden="true">'+esc(initials(name))+"</span>";
   var mini=src
-    ? '<img class="bizavatar" src="'+src+'" alt="">'
+    ? '<img class="bizavatar" src="'+esc(src)+'" alt="">'
     : '<span aria-hidden="true" style="font-size:19px">🛡️</span>';
   return '<div class="logoprev"><div class="row">'+avatar+
     '<div class="grow"><div class="lpname">'+esc(name)+'</div>'+
@@ -1873,7 +1897,7 @@ function renderPhotoEnhUI(){
   var prev=$("photoPrev"); if(!prev) return;
   var src=(_photoChoice==="enhanced"&&_photoEnhanced)?_photoEnhanced:_photoOriginal;
   prev.innerHTML=src
-    ? '<img src="'+src+'" alt="Product photo preview">'+
+    ? '<img src="'+esc(src)+'" alt="Product photo preview">'+
       (_photoEnhanced?'<span class="photoenh-badge">'+(_photoChoice==="enhanced"?"✨ Enhanced":"Original")+"</span>"
         :_photoCrop?'<span class="photoenh-badge">✂️ Cropped</span>':"")
     : '<span class="photoenh-empty"><span class="ic">📷</span>No photo yet</span>';
@@ -2223,7 +2247,7 @@ function pickPhoto(input){
     } else {
       _photo=data;
       var prev=$("photoPrev");
-      if(prev) prev.innerHTML='<img src="'+_photo+'" alt="">';
+      if(prev) prev.innerHTML='<img src="'+esc(_photo)+'" alt="">';
     }
   };
   img.onerror=function(){
@@ -2692,7 +2716,7 @@ function viewProductLanding(landing){
   if(!_landingSel||_landingSel.forName!==d.name||_landingSel.forBiz!==d.biz)
     _landingSel={forName:d.name,forBiz:d.biz,colour:null,size:"",missing:""};
   return '<div class="landing"><div class="pcard">'+
-    (d.photo?'<img class="pphoto" src="'+d.photo+'" alt="'+esc(d.name)+'">'
+    (d.photo?'<img class="pphoto" src="'+esc(d.photo)+'" alt="'+esc(d.name)+'">'
             :'<div class="pini2">'+esc(initials(d.name))+"</div>")+
     '<div class="pbody">'+
     '<div class="chips">'+
@@ -2706,7 +2730,7 @@ function viewProductLanding(landing){
     condDetailHtml(d,state.lang)+
     '<div id="landingVar">'+landingVarHtml(d)+"</div>"+
     '<div class="shoprow">'+(d.logo
-      ? '<img class="bizavatar sm" src="'+d.logo+'" alt="'+esc(d.biz)+' logo">'
+      ? '<img class="bizavatar sm" src="'+esc(d.logo)+'" alt="'+esc(d.biz)+' logo">'
       : '<span class="ini">'+esc(initials(d.biz))+"</span>")+
       '<span class="grow"><b style="color:var(--navy)">'+esc(d.biz)+"</b>"+
       (d.town?'<br><span class="small">📍 '+esc(d.town)+"</span>":"")+"</span></div>"+
@@ -3063,7 +3087,7 @@ function shopGridHtml(){
     var it=x.it,qty=shopCartQtyFor(x.i),out=it.stock===0;
     return '<div class="prodcard'+(out?" outcard":"")+'">'+
       '<button class="prodmain" onclick="shopDetail('+x.i+')" aria-label="'+esc(it.name)+'">'+
-      (it.photo?'<img src="'+it.photo+'" alt="'+esc(it.name)+'">'
+      (it.photo?'<img src="'+esc(it.photo)+'" alt="'+esc(it.name)+'">'
                :'<span class="pini">'+esc(initials(it.name))+"</span>")+
       '<span class="pb" style="display:block"><span class="t">'+esc(it.name)+"</span>"+
       (it.cat?'<br><span class="pill grey">🏷️ '+esc(it.cat)+"</span> ":"<br>")+condBadgeHtml(it,shopLang())+
@@ -3113,7 +3137,7 @@ function shopDetailHtml(){
   var d=ui.shop.data,it=d.items[_shopDetail.i],out=it.stock===0;
   var missing=variantMissing(it,_shopDetail);
   return '<div class="shopdetail">'+
-    (it.photo?'<img src="'+it.photo+'" alt="'+esc(it.name)+'">'
+    (it.photo?'<img src="'+esc(it.photo)+'" alt="'+esc(it.name)+'">'
              :'<div class="pini2">'+esc(initials(it.name))+"</div>")+
     '<div class="row between wrapflex mt"><span style="font-size:27px;font-weight:900;color:var(--blue)">'+
       fmtCur(it.price,d.cur)+"</span>"+shopStockPill(it)+"</div>"+
@@ -3189,7 +3213,7 @@ function shopCartHtml(){
       shopT("continueShopping")+"</button></div>";
   var h='<div class="list">'+lines.map(function(l){
     return '<div class="oline">'+
-      (l.item.photo?'<img class="thumb" src="'+l.item.photo+'" alt="">'
+      (l.item.photo?'<img class="thumb" src="'+esc(l.item.photo)+'" alt="">'
                    :'<span class="thumbini">'+esc(initials(l.item.name))+"</span>")+
       '<span class="grow"><b style="color:var(--navy)">'+esc(l.item.name)+"</b>"+
       "<br>"+condBadgeHtml(l.item,shopLang())+
@@ -3276,7 +3300,7 @@ function viewShop(){
   var cats=shopCats();
   var h=(ui.shop.preview?shopPreviewBanner():"")+
     '<div class="hero"><div class="cathero">'+
-    (d.logo?'<img class="bizavatar lg" src="'+d.logo+'" alt="'+esc(d.biz)+' logo">'
+    (d.logo?'<img class="bizavatar lg" src="'+esc(d.logo)+'" alt="'+esc(d.biz)+' logo">'
            :'<span class="bizavatar lg" aria-hidden="true">'+esc(initials(d.biz))+"</span>")+
     '<div class="grow"><h1 style="font-size:26px;margin:0;overflow-wrap:break-word">'+esc(d.biz)+"</h1>"+
     (d.desc?"<p style='margin:3px 0 0'>"+esc(d.desc)+"</p>":"")+
@@ -5234,7 +5258,7 @@ function itemPhoto(i){
 }
 function itemThumbHtml(i){
   var ph=itemPhoto(i);
-  return ph?'<img class="itemthumb" src="'+ph+'" alt="'+esc(i.name)+'">'
+  return ph?'<img class="itemthumb" src="'+esc(ph)+'" alt="'+esc(i.name)+'">'
            :'<span class="itemini" aria-hidden="true">'+esc(initials(i.name))+"</span>";
 }
 function setDocType(id,type){
@@ -6241,7 +6265,22 @@ function loadDemo(){
 var PAY_I18N={
   en:{collect:"Collect payment",collectBtn:"Encaisser",
     dashSub:"Show a QR code, the customer pays to your number, receipt generated.",
-    sub:"Choose how the customer pays, enter the amount, show the QR code. The money goes directly to your number — Sama Biz holds no wallet.",
+    sub:"Choose what the customer is buying, how they pay, then show the QR code. The money goes directly to your number — Sama Biz holds no wallet.",
+    buying:"🛒 What is the customer buying?",
+    buyingHint:"Tap a product to add it — the amount fills in automatically and the items appear on the receipt. Or skip and just type an amount below.",
+    searchProducts:"Search your products (name, category)…",
+    noProductsYet:"No products in your catalogue yet — add a custom item below, or just type an amount.",
+    noMatch:"No product matches — try another word, or add it as a custom item below.",
+    moreResults:"+{n} more — search to narrow down",
+    addCustom:"Add an item not in the catalogue",
+    customNamePh:"Item name (e.g. Repair, Charger…)",
+    itemsTotal:"Items total",discountOpt:"Discount (optional)",
+    totalToPay:"Total to pay",balanceAfter:"Balance left after this payment",
+    balanceAfterNote:"The receipt will show this balance due (Solde dû). For a discount instead, use the discount field above.",
+    aboveTotal:"That is more than the total to pay ({tot}). Lower the amount, or add the missing item.",
+    collectFull:"Collect the full amount",
+    doneSubPartial:"{amt} by {p} · Reference {ref}. Balance left: {bal} — send the receipt now:",
+    qrItems:"Items",reqItems:"🧾 Items:",
     chooseProvider:"How will the customer pay?",amountToPay:"Amount to pay",
     paymentNumber:"Your {p} number",numberHint:"Customers pay to this number. Saved for next time — change it in Settings.",
     customerNameOpt:"Customer name (optional)",customerPhoneOpt:"Customer WhatsApp (optional, to send the request)",
@@ -6259,12 +6298,27 @@ var PAY_I18N={
     paymentItem:"Payment received",settingsTitle:"Payment numbers (Encaisser)",
     settingsSub:"The number customers pay to for each provider when you tap Encaisser. Leave empty to use your WhatsApp/phone number. Money goes directly to you — Sama Biz holds no wallet and never asks for a PIN.",
     settingsDefault:"Empty = your WhatsApp/phone number",
-    reqText:"💳 *Payment request — {biz}*\nAmount: *{amt}*\nPay by {p} to: *{num}*\nReference: {ref}\nPlease pay in your {p} app to this number and send me the confirmation. Thank you!",
-    reqCash:"💳 *Payment request — {biz}*\nAmount: *{amt}* (cash)\nReference: {ref}\nThank you!",
+    reqText:"💳 *Payment request — {biz}*\nAmount: *{amt}*{items}\nPay by {p} to: *{num}*\nReference: {ref}\nPlease pay in your {p} app to this number and send me the confirmation. Thank you!",
+    reqCash:"💳 *Payment request — {biz}*\nAmount: *{amt}* (cash){items}\nReference: {ref}\nThank you!",
     qrPay:"Pay in your {p} app to this number.",qrAmount:"Amount",qrNumber:"Number",qrRef:"Reference",qrCustomer:"Customer"},
   fr:{collect:"Encaisser",collectBtn:"Encaisser",
     dashSub:"Montrez un QR code, le client paie sur votre numéro, reçu généré.",
-    sub:"Choisissez comment le client paie, entrez le montant, montrez le QR code. L'argent va directement sur votre numéro — Sama Biz ne détient aucun portefeuille.",
+    sub:"Choisissez ce que le client achète, comment il paie, puis montrez le QR code. L'argent va directement sur votre numéro — Sama Biz ne détient aucun portefeuille.",
+    buying:"🛒 Qu'achète le client ?",
+    buyingHint:"Touchez un produit pour l'ajouter — le montant se remplit tout seul et les articles apparaissent sur le reçu. Ou passez cette étape et tapez juste un montant ci-dessous.",
+    searchProducts:"Rechercher vos produits (nom, catégorie)…",
+    noProductsYet:"Aucun produit dans votre catalogue pour le moment — ajoutez un article personnalisé ci-dessous, ou tapez juste un montant.",
+    noMatch:"Aucun produit ne correspond — essayez un autre mot, ou ajoutez-le comme article personnalisé ci-dessous.",
+    moreResults:"+{n} autres — recherchez pour filtrer",
+    addCustom:"Ajouter un article hors catalogue",
+    customNamePh:"Nom de l'article (ex. Réparation, Chargeur…)",
+    itemsTotal:"Total des articles",discountOpt:"Remise (optionnel)",
+    totalToPay:"Total à payer",balanceAfter:"Reste à payer après ce paiement",
+    balanceAfterNote:"Le reçu montrera ce solde dû. Pour une remise à la place, utilisez le champ remise ci-dessus.",
+    aboveTotal:"C'est plus que le total à payer ({tot}). Réduisez le montant, ou ajoutez l'article manquant.",
+    collectFull:"Encaisser le montant total",
+    doneSubPartial:"{amt} par {p} · Référence {ref}. Reste à payer : {bal} — envoyez le reçu maintenant :",
+    qrItems:"Articles",reqItems:"🧾 Articles :",
     chooseProvider:"Comment le client va-t-il payer ?",amountToPay:"Montant à payer",
     paymentNumber:"Votre numéro {p}",numberHint:"Les clients paient sur ce numéro. Enregistré pour la prochaine fois — modifiable dans les Réglages.",
     customerNameOpt:"Nom du client (optionnel)",customerPhoneOpt:"WhatsApp du client (optionnel, pour envoyer la demande)",
@@ -6282,12 +6336,27 @@ var PAY_I18N={
     paymentItem:"Encaissement",settingsTitle:"Numéros de paiement (Encaisser)",
     settingsSub:"Le numéro sur lequel les clients paient pour chaque moyen quand vous touchez Encaisser. Laissez vide pour utiliser votre numéro WhatsApp/téléphone. L'argent va directement chez vous — Sama Biz ne détient aucun portefeuille et ne demande jamais de PIN.",
     settingsDefault:"Vide = votre numéro WhatsApp/téléphone",
-    reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*\nPayez par {p} au : *{num}*\nRéférence : {ref}\nPayez dans votre application {p} sur ce numéro et envoyez-moi la confirmation. Merci !",
-    reqCash:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}* (espèces)\nRéférence : {ref}\nMerci !",
+    reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*{items}\nPayez par {p} au : *{num}*\nRéférence : {ref}\nPayez dans votre application {p} sur ce numéro et envoyez-moi la confirmation. Merci !",
+    reqCash:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}* (espèces){items}\nRéférence : {ref}\nMerci !",
     qrPay:"Payez dans votre application {p} sur ce numéro.",qrAmount:"Montant",qrNumber:"Numéro",qrRef:"Référence",qrCustomer:"Client"},
   wo:{collect:"Encaisser (jot xaalis)",collectBtn:"Encaisser",
     dashSub:"Wone QR code bi, client bi fey ci sa numéro, reçu bi génn.",
-    sub:"Tànnal naka client bi di fey, dugal xaalis bi, wone QR code bi. Xaalis bi dem na ci sa numéro bu baax — Sama Biz amul portefeuille.",
+    sub:"Tànnal li client bi di jënd, naka mu di fey, gannaaw wone QR code bi. Xaalis bi dem na ci sa numéro bu baax — Sama Biz amul portefeuille.",
+    buying:"🛒 Lan la client bi di jënd ?",
+    buyingHint:"Tëral produit bi ngir yokk ko — xaalis bi dina fees boppam te articles yi dinañu feeñ ci reçu bi. Walla weesal te bindal xaalis rekk ci suuf.",
+    searchProducts:"Seet sa produits (tur, catégorie)…",
+    noProductsYet:"Amul produit ci sa catalogue léegi — yokkal article bu sa bopp ci suuf, walla bindal xaalis rekk.",
+    noMatch:"Amul produit bu méngoo — jéemal beneen baat, walla yokk ko ni article bu sa bopp ci suuf.",
+    moreResults:"+{n} yeneen — seetal ngir filtrer",
+    addCustom:"Yokk article bu nekkul ci catalogue bi",
+    customNamePh:"Turu article bi (ex. Réparation, Chargeur…)",
+    itemsTotal:"Total articles yi",discountOpt:"Remise (optionnel)",
+    totalToPay:"Total bi ñu wara fey",balanceAfter:"Li des a fey ginnaaw fey bii",
+    balanceAfterNote:"Reçu bi dina won solde dû bii. Ngir remise, jëfandikoo champ remise bi ci kaw.",
+    aboveTotal:"Lii ëpp na total bi ñu wara fey ({tot}). Wàññi xaalis bi, walla yokk article bi des.",
+    collectFull:"Jot xaalis bi yépp",
+    doneSubPartial:"{amt} ci {p} · Référence {ref}. Li des : {bal} — yónnee reçu bi léegi :",
+    qrItems:"Articles",reqItems:"🧾 Articles :",
     chooseProvider:"Naka client bi di fey ?",amountToPay:"Xaalis bi ñu wara fey",
     paymentNumber:"Sa numéro {p}",numberHint:"Clients yi dinañu fey ci numéro bii. Ñu aar ko ngir yoon wi ci topp — soppi ko ci Réglages.",
     customerNameOpt:"Tur client bi (optionnel)",customerPhoneOpt:"WhatsApp client bi (optionnel)",
@@ -6305,8 +6374,8 @@ var PAY_I18N={
     paymentItem:"Encaissement",settingsTitle:"Numéros de paiement (Encaisser)",
     settingsSub:"Numéro bi clients yi di fey ci moyen bu nekk boo touché Encaisser. Bàyyi mu neen ngir jëfandikoo sa numéro WhatsApp/telefon. Xaalis bi dem na ci yaw — Sama Biz amul portefeuille te du laaj PIN mukk.",
     settingsDefault:"Neen = sa numéro WhatsApp/telefon",
-    reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*\nFey ci {p} ci : *{num}*\nRéférence : {ref}\nFey ci sa application {p} ci numéro bii te yónnee ma confirmation bi. Jërëjëf !",
-    reqCash:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}* (espèces)\nRéférence : {ref}\nJërëjëf !",
+    reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*{items}\nFey ci {p} ci : *{num}*\nRéférence : {ref}\nFey ci sa application {p} ci numéro bii te yónnee ma confirmation bi. Jërëjëf !",
+    reqCash:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}* (espèces){items}\nRéférence : {ref}\nJërëjëf !",
     qrPay:"Fey ci sa application {p} ci numéro bii.",qrAmount:"Montant",qrNumber:"Numéro",qrRef:"Référence",qrCustomer:"Client"}
 };
 function payT(k){ var d=PAY_I18N[state.lang]||PAY_I18N.en; return d[k]||PAY_I18N.en[k]||k; }
@@ -6352,7 +6421,8 @@ function payInit(orderId){
   var cust=o?customerById(o.customerId):null;
   var provider=activeCountry().topProviders[0];
   _pay={step:"form",orderId:o?o.id:null,provider:provider,numbers:{},
-    amount:o?orderBalance(o):0,
+    amount:o?orderBalance(o):0,amountManual:!!o,
+    items:[],discount:0,q:"",customName:"",customPrice:"",customQty:"1",
     customerName:o?(cust?cust.name:(o.customerName||"")):"",
     customerPhone:cust?(cust.phone||""):"",
     ref:o?o.receiptNo:payGenRef(),doneOrderId:null};
@@ -6370,10 +6440,16 @@ function openCollect(orderId){
 function payCapture(){
   if(!_pay||!$("pay_amount"))return;
   _pay.amount=parseMoney(val("pay_amount"));
+  if($("pay_discount"))_pay.discount=parseMoney(val("pay_discount"));
   if($("pay_number"))_pay.numbers[_pay.provider]=val("pay_number");
   _pay.customerName=val("pay_custname");
   _pay.customerPhone=val("pay_custphone");
   _pay.ref=val("pay_ref")||_pay.ref;
+  if($("pay_custom_name")){
+    _pay.customName=val("pay_custom_name");
+    _pay.customPrice=val("pay_custom_price");
+    _pay.customQty=val("pay_custom_qty")||"1";
+  }
 }
 function payPickProvider(p){
   payCapture();
@@ -6382,7 +6458,198 @@ function payPickProvider(p){
   render();
 }
 function paySetAmount(minor){
+  _pay.amount=minor; _pay.amountManual=true;
   var el=$("pay_amount"); if(el){ el.value=minor/100; el.focus(); }
+  payDrawSummary();
+}
+/* ---- Encaisser product picker (standalone collection) ----
+   The merchant taps what the customer is buying BEFORE the QR: lines
+   carry productId, price, qty, colour/size choice and Neuf/Occasion
+   condition exactly like a normal sale line, so confirming the payment
+   creates a real sale whose receipt (screen/PDF/WhatsApp) lists the
+   items. The amount auto-fills from the items; editing it down means
+   a part-payment (balance due on the receipt), the discount field is
+   for a remise. No items chosen = the old amount-only flow. */
+function payItemsTotal(){
+  return (_pay.items||[]).reduce(function(s,i){return s+i.price*i.qty;},0);
+}
+function payTotalToPay(){
+  return Math.max(0,payItemsTotal()-Math.min(_pay.discount||0,payItemsTotal()));
+}
+function paySyncAmount(){
+  if(_pay.orderId||_pay.amountManual)return;
+  _pay.amount=_pay.items.length?payTotalToPay():0;
+  var el=$("pay_amount"); if(el)el.value=moneyInput(_pay.amount);
+}
+function payAmountTyped(v){
+  _pay.amount=parseMoney(v); _pay.amountManual=true; payDrawSummary();
+}
+function payDiscountTyped(v){
+  _pay.discount=parseMoney(v); paySyncAmount(); payDrawSummary();
+}
+function payCollectFull(){
+  _pay.amountManual=false; paySyncAmount(); payDrawSummary();
+}
+function payThumbHtml(p){
+  var ph=p&&typeof p.photo==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(p.photo)?p.photo:"";
+  return ph?'<img class="paythumb" src="'+esc(ph)+'" alt="">'
+           :'<span class="paythumbini" aria-hidden="true">'+esc(initials(p?p.name:""))+"</span>";
+}
+function payResultsHtml(){
+  var all=state.products.filter(function(p){return !p.archived;});
+  if(!all.length)return '<p class="small">'+payT("noProductsYet")+"</p>";
+  var words=String(_pay.q||"").toLowerCase().split(/\s+/).filter(Boolean);
+  var list=all.filter(function(p){
+    if(!words.length)return true;
+    var hay=(p.name+" "+(p.category||"")+" "+(p.sku||"")+" "+
+      variantSearchText(p)+" "+condSearchText(p)).toLowerCase();
+    return words.every(function(w){return hay.indexOf(w)>=0;});
+  });
+  if(!list.length)return '<p class="small">'+payT("noMatch")+"</p>";
+  var shown=list.slice(0,8);
+  return shown.map(function(p){
+    var meta=[p.category||"",condLabel(p),
+      p.stock!=null?p.stock+" "+t("inStock"):""].filter(Boolean).join(" · ");
+    return '<button type="button" class="payprod" onclick="payAddProduct(\''+p.id+'\')">'+
+      payThumbHtml(p)+
+      '<span class="grow"><span class="pname">'+esc(p.name)+'</span><br>'+
+      '<span class="pmeta">'+esc(meta)+"</span><br>"+
+      '<span class="pprice">'+fmt(p.price)+"</span>"+
+      (hasVariants(p)?variantsSummaryHtml(p):"")+"</span>"+
+      '<span class="padd" aria-hidden="true">+</span></button>';
+  }).join("")+(list.length>shown.length?
+    '<p class="small" style="text-align:center">'+
+    esc(payFill(payT("moreResults"),{n:list.length-shown.length}))+"</p>":"");
+}
+function paySearch(v){
+  _pay.q=v;
+  var box=$("pay_results"); if(box)box.innerHTML=payResultsHtml();
+}
+function payAddProduct(id){
+  var p=productById(id); if(!p)return;
+  var v=variantsOf(p);
+  var ex=hasVariants(p)?null:_pay.items.filter(function(i){return i.productId===p.id;})[0];
+  if(ex)ex.qty++;
+  else _pay.items.push({productId:p.id,name:p.name,price:p.price,qty:1,serial:p.serial||"",
+    variants:v,colour:v.colours.length===1?v.colours[0]:null,
+    size:v.sizes.length===1?v.sizes[0]:"",
+    condition:normCondition(p).condition,
+    conditionGrade:normCondition(p).grade,
+    conditionNote:normCondition(p).note});
+  paySyncAmount(); payDrawLines(); payDrawSummary();
+}
+function payAddCustom(){
+  var name=val("pay_custom_name"), price=parseMoney(val("pay_custom_price"));
+  var qty=Math.max(1,parseInt(val("pay_custom_qty"),10)||1);
+  if(!name||price<=0){ toast(payT("addCustom")+" — "+t("item")+" + "+t("price")); return; }
+  _pay.items.push({productId:null,name:name,price:price,qty:qty,serial:"",
+    condition:"new",conditionGrade:"",conditionNote:""});
+  _pay.customName=""; _pay.customPrice=""; _pay.customQty="1";
+  if($("pay_custom_name"))$("pay_custom_name").value="";
+  if($("pay_custom_price"))$("pay_custom_price").value="";
+  if($("pay_custom_qty"))$("pay_custom_qty").value="1";
+  paySyncAmount(); payDrawLines(); payDrawSummary();
+}
+function payLinesHtml(){
+  if(!_pay.items.length)return "";
+  return '<div class="paylines mt">'+_pay.items.map(function(i,idx){
+    var v=variantsOf(i), pick="";
+    if(v.colours.length||v.sizes.length){
+      pick='<span class="varpick">'+
+        (v.colours.length?swDotHtml(i.colour||{hex:"#FFFFFF"})+
+          '<select aria-label="'+esc(varT("chooseColour"))+'" onchange="paySetLineColour('+idx+',this.value)">'+
+          '<option value="">🎨 '+esc(varT("colour"))+" *</option>"+
+          v.colours.map(function(c,ci){
+            var on=i.colour&&(i.colour.id&&c.id?i.colour.id===c.id:i.colour.name===c.name);
+            return '<option value="'+ci+'"'+(on?" selected":"")+">"+esc(colourName(c))+"</option>";
+          }).join("")+"</select>":"")+
+        (v.sizes.length?'<select aria-label="'+esc(varT("chooseSize"))+'" onchange="paySetLineSize('+idx+',this.value)">'+
+          '<option value="">👕 '+esc(varT("size"))+" *</option>"+
+          v.sizes.map(function(sz){
+            return '<option value="'+esc(sz)+'"'+(i.size===sz?" selected":"")+">"+esc(sz)+"</option>";
+          }).join("")+"</select>":"")+"</span>";
+    }
+    var p=i.productId?productById(i.productId):null;
+    return '<div class="oline">'+(p?payThumbHtml(p):"")+
+      '<span class="grow"><b>'+esc(i.name)+'</b><br>'+condBadgeHtml(i)+
+      (p&&p.stock!=null?' <span class="pill '+(p.stock<=0?"red":p.stock<=3?"amber":"grey")+'">'+
+        p.stock+" "+t("inStock")+"</span>":"")+
+      '<br><span class="small">'+fmt(i.price)+" "+t("each")+"</span>"+pick+"</span>"+
+      '<input type="number" inputmode="decimal" min="0" step="any" class="paylineprice" value="'+
+        esc(moneyInput(i.price))+'" aria-label="'+esc(t("price"))+" — "+esc(i.name)+
+        '" onchange="paySetLinePrice('+idx+',this.value)">'+
+      '<span class="qty"><button type="button" onclick="payChgQty('+idx+',-1)" aria-label="Less">−</button>'+
+      '<input type="number" inputmode="numeric" min="1" value="'+i.qty+'" onchange="paySetQty('+idx+',this.value)" aria-label="'+esc(t("qty"))+'">'+
+      '<button type="button" onclick="payChgQty('+idx+',1)" aria-label="More">+</button></span>'+
+      '<b style="min-width:74px;text-align:right">'+fmt(i.price*i.qty)+'</b>'+
+      '<button type="button" class="xbtn" style="width:38px;height:38px" onclick="payRmLine('+idx+')" aria-label="Remove">✕</button></div>';
+  }).join("")+
+  '<div class="kv"><span>'+payT("itemsTotal")+'</span><b>'+fmt(payItemsTotal())+"</b></div></div>";
+}
+function payDrawLines(){
+  var box=$("pay_lines"); if(box)box.innerHTML=payLinesHtml();
+}
+function payChgQty(idx,delta){
+  var it=_pay.items[idx]; if(!it)return;
+  it.qty=Math.max(1,it.qty+delta);
+  paySyncAmount(); payDrawLines(); payDrawSummary();
+}
+function paySetQty(idx,v){
+  var it=_pay.items[idx]; if(!it)return;
+  it.qty=Math.max(1,parseInt(v,10)||1);
+  paySyncAmount(); payDrawLines(); payDrawSummary();
+}
+function paySetLinePrice(idx,v){
+  var it=_pay.items[idx]; if(!it)return;
+  it.price=parseMoney(v);
+  paySyncAmount(); payDrawLines(); payDrawSummary();
+}
+function payRmLine(idx){
+  _pay.items.splice(idx,1);
+  if(!_pay.items.length){ _pay.discount=0; _pay.amountManual=false;
+    var d=$("pay_discount"); if(d)d.value=""; }
+  paySyncAmount(); payDrawLines(); payDrawSummary();
+}
+function paySetLineColour(idx,value){
+  var it=_pay.items[idx]; if(!it)return;
+  var v=variantsOf(it);
+  it.colour=value===""?null:(v.colours[parseInt(value,10)]||null);
+  payDrawLines();
+}
+function paySetLineSize(idx,value){
+  var it=_pay.items[idx]; if(!it)return;
+  it.size=value||"";
+  payDrawLines();
+}
+function paySummaryHtml(){
+  if(_pay.orderId||!_pay.items.length)return "";
+  var sub=payItemsTotal(), disc=Math.min(_pay.discount||0,sub), tot=sub-disc;
+  var bal=tot-_pay.amount;
+  var h='<div class="paysum">'+
+    '<div class="kv"><span>'+payT("itemsTotal")+'</span><b>'+fmt(sub)+"</b></div>"+
+    (disc?'<div class="kv"><span>'+t("discount")+'</span><b>− '+fmt(disc)+"</b></div>":"")+
+    '<div class="kv"><span>'+payT("totalToPay")+'</span><b>'+fmt(tot)+"</b></div>"+
+    '<div class="kv"><span>'+payT("amountToPay")+'</span><b style="color:var(--green)">'+fmt(_pay.amount)+"</b></div>";
+  if(bal>0)h+='<div class="kv"><span>'+payT("balanceAfter")+'</span><b style="color:var(--amber)">'+fmt(bal)+"</b></div>"+
+    '<p class="small">'+payT("balanceAfterNote")+"</p>";
+  if(bal<0)h+='<p class="small" style="color:var(--red);font-weight:750">'+
+    esc(payFill(payT("aboveTotal"),{tot:fmt(tot)}))+"</p>";
+  if(_pay.amountManual&&bal!==0)
+    h+='<button type="button" class="chip mt8" onclick="payCollectFull()">'+payT("collectFull")+" · "+fmt(tot)+"</button>";
+  return h+"</div>";
+}
+function payDrawSummary(){
+  var box=$("pay_summary"); if(box)box.innerHTML=paySummaryHtml();
+}
+function payItemShort(i){
+  var vs=variantShort(i,state.lang);
+  return i.name+(vs?" ("+vs+")":"")+" × "+i.qty;
+}
+function payItemsTextLines(){
+  return _pay.items.map(function(i){
+    return "• "+payItemShort(i)+" — "+fmt(i.price*i.qty)+
+      (isUsed(i)?"\n  "+condText(i,state.lang):"");
+  }).join("\n");
 }
 function viewCollect(){
   if(!_pay)payInit(null);
@@ -6401,9 +6668,32 @@ function payFormHtml(){
   if(o){
     h+='<div class="card mt"><div class="kv"><span>'+payT("linkedSale")+'</span><b>'+esc(o.receiptNo)+"</b></div>"+
       '<div class="kv"><span>'+t("customer")+'</span><b>'+esc(_pay.customerName||t("walkIn"))+"</b></div>"+
+      o.items.map(function(i){
+        return '<div class="kv"><span>'+esc(payItemShort(i))+"<br>"+condBadgeHtml(i)+
+          '</span><b>'+fmt(i.price*i.qty)+"</b></div>";
+      }).join("")+
+      (o.discount?'<div class="kv"><span>'+t("discount")+'</span><b>− '+fmt(o.discount)+"</b></div>":"")+
       '<div class="kv"><span>'+t("total")+'</span><b>'+fmt(orderTotal(o))+"</b></div>"+
       '<div class="kv"><span>'+t("paid")+'</span><b>'+fmt(o.amountPaid)+"</b></div>"+
       '<div class="kv"><span>'+payT("balanceLeft")+'</span><b>'+fmt(orderBalance(o))+"</b></div></div>";
+  } else {
+    h+='<div class="card mt"><h2>'+payT("buying")+'</h2>'+
+      '<p class="small">'+payT("buyingHint")+"</p>"+
+      '<label class="f"><span class="hintopt">'+payT("searchProducts")+'</span>'+
+      '<input type="text" inputmode="search" id="pay_search" value="'+esc(_pay.q)+'" placeholder="'+esc(payT("searchProducts"))+
+      '" autocomplete="off" oninput="paySearch(this.value)"></label>'+
+      '<div id="pay_results">'+payResultsHtml()+"</div>"+
+      '<div id="pay_lines">'+payLinesHtml()+"</div>"+
+      '<h3 class="mt">'+payT("addCustom")+'</h3>'+
+      '<div class="paycustom">'+
+      '<input type="text" class="pcname" id="pay_custom_name" value="'+esc(_pay.customName)+
+        '" placeholder="'+esc(payT("customNamePh"))+'" aria-label="'+esc(payT("addCustom"))+'">'+
+      '<input type="number" inputmode="decimal" min="0" step="any" id="pay_custom_price" value="'+
+        esc(_pay.customPrice)+'" placeholder="'+esc(t("price"))+" ("+(cur()==="XOF"?"FCFA":"dalasi")+
+        ')" aria-label="'+esc(t("price"))+'">'+
+      '<input type="number" inputmode="numeric" min="1" id="pay_custom_qty" value="'+
+        esc(_pay.customQty||"1")+'" aria-label="'+esc(t("qty"))+'">'+
+      '<button type="button" class="btn" onclick="payAddCustom()">+ '+t("add")+"</button></div></div>";
   }
   h+='<div class="card mt"><h2>'+payT("chooseProvider")+'</h2><div class="paygrid" role="group" aria-label="'+esc(payT("chooseProvider"))+'">'+
     payProviders().map(function(p){
@@ -6412,10 +6702,14 @@ function payFormHtml(){
     }).join("")+"</div>"+
     '<label class="f mt"><span>'+payT("amountToPay")+" ("+(cur()==="XOF"?"FCFA":"dalasi")+')</span>'+
     '<input type="number" inputmode="decimal" min="0" step="any" class="payamtin" id="pay_amount" value="'+
-    esc(moneyInput(_pay.amount))+'" placeholder="0"></label>'+
+    esc(moneyInput(_pay.amount))+'" placeholder="0" oninput="payAmountTyped(this.value)"></label>'+
     '<div class="chips" style="justify-content:center">'+presets.map(function(a){
       return '<button type="button" class="chip" onclick="paySetAmount('+a+')">'+fmt(a)+"</button>";
-    }).join("")+"</div>";
+    }).join("")+"</div>"+
+    (o?"":'<label class="f mt"><span>'+payT("discountOpt")+" ("+(cur()==="XOF"?"FCFA":"dalasi")+')</span>'+
+      '<input type="number" inputmode="decimal" min="0" step="any" id="pay_discount" value="'+
+      esc(moneyInput(_pay.discount))+'" placeholder="0" oninput="payDiscountTyped(this.value)"></label>')+
+    '<div id="pay_summary">'+paySummaryHtml()+"</div>";
   if(!cash){
     h+='<label class="f mt"><span>'+esc(payFill(payT("paymentNumber"),{p:_pay.provider}))+'</span>'+
       '<input type="tel" id="pay_number" value="'+esc(_pay.numbers[_pay.provider]||"")+
@@ -6438,6 +6732,16 @@ function payGenerate(){
   if(_pay.amount<=0){ toast(payT("enterAmount")); var a=$("pay_amount"); if(a)a.focus(); return; }
   if(o&&_pay.amount>orderBalance(o)){
     toast(payFill(payT("aboveBalance"),{bal:fmt(orderBalance(o))})); return;
+  }
+  if(!o&&_pay.items.length){
+    for(var vi=0;vi<_pay.items.length;vi++){
+      var miss=variantMissing(_pay.items[vi],_pay.items[vi]);
+      if(miss){ toast(varT(miss==="colour"?"colourReq":"sizeReq")+" — "+_pay.items[vi].name); return; }
+    }
+    _pay.discount=Math.min(_pay.discount||0,payItemsTotal());
+    if(_pay.amount>payTotalToPay()){
+      toast(payFill(payT("aboveTotal"),{tot:fmt(payTotalToPay())})); return;
+    }
   }
   if(_pay.provider!=="Cash"){
     var num=_pay.numbers[_pay.provider]||"";
@@ -6466,13 +6770,32 @@ function payPayloadText(){
   }
   lines.push(payT("qrRef")+": "+_pay.ref);
   if(_pay.customerName)lines.push(payT("qrCustomer")+": "+_pay.customerName);
+  var linked=_pay.orderId?orderById(_pay.orderId):null;
+  var its=linked?linked.items:_pay.items;
+  if(its&&its.length){
+    var sum=its.map(payItemShort).join("; ");
+    if(sum.length>180)sum=sum.slice(0,177)+"…";
+    lines.push(payT("qrItems")+": "+sum);
+  }
   return lines.join("\n");
 }
 function payRequestText(){
-  if(_pay.provider==="Cash"){
-    return payFill(payT("reqCash"),{biz:state.biz.name,amt:fmt(_pay.amount),ref:_pay.ref});
+  var linked=_pay.orderId?orderById(_pay.orderId):null;
+  var its=linked?linked.items:_pay.items;
+  var itemsTxt="";
+  if(its&&its.length){
+    itemsTxt="\n"+payT("reqItems")+"\n"+its.map(function(i){
+      return "• "+payItemShort(i)+" — "+fmt(i.price*i.qty)+
+        (isUsed(i)?"\n  "+condText(i,state.lang):"");
+    }).join("\n");
+    var tot=linked?orderTotal(linked):payTotalToPay();
+    if(tot>_pay.amount)
+      itemsTxt+="\n"+payT("totalToPay")+": "+fmt(tot)+" · "+payT("balanceAfter")+": "+fmt(tot-_pay.amount);
   }
-  return payFill(payT("reqText"),{biz:state.biz.name,amt:fmt(_pay.amount),p:_pay.provider,
+  if(_pay.provider==="Cash"){
+    return payFill(payT("reqCash"),{biz:state.biz.name,amt:fmt(_pay.amount),items:itemsTxt,ref:_pay.ref});
+  }
+  return payFill(payT("reqText"),{biz:state.biz.name,amt:fmt(_pay.amount),items:itemsTxt,p:_pay.provider,
     num:_pay.numbers[_pay.provider]||"",ref:_pay.ref});
 }
 function payQrHtml(){
@@ -6492,6 +6815,21 @@ function payQrHtml(){
       '<div class="paynum">'+esc(_pay.numbers[_pay.provider]||"")+"</div>"+
       '<div class="notice amber mt" style="text-align:left">ℹ️ '+
       esc(payFill(payT("scanNote"),{p:_pay.provider}))+"</div>";
+  }
+  var linked=_pay.orderId?orderById(_pay.orderId):null;
+  var its=linked?linked.items:_pay.items;
+  if(its&&its.length){
+    var tot=linked?orderTotal(linked):payTotalToPay();
+    h+='<div class="payitemsbox"><h3>🧾 '+payT("qrItems")+"</h3>"+
+      its.map(function(i){
+        return '<div class="kv"><span>'+esc(payItemShort(i))+"<br>"+condBadgeHtml(i)+
+          '</span><b>'+fmt(i.price*i.qty)+"</b></div>";
+      }).join("")+
+      (!linked&&_pay.discount?'<div class="kv"><span>'+t("discount")+'</span><b>− '+
+        fmt(Math.min(_pay.discount,payItemsTotal()))+"</b></div>":"")+
+      '<div class="kv"><span>'+payT("totalToPay")+'</span><b>'+fmt(tot)+"</b></div>"+
+      (tot>_pay.amount?'<div class="kv"><span>'+payT("balanceAfter")+
+        '</span><b style="color:var(--amber)">'+fmt(tot-_pay.amount)+"</b></div>":"")+"</div>";
   }
   h+='<div class="kv mt" style="text-align:left"><span>'+payT("reference")+'</span><b>'+esc(_pay.ref)+"</b></div>"+
     (_pay.customerName?'<div class="kv" style="text-align:left"><span>'+t("customer")+'</span><b>'+esc(_pay.customerName)+"</b></div>":"")+
@@ -6527,12 +6865,36 @@ function payConfirm(){
         state.customers.unshift(nc); customerId=nc.id;
       }
     }
+    var hasItems=_pay.items.length>0;
+    var tot=hasItems?payTotalToPay():_pay.amount;
+    var bal=Math.max(0,tot-_pay.amount);
+    var warMonths=0, warItem=null, serial="";
+    if(hasItems)_pay.items.forEach(function(i){
+      var p=i.productId?productById(i.productId):null;
+      if(p&&p.warrantyMonths>warMonths){ warMonths=p.warrantyMonths; warItem=i; }
+      if(!serial&&i.serial)serial=i.serial;
+    });
     var no={id:uid(),receiptNo:nextReceiptNo(),customerId:customerId,customerName:customerName,
-      items:[{productId:null,name:payT("paymentItem")+" — "+payLabel(_pay.provider),price:_pay.amount,qty:1,serial:""}],
-      discount:0,amountPaid:_pay.amount,method:cash?"cash":"mobile",provider:cash?"":_pay.provider,
-      ref:_pay.ref,status:"completed",payStatus:"paid",warrantyMonths:0,serial:"",
-      docType:"receipt",dueDate:null,createdAt:Date.now(),stockApplied:false};
+      items:hasItems?_pay.items.map(function(i){
+        return {productId:i.productId,name:i.name,price:i.price,qty:i.qty,serial:i.serial||"",
+          colour:i.colour||null,size:i.size||"",
+          condition:normCondition(i).condition,
+          conditionGrade:normCondition(i).grade,
+          conditionNote:normCondition(i).note};
+      }):[{productId:null,name:payT("paymentItem")+" — "+payLabel(_pay.provider),price:_pay.amount,qty:1,serial:""}],
+      discount:hasItems?Math.min(_pay.discount||0,payItemsTotal()):0,
+      amountPaid:_pay.amount,method:cash?"cash":"mobile",provider:cash?"":_pay.provider,
+      ref:_pay.ref,status:"completed",payStatus:bal>0?"partial":"paid",
+      warrantyMonths:warMonths,serial:serial,
+      docType:bal>0?"invoice":"receipt",dueDate:null,createdAt:Date.now(),stockApplied:false};
     state.orders.unshift(no);
+    applyStock(no);
+    if(warMonths>0&&warItem){
+      var exp=new Date(); exp.setMonth(exp.getMonth()+warMonths);
+      state.warranties.unshift({id:uid(),orderId:no.id,receiptNo:no.receiptNo,customerId:customerId,
+        customerName:customerName,productName:warItem.name,serial:serial||warItem.serial||"",
+        start:Date.now(),expiry:exp.getTime(),months:warMonths,conditions:"",claims:[],createdAt:Date.now()});
+    }
     _pay.doneOrderId=no.id;
   }
   _pay.step="done";
@@ -6546,7 +6908,13 @@ function payDoneHtml(){
   return '<div class="card mt" style="max-width:560px;margin-left:auto;margin-right:auto;text-align:center">'+
     '<div class="paydone" aria-hidden="true">✅</div>'+
     "<h2>"+payT("doneTitle")+"</h2>"+
-    "<p>"+esc(payFill(payT("doneSub"),{amt:fmt(_pay.amount),p:payLabel(_pay.provider),ref:_pay.ref}))+"</p>"+
+    "<p>"+esc(o&&orderBalance(o)>0
+      ?payFill(payT("doneSubPartial"),{amt:fmt(_pay.amount),p:payLabel(_pay.provider),ref:_pay.ref,bal:fmt(orderBalance(o))})
+      :payFill(payT("doneSub"),{amt:fmt(_pay.amount),p:payLabel(_pay.provider),ref:_pay.ref}))+"</p>"+
+    (o&&o.items.length?'<div class="payitemsbox">'+o.items.map(function(i){
+        return '<div class="kv"><span>'+esc(payItemShort(i))+"<br>"+condBadgeHtml(i)+
+          '</span><b>'+fmt(i.price*i.qty)+"</b></div>";
+      }).join("")+"</div>":"")+
     (o?'<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
       '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+t("waReceipt")+"</a>"+
       '<button class="btn primary" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
