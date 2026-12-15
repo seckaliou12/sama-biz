@@ -7,9 +7,14 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Sama Biz — Your business, organised. Products, orders, customers, digital receipts and warranties for merchants in The Gambia and Senegal. Every order recorded. Every sale documented. Every customer remembered.">
 <meta name="theme-color" content="#1557B0">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sama Biz">
 <title>Sama Biz — Your business, organised</title>
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="canonical" href="https://getsamabiz.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sama Biz">
@@ -25,6 +30,7 @@
 <meta name="twitter:description" content="Products, orders, customers, receipts and warranties for Gambian businesses.">
 <meta name="twitter:image" content="https://getsamabiz.com/og-image.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Sama Biz", "description": "Business management software for merchants in The Gambia and Senegal: products, orders, customers, digital receipts and warranties.", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "url": "https://getsamabiz.com/", "image": "https://getsamabiz.com/og-image.jpg", "brand": {"@type": "Brand", "name": "Sama Biz"}, "offers": {"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "GMD", "availability": "https://schema.org/InStock", "url": "https://getsamabiz.com/"}}</script>
+
 <style>
 :root{
   --blue:#1557B0;--blue2:#0E4390;--light:#EAF2FF;--navy:#0B2447;--ink:#14263F;--muted:#5B6B82;
@@ -662,6 +668,74 @@ body.tour-open{padding-bottom:430px}
 .bigact.primary .bt{color:#fff}
 .bigact.primary .bs{color:#D9E9FF}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* Add to Home Screen prompt + guide */
+.a2hs-card{position:relative;background:linear-gradient(135deg,#1557B0,#0B3B7A);color:#fff;border:0;
+  border-radius:20px;padding:18px;box-shadow:0 10px 28px rgba(11,59,122,.28);margin-top:16px;overflow:hidden}
+.a2hs-card:after{content:"";position:absolute;right:-46px;bottom:-64px;width:170px;height:170px;border-radius:50%;
+  background:rgba(255,255,255,.12);pointer-events:none}
+.a2hs-card h3{color:#fff;font-size:20px;line-height:1.25;margin:0 34px 6px 0}
+.a2hs-card p{color:#D9E9FF;font-size:15px;margin:0 0 14px;max-width:520px}
+.a2hs-x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;z-index:1;
+  background:rgba(255,255,255,.16);color:#fff;font-size:17px;display:grid;place-items:center}
+.a2hs-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;position:relative;z-index:1}
+.a2hs-main{background:#fff;color:#0B3B7A;border:0;border-radius:14px;min-height:54px;padding:12px 20px;
+  font-weight:900;font-size:17px;display:inline-flex;align-items:center;gap:9px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.a2hs-main svg{width:21px;height:21px;flex:none}
+.a2hs-later{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:14px;
+  min-height:54px;padding:12px 18px;font-weight:800;font-size:15.5px}
+.a2hs-never{background:none;border:0;color:#BFD7F5;font-size:13.5px;font-weight:700;
+  text-decoration:underline;text-underline-offset:3px;padding:10px 4px;min-height:44px}
+.a2hs-tiles{display:flex;gap:14px;margin:2px 0 14px;position:relative;z-index:1}
+.a2hs-tile{display:flex;flex-direction:column;align-items:center;gap:5px;width:58px;flex:none}
+.a2hs-tile .tic{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;color:#fff;
+  font-weight:900;font-size:18px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.a2hs-tile .tic svg{width:28px;height:28px}
+.a2hs-tile .tlb{font-size:11px;font-weight:750;color:#D9E9FF;text-align:center;line-height:1.15}
+.a2hs-tile.wa .tic{background:#1FA855}
+.a2hs-tile.sb .tic{background:#fff;color:#1557B0;outline:3px solid #FFB020;outline-offset:2px}
+.a2hs-tile.sb .tlb{color:#fff;font-weight:900}
+.a2hs-tile.dim .tic{background:rgba(255,255,255,.28);box-shadow:none}
+.a2hs-tile.dim .tlb{color:rgba(217,233,255,.65)}
+/* guide sheet: phone illustration */
+.a2hs-phone{width:248px;max-width:86vw;margin:6px auto 16px;background:var(--card);
+  border:3px solid var(--navy);border-radius:34px;padding:10px;box-shadow:0 14px 34px rgba(6,20,40,.28)}
+.a2hs-screen{background:var(--bg);border-radius:26px;overflow:hidden;min-height:330px;display:flex;flex-direction:column}
+.a2hs-browser{display:flex;align-items:center;gap:7px;background:var(--card);border-bottom:1px solid var(--line);
+  padding:9px 11px;font-size:12.5px;color:var(--muted);font-weight:700}
+.a2hs-browser .url{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:var(--light);border-radius:999px;padding:5px 10px;color:var(--navy)}
+.a2hs-dots{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;
+  font-size:19px;font-weight:900;color:var(--navy);background:#FFF1D6;outline:3px solid #FFB020;outline-offset:1px}
+.a2hs-appbody{padding:14px;flex:1}
+.a2hs-appbody .sbmini{display:flex;align-items:center;gap:9px;font-weight:900;color:var(--navy);font-size:16px}
+.a2hs-appbody .sbmini .logomark{width:36px;height:36px;border-radius:10px;font-size:13px}
+.a2hs-line{height:11px;border-radius:6px;background:var(--line);margin-top:13px}
+.a2hs-line.short{width:58%}
+.a2hs-menu{margin:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 10px 26px rgba(6,20,40,.20);overflow:hidden}
+.a2hs-menu .mrow{display:flex;align-items:center;gap:10px;padding:12px 13px;font-size:14px;font-weight:700;
+  color:var(--ink);border-bottom:1px solid var(--line)}
+.a2hs-menu .mrow:last-child{border-bottom:0}
+.a2hs-menu .mrow svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.a2hs-menu .mrow.hl{background:#FFF1D6;color:#0B2447;outline:2.5px solid #FFB020;outline-offset:-2.5px}
+@media(prefers-color-scheme:dark){.a2hs-menu .mrow.hl{background:#33270E;color:#EAF2FF}}
+.a2hs-safaribar{display:flex;align-items:center;justify-content:space-around;background:var(--card);
+  border-top:1px solid var(--line);padding:9px 8px calc(9px + env(safe-area-inset-bottom,0px));
+  color:var(--muted);font-size:19px}
+.a2hs-sharebtn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#1557B0;
+  background:#FFF1D6;outline:3px solid #FFB020;outline-offset:1px}
+@media(prefers-color-scheme:dark){.a2hs-sharebtn{color:#7FB2F0;background:#33270E}}
+.a2hs-sharebtn svg{width:24px;height:24px}
+.a2hs-steps{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:11px}
+.a2hs-steps li{display:flex;gap:12px;align-items:flex-start;font-size:16.5px;line-height:1.45}
+.a2hs-steps .n{width:32px;height:32px;flex:none;border-radius:50%;background:var(--blue);color:#fff;
+  display:grid;place-items:center;font-weight:900;font-size:16px;margin-top:1px}
+.a2hs-guide .a2hs-tiles{justify-content:center}
+.a2hs-guide .a2hs-tile .tlb{color:var(--muted)}
+.a2hs-guide .a2hs-tile.sb .tlb{color:var(--navy)}
+.a2hs-guide .a2hs-tile.dim .tic{background:var(--line)}
+.a2hs-guide .a2hs-tile.sb .tic{background:#1557B0;color:#fff}
 @media print{
   header.top,nav.bottom,nav.side,.noprint{display:none!important}
   body{background:#fff;padding:0}
@@ -1811,7 +1885,8 @@ var ICONS={
  book:'<path d="M5 3h13a1 1 0 0 1 1 1v17H6a2 2 0 0 1-2-2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/><path d="M9 7h6"/>',
  moon:'<path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/>',
  gift:'<rect x="3.5" y="8" width="17" height="4"/><path d="M5.5 12v9h13v-9M12 8v13"/><path d="M12 8a3 3 0 1 1 3-3c0 2-3 3-3 3zM12 8a3 3 0 1 0-3-3c0 2 3 3 3 3z"/>',
- help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4A2.5 2.5 0 1 1 12 12.3V14"/><path d="M12 17.4h.01"/>'
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4A2.5 2.5 0 1 1 12 12.3V14"/><path d="M12 17.4h.01"/>',
+ phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'
 };
 function icon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+'</svg>'; }
 
@@ -2167,6 +2242,292 @@ function maybeAutoTour(){
   },500);
 }
 
+
+/* ---- Add to Home Screen (PWA install) ----
+   Day-1 hook: after the first sale/receipt, and as a dismissible
+   card on the dashboard once the merchant has recorded a sale.
+   Android/Chrome: captures beforeinstallprompt for a true 1-tap
+   install; otherwise a short illustrated guide (Chrome menu on
+   Android, Safari share sheet on iOS). Never shown when already
+   installed/standalone, never on onboarding/marketplace/shop.
+   "Later" snoozes 7 days; after 3 dismissals (or "Don't ask
+   again") it stops asking — the guide stays reachable anytime
+   from More, Settings and the side nav. Preferences live in
+   their own localStorage key, like the cloud session. */
+var A2HS_I18N={
+ en:{title:"Add Sama Biz to your home screen",
+  firstTitle:"🎉 First sale saved! Add Sama Biz to your home screen",
+  sub:"Put Sama Biz next to WhatsApp. One tap opens your shop — full screen, like a real app. Free, no store download.",
+  install:"Install Sama Biz",addBtn:"Add to home screen",later:"Later",never:"Don't ask again",
+  ready:"Your phone is ready: tap the button, then confirm Install.",
+  a1:"Tap the ⋮ menu at the top right of Chrome",
+  a2:"Tap “Install app” or “Add to Home screen”",
+  a3:"Tap “Install” / “Add” — Sama Biz appears next to WhatsApp",
+  i1:"Tap the Share button at the bottom of Safari",
+  i2:"Scroll down and tap “Add to Home Screen”",
+  i3:"Tap “Add” at the top right — Sama Biz appears next to WhatsApp",
+  notSafari:"You are not in Safari. Open Sama Biz in Safari first, then follow these steps — on iPhone, Add to Home Screen only works from Safari.",
+  d1:"Click the install icon in the address bar, or open the ⋮ menu",
+  d2:"Choose “Install Sama Biz”, or “Save and share → Create shortcut”",
+  d3:"Confirm — Sama Biz opens in its own window",
+  mockInstall:"Install app",mockAdd:"Add to Home Screen",mockShare:"Share",mockCopy:"Copy link",
+  done:"Done ✓",installedToast:"Sama Biz is on your home screen 🎉",
+  menuSub:"Next to WhatsApp, one tap to open",
+  already:"Sama Biz is already on your home screen ✓"},
+ fr:{title:"Ajouter à l'écran d'accueil",
+  firstTitle:"🎉 Première vente enregistrée ! Ajouter à l'écran d'accueil",
+  sub:"Mettez Sama Biz à côté de WhatsApp. Un appui ouvre votre boutique, en plein écran, comme une vraie application. Gratuit, sans téléchargement.",
+  install:"Installer Sama Biz",addBtn:"Ajouter à l'écran d'accueil",later:"Plus tard",never:"Ne plus demander",
+  ready:"Votre téléphone est prêt : appuyez sur le bouton, puis confirmez Installer.",
+  a1:"Appuyez sur le menu ⋮ en haut à droite de Chrome",
+  a2:"Appuyez sur « Installer l'application » ou « Ajouter à l'écran d'accueil »",
+  a3:"Appuyez sur « Installer » / « Ajouter » — Sama Biz apparaît à côté de WhatsApp",
+  i1:"Appuyez sur le bouton Partager en bas de Safari",
+  i2:"Faites défiler et appuyez sur « Sur l'écran d'accueil »",
+  i3:"Appuyez sur « Ajouter » en haut à droite — Sama Biz apparaît à côté de WhatsApp",
+  notSafari:"Vous n'êtes pas dans Safari. Ouvrez d'abord Sama Biz dans Safari, puis suivez ces étapes — sur iPhone, l'ajout à l'écran d'accueil ne marche que depuis Safari.",
+  d1:"Cliquez sur l'icône d'installation dans la barre d'adresse, ou ouvrez le menu ⋮",
+  d2:"Choisissez « Installer Sama Biz », ou « Enregistrer et partager → Créer un raccourci »",
+  d3:"Confirmez — Sama Biz s'ouvre dans sa propre fenêtre",
+  mockInstall:"Installer l'application",mockAdd:"Sur l'écran d'accueil",mockShare:"Partager",mockCopy:"Copier le lien",
+  done:"Terminé ✓",installedToast:"Sama Biz est sur votre écran d'accueil 🎉",
+  menuSub:"À côté de WhatsApp, un appui pour ouvrir",
+  already:"Sama Biz est déjà sur votre écran d'accueil ✓"},
+ wo:{title:"Yokkal Sama Biz ci écran d'accueil bi",
+  firstTitle:"🎉 Sa jaay bu jëkk bind nañu ko ! Yokkal Sama Biz ci écran d'accueil bi",
+  sub:"Tegal Sama Biz ci wetu WhatsApp. Benn bës rekk, sa boutique ubbiku, mel ni application bu dëgg. Gratuit la, amul téléchargement.",
+  install:"Installer Sama Biz",addBtn:"Yokkal ko ci écran d'accueil bi",later:"Ginnaaw",never:"Bul ma laajati",
+  ready:"Sa téléphone pare na : bësal bouton bi, ginnaaw confirmer Installer.",
+  a1:"Bësal menu ⋮ bi ci kaw, ci ndijoor Chrome",
+  a2:"Bësal « Installer l'application » walla « Ajouter à l'écran d'accueil »",
+  a3:"Bësal « Installer » / « Ajouter » — Sama Biz dina feeñ ci wetu WhatsApp",
+  i1:"Bësal bouton Partager bi ci suuf Safari",
+  i2:"Wàccal, ginnaaw bësal « Sur l'écran d'accueil »",
+  i3:"Bësal « Ajouter » ci kaw ndijoor — Sama Biz dina feeñ ci wetu WhatsApp",
+  notSafari:"Du Safari nga nekk. Ubbil Sama Biz ci Safari bu jëkk, ginnaaw toppal étapes yi — ci iPhone, yokk ci écran d'accueil Safari rekk moo ko mën.",
+  d1:"Bësal icône installation bi ci barre d'adresse bi, walla ubbil menu ⋮ bi",
+  d2:"Tànnal « Installer Sama Biz », walla « Enregistrer et partager → Créer un raccourci »",
+  d3:"Confirmer — Sama Biz dina ubbiku ci fenêtre bu moom",
+  mockInstall:"Installer l'application",mockAdd:"Sur l'écran d'accueil",mockShare:"Partager",mockCopy:"Copier le lien",
+  done:"Jeex na ✓",installedToast:"Sama Biz nekk na ci sa écran d'accueil 🎉",
+  menuSub:"Ci wetu WhatsApp, benn bës ngir ubbi",
+  already:"Sama Biz nekk na ba noppi ci sa écran d'accueil ✓"}
+};
+function a2hsT(k){ var d=A2HS_I18N[state.lang]||A2HS_I18N.en; return d[k]||A2HS_I18N.en[k]||k; }
+var A2HS_LS="samaBiz.a2hs.v1";
+var _a2hsPrompt=null,_a2hsReturnReceipt=null;
+function a2hsPrefs(){
+  try{ var p=JSON.parse(localStorage.getItem(A2HS_LS)||"{}");
+    return (p&&typeof p==="object")?p:{}; }catch(e){ return {}; }
+}
+function a2hsSavePrefs(p){ try{ localStorage.setItem(A2HS_LS,JSON.stringify(p)); }catch(e){} }
+function a2hsStandalone(){
+  try{
+    if(window.matchMedia&&(window.matchMedia("(display-mode: standalone)").matches||
+       window.matchMedia("(display-mode: minimal-ui)").matches)) return true;
+  }catch(e){}
+  return navigator.standalone===true; /* iOS home-screen app */
+}
+function a2hsInstalled(){ return a2hsStandalone()||!!a2hsPrefs().installed; }
+function a2hsPlatform(){
+  var ua=navigator.userAgent||"";
+  if(/iphone|ipad|ipod/i.test(ua)||
+     (/macintosh/i.test(ua)&&navigator.maxTouchPoints>1)) return "ios";
+  if(/android/i.test(ua)) return "android";
+  return "desktop";
+}
+function a2hsIosSafari(){
+  var ua=navigator.userAgent||"";
+  return /safari/i.test(ua)&&!/crios|fxios|edgios|opios|fban|fbav|instagram/i.test(ua);
+}
+function a2hsEligible(){
+  if(!state.biz||state.biz.demo) return false;
+  if(a2hsInstalled()) return false;
+  var p=a2hsPrefs();
+  if(p.never) return false;
+  if((p.dismissals||0)>=3) return false;      /* stop asking, guide stays in More/Settings */
+  if(p.snoozeUntil&&Date.now()<p.snoozeUntil) return false;
+  return true;
+}
+function a2hsRemoveCards(){
+  document.querySelectorAll(".a2hs-card").forEach(function(e){ e.remove(); });
+}
+function a2hsSnooze(closeGuide){
+  var p=a2hsPrefs();
+  p.dismissals=(p.dismissals||0)+1;
+  p.snoozeUntil=Date.now()+7*24*60*60*1000;   /* ask again in a week, at most twice more */
+  a2hsSavePrefs(p);
+  a2hsRemoveCards();
+  if(closeGuide&&document.getElementById("a2hsGuide")) a2hsGuideDone();
+  else _a2hsReturnReceipt=null;   /* stay on the receipt/dashboard */
+}
+function a2hsNever(){
+  var p=a2hsPrefs(); p.never=true; a2hsSavePrefs(p);
+  a2hsRemoveCards();
+  if(document.getElementById("a2hsGuide")) a2hsGuideDone();
+}
+function a2hsMarkInstalled(){
+  var p=a2hsPrefs(); p.installed=true; a2hsSavePrefs(p);
+  a2hsRemoveCards();
+  toast(a2hsT("installedToast"));
+}
+/* Android/Chrome 1-tap install: keep the event, show our own
+   button at the right moment instead of the browser mini-bar. */
+window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault();
+  _a2hsPrompt=e;
+  if(a2hsInstalled()) return;
+  /* Upgrade any card already on screen to a true 1-tap button. */
+  document.querySelectorAll("[data-a2hs-primary]").forEach(function(b){
+    var rid=b.getAttribute("data-a2hs-receipt");
+    b.setAttribute("onclick","a2hsInstall("+(rid?"'"+rid+"'":"")+")");
+    var lab=b.querySelector("[data-a2hs-label]");
+    if(lab) lab.textContent=a2hsT("install");
+  });
+  if(document.getElementById("a2hsGuide")) openA2HSGuide(_a2hsReturnReceipt);
+});
+window.addEventListener("appinstalled",function(){
+  _a2hsPrompt=null;
+  if(document.getElementById("a2hsGuide")) a2hsGuideDone();
+  else _a2hsReturnReceipt=null;
+  a2hsMarkInstalled();
+});
+function a2hsInstall(receiptId){
+  if(receiptId) _a2hsReturnReceipt=receiptId;
+  if(!_a2hsPrompt){ openA2HSGuide(_a2hsReturnReceipt); return; }
+  var pr=_a2hsPrompt; _a2hsPrompt=null;   /* the event can only be used once */
+  try{ pr.prompt(); }catch(e){ openA2HSGuide(_a2hsReturnReceipt); return; }
+  if(pr.userChoice) pr.userChoice.then(function(c){
+    if(c&&c.outcome==="accepted"){
+      if(document.getElementById("a2hsGuide")) a2hsGuideDone();
+      else _a2hsReturnReceipt=null;
+      a2hsMarkInstalled();                /* appinstalled confirms too */
+    }else{
+      a2hsSnooze(true);                   /* refused the native prompt: don't nag */
+    }
+  }).catch(function(){});
+}
+function a2hsTilesHtml(){
+  return '<div class="a2hs-tiles" aria-hidden="true">'+
+    '<span class="a2hs-tile wa"><span class="tic">'+icon("wa")+'</span><span class="tlb">WhatsApp</span></span>'+
+    '<span class="a2hs-tile sb"><span class="tic">SB</span><span class="tlb">Sama Biz</span></span>'+
+    '<span class="a2hs-tile dim"><span class="tic">'+icon("box")+'</span><span class="tlb">· · ·</span></span>'+
+    '<span class="a2hs-tile dim"><span class="tic">'+icon("users")+'</span><span class="tlb">· · ·</span></span>'+
+    "</div>";
+}
+function a2hsPrimaryBtn(receiptId){
+  if(_a2hsPrompt)
+    return '<button class="a2hs-main" data-a2hs-primary onclick="a2hsInstall('+
+      (receiptId?"'"+receiptId+"'":"")+')">'+
+      icon("phone")+'<span data-a2hs-label>'+esc(a2hsT("install"))+"</span></button>";
+  return '<button class="a2hs-main" data-a2hs-primary'+
+      (receiptId?' data-a2hs-receipt="'+receiptId+'"':"")+' onclick="openA2HSGuide('+
+    (receiptId?"'"+receiptId+"'":"")+')">'+icon("phone")+
+    '<span data-a2hs-label>'+esc(a2hsT("addBtn"))+"</span></button>";
+}
+/* context: "first" (just-created first receipt) or "dash". */
+function a2hsCardHtml(context,receiptId){
+  if(!a2hsEligible()) return "";
+  if(context==="dash"&&!(state.orders&&state.orders.length)) return "";
+  return '<div class="a2hs-card noprint" role="region" aria-label="'+esc(a2hsT("title"))+'">'+
+    '<button class="a2hs-x" onclick="a2hsSnooze()" aria-label="'+esc(a2hsT("later"))+'">✕</button>'+
+    "<h3>"+esc(a2hsT(context==="first"?"firstTitle":"title"))+"</h3>"+
+    "<p>"+esc(a2hsT("sub"))+"</p>"+
+    a2hsTilesHtml()+
+    '<div class="a2hs-row">'+a2hsPrimaryBtn(receiptId)+
+    '<button class="a2hs-later" onclick="a2hsSnooze()">'+esc(a2hsT("later"))+"</button>"+
+    '<button class="a2hs-never" onclick="a2hsNever()">'+esc(a2hsT("never"))+"</button>"+
+    "</div></div>";
+}
+function a2hsShareSvg(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '+
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+    '<path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+}
+function a2hsPhoneHtml(){
+  var plat=a2hsPlatform();
+  var appbody='<div class="a2hs-appbody"><div class="sbmini"><span class="logomark">SB</span>Sama Biz</div>'+
+    '<div class="a2hs-line"></div><div class="a2hs-line short"></div><div class="a2hs-line"></div></div>';
+  if(plat==="ios"){
+    return '<div class="a2hs-phone" aria-hidden="true"><div class="a2hs-screen">'+appbody+
+      '<div class="a2hs-menu">'+
+      '<div class="mrow">'+icon("link")+esc(a2hsT("mockCopy"))+"</div>"+
+      '<div class="mrow hl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 9v6M9 12h6"/></svg>'+
+        esc(a2hsT("mockAdd"))+"</div>"+
+      '<div class="mrow">'+icon("share")+esc(a2hsT("mockShare"))+"</div>"+
+      "</div>"+
+      '<div class="a2hs-safaribar"><span>‹</span><span>›</span>'+
+      '<span class="a2hs-sharebtn">'+a2hsShareSvg()+"</span><span>▤</span><span>⧉</span></div>"+
+      "</div></div>";
+  }
+  if(plat==="android"){
+    return '<div class="a2hs-phone" aria-hidden="true"><div class="a2hs-screen">'+
+      '<div class="a2hs-browser"><span class="url">🔒 getsamabiz.com</span>'+
+      '<span class="a2hs-dots">⋮</span></div>'+appbody+
+      '<div class="a2hs-menu">'+
+      '<div class="mrow hl">'+icon("phone")+esc(a2hsT("mockInstall"))+"</div>"+
+      '<div class="mrow">'+icon("plus")+esc(a2hsT("mockAdd"))+"</div>"+
+      '<div class="mrow">'+icon("share")+esc(a2hsT("mockShare"))+"</div>"+
+      "</div></div></div>";
+  }
+  return "";
+}
+function a2hsStepsHtml(){
+  var plat=a2hsPlatform();
+  var keys=plat==="ios"?["i1","i2","i3"]:plat==="android"?["a1","a2","a3"]:["d1","d2","d3"];
+  return '<ol class="a2hs-steps">'+keys.map(function(k,i){
+    return '<li><span class="n">'+(i+1)+"</span><span>"+esc(a2hsT(k))+"</span></li>";
+  }).join("")+"</ol>";
+}
+/* Guide sheet. receiptId: return to that receipt on Done, so
+   opening the guide from the first-sale card never loses it. */
+function openA2HSGuide(receiptId){
+  _a2hsReturnReceipt=receiptId||null;
+  var plat=a2hsPlatform();
+  var h='<div class="a2hs-guide" id="a2hsGuide">';
+  if(a2hsStandalone()){
+    h+='<p class="notice green">✓ '+esc(a2hsT("already"))+"</p>";
+  }else if(_a2hsPrompt){
+    h+=a2hsTilesHtml()+
+      '<p style="font-size:16.5px">'+esc(a2hsT("sub"))+"</p>"+
+      '<p class="notice green">'+esc(a2hsT("ready"))+"</p>"+
+      '<button class="btn primary block mt" style="min-height:58px;font-size:18px" '+
+      'data-a2hs-primary onclick="a2hsInstall()">'+icon("phone")+
+      '<span data-a2hs-label>'+esc(a2hsT("install"))+"</span></button>";
+  }else{
+    if(plat==="ios"&&!a2hsIosSafari())
+      h+='<p class="notice amber">⚠️ '+esc(a2hsT("notSafari"))+"</p>";
+    h+='<p style="font-size:16.5px">'+esc(a2hsT("sub"))+"</p>"+
+      a2hsPhoneHtml()+a2hsStepsHtml();
+  }
+  h+='<div class="row wrapflex mt">'+
+    '<button class="btn primary grow" style="min-height:52px" onclick="a2hsGuideDone()">'+
+      esc(a2hsT("done"))+"</button>"+
+    (!a2hsStandalone()&&a2hsEligible()
+      ? '<button class="btn grow" style="min-height:52px" onclick="a2hsSnooze(true)">'+
+        esc(a2hsT("later"))+"</button>":"")+
+    "</div>"+
+    (!a2hsStandalone()&&a2hsEligible()
+      ? '<button class="btn ghost block mt8" onclick="a2hsNever()">'+esc(a2hsT("never"))+"</button>":"")+
+    "</div>";
+  openSheet("📱 "+a2hsT("title"),h);
+}
+function a2hsGuideDone(){
+  var rid=_a2hsReturnReceipt; _a2hsReturnReceipt=null;
+  closeModal();
+  if(rid&&orderById(rid)) receiptDetail(rid);
+}
+function a2hsSettingsHtml(){
+  if(a2hsStandalone())
+    return '<div class="card mt"><h2>📱 '+esc(a2hsT("title"))+"</h2>"+
+      '<p class="notice green" style="margin:0">✓ '+esc(a2hsT("already"))+"</p></div>";
+  return '<div class="card mt"><h2>📱 '+esc(a2hsT("title"))+"</h2>"+
+    '<p class="small">'+esc(a2hsT("sub"))+"</p>"+
+    '<button class="btn primary block" data-a2hs-primary onclick="'+
+      (_a2hsPrompt?"a2hsInstall()":"openA2HSGuide()")+'">'+icon("phone")+
+      '<span data-a2hs-label>'+esc(a2hsT(_a2hsPrompt?"install":"addBtn"))+"</span></button></div>";
+}
+
 /* ---- navigation / shell ---- */
 /* Navigation in logical sections; every existing feature stays. */
 var NAV_SECTIONS=[
@@ -2224,7 +2585,8 @@ function render(){
         }).join("");
     }).join("")+
     (state.biz?'<div class="navsec">'+esc(tourT("guide"))+"</div>"+
-      '<a href="#" onclick="startTour();return false">'+icon("help")+esc(tourT("guide"))+"</a>":"")+
+      '<a href="#" onclick="startTour();return false">'+icon("help")+esc(tourT("guide"))+"</a>"+
+      (!a2hsStandalone()?'<a href="#" onclick="openA2HSGuide();return false">'+icon("phone")+esc(a2hsT("title"))+"</a>":""):"")+
     ((typeof _fd!=="undefined"&&_fd.isAdmin)
       ? '<div class="navsec">'+esc(fdT("founder"))+"</div>"+
         '<a href="#" class="'+(ui.view==="founder"?"on":"")+'" onclick="openFounder();return false">'+
@@ -2287,6 +2649,10 @@ function moreSheet(){
     h+='<div style="height:9px"></div><button class="item" onclick="startTour()"><span class="thumbini">❓</span>'+
       '<span class="grow"><span class="t">'+esc(tourT("guide"))+'</span><br>'+
       '<span class="s">'+esc(tourT("guideSub"))+"</span></span></button>";
+    if(!a2hsStandalone())
+      h+='<div style="height:9px"></div><button class="item" onclick="openA2HSGuide()"><span class="thumbini">📱</span>'+
+        '<span class="grow"><span class="t">'+esc(a2hsT("title"))+'</span><br>'+
+        '<span class="s">'+esc(a2hsT("menuSub"))+"</span></span></button>";
   }
   NAV_SECTIONS.forEach(function(sec){
     h+='<div class="navsec">'+esc(uxT(sec[0]))+"</div>"+
@@ -2502,6 +2868,9 @@ function viewDashboard(){
       "</div>";
     return h;
   }
+
+  /* Add to Home Screen: once a sale exists, dismissible, snoozed. */
+  h+=a2hsCardHtml("dash");
 
   /* Guided setup first for a new shop; resumable, never blocking. */
   h+=setupCardHtml();
@@ -6547,6 +6916,7 @@ function receiptDetail(id,justCreated){
   var phone=cust?cust.phone:"";
   openSheet(docLabel(o)+" "+o.receiptNo,
     (justCreated?'<div class="notice green mb">✅ '+t("saleSaved")+'</div>':"")+
+    (justCreated&&state.orders.length===1?a2hsCardHtml("first",o.id):"")+
     controls+paper+
     (bal>0&&o.payStatus!=="refunded"?'<button class="btn primary block mt noprint" onclick="openCollect(\''+o.id+'\')">'+
       icon("qr")+payT("collect")+" — "+fmt(bal)+"</button>":"")+
@@ -7339,6 +7709,7 @@ function viewSettings(){
     '<button class="btn grow'+(state.lang==="fr"?" primary":"")+'" onclick="setLang(\'fr\')">Français</button>'+
     '<button class="btn grow'+(state.lang==="wo"?" primary":"")+'" onclick="setLang(\'wo\')">Wolof</button></div>'+
     '<p class="small mt8">'+t("langNote")+'</p></div>'+
+    a2hsSettingsHtml()+
     '<div class="card mt"><h2>'+t("backupData")+'</h2>'+
     '<p class="small">Your business data is saved on this phone. Export a backup regularly — if you change phones, import it there, sign in, and publish again to update your marketplace shop.</p>'+
     '<div class="grid" style="grid-template-columns:1fr 1fr">'+

@@ -1,14 +1,21 @@
 {
-  "name": "Sama Biz",
+  "name": "Sama Biz \u2014 Your business, organised",
   "short_name": "Sama Biz",
-  "description": "Products, orders, customers, receipts and warranties for Gambian businesses.",
+  "description": "Products, orders, customers, digital receipts and warranties for merchants in The Gambia and Senegal.",
+  "lang": "en",
+  "dir": "ltr",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F3F6FB",
   "theme_color": "#1557B0",
-  "lang": "en",
+  "categories": [
+    "business",
+    "productivity",
+    "finance"
+  ],
   "icons": [
     {
       "src": "icon-192.png",
@@ -20,7 +27,13 @@
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
