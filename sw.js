@@ -1,5 +1,5 @@
-const CACHE = 'sama-biz-v33';
-const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/og-image.jpg', '/gambia/', '/senegal/', '/pricing/', '/faq/'];
+const CACHE = 'sama-biz-v34';
+const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/og-image.jpg', '/gambia/', '/senegal/', '/pricing/', '/faq/', '/about/', '/contact/', '/privacy/', '/terms/'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}));
   self.skipWaiting();

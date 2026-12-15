@@ -30,7 +30,6 @@
 <meta name="twitter:description" content="Products, orders, customers, receipts and warranties for Gambian businesses.">
 <meta name="twitter:image" content="https://getsamabiz.com/og-image.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Sama Biz", "description": "Business management software for merchants in The Gambia and Senegal: products, orders, customers, digital receipts and warranties.", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "url": "https://getsamabiz.com/", "image": "https://getsamabiz.com/og-image.jpg", "brand": {"@type": "Brand", "name": "Sama Biz"}, "offers": {"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "GMD", "availability": "https://schema.org/InStock", "url": "https://getsamabiz.com/"}}</script>
-
 <style>
 :root{
   --blue:#1557B0;--blue2:#0E4390;--light:#EAF2FF;--navy:#0B2447;--ink:#14263F;--muted:#5B6B82;
@@ -429,6 +428,54 @@ button.item{font:inherit;color:inherit}
   .langtog button{padding:8px 8px;font-size:12.5px}
 }
 .btn[disabled]{opacity:.55}
+
+/* welcome / homepage sections */
+.whoChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.whoChips span{background:var(--light);color:var(--navy);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-weight:750;font-size:14px}
+.welGrid{display:grid;gap:16px;margin-top:16px}
+@media(min-width:820px){.welGrid{grid-template-columns:340px 1fr;align-items:start}}
+.phoneMock{max-width:340px;margin:0 auto;background:var(--card);border:2px solid var(--line);border-radius:28px;padding:16px;box-shadow:0 10px 30px rgba(11,36,71,.14);position:relative}
+.phoneMock .pmHead{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.phoneMock .pmMark{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,var(--blue),var(--blue2));color:#fff;display:grid;place-items:center;font-weight:900;font-size:13px}
+.phoneMock .pmName{font-weight:900;color:var(--navy);line-height:1.1}
+.phoneMock .pmSub{font-size:12px;color:var(--muted)}
+.exBadge{margin-left:auto;background:var(--amberbg);color:var(--amber);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:900;letter-spacing:.06em}
+.pmStats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pmStat{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.pmStat.wide{grid-column:1/-1;background:var(--light)}
+.pmStat .l{font-size:12px;color:var(--muted);font-weight:750}
+.pmStat .v{font-size:20px;font-weight:900;color:var(--navy)}
+.pmStat.good .v{color:var(--green)} .pmStat.warn .v{color:var(--amber)}
+.pmRows{margin-top:11px;display:grid;gap:8px}
+.pmRow{display:flex;gap:9px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:13.5px;font-weight:700;color:var(--navy)}
+.featList{display:grid;gap:10px}
+@media(min-width:640px){.featList{grid-template-columns:1fr 1fr}}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px;box-shadow:var(--shadow)}
+.feat .fic{font-size:27px;line-height:1}
+.feat h3{margin:8px 0 4px}
+.feat p{margin:0;color:var(--muted);font-size:14.5px}
+.saveList{display:grid;gap:10px;margin-top:12px}
+.saveRow{display:flex;gap:12px;align-items:flex-start}
+.saveRow .sic{width:38px;height:38px;flex:none;border-radius:12px;background:var(--greenbg);display:grid;place-items:center;font-size:19px}
+.saveRow p{margin:0;color:var(--muted);font-size:14.5px}
+.stepList{display:grid;gap:10px;margin-top:12px}
+@media(min-width:640px){.stepList{grid-template-columns:repeat(3,1fr)}}
+.stepBox{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:13px}
+.stepBox .n{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:900;margin-bottom:8px}
+.stepBox p{margin:0;font-weight:700;color:var(--navy);font-size:14.5px}
+.priceTable{width:100%;border-collapse:collapse;font-size:15px}
+.priceTable th,.priceTable td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.priceTable th{color:var(--muted);font-size:13px}
+.priceTable .amt{font-weight:900;color:var(--navy);white-space:nowrap}
+.priceTable .desc{color:var(--muted);font-size:13.5px}
+@media(max-width:560px){.priceTable .desc{display:block;margin-top:2px}}
+.trustList{display:grid;gap:10px;margin-top:10px}
+.trustRow{display:flex;gap:11px;align-items:flex-start}
+.trustRow .tic{flex:none;font-size:20px}
+.trustRow p{margin:0;font-size:15px}
+.welFooter{margin-top:22px;padding:18px 4px 6px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:14px}
+.welFooter nav{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;margin-bottom:8px}
+.welFooter a{font-weight:750;text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
 /* Encaisser / collect payment (QR) */
 .paygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:640px){.paygrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -2702,23 +2749,189 @@ function pickCountry(code){
   var el=$("ob_setup");
   if(el) setTimeout(function(){ el.scrollIntoView({behavior:"smooth",block:"start"}); },60);
 }
+/* ---- welcome / homepage: what, who, preview, features, pricing,
+   trust. Preview is a CSS mock, clearly labelled as an example —
+   no merchant numbers are claimed. ---- */
+var WELCOME_I18N={
+ en:{heroWhat:"Sama Biz is a free phone app for shop owners and sellers in Senegal 🇸🇳 and The Gambia 🇬🇲. Record sales, follow customer credit (leb), send professional WhatsApp receipts and publish your shop — no computer, no paper notebook.",
+  startFree:"Start free",startFreeSub:"Create free account · no card needed",
+  whoTitle:"Made for sellers like you",
+  who:["🏪 Shops & boutiques","🧺 Market & street sellers","📱 Electronics","👗 Clothing & fashion","💄 Beauty & cosmetics","💬 WhatsApp / online sellers"],
+  previewTitle:"See your business clearly",
+  previewSub:"Example preview — your own numbers appear here once you record your sales.",
+  example:"EXAMPLE",pmToday:"Today",pmSales:"Sales today",pmSalesAmt:"D 2,500",
+  pmCollected:"Collected",pmCollectedAmt:"D 1,850",pmCredit:"Credit to collect",pmCreditAmt:"D 650",
+  pmRows:["📒 Credit — 3 customers owe you","🧾 Receipt sent on WhatsApp ✓","🌙 End-of-day closing ready"],
+  saveTitle:"Save time. Lose less money.",
+  save:[["📒","No more lost notebook","Every credit (leb) is recorded with the customer's name and amount — you know exactly who owes you, even weeks later."],
+        ["🧾","A receipt in seconds","Send a professional receipt on WhatsApp. Customers trust a serious shop — and come back."],
+        ["🌙","Know your day at night","End-of-day closing shows sales, money collected and credit left. No calculations after a long day."]],
+  featTitle:"What you can do",
+  feats:[["📒","Customer credit (leb)","Record who took credit, how much, and every repayment. Send a WhatsApp reminder in one tap."],
+         ["🧾","WhatsApp receipts & warranties","Professional receipt or invoice PDF with your shop name and logo, plus warranty dates — your electronics edge."],
+         ["🛒","Your shop on the marketplace","Publish your products: customers search, add to cart and order on your WhatsApp."],
+         ["🌙","End-of-day closing","Close the day in one screen: sales, expenses, cash and mobile money collected, credit remaining."]],
+  stepsTitle:"Start in 3 steps",
+  steps:["Create your free account — or just set up your shop on this phone","Add your products and record your first sale","Send your first WhatsApp receipt and publish your shop"],
+  stepsNote:"A simple guided tour helps you step by step. No account is needed to look around or shop as a customer.",
+  pricingTitle:"Simple pricing",plan:"Plan",price:"Price",
+  free:"Free",freeDesc:"Unlimited sales & receipts · up to 30 products · up to 25 credit customers",
+  starterDesc:"Unlimited products & credit customers · receipts without the Sama Biz footer",
+  businessDesc:"Everything in Starter · warranties & reports · Encaisser mobile-money QR",
+  premiumDesc:"Everything in Business · featured marketplace shop",
+  perMonth:"/month",
+  manualNote:"Paid plans are activated manually today: pay by mobile money, send us the payment reference, we verify and activate your plan. No automatic charge, ever.",
+  seePricing:"See full pricing →",
+  trustTitle:"Your money and your data stay yours",
+  trust:["💳 Payments go <b>directly to you</b> — cash, Wave, Orange Money, Afrimoney or QMoney. Sama Biz never holds your money and never asks for your PIN.",
+         "📱 Your shop data is <b>saved on your phone</b>. Only the shop you choose to publish appears on the marketplace (hosted securely with Supabase).",
+         "💾 Export a backup of your data anytime in Settings — it is your business, your records."],
+  about:"About",contact:"Contact & support",privacy:"Privacy",terms:"Terms",pricing:"Pricing",faq:"FAQ",
+  footerNote:"Sama Biz 🇬🇲🇸🇳 · For merchants in The Gambia and Senegal"},
+ fr:{heroWhat:"Sama Biz est une application gratuite sur téléphone pour les commerçants du Sénégal 🇸🇳 et de Gambie 🇬🇲. Enregistrez vos ventes, suivez les crédits clients (leb), envoyez des reçus WhatsApp professionnels et publiez votre boutique — sans ordinateur, sans cahier papier.",
+  startFree:"Commencer gratuitement",startFreeSub:"Créer un compte gratuit · sans carte",
+  whoTitle:"Fait pour les vendeurs comme vous",
+  who:["🏪 Boutiques & magasins","🧺 Vendeurs de marché","📱 Électronique","👗 Vêtements & mode","💄 Beauté & cosmétiques","💬 Vendeurs WhatsApp / en ligne"],
+  previewTitle:"Voyez votre commerce clairement",
+  previewSub:"Aperçu d'exemple — vos propres chiffres apparaîtront ici dès vos premières ventes.",
+  example:"EXEMPLE",pmToday:"Aujourd'hui",pmSales:"Ventes du jour",pmSalesAmt:"25 000 FCFA",
+  pmCollected:"Encaissé",pmCollectedAmt:"18 500 FCFA",pmCredit:"Crédit à récupérer",pmCreditAmt:"6 500 FCFA",
+  pmRows:["📒 Crédit — 3 clients vous doivent de l'argent","🧾 Reçu envoyé sur WhatsApp ✓","🌙 Clôture du jour prête"],
+  saveTitle:"Gagnez du temps. Perdez moins d'argent.",
+  save:[["📒","Fini le cahier perdu","Chaque crédit (leb) est enregistré avec le nom du client et le montant — vous savez exactement qui vous doit, même des semaines plus tard."],
+        ["🧾","Un reçu en quelques secondes","Envoyez un reçu professionnel sur WhatsApp. Les clients font confiance à une boutique sérieuse — et reviennent."],
+        ["🌙","Connaissez votre journée le soir","La clôture du jour montre les ventes, l'argent encaissé et le crédit restant. Aucun calcul après une longue journée."]],
+  featTitle:"Ce que vous pouvez faire",
+  feats:[["📒","Crédit client (leb)","Notez qui a pris un crédit, combien, et chaque remboursement. Envoyez un rappel WhatsApp en un clic."],
+         ["🧾","Reçus WhatsApp & garanties","Reçu ou facture PDF professionnel avec le nom et le logo de votre boutique, plus les dates de garantie — votre atout électronique."],
+         ["🛒","Votre boutique sur le marché","Publiez vos produits : les clients cherchent, ajoutent au panier et commandent sur votre WhatsApp."],
+         ["🌙","Clôture de fin de journée","Fermez la journée en un écran : ventes, dépenses, espèces et mobile money encaissés, crédit restant."]],
+  stepsTitle:"Commencez en 3 étapes",
+  steps:["Créez votre compte gratuit — ou configurez simplement votre boutique sur ce téléphone","Ajoutez vos produits et enregistrez votre première vente","Envoyez votre premier reçu WhatsApp et publiez votre boutique"],
+  stepsNote:"Un guide simple vous aide pas à pas. Aucun compte n'est nécessaire pour regarder ou acheter comme client.",
+  pricingTitle:"Tarifs simples",plan:"Formule",price:"Prix",
+  free:"Gratuit",freeDesc:"Ventes & reçus illimités · jusqu'à 30 produits · jusqu'à 25 clients en crédit",
+  starterDesc:"Produits & clients en crédit illimités · reçus sans le pied Sama Biz",
+  businessDesc:"Tout Starter · garanties & rapports · Encaisser par QR mobile money",
+  premiumDesc:"Tout Business · boutique mise en avant sur le marché",
+  perMonth:"/mois",
+  manualNote:"Les formules payantes sont activées manuellement aujourd'hui : payez par mobile money, envoyez-nous la référence de paiement, nous vérifions et activons votre formule. Aucun prélèvement automatique, jamais.",
+  seePricing:"Voir tous les tarifs →",
+  trustTitle:"Votre argent et vos données restent à vous",
+  trust:["💳 Les paiements vont <b>directement chez vous</b> — espèces, Wave, Orange Money, Afrimoney ou QMoney. Sama Biz ne garde jamais votre argent et ne demande jamais votre PIN.",
+         "📱 Les données de votre boutique sont <b>enregistrées sur votre téléphone</b>. Seule la boutique que vous choisissez de publier apparaît sur le marché (hébergée en sécurité avec Supabase).",
+         "💾 Exportez une sauvegarde de vos données à tout moment dans les Réglages — c'est votre commerce, vos registres."],
+  about:"À propos",contact:"Contact & aide",privacy:"Confidentialité",terms:"Conditions",pricing:"Tarifs",faq:"FAQ",
+  footerNote:"Sama Biz 🇬🇲🇸🇳 · Pour les commerçants de Gambie et du Sénégal"},
+ wo:{heroWhat:"Sama Biz application gratuit la ci telefon ngir commerçants Sénégal 🇸🇳 ak Gambia 🇬🇲. Bind sa jaay, topp sa crédit client (leb), yónnee reçus WhatsApp yu rafet te publier sa boutique — soxlawoo ordinateur, soxlawoo kaye.",
+  startFree:"Tambali gratuit",startFreeSub:"Sos compte gratuit · amul carte",
+  whoTitle:"Defar nañu ko ngir jaaykat yu mel ni yaw",
+  who:["🏪 Boutiques","🧺 Jaaykat marché","📱 Électronique","👗 Yére ak mode","💄 Beauté","💬 Jaaykat WhatsApp / en ligne"],
+  previewTitle:"Gis sa biz bu leer",
+  previewSub:"Misaal la — sa chiffres yu bopp dinañu feeñ fii boo bindé sa jaay.",
+  example:"MISAAL",pmToday:"Tey",pmSales:"Jaay tey",pmSalesAmt:"25 000 FCFA",
+  pmCollected:"Lu dugg",pmCollectedAmt:"18 500 FCFA",pmCredit:"Leb bu des",pmCreditAmt:"6 500 FCFA",
+  pmRows:["📒 Crédit — 3 clients ameel nañu la xaalis","🧾 Reçu yónnee nañu ko ci WhatsApp ✓","🌙 Clôture bés bi pare na"],
+  saveTitle:"Aaral sa waxtu. Ñàkk xaalis bu néew.",
+  save:[["📒","Kaye bu réer amul","Leb bu nekk bind nañu ko ak turu client bi ak montant bi — xam nga ku la ameel xaalis, ba ayubés yu bare."],
+        ["🧾","Reçu ci secondes","Yónnee reçu bu rafet ci WhatsApp. Clients yi dinañu gëm boutique bu sérieux — te dellu."],
+        ["🌙","Xam sa bés ci guddi","Clôture bés bi won na jaay, xaalis bu dugg ak leb bu des. Amul calcul ginnaaw bés bu gudd."]],
+  featTitle:"Lu mën nga def",
+  feats:[["📒","Crédit client (leb)","Bind ku jël crédit, ñaata la, ak fey bu nekk. Yónnee rappel WhatsApp ci beneen clic."],
+         ["🧾","Reçus WhatsApp ak garanties","Reçu walla facture PDF bu rafet ak turu sa boutique ak sa logo, ak dates garanties ngir électronique."],
+         ["🛒","Sa boutique ci marché bi","Publier sa produits : clients yi seet, yokk ci panier te commande ci sa WhatsApp."],
+         ["🌙","Clôture bés bi","Tëj bés bi ci beneen écran : jaay, dépenses, xaalis bu dugg, leb bu des."]],
+  stepsTitle:"Tambali ci 3 étapes",
+  steps:["Sos sa compte gratuit — walla tambali rekk ci telefon bii","Yokk sa produits te bind sa jaay bu jëkk","Yónnee sa reçu WhatsApp bu jëkk te publier sa boutique"],
+  stepsNote:"Guide bu yomb dina la jàppale pas à pas. Amul compte bu ñu soxla ngir xool walla jënd ni client.",
+  pricingTitle:"Tarifs yu yomb",plan:"Formule",price:"Prix",
+  free:"Gratuit",freeDesc:"Jaay ak reçus amul limite · ba 30 produits · ba 25 clients yu am bor",
+  starterDesc:"Produits ak clients yu am bor amul limite · reçus amul pied Sama Biz",
+  businessDesc:"Lépp ci Starter · garanties ak rapports · Encaisser ci QR mobile money",
+  premiumDesc:"Lépp ci Business · boutique bu ñu gëna won ci marché bi",
+  perMonth:"/weer",
+  manualNote:"Formules yu ñu fey : léegi activation ci loxo la — fey ci mobile money, yónnee référence bi, dinañu xool te activer sa formule. Amul prélèvement automatique mukk.",
+  seePricing:"Xool tarifs yépp →",
+  trustTitle:"Sa xaalis ak sa données, sa yu bopp lañu",
+  trust:["💳 Paiements yi dem nañu <b>directement ci yaw</b> — espèces, Wave, Orange Money, Afrimoney walla QMoney. Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN.",
+         "📱 Données sa boutique <b>des nañu ci sa telefon</b>. Boutique boo tànn publier rekk moo feeñ ci marché bi (Supabase moo ko héberger).",
+         "💾 Mën nga exporter sauvegarde sa données saa yu nekk ci Réglages — sa biz la, sa registres lañu."],
+  about:"À propos",contact:"Contact ak jàppale",privacy:"Confidentialité",terms:"Conditions",pricing:"Tarifs",faq:"FAQ",
+  footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
+};
+function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
+function welcomeSectionsHtml(){
+  var h='<div class="card mt"><h2>'+esc(welT("whoTitle"))+'</h2><div class="whoChips">'+
+    welT("who").map(function(w){return "<span>"+esc(w)+"</span>";}).join("")+"</div></div>";
+  h+='<div class="welGrid"><div class="card"><h2>'+esc(welT("previewTitle"))+'</h2>'+
+    '<p class="small">'+esc(welT("previewSub"))+'</p>'+
+    '<div class="phoneMock" aria-label="'+esc(welT("example"))+'">'+
+    '<div class="pmHead"><span class="pmMark">SB</span><span><span class="pmName">Sama Biz</span><br>'+
+    '<span class="pmSub">'+esc(welT("pmToday"))+'</span></span>'+
+    '<span class="exBadge">'+esc(welT("example"))+'</span></div>'+
+    '<div class="pmStats">'+
+    '<div class="pmStat wide"><div class="l">'+esc(welT("pmSales"))+'</div><div class="v">'+esc(welT("pmSalesAmt"))+"</div></div>"+
+    '<div class="pmStat good"><div class="l">✓ '+esc(welT("pmCollected"))+'</div><div class="v">'+esc(welT("pmCollectedAmt"))+"</div></div>"+
+    '<div class="pmStat warn"><div class="l">'+esc(welT("pmCredit"))+'</div><div class="v">'+esc(welT("pmCreditAmt"))+"</div></div>"+
+    "</div>"+
+    '<div class="pmRows">'+welT("pmRows").map(function(r){return '<div class="pmRow">'+esc(r)+"</div>";}).join("")+"</div>"+
+    "</div></div>";
+  h+='<div class="card"><h2>'+esc(welT("saveTitle"))+'</h2><div class="saveList">'+
+    welT("save").map(function(r){return '<div class="saveRow"><span class="sic" aria-hidden="true">'+r[0]+
+      '</span><span><h3 style="margin:0 0 2px">'+esc(r[1])+"</h3><p>"+esc(r[2])+"</p></span></div>";}).join("")+
+    "</div></div></div>";
+  h+='<div class="mt"><h2>'+esc(welT("featTitle"))+'</h2><div class="featList">'+
+    welT("feats").map(function(f){return '<div class="feat"><span class="fic" aria-hidden="true">'+f[0]+
+      "</span><h3>"+esc(f[1])+"</h3><p>"+esc(f[2])+"</p></div>";}).join("")+"</div></div>";
+  h+='<div class="card mt"><h2>'+esc(welT("stepsTitle"))+'</h2><div class="stepList">'+
+    welT("steps").map(function(st,i){return '<div class="stepBox"><span class="n">'+(i+1)+"</span><p>"+esc(st)+"</p></div>";}).join("")+
+    '</div><p class="small mt8">'+esc(welT("stepsNote"))+"</p></div>";
+  return h;
+}
+function welcomePricingTrustHtml(){
+  function row(name,amt,desc){return "<tr><td><b>"+esc(name)+'</b><span class="desc"> — '+esc(desc)+
+    '</span></td><td class="amt">'+esc(amt)+"</td></tr>";}
+  var pm=welT("perMonth");
+  var h='<div class="card mt"><h2>👑 '+esc(welT("pricingTitle"))+'</h2>'+
+    '<table class="priceTable"><tr><th>'+esc(welT("plan"))+"</th><th>"+esc(welT("price"))+"</th></tr>"+
+    row(welT("free"),"D0 · 0 FCFA",welT("freeDesc"))+
+    row("Starter","D100 · 500 FCFA"+pm,welT("starterDesc"))+
+    row("Business","D200 · 1 000 FCFA"+pm,welT("businessDesc"))+
+    row("Premium","D350 · 2 000 FCFA"+pm,welT("premiumDesc"))+
+    "</table>"+
+    '<p class="notice mt8">💳 '+esc(welT("manualNote"))+"</p>"+
+    '<p class="mt8" style="margin-bottom:0"><a href="https://getsamabiz.com/pricing/" target="_blank" rel="noopener"><b>'+
+    esc(welT("seePricing"))+"</b></a></p></div>";
+  h+='<div class="card mt"><h2>🛡️ '+esc(welT("trustTitle"))+'</h2><div class="trustList">'+
+    welT("trust").map(function(x){return '<div class="trustRow"><p>'+x+"</p></div>";}).join("")+"</div></div>";
+  h+='<footer class="welFooter"><nav>'+
+    '<a href="https://getsamabiz.com/about/" target="_blank" rel="noopener">'+esc(welT("about"))+"</a>"+
+    '<a href="https://getsamabiz.com/contact/" target="_blank" rel="noopener">'+esc(welT("contact"))+"</a>"+
+    '<a href="https://getsamabiz.com/pricing/" target="_blank" rel="noopener">'+esc(welT("pricing"))+"</a>"+
+    '<a href="https://getsamabiz.com/faq/" target="_blank" rel="noopener">'+esc(welT("faq"))+"</a>"+
+    '<a href="https://getsamabiz.com/privacy/" target="_blank" rel="noopener">'+esc(welT("privacy"))+"</a>"+
+    '<a href="https://getsamabiz.com/terms/" target="_blank" rel="noopener">'+esc(welT("terms"))+"</a>"+
+    "</nav><div>"+esc(welT("footerNote"))+"</div></footer>";
+  return h;
+}
 function viewOnboarding(){
   var cfg=_ob.country?countryCfg(_ob.country):null;
   var _sess=sbSession();
   var h='<div class="hero"><h1>'+t("welcome")+'</h1>'+
     '<p class="promise">'+t("heroPromise")+'</p>'+
-    "<p>"+t("heroSub")+"</p>"+
+    "<p>"+welT("heroWhat")+"</p>"+
     (_sess
       ? '<p class="heronote" style="font-weight:800;color:#fff">✅ '+esc(sbT("signedInAs")+" "+(_sess.user.email||""))+"<br>"+sbT("signedInSetup")+"</p>"+
         '<div class="authcta"><button type="button" class="btn onhero big" onclick="enterAsBiz()">'+sbT("continueSetup")+" ↓</button>"+
         '<button type="button" class="btn onhero outline big" onclick="openMarket()">🛒 '+mkT("shopNow")+"</button></div>"
       : '<div class="authcta">'+
-        '<button type="button" class="btn onhero big" onclick="openAuth(\'signup\')"><span>'+sbT("signUp")+
-          '<span class="bsub">'+(state.lang==="fr"?"Create free account":"Créer un compte gratuit")+"</span></span></button>"+
+        '<button type="button" class="btn onhero big" onclick="openAuth(\'signup\')"><span>🚀 '+welT("startFree")+
+          '<span class="bsub">'+welT("startFreeSub")+"</span></span></button>"+
         '<button type="button" class="btn onhero outline big" onclick="openAuth(\'signin\')"><span>'+sbT("signIn")+
           '<span class="bsub">'+(state.lang==="fr"?"Sign in":"Se connecter")+"</span></span></button></div>"+
         '<p class="heronote">'+sbT("welcomeCtaSub")+" "+sbT("guestNote")+"</p>")+
     '<button class="btn ghost heroshare" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>";
+  h+=welcomeSectionsHtml();
   /* Entry role choice: merchant setup below, or straight into the
      customer marketplace. Bilingual labels so nobody has to guess. */
   h+='<div class="card mt"><h2>'+mkT("enterAs")+"</h2>"+
@@ -2739,7 +2952,7 @@ function viewOnboarding(){
     countryPickerHtml(_ob.country,"pickCountry")+
     (cfg?"":'<p class="small mt8" style="text-align:center;font-weight:750">'+
       "Tap your country to continue 👆 · Touchez votre pays pour continuer</p>")+"</div>";
-  if(!cfg) return h;
+  if(cfg){
   /* Step 2 — business details, all examples from the chosen country */
   var curSel=_ob.currency||cfg.currency;
   h+='<div class="card mt" id="ob_setup"><h2>2 · <span class="stepflag">'+cfg.flag+"</span> "+t("setupBiz")+"</h2>"+
@@ -2762,6 +2975,8 @@ function viewOnboarding(){
     '<button class="btn primary block mt8" onclick="createBiz()">'+t("startUsing")+' →</button>'+
     '<div class="dashed"></div><p class="small" style="text-align:center">'+t("demoText")+'</p>'+
     '<button class="btn block" onclick="loadDemo()">'+cfg.flag+" "+t("demoBtn")+"</button></div>";
+  }
+  h+=welcomePricingTrustHtml();
   return h;
 }
 function pickCat(el){
@@ -11239,7 +11454,7 @@ fdForecastState();
 sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 </script>
-<footer style="text-align:center;padding:18px 12px 8px;font-size:13px"><a href="/gambia/">Sama Biz Gambia</a> · <a href="/senegal/">Sama Biz Sénégal</a> · <a href="/pricing/">Pricing / Tarifs</a> · <a href="/faq/">FAQ</a></footer>
+<footer style="text-align:center;padding:18px 12px 8px;font-size:13px"><a href="/gambia/">Sama Biz Gambia</a> · <a href="/senegal/">Sama Biz Sénégal</a> · <a href="/pricing/">Pricing / Tarifs</a> · <a href="/faq/">FAQ</a> · <a href="/about/">About</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
 </body>
 </html>
