@@ -828,6 +828,23 @@ body.tour-open{padding-bottom:430px}
 @keyframes sbPop{0%{opacity:0;transform:translateY(16px) scale(.6)}60%{opacity:1;transform:translateY(-6px) scale(1.08)}100%{opacity:1;transform:none}}
 @keyframes sbFloatLoop{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-7px) rotate(1.5deg)}}
 .sb-welcome.sb-static,.sb-welcome.sb-static *{animation:none!important}
+/* v38: animate the HTML art wrapper too — iOS Safari does not reliably
+   animate CSS transforms on SVG <g> elements, so on iPhone the icons
+   looked frozen/static even when the banner rendered. */
+.sb-welcome-art{display:block;animation:sbArtBob 2.2s ease-in-out infinite alternate}
+@keyframes sbArtBob{from{transform:translateY(3px) rotate(-1.2deg)}to{transform:translateY(-6px) rotate(1.2deg)}}
+.sb-welcome .sb-spark{display:inline-block;animation:sbSpark 1.4s ease-in-out infinite alternate}
+@keyframes sbSpark{from{transform:scale(.8) rotate(-8deg);opacity:.65}to{transform:scale(1.25) rotate(10deg);opacity:1}}
+/* v38 dashboard banner: bigger, gradient, impossible to miss on Accueil */
+.sb-welcome.sb-dash{margin:14px 0 6px;padding:16px 18px;border:3px solid #FFB020;
+  background:linear-gradient(120deg,#FFF7E0,#FFE9F3 55%,#E3F2FF);background-size:200% 200%;
+  animation:sbWelcomeIn .6s cubic-bezier(.2,.7,.3,1) backwards,sbDashGlow 5s ease-in-out infinite alternate}
+@keyframes sbDashGlow{from{background-position:0% 50%}to{background-position:100% 50%}}
+.sb-welcome.sb-dash .sb-welcome-art{width:170px;height:91px}
+.sb-welcome.sb-dash .sb-welcome-txt b{font-size:21px}
+@media(max-width:480px){.sb-welcome.sb-dash .sb-welcome-art{width:132px;height:70px}.sb-welcome.sb-dash .sb-welcome-txt b{font-size:18px}}
+.sb-ver{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:999px;background:var(--light);
+  color:var(--navy);font-weight:800;font-size:13px}
 @keyframes sbWelcomeIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes sbFloat{0%{opacity:0;transform:translateY(9px)}55%{opacity:1;transform:translateY(-3px)}100%{opacity:1;transform:none}}
 @keyframes sbSteam{0%{opacity:0;transform:translateY(4px)}60%{opacity:.9}100%{opacity:.55;transform:translateY(-2px)}}
@@ -866,7 +883,7 @@ body.tour-open{padding-bottom:430px}
   100%{opacity:0;transform:translate3d(var(--sb-x,0),78vh,0) rotate(560deg)}}
 @media(max-width:480px){.sb-welcome{gap:10px;padding:12px}.sb-welcome-art{width:118px;height:63px}.sb-welcome.sm .sb-welcome-art{width:96px;height:51px}.sb-welcome-txt b{font-size:16px}.sb-welcome-txt small{font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){
-  .sb-welcome,.sb-welcome *,.sb-stagger .prodcard,.shopgrid .prodcard img,.mkthumb img.mkphoto,
+  .sb-welcome,.sb-welcome *,.sb-welcome-art,.sb-welcome .sb-spark,.sb-stagger .prodcard,.shopgrid .prodcard img,.mkthumb img.mkphoto,
   .shopdetail img,.landing .pphoto,.shopbar.sb-pulse,.shopbar.sb-pulse .sb-cartcount,
   .sb-sk-img,.sb-sk-line,.sb-confetti i{animation:none!important}
   .shopgrid .prodcard{transition:none!important}
@@ -2947,6 +2964,21 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
+var SB_VERSION="v38";
+function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
+function appFooterHtml(){
+  return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
+    '<a href="https://getsamabiz.com/about/" target="_blank" rel="noopener">'+esc(welT("about"))+"</a>"+
+    '<a href="https://getsamabiz.com/contact/" target="_blank" rel="noopener">'+esc(welT("contact"))+"</a>"+
+    '<a href="https://getsamabiz.com/pricing/" target="_blank" rel="noopener">'+esc(welT("pricing"))+"</a>"+
+    '<a href="https://getsamabiz.com/faq/" target="_blank" rel="noopener">'+esc(welT("faq"))+"</a>"+
+    '<a href="https://getsamabiz.com/privacy/" target="_blank" rel="noopener">'+esc(welT("privacy"))+"</a>"+
+    '<a href="https://getsamabiz.com/terms/" target="_blank" rel="noopener">'+esc(welT("terms"))+"</a>"+
+    '</nav><nav class="welCountries" aria-label="'+esc(welT("countryNav"))+'">'+
+    '<a href="https://getsamabiz.com/gambia/" target="_blank" rel="noopener">🇬🇲 Sama Biz Gambia</a>'+
+    '<a href="https://getsamabiz.com/senegal/" target="_blank" rel="noopener">🇸🇳 Sama Biz Sénégal</a>'+
+    "</nav><div>"+esc(welT("footerNote"))+"</div>"+sbVersionHtml()+"</footer>";
+}
 function welcomeSectionsHtml(){
   var h='<div class="card mt"><h2>'+esc(welT("whoTitle"))+'</h2><div class="whoChips">'+
     welT("who").map(function(w){return "<span>"+esc(w)+"</span>";}).join("")+"</div></div>";
@@ -3001,7 +3033,7 @@ function welcomePricingTrustHtml(){
     '</nav><nav class="welCountries" aria-label="'+esc(welT("countryNav"))+'">'+
     '<a href="https://getsamabiz.com/gambia/" target="_blank" rel="noopener">🇬🇲 Sama Biz Gambia</a>'+
     '<a href="https://getsamabiz.com/senegal/" target="_blank" rel="noopener">🇸🇳 Sama Biz Sénégal</a>'+
-    "</nav><div>"+esc(welT("footerNote"))+"</div></footer>";
+    "</nav><div>"+esc(welT("footerNote"))+"</div>"+sbVersionHtml()+"</footer>";
   return h;
 }
 function viewOnboarding(){
@@ -3154,6 +3186,7 @@ function viewDashboard(){
     '<div class="row wrapflex"><button class="btn" onclick="startTour()">❓ '+esc(tourT("guide"))+"</button>"+
     (isNew?"":'<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button>")+
     "</div></div>";
+  h+=sbAnimDashHtml();
 
   if(isNew){
     /* Brand-new empty shop: 3 big actions only, nothing else to
@@ -3172,6 +3205,7 @@ function viewDashboard(){
         '<span><span class="bt">3. '+esc(tourT("publishShort"))+'</span>'+
         '<span class="bs">'+esc(tourT("s4s"))+"</span></span></button>"+
       "</div>";
+    h+=appFooterHtml();
     return h;
   }
 
@@ -3299,6 +3333,7 @@ function viewDashboard(){
     '<button class="btn primary" onclick="openShare(\'shop\')">'+icon("share")+t("shareBtn")+"</button></div>";
   h+=stickyDashCardsHtml();
   h+=founderDashCardHtml();
+  h+=appFooterHtml();
   return h;
 }
 function stat(lab,val,sub,cls){
@@ -6413,7 +6448,7 @@ function viewMarket(){
   h+='<div class="secttl"><h2>'+mkT("demoShops")+"</h2></div>"+
     mkShopCardsHtml(MK_SHOPS)+
     '<div id="mkgrid" class="mt">'+mkGridHtml()+"</div>"+
-    '<p class="small mt" style="text-align:center">Sama Biz Marketplace 🇬🇲🇸🇳 · getsamabiz.com</p>'+
+    '<p class="small mt" style="text-align:center">Sama Biz Marketplace 🇬🇲🇸🇳 · getsamabiz.com</p>'+sbVersionHtml()+
     '<div id="mkbarwrap">'+mkBarHtml()+"</div>";
   return h;
 }
@@ -11633,7 +11668,7 @@ function sbAnimSvg(cat){
   };
   return '<svg viewBox="0 0 120 64" aria-hidden="true" focusable="false">'+(scenes[cat]||scenes.general)+'</svg>';
 }
-function sbAnimWelcomeHtml(key,cat,lang,small){
+function sbAnimWelcomeHtml(key,cat,lang,small,txtOverride,extraCls){
   cat=SB_ANIM_TXT.en[cat]?cat:"general";
   /* v37: show on EVERY entrance to marketplace/shop/home (v36
      once-per-session + vanish-after-20s meant Aliou + friends saw
@@ -11643,11 +11678,20 @@ function sbAnimWelcomeHtml(key,cat,lang,small){
   var now=Date.now();
   var fresh=!_sbAnimShown[key]||(now-_sbAnimShown[key]>8000);
   _sbAnimShown[key]=now;
-  var txt=(SB_ANIM_TXT[lang]||SB_ANIM_TXT.en)[cat]||SB_ANIM_TXT.en[cat];
-  return '<div class="sb-welcome sb-cat-'+cat+(small?" sm":"")+(fresh?"":" sb-noenter")+(sbAnimLite()?" sb-static":"")+
+  var txt=txtOverride||(SB_ANIM_TXT[lang]||SB_ANIM_TXT.en)[cat]||SB_ANIM_TXT.en[cat];
+  return '<div class="sb-welcome sb-cat-'+cat+(small?" sm":"")+(extraCls?" "+extraCls:"")+(fresh?"":" sb-noenter")+(sbAnimLite()?" sb-static":"")+
     '" data-sb-cat="'+cat+'" role="img" aria-label="'+esc(txt[0])+'">'+
     '<span class="sb-welcome-art">'+sbAnimSvg(cat)+'</span>'+
-    '<span class="sb-welcome-txt"><b>'+esc(txt[0])+'</b><small>'+esc(txt[1])+'</small></span></div>';
+    '<span class="sb-welcome-txt"><b><span class="sb-spark" aria-hidden="true">✨</span> '+esc(txt[0])+'</b><small>'+esc(txt[1])+'</small></span></div>';
+}
+var SB_DASH_TXT={
+ en:["Your shop is alive!","This animated welcome greets customers in your shop and the Marché."],
+ fr:["Votre boutique s'anime !","Cet accueil animé accueille vos clientes dans votre boutique et le Marché."],
+ wo:["Sa boutique dafa dund !","Accueil animé bii moo dalal sa clientes ci sa boutique ak Marché bi."]};
+function sbAnimDashHtml(){
+  var cat=sbAnimCatOf(state.biz?state.biz.category:"");
+  return sbAnimWelcomeHtml("dash:"+cat,cat,state.lang,false,
+    SB_DASH_TXT[state.lang]||SB_DASH_TXT.en,"sb-dash");
 }
 function sbAnimEmptyHtml(cat){
   cat=SB_ANIM_TXT.en[cat]?cat:"general";
@@ -11729,6 +11773,6 @@ document.addEventListener("click",function(ev){
 sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload38')){sessionStorage.setItem('sbSwReload38','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=38').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
