@@ -804,11 +804,11 @@ body.tour-open{padding-bottom:430px}
    Transform/opacity only, non-blocking, reduced-motion + save-data safe. ===== */
 .sb-welcome{pointer-events:none;display:flex;align-items:center;gap:16px;max-width:100%;overflow:hidden;
   margin:16px 0 4px;padding:14px 18px;border-radius:18px;position:relative;z-index:2;
-  background:#fff;border:2px solid var(--sb-accent,#1557B0);color:var(--navy);
+  background:#fff;border:2px solid var(--sb-accent,#1557B0);color:#0B2447;
   box-shadow:0 10px 28px rgba(11,36,71,.22);
   animation:sbWelcomeIn .6s cubic-bezier(.2,.7,.3,1) backwards}
 .sb-welcome.sb-noenter{animation:none}
-.hero .sb-welcome{background:#fff;border-color:#FFB020;color:var(--navy)}
+.hero .sb-welcome{background:#fff;border-color:#FFB020;color:#0B2447}
 .sb-welcome.sm{margin:0 0 12px;padding:10px 14px}
 .sb-welcome-art{flex:none;width:150px;height:80px;color:var(--sb-accent,#1557B0)}
 .sb-welcome.sm .sb-welcome-art{width:118px;height:63px}
@@ -816,8 +816,8 @@ body.tour-open{padding-bottom:430px}
 .sb-welcome .sb-steam{color:#FF8A00}
 .sb-welcome-art svg{width:100%;height:100%;display:block;overflow:visible}
 .sb-welcome-txt{min-width:0}
-.sb-welcome-txt b{display:block;font-size:19px;line-height:1.25;overflow-wrap:break-word;color:var(--navy)}
-.sb-welcome-txt small{display:block;font-size:14px;line-height:1.35;opacity:.9;margin-top:3px;color:var(--navy)}
+.sb-welcome-txt b{display:block;font-size:19px;line-height:1.25;overflow-wrap:break-word;color:#0B2447}
+.sb-welcome-txt small{display:block;font-size:14px;line-height:1.35;margin-top:3px;color:#243A56}
 .sb-cat-electronics{--sb-accent:#1557B0}.sb-cat-beauty{--sb-accent:#B03A6B}
 .sb-cat-fashion{--sb-accent:#7A4FB0}.sb-cat-grocery{--sb-accent:#1E7A46}
 .sb-cat-restaurant{--sb-accent:#C25E10}.sb-cat-general{--sb-accent:#1557B0}
@@ -843,6 +843,17 @@ body.tour-open{padding-bottom:430px}
 .sb-welcome.sb-dash .sb-welcome-art{width:170px;height:91px}
 .sb-welcome.sb-dash .sb-welcome-txt b{font-size:21px}
 @media(max-width:480px){.sb-welcome.sb-dash .sb-welcome-art{width:132px;height:70px}.sb-welcome.sb-dash .sb-welcome-txt b{font-size:18px}}
+/* v39: banner backgrounds are fixed light (white/pastel) in BOTH themes,
+   so banner text must be fixed dark — var(--navy) flips to #EAF2FF in dark
+   mode and made the text invisible on the light banner (Aliou screenshot). */
+.sb-welcome,.sb-welcome.sb-dash,.sb-welcome.sm,.hero .sb-welcome{color:#0B2447}
+.sb-welcome .sb-welcome-txt,.sb-welcome .sb-welcome-txt b{color:#0B2447}
+.sb-welcome .sb-welcome-txt small{color:#243A56;opacity:1}
+@media(prefers-color-scheme:dark){
+  .sb-welcome,.sb-welcome.sb-dash,.sb-welcome.sm,.hero .sb-welcome{color:#0B2447}
+  .sb-welcome .sb-welcome-txt,.sb-welcome .sb-welcome-txt b{color:#0B2447}
+  .sb-welcome .sb-welcome-txt small{color:#243A56;opacity:1}
+}
 .sb-ver{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:999px;background:var(--light);
   color:var(--navy);font-weight:800;font-size:13px}
 @keyframes sbWelcomeIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
@@ -2964,7 +2975,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v38";
+var SB_VERSION="v39";
 function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -11773,6 +11784,6 @@ document.addEventListener("click",function(ev){
 sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload38')){sessionStorage.setItem('sbSwReload38','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=38').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload39')){sessionStorage.setItem('sbSwReload39','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=39').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
