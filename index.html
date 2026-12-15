@@ -602,6 +602,22 @@ input[type=color]{width:58px;height:48px;border:1.5px solid var(--line);border-r
 /* plans centre */
 .plan .limit{font-size:13px;font-weight:750;color:var(--navy);background:var(--light);border-radius:10px;padding:8px 11px;margin-top:11px}
 .plan.current{border:2px solid var(--green)}
+/* Free-plan limits + upgrade sheet (keeps the form underneath intact) */
+.limit-overlay{z-index:85}
+.limit-sheet{max-width:680px}
+.limitplans{display:grid;gap:10px;margin-top:14px}
+@media(min-width:640px){.limitplans{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.limitplan{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);
+  border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;color:var(--ink);min-height:64px}
+.limitplan:active{border-color:var(--blue);background:var(--light)}
+.limitplan .lpname{display:block;font-weight:900;color:var(--navy);line-height:1.2}
+.limitplan .lpprice{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+.limitplan .lpgo{margin-left:auto;font-size:20px;font-weight:900;color:var(--blue);flex:none}
+.limitbenefits{margin:12px 0 0;padding-left:20px;color:var(--muted)}
+.limitbenefits li{margin-bottom:5px}
+.usagerow{margin-top:12px}
+.usagerow .meter{margin-top:5px}
+.paper .poweredby{font-weight:850;color:#1557B0}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 /* guided tour for new merchants (4 simple steps) */
 body.tour-open{padding-bottom:430px}
@@ -680,6 +696,7 @@ body.tour-open{padding-bottom:430px}
 <div id="tourModal"></div>
 <div id="cropModal"></div>
 <div id="shareModal"></div>
+<div id="limitModal"></div>
 <div id="toast" role="status"></div>
 <script>
 "use strict";
@@ -1525,6 +1542,219 @@ function planPrice(id){
   return p[planCurrency()];
 }
 function fmtPlanPrice(id){ return fmtCur(planPrice(id),planCurrency()); }
+
+/* ---- Free-plan limits (soft enforcement, real shops only) ----
+   Free: unlimited sales/receipts, up to 30 active products, up to 25
+   distinct customers with an open credit balance, 1 owner account,
+   and a Powered by Sama Biz footer on receipts. Paid plans remove
+   the product/credit caps and the receipt footer. Existing products
+   and balances are never deleted or hidden: a shop already over a
+   limit keeps viewing, selling, editing and collecting repayments,
+   and only adding beyond the limit opens the upgrade sheet. The
+   DEMO shop is exempt. */
+var FREE_LIMITS={products:30,creditCustomers:25};
+var POWERED_BY_FOOTER="Powered by Sama Biz — getsamabiz.com";
+var LIMIT_I18N={
+ en:{usageProducts:"{n} / 30 active products",usageCredit:"{n} / 25 active credit customers",
+  productsLabel:"Active products",creditLabel:"Active credit customers",
+  productTitle:"You've reached 30 products",
+  productBody:"Free includes up to {limit} active products. Your {n} products stay visible and sellable. Archive one to add another, or upgrade for unlimited products.",
+  creditTitle:"You've reached 25 credit customers",
+  creditBody:"Free includes up to {limit} customers with an open balance. Existing balances stay visible and can be repaid. You can still add credit for a customer who already owes you, settle a balance, or upgrade for unlimited credit customers.",
+  paidBenefits:["Unlimited products","Unlimited active credit customers","No “Powered by Sama Biz” footer on receipts"],
+  viewPlans:"See plans",notNow:"Not now",upgradeSub:"Paid plans start at {price}.",
+  existingSafe:"Nothing is deleted. Sales and receipts stay unlimited.",
+  nearLimit:"Free usage: {products}/30 products · {credit}/25 active credit customers. Sales and receipts are unlimited.",
+  demoExempt:"DEMO shop — Free limits and the receipt footer do not apply here.",
+  paidUnlimited:"Paid plan — unlimited products and credit customers, and no Powered by Sama Biz footer on receipts.",
+  refreshPlan:"Refresh my plan",
+  switchFreeNote:"Free includes unlimited sales and receipts, up to 30 active products, up to 25 active credit customers and 1 owner. Existing products and balances stay visible; you just cannot add beyond those limits until you upgrade again.",
+  cloudPlanNote:"Your paid plan is activated on your published shop. To cancel or downgrade, contact the Sama Biz team — switching here would not cancel the subscription."},
+ fr:{usageProducts:"{n} / 30 produits actifs",usageCredit:"{n} / 25 clients en crédit actifs",
+  productsLabel:"Produits actifs",creditLabel:"Clients en crédit actifs",
+  productTitle:"Vous avez atteint 30 produits",
+  productBody:"La formule Gratuite inclut jusqu'à {limit} produits actifs. Vos {n} produits restent visibles et vendables. Archivez-en un pour en ajouter un autre, ou passez à une formule payante pour des produits illimités.",
+  creditTitle:"Vous avez atteint 25 clients en crédit",
+  creditBody:"La formule Gratuite inclut jusqu'à {limit} clients avec un solde ouvert. Les soldes existants restent visibles et remboursables. Vous pouvez encore ajouter du crédit à un client qui vous doit déjà de l'argent, solder un compte, ou passer à une formule payante pour des clients en crédit illimités.",
+  paidBenefits:["Produits illimités","Clients en crédit actifs illimités","Aucun pied « Powered by Sama Biz » sur les reçus"],
+  viewPlans:"Voir les Formules",notNow:"Pas maintenant",upgradeSub:"Les formules payantes commencent à {price}.",
+  existingSafe:"Rien n'est supprimé. Les ventes et les reçus restent illimités.",
+  nearLimit:"Utilisation Gratuite : {products}/30 produits · {credit}/25 clients en crédit actifs. Ventes et reçus illimités.",
+  demoExempt:"Boutique DÉMO — les limites Gratuites et le pied de reçu ne s'appliquent pas ici.",
+  paidUnlimited:"Formule payante — produits et clients en crédit illimités, et aucun pied Powered by Sama Biz sur les reçus.",
+  refreshPlan:"Actualiser ma formule",
+  switchFreeNote:"La formule Gratuite inclut ventes et reçus illimités, jusqu'à 30 produits actifs, jusqu'à 25 clients en crédit actifs et 1 propriétaire. Les produits et soldes existants restent visibles ; vous ne pourrez simplement pas ajouter au-delà de ces limites avant de repasser à une formule payante.",
+  cloudPlanNote:"Votre formule payante est activée sur votre boutique publiée. Pour annuler ou revenir à une formule inférieure, contactez l'équipe Sama Biz — changer ici n'annulerait pas l'abonnement."},
+ wo:{usageProducts:"{n} / 30 produits yu actif",usageCredit:"{n} / 25 clients yu am bor yu actif",
+  productsLabel:"Produits yu actif",creditLabel:"Clients yu am bor yu actif",
+  productTitle:"Yegg nga 30 produits",
+  productBody:"Formule Gratuit bi am na ba {limit} produits yu actif. Sa {n} produits des nañu, mën nga jaay leen. Archiveel benn ngir yokk beneen, walla dem ci formule bu ñu fey ngir produits amul limite.",
+  creditTitle:"Yegg nga 25 clients yu am bor",
+  creditBody:"Formule Gratuit bi am na ba {limit} clients yu am solde bu ubbi. Bor yu am des nañu, mën nga jot seen fey. Mën nga yokk bor client bu la ameel xaalis ba noppi, feyal benn solde, walla dem ci formule bu ñu fey ngir clients yu am bor amul limite.",
+  paidBenefits:["Produits amul limite","Clients yu am bor amul limite","Amul « Powered by Sama Biz » ci reçus yi"],
+  viewPlans:"Xool Formules yi",notNow:"Bàyyi léegi",upgradeSub:"Formules yu ñu fey tambali nañu ci {price}.",
+  existingSafe:"Duñu far dara. Jaay ak reçus amul limite.",
+  nearLimit:"Jëfandikoo Gratuit : {products}/30 produits · {credit}/25 clients yu am bor. Jaay ak reçus amul limite.",
+  demoExempt:"Boutique DÉMO — limites Gratuit yi ak pied reçu bi duñu jàpp fii.",
+  paidUnlimited:"Formule bu ñu fey — produits ak clients yu am bor amul limite, te amul Powered by Sama Biz ci reçus yi.",
+  refreshPlan:"Yeesal sama formule",
+  switchFreeNote:"Formule Gratuit bi am na jaay ak reçus amul limite, ba 30 produits yu actif, ba 25 clients yu am bor yu actif ak 1 propriétaire. Produits ak bor yu am des nañu ; doo mën a yokk lu weesu limites yi ba nga dellu ci formule bu ñu fey.",
+  cloudPlanNote:"Sa formule bu ñu fey activé nañu ko ci sa boutique bu publier. Ngir annuler walla wàññi ko, jàppal équipe Sama Biz — soppi fii du annuler abonnement bi."}
+};
+function limitT(k){
+  var d=LIMIT_I18N[state.lang]||LIMIT_I18N.en;
+  return d[k]!==undefined?d[k]:(LIMIT_I18N.en[k]!==undefined?LIMIT_I18N.en[k]:k);
+}
+function limitFill(s,map){
+  return String(s).replace(/\{(\w+)\}/g,function(m,k){return map[k]!=null?map[k]:m;});
+}
+function isDemoBiz(){ return !!(state.biz&&state.biz.demo); }
+function currentPlanId(){
+  return ["starter","business","premium"].indexOf(state.plan)>=0?state.plan:"free";
+}
+function isPaidPlan(){ return currentPlanId()!=="free"; }
+function freeLimitsApply(){ return !!state.biz&&!isDemoBiz()&&!isPaidPlan(); }
+function showPoweredByFooter(){ return freeLimitsApply(); }
+function activeProductCount(){
+  return (state.products||[]).filter(function(p){return !p.archived;}).length;
+}
+function canAddProduct(){
+  return !freeLimitsApply()||activeProductCount()<FREE_LIMITS.products;
+}
+function guardProductLimit(){
+  if(canAddProduct()) return true;
+  openLimitSheet("products");
+  return false;
+}
+function normIdentityName(s){
+  var v=String(s||"").trim().toLowerCase();
+  try{ v=v.normalize("NFD").replace(/[\u0300-\u036f]/g,""); }catch(e){}
+  return v.replace(/\s+/g," ");
+}
+function normIdentityPhone(s){
+  var d=String(s||"").replace(/\D/g,"");
+  if(d.indexOf("00")===0) d=d.slice(2);
+  if(d.length===7) d="220"+d;                 /* Gambian local number */
+  else if(d.length===9&&"73".indexOf(d.charAt(0))>=0) d="221"+d; /* Senegalese local */
+  return d;
+}
+function isWalkInName(name){
+  var n=normIdentityName(name);
+  return !n||n==="walk-in customer"||n==="client de passage";
+}
+function creditIdentity(customerId,name,phone){
+  return {customerId:customerId||null,
+    name:isWalkInName(name)?"":normIdentityName(name),
+    phone:normIdentityPhone(phone)};
+}
+function creditSamePerson(a,b){
+  if(a.customerId&&b.customerId&&a.customerId===b.customerId) return true;
+  if(a.phone&&b.phone&&a.phone===b.phone) return true;
+  return !!(a.name&&b.name&&a.name===b.name&&(!a.phone||!b.phone||a.phone===b.phone));
+}
+/* One entry per open balance; several balances for the same person
+   (unpaid sale + manual Leb, duplicate customer record with the same
+   phone…) count once. Anonymous walk-in balances have no identity to
+   merge on, so each counts separately. */
+function activeCreditEntries(excludeKind,excludeId){
+  var out=[];
+  (state.orders||[]).forEach(function(o){
+    if(o.status==="cancelled"||o.payStatus==="refunded"||orderBalance(o)<=0) return;
+    if(excludeKind==="order"&&excludeId===o.id) return;
+    var cust=o.customerId?customerById(o.customerId):null;
+    out.push(creditIdentity(o.customerId,cust?cust.name:o.customerName,cust?cust.phone:""));
+  });
+  (state.debts||[]).forEach(function(d){
+    if(manualDebtRemaining(d)<=0) return;
+    if(excludeKind==="manual"&&excludeId===d.id) return;
+    var cust=d.customerId?customerById(d.customerId):null;
+    out.push(creditIdentity(d.customerId,cust?cust.name:d.customerName,
+      d.phone||(cust?cust.phone:"")));
+  });
+  return out;
+}
+function activeCreditCustomerCount(excludeKind,excludeId){
+  var entries=activeCreditEntries(excludeKind,excludeId);
+  var parent=entries.map(function(_,i){return i;});
+  function find(x){ while(parent[x]!==x){ parent[x]=parent[parent[x]]; x=parent[x]; } return x; }
+  for(var i=0;i<entries.length;i++)
+    for(var j=i+1;j<entries.length;j++)
+      if(creditSamePerson(entries[i],entries[j])) parent[find(j)]=find(i);
+  var roots={};
+  entries.forEach(function(_,i){ roots[find(i)]=1; });
+  return Object.keys(roots).length;
+}
+function canAddCreditCustomer(customerId,name,phone,excludeKind,excludeId){
+  if(!freeLimitsApply()) return true;
+  var candidate=creditIdentity(customerId,name,phone);
+  var already=activeCreditEntries(excludeKind,excludeId).some(function(e){
+    return creditSamePerson(candidate,e);
+  });
+  if(already) return true; /* same person: the distinct count does not grow */
+  return activeCreditCustomerCount(excludeKind,excludeId)<FREE_LIMITS.creditCustomers;
+}
+function guardCreditCustomer(customerId,name,phone,excludeKind,excludeId,onClose){
+  if(canAddCreditCustomer(customerId,name,phone,excludeKind,excludeId)) return true;
+  openLimitSheet("credit",onClose);
+  return false;
+}
+function freeUsageHtml(){
+  if(isDemoBiz()) return '<p class="notice mt8">🧪 '+esc(limitT("demoExempt"))+"</p>";
+  if(isPaidPlan()) return '<p class="notice green mt8">✓ '+esc(limitT("paidUnlimited"))+"</p>";
+  var p=activeProductCount(),c=activeCreditCustomerCount();
+  function row(label,n,limit){
+    var pct=Math.min(100,Math.round(n/limit*100));
+    return '<div class="usagerow"><div class="row between"><span>'+esc(label)+
+      '</span><b>'+n+" / "+limit+'</b></div><div class="meter'+(pct>=80?" hot":"")+
+      '" role="progressbar" aria-valuenow="'+Math.min(n,limit)+'" aria-valuemin="0" aria-valuemax="'+limit+
+      '"><i style="width:'+pct+'%"></i></div></div>';
+  }
+  return row(limitT("productsLabel"),p,FREE_LIMITS.products)+
+    row(limitT("creditLabel"),c,FREE_LIMITS.creditCustomers)+
+    '<p class="small mt8">'+esc(uxT("freeLimit"))+"</p>";
+}
+var _limitOnClose=null;
+function openLimitSheet(kind,onClose){
+  _limitOnClose=typeof onClose==="function"?onClose:null;
+  var isProd=kind==="products";
+  var n=isProd?activeProductCount():activeCreditCustomerCount();
+  var limit=isProd?FREE_LIMITS.products:FREE_LIMITS.creditCustomers;
+  var title=limitT(isProd?"productTitle":"creditTitle");
+  var body=limitFill(limitT(isProd?"productBody":"creditBody"),{n:n,limit:limit});
+  var plans=PLANS.filter(function(p){return p.id!=="free";}).map(function(p){
+    return '<button type="button" class="limitplan" onclick="choosePlanFromLimit(\''+p.id+'\')">'+
+      '<span><span class="lpname">'+esc(p.name)+
+      (p.pop?' <span class="pill">'+esc(uxT("popular"))+"</span>":"")+
+      '</span><span class="lpprice">'+esc(fmtPlanPrice(p.id)+t("perMonth"))+"</span></span>"+
+      '<span class="lpgo" aria-hidden="true">›</span></button>';
+  }).join("");
+  $("limitModal").innerHTML=
+    '<div class="overlay limit-overlay" onclick="if(event.target===this)closeLimitSheet()">'+
+    '<div class="sheet limit-sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+
+    '<div class="sheethead"><h2>👑 '+esc(title)+'</h2>'+
+    '<button class="xbtn" onclick="closeLimitSheet()" aria-label="Close">✕</button></div>'+
+    "<p>"+esc(body)+"</p>"+
+    '<p class="small"><b>'+esc(limitFill(limitT("upgradeSub"),
+      {price:fmtPlanPrice("starter")+t("perMonth")}))+"</b> "+esc(limitT("existingSafe"))+"</p>"+
+    '<ul class="limitbenefits">'+limitT("paidBenefits").map(function(b){
+      return "<li>"+esc(b)+"</li>"; }).join("")+"</ul>"+
+    '<div class="limitplans">'+plans+"</div>"+
+    '<div class="row mt wrapflex">'+
+    '<button class="btn primary grow" onclick="limitViewPlans()">'+icon("crown")+esc(limitT("viewPlans"))+"</button>"+
+    '<button class="btn grow" onclick="closeLimitSheet()">'+esc(limitT("notNow"))+"</button></div>"+
+    "</div></div>";
+}
+function closeLimitSheet(){
+  var cb=_limitOnClose; _limitOnClose=null;
+  $("limitModal").innerHTML="";
+  if(cb) cb();
+}
+function limitViewPlans(){
+  _limitOnClose=null; $("limitModal").innerHTML=""; go("plans");
+}
+function choosePlanFromLimit(id){
+  _limitOnClose=null; $("limitModal").innerHTML=""; choosePlan(id);
+}
 function parseMoney(s){
   if(s==null) return 0;
   var str = String(s).replace(/[\s\u00A0\u202F]/g,"").replace(/[^0-9.,\-]/g,"");
@@ -1611,14 +1841,14 @@ var UX_I18N={
   setupNext:"After this: add products → configure your catalogue → publish your shop. You can skip steps and finish later from the dashboard.",
   newBizTitle:"Welcome — let's get your first sale recorded",
   newBizSub:"Add a product, record a sale and Sama Biz creates the receipt automatically. Your real numbers will appear here — nothing is invented.",
-  currentPlanNote:"This is the plan recorded on this phone. Paid plans are activated manually by the Sama Biz team after payment is verified — never automatically inside the app.",
-  ordersThisMonth:"order(s) recorded this month",freeLimit:"Free soft limit: 30 orders / month. Your data is never blocked.",
+  currentPlanNote:"This is the plan recorded on this phone. If your shop is published and you are signed in, Sama Biz also checks the subscription activated by our team. Paid plans are never activated without verified payment.",
+  ordersThisMonth:"order(s) recorded this month",freeLimit:"Free: unlimited sales & receipts · up to 30 active products · up to 25 active credit customers · 1 owner.",
   popular:"Popular",upgradeTo:"Upgrade to {plan}",switchFree:"Switch to Free",
-  limitFree:"Limit: 30 orders / month (soft — data never blocked)",
-  limitStarter:"Limit: unlimited orders",limitBusiness:"Limit: unlimited orders + reports & warranties",
-  limitPremium:"Limit: everything unlimited + priority support",
-  featFree:["Business profile & catalogue","Products, stock, colours & sizes","Customer shop link + WhatsApp orders","Marketplace publishing"],
-  featStarter:["Everything in Free","Unlimited orders","Digital receipts & invoices with QR proof","Customer records & purchase history"],
+  limitFree:"Free limits: 30 products · 25 active credit customers · 1 owner · unlimited sales & receipts",
+  limitStarter:"No product or credit-customer limit · no receipt footer",limitBusiness:"No product or credit-customer limit · reports & warranties",
+  limitPremium:"Everything unlimited + priority support",
+  featFree:["Unlimited sales & receipts","Up to 30 active products","Up to 25 active credit customers","1 owner account","“Powered by Sama Biz” footer on receipts","Business profile, catalogue & marketplace publishing"],
+  featStarter:["Everything in Free","Unlimited products","Unlimited active credit customers","No “Powered by Sama Biz” footer on receipts","Digital receipts & invoices with QR proof"],
   featBusiness:["Everything in Starter","Warranty management & claims","Sales reports (week / month / year)","Encaisser: collect by mobile money QR"],
   featPremium:["Everything in Business","Multiple staff accounts (coming)","Advanced reporting","Priority support"],
   otherCountryPrice:"{price} in the other country",
@@ -1657,14 +1887,14 @@ var UX_I18N={
   setupNext:"Ensuite : ajoutez des produits → configurez votre catalogue → publiez votre boutique. Vous pouvez sauter des étapes et finir plus tard depuis le tableau de bord.",
   newBizTitle:"Bienvenue — enregistrons votre première vente",
   newBizSub:"Ajoutez un produit, enregistrez une vente et Sama Biz crée le reçu automatiquement. Vos vrais chiffres apparaîtront ici — rien n'est inventé.",
-  currentPlanNote:"Voici la formule enregistrée sur ce téléphone. Les formules payantes sont activées manuellement par l'équipe Sama Biz après vérification du paiement — jamais automatiquement dans l'app.",
-  ordersThisMonth:"commande(s) enregistrée(s) ce mois-ci",freeLimit:"Limite douce Gratuite : 30 commandes / mois. Vos données ne sont jamais bloquées.",
+  currentPlanNote:"Voici la formule enregistrée sur ce téléphone. Si votre boutique est publiée et que vous êtes connecté, Sama Biz vérifie aussi l'abonnement activé par notre équipe. Aucune formule payante ne s'active sans paiement vérifié.",
+  ordersThisMonth:"commande(s) enregistrée(s) ce mois-ci",freeLimit:"Gratuit : ventes & reçus illimités · jusqu'à 30 produits actifs · jusqu'à 25 clients en crédit actifs · 1 propriétaire.",
   popular:"Populaire",upgradeTo:"Passer à {plan}",switchFree:"Revenir à Gratuit",
-  limitFree:"Limite : 30 commandes / mois (douce — données jamais bloquées)",
-  limitStarter:"Limite : commandes illimitées",limitBusiness:"Limite : commandes illimitées + rapports & garanties",
-  limitPremium:"Limite : tout illimité + support prioritaire",
-  featFree:["Profil du commerce & catalogue","Produits, stock, couleurs & tailles","Lien boutique client + commandes WhatsApp","Publication sur le marché"],
-  featStarter:["Tout Gratuit","Commandes illimitées","Reçus & factures numériques avec QR de preuve","Fiches clients & historique d'achats"],
+  limitFree:"Limites Gratuites : 30 produits · 25 clients en crédit actifs · 1 propriétaire · ventes & reçus illimités",
+  limitStarter:"Aucune limite produits ou clients en crédit · aucun pied de reçu",limitBusiness:"Aucune limite produits ou clients en crédit · rapports & garanties",
+  limitPremium:"Tout illimité + support prioritaire",
+  featFree:["Ventes & reçus illimités","Jusqu'à 30 produits actifs","Jusqu'à 25 clients en crédit actifs","1 compte propriétaire","Pied « Powered by Sama Biz » sur les reçus","Profil, catalogue & publication sur le marché"],
+  featStarter:["Tout Gratuit","Produits illimités","Clients en crédit actifs illimités","Aucun pied « Powered by Sama Biz » sur les reçus","Reçus & factures numériques avec QR de preuve"],
   featBusiness:["Tout Starter","Gestion des garanties & réclamations","Rapports de ventes (semaine / mois / année)","Encaisser : paiement par QR mobile money"],
   featPremium:["Tout Business","Plusieurs comptes employés (à venir)","Rapports avancés","Support prioritaire"],
   otherCountryPrice:"{price} dans l'autre pays",
@@ -1703,15 +1933,14 @@ var UX_I18N={
   setupNext:"Ginnaaw : yokkal produits → tegal sa catalogue → publier sa boutique. Mën nga bàyyi étapes yi te jeexal ginnaaw ci tableau de bord bi.",
   newBizTitle:"Dalal ak jàmm — bind nu sa jaay bu jëkk",
   newBizSub:"Yokkal produit, bind jaay te Sama Biz dina sos reçu bi boppam. Sa chiffres yu dëgg dinañu feeñ fii — amul dara lu ñu sos.",
-  currentPlanNote:"Formule bi ñu aar ci telefon bii la. Formules yu ñu fey, équipe Sama Biz moo leen di activer ci loxo ginnaaw ñu xool paiement bi — du automatique ci app bi.",
-  ordersThisMonth:"commande(s) ci weer wii",freeLimit:"Limite douce Gratuit : 30 commandes / weer. Sa données duñu leen blokke mukk.",
+  currentPlanNote:"Formule bi ñu aar ci telefon bii la. Su sa boutique publier na te dugg nga, Sama Biz dina xool itam abonnement bi équipe bi activer. Amul formule bu ñu fey bu activer su paiement bi ñu xooluñu ko.",
+  ordersThisMonth:"commande(s) ci weer wii",freeLimit:"Gratuit : jaay & reçus amul limite · ba 30 produits yu actif · ba 25 clients yu am bor yu actif · 1 propriétaire.",
   popular:"Populaire",upgradeTo:"Dem ci {plan}",switchFree:"Dellu ci Gratuit",
-  limitFree:"Limite : 30 commandes / weer (douce — données duñu blokke)",
-  limitStarter:"Limite : commandes amul limite",limitBusiness:"Limite : commandes amul limite + rapports & garanties",
-  limitPremium:"Limite : lépp amul limite + support prioritaire",
-  featFree:["Profil biz bi & catalogue","Produits, stock, couleurs & tailles","Lien boutique client + commandes WhatsApp","Publication ci marché bi"],
-  featStarter:["Lépp ci Gratuit","Commandes amul limite","Reçus & factures numériques ak QR preuve","Fiches clients & historique",
-  ],
+  limitFree:"Limites Gratuit : 30 produits · 25 clients yu am bor · 1 propriétaire · jaay & reçus amul limite",
+  limitStarter:"Amul limite produits walla clients yu am bor · amul pied reçu",limitBusiness:"Amul limite produits walla clients yu am bor · rapports & garanties",
+  limitPremium:"Lépp amul limite + support prioritaire",
+  featFree:["Jaay & reçus amul limite","Ba 30 produits yu actif","Ba 25 clients yu am bor yu actif","1 compte propriétaire","« Powered by Sama Biz » ci reçus yi","Profil, catalogue & publication ci marché bi"],
+  featStarter:["Lépp ci Gratuit","Produits amul limite","Clients yu am bor amul limite","Amul « Powered by Sama Biz » ci reçus yi","Reçus & factures numériques ak QR preuve"],
   featBusiness:["Lépp ci Starter","Gestion garanties & réclamations","Rapports jaay (ayubés / weer / at)","Encaisser : fey ci QR mobile money"],
   featPremium:["Lépp ci Business","Comptes employés yu bari (dina ñëw)","Rapports avancés","Support prioritaire"],
   otherCountryPrice:"{price} ci beneen réew bi",
@@ -1968,6 +2197,7 @@ function go(view){
 function exitLanding(){ go("home"); }
 function render(){
   if(typeof fdMaybeCheckAdmin==="function") fdMaybeCheckAdmin();
+  if(typeof sbMaybeSyncPlan==="function") sbMaybeSyncPlan();
   $("tagline").textContent=ui.market?mkT("tagline"):t("tagline");
   var curLang=(ui.shop&&ui.shop.ok)?ui.shop.data.lang:state.lang;
   $("langEn").className = curLang==="en"?"on":"";
@@ -2306,8 +2536,10 @@ function viewDashboard(){
       low.length?uxT("lowStockN").replace("{n}",low.length):uxT("allStocked"),low.length?"warn":"")+
     "</div>";
 
-  if(state.plan==="free"&&thisMonth.orders>=24){
-    h+='<div class="notice amber mt">'+thisMonth.orders+" "+uxT("ordersThisMonth")+" · "+uxT("freeLimit")+
+  var freeProdN=activeProductCount(),freeCreditN=activeCreditCustomerCount();
+  if(freeLimitsApply()&&(freeProdN>=24||freeCreditN>=20)){
+    h+='<div class="notice amber mt">👑 '+
+      esc(limitFill(limitT("nearLimit"),{products:freeProdN,credit:freeCreditN}))+
       ' <a href="#" onclick="go(\'plans\');return false">'+t("plans")+"</a> — "+
       fmtPlanPrice("starter")+t("perMonth")+".</div>";
   }
@@ -2437,7 +2669,9 @@ function viewProducts(){
     return true;
   }).filter(function(p){return !q||(p.name+" "+(p.sku||"")+" "+(p.serial||"")+" "+(p.category||"")+" "+variantSearchText(p)+" "+condSearchText(p)).toLowerCase().indexOf(q)>=0;});
   var h='<div class="row between wrapflex"><div><h1>'+t("products")+'</h1><p class="small">'+
-    state.products.filter(function(p){return !p.archived;}).length+' '+t("active")+' · '+t("stockValue")+' '+
+    activeProductCount()+' '+t("active")+
+    (freeLimitsApply()?' · '+esc(limitFill(limitT("usageProducts"),{n:activeProductCount()})):"")+
+    ' · '+t("stockValue")+' '+
     fmt(state.products.filter(function(p){return !p.archived;}).reduce(function(s,p){return s+p.price*(p.stock||0);},0))+'</p></div>'+
     '<button class="btn primary" data-tour="add-product" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button></div>"+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
@@ -3062,6 +3296,7 @@ function sharpenPhotoPixels(d,w,h){
   }
 }
 function productForm(id){
+  if(!id&&!guardProductLimit()) return;
   var p=id?productById(id):null;
   ui.editId=id||null;
   _pfVariants=variantsOf(p);
@@ -3105,6 +3340,7 @@ function saveProduct(){
   var name=val("pf_name"), price=parseMoney(val("pf_price"));
   if(!name){toast("Enter a product name");return;}
   if(price<=0){toast("Enter a price above 0");return;}
+  if(!ui.editId&&!guardProductLimit())return;
   var stockRaw=val("pf_stock"), cond=pfCollectCondition();
   var data={name:name,price:price,stock:stockRaw===""?null:Math.max(0,parseInt(stockRaw,10)||0),
     sku:val("pf_sku"),serial:val("pf_serial"),description:val("pf_desc"),category:val("pf_cat").slice(0,40),
@@ -3116,7 +3352,12 @@ function saveProduct(){
   else state.products.unshift(Object.assign({id:uid(),archived:false,createdAt:Date.now()},data));
   save(); closeModal(); render(); toast("Product saved ✓");
 }
-function toggleArchive(id){ var p=productById(id); p.archived=!p.archived; save(); closeModal(); render(); toast(p.archived?"Archived":"Back in catalogue"); }
+function toggleArchive(id){
+  var p=productById(id); if(!p)return;
+  if(p.archived&&!guardProductLimit())return; /* unarchiving adds an active product */
+  p.archived=!p.archived; save(); closeModal(); render();
+  toast(p.archived?"Archived":"Back in catalogue");
+}
 function deleteProduct(id){
   confirmSheet("Delete product?","Past orders keep their own copy of the item. This only removes it from your catalogue.","Delete",function(){
     state.products=state.products.filter(function(p){return p.id!==id;}); save(); render(); toast("Deleted");
@@ -4269,6 +4510,49 @@ function sbEnsureSession(){
     .then(function(data){ var s2=sbSaveSession(data); if(!s2)throw new Error(sbT("sessionExpired")); return s2; },
           function(e){ sbClearSession(); throw new Error(sbT("sessionExpired")); });
 }
+/* Activated-plan refresh for a published shop. The founder activates
+   paid plans in Supabase after verifying payment; this only reads
+   that subscription back so limits/footer follow the real plan.
+   It never activates anything itself: a failed read (offline, RLS)
+   keeps the plan recorded on this phone, and an empty result only
+   downgrades a plan previously synced from this same business. */
+var _planSync={at:0,busy:false,key:""};
+function sbMaybeSyncPlan(force){
+  var sess=sbSession(),bizId=state.cloud&&state.cloud.businessId;
+  if(!state.biz||state.biz.demo||!sess||!bizId) return Promise.resolve(false);
+  if(state.cloud.ownerId&&state.cloud.ownerId!==sess.user.id)
+    return Promise.resolve(false);
+  var key=bizId+":"+sess.user.id;
+  if(_planSync.busy) return Promise.resolve(false);
+  if(!force&&_planSync.key===key&&Date.now()-_planSync.at<60000)
+    return Promise.resolve(false);
+  _planSync.busy=true; _planSync.key=key; _planSync.at=Date.now();
+  return sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/subscriptions?select=plan,status,current_period_end,created_at"+
+      "&business_id=eq."+encodeURIComponent(bizId)+
+      "&status=in.(active,trialing,past_due)&order=created_at.desc&limit=1",
+      {token:s.access_token});
+  }).then(function(rows){
+    var sub=rows&&rows[0],plan="free";
+    if(sub&&["starter","business","premium"].indexOf(sub.plan)>=0){
+      var end=sub.current_period_end?Date.parse(sub.current_period_end):0;
+      if(!end||end>=Date.now()) plan=sub.plan;
+    }
+    if(!sub&&!(state.planSource==="cloud"&&state.planBusinessId===bizId))
+      return false; /* no cloud plan recorded: keep the local plan */
+    var changed=currentPlanId()!==plan;
+    state.plan=plan; state.planSource="cloud"; state.planBusinessId=bizId;
+    state.planSyncedAt=Date.now(); save();
+    if(changed&&!$("modal").innerHTML&&!$("limitModal").innerHTML) render();
+    return changed;
+  }).catch(function(){ return false; })
+  .then(function(changed){ _planSync.busy=false; return changed; });
+}
+function sbRefreshPlan(){
+  sbMaybeSyncPlan(true).then(function(){
+    render(); toast(t("currentPlan")+": "+planName(currentPlanId()));
+  });
+}
 function sbSetStatus(msg){
   ["sb_status","sb_status_sheet"].forEach(function(id){
     var st=$(id); if(st) st.textContent=msg||""; });
@@ -4611,6 +4895,7 @@ function sbPublish(){
     toast(sbT("publishedOk").replace("{n}",items.length)+
       (variantsDropped?"\n"+sbT("variantsSqlNote"):"")+
       (conditionDropped?"\n"+sbT("conditionSqlNote"):""));
+    sbMaybeSyncPlan(true);
     sbLoadMarket(true);
   })
   .catch(function(e){
@@ -5759,13 +6044,26 @@ function saveOrder(){
     var miss=variantMissing(d.items[vi],d.items[vi]);
     if(miss){ toast(varT(miss==="colour"?"colourReq":"sizeReq")+" — "+d.items[vi].name); return; }
   }
-  var customerId=null, customerName=t("walkIn");
+  var orderStatus=val("of_status")||"completed";
+  var creditCustomerId=null, creditName="", creditPhone="";
   if(d.customerId==="__new"){
-    var nm=val("of_newname"); if(!nm){toast("Enter the new customer name");return;}
+    creditName=val("of_newname"); if(!creditName){toast("Enter the new customer name");return;}
     if(!checkPhoneField("of_newphone",bizCountryCode()))return;
-    var nc={id:uid(),name:nm,phone:normalizePhone(val("of_newphone"),bizCountryCode()),email:"",address:"",notes:"",createdAt:Date.now()};
-    state.customers.unshift(nc); customerId=nc.id; customerName=nm;
-  } else if(d.customerId){ customerId=d.customerId; var c=customerById(customerId); customerName=c?c.name:customerName; }
+    creditPhone=normalizePhone(val("of_newphone"),bizCountryCode());
+  } else if(d.customerId){
+    creditCustomerId=d.customerId;
+    var c0=customerById(creditCustomerId);
+    creditName=c0?c0.name:""; creditPhone=c0?(c0.phone||""):"";
+  }
+  /* Paid sales are always unlimited. Only a new open balance for a
+     customer who is not already in credit counts toward the Free cap. */
+  if(tt.balance>0&&orderStatus!=="cancelled"&&
+     !guardCreditCustomer(creditCustomerId,creditName,creditPhone)) return;
+  var customerId=creditCustomerId, customerName=creditName||t("walkIn");
+  if(d.customerId==="__new"){
+    var nc={id:uid(),name:creditName,phone:creditPhone,email:"",address:"",notes:"",createdAt:Date.now()};
+    state.customers.unshift(nc); customerId=nc.id; customerName=creditName;
+  }
   var o={id:uid(),receiptNo:nextReceiptNo(),customerId:customerId,customerName:customerName,
     items:d.items.map(function(i){return {productId:i.productId,name:i.name,price:i.price,qty:i.qty,serial:i.serial||"",
       colour:i.colour||null,size:i.size||"",
@@ -5774,7 +6072,7 @@ function saveOrder(){
       conditionNote:normCondition(i).note};}),
     discount:d.discount,amountPaid:tt.paid,method:val("of_method")||"cash",
     provider:val("of_method")==="mobile"?val("of_provider"):"",ref:val("of_ref"),
-    status:val("of_status")||"completed",payStatus:tt.paid>=tt.total?"paid":tt.paid>0?"partial":"unpaid",
+    status:orderStatus,payStatus:tt.paid>=tt.total?"paid":tt.paid>0?"partial":"unpaid",
     warrantyMonths:Math.max(0,parseInt(val("of_war"),10)||0),serial:val("of_serial"),
     docType:d.docType==="invoice"?"invoice":"receipt",
     dueDate:(tt.balance>0&&val("of_due"))?new Date(val("of_due")+"T12:00:00").getTime():null,
@@ -5832,10 +6130,26 @@ function methodLabel(o){
   var prov=o.provider==="Other mobile money"?t("otherMobile"):o.provider;
   return base+(prov?" · "+prov:"");
 }
-function setOrderStatus(id,s){ var o=orderById(id); o.status=s; applyStock(o); save(); orderDetail(id); toast("Status: "+s); }
+function setOrderStatus(id,s){
+  var o=orderById(id); if(!o)return;
+  if(s!=="cancelled"&&o.payStatus!=="refunded"&&orderBalance(o)>0){
+    var cust=o.customerId?customerById(o.customerId):null;
+    if(!guardCreditCustomer(o.customerId,cust?cust.name:o.customerName,
+        cust?(cust.phone||""):"","order",id,function(){orderDetail(id);})) return;
+  }
+  o.status=s; applyStock(o); save(); orderDetail(id); toast("Status: "+s);
+}
 function setPayStatus(id,s){
-  var o=orderById(id);
-  var before=o.amountPaid||0;
+  var o=orderById(id); if(!o)return;
+  var before=o.amountPaid||0,total=orderTotal(o);
+  var nextPaid=s==="paid"?total:s==="unpaid"?0:
+    s==="partial"?(before>=total?0:before):before;
+  var nextBalance=s==="refunded"?0:Math.max(0,total-nextPaid);
+  if(o.status!=="cancelled"&&nextBalance>0){
+    var cust2=o.customerId?customerById(o.customerId):null;
+    if(!guardCreditCustomer(o.customerId,cust2?cust2.name:o.customerName,
+        cust2?(cust2.phone||""):"","order",id,function(){orderDetail(id);})) return;
+  }
   if(s==="paid"){o.amountPaid=orderTotal(o);o.payStatus="paid";}
   else if(s==="unpaid"){o.amountPaid=0;o.payStatus="unpaid";}
   else if(s==="refunded"){o.payStatus="refunded";}
@@ -6220,7 +6534,7 @@ function receiptDetail(id,justCreated){
     (inv&&invoiceTerms()?'<p class="terms">'+esc(invoiceTerms())+"</p>":"")+
     '<div class="dashed"></div><div class="qrbox">'+qrSvg(payload,docLabel(o)+" QR proof")+"</div>"+
     '<p class="small muted" style="text-align:center">'+t("scanVerify")+' '+esc(o.receiptNo)+"<br>"+esc(b.footer||t("thankYou"))+
-    "<br>"+t("issuedWith")+" · "+t("tagline")+"</p></div>";
+    (showPoweredByFooter()?'<br><span class="poweredby">'+esc(POWERED_BY_FOOTER)+"</span>":"")+"</p></div>";
   var controls='<div class="doccontrols noprint">'+
     '<div class="seg docseg" role="group" aria-label="'+esc(t("docType"))+'">'+
     '<button type="button" class="'+(!inv?"on":"")+'" onclick="setDocType(\''+o.id+'\',\'receipt\')">🧾 '+t("receipt")+'</button>'+
@@ -6264,7 +6578,8 @@ function receiptText(o){
     "\n"+t("payment")+": "+methodLabel(o)+(o.ref?" · "+t("reference")+" "+o.ref:"")+
     (w?"\n🛡️ "+t("warranty")+" "+t("until").toLowerCase()+" "+fmtDay(w.expiry)+(w.serial?" · S/N "+w.serial:""):"")+
     (inv&&invoiceTerms()?"\n_"+invoiceTerms()+"_":"")+
-    "\n"+(state.biz.footer||t("thankYou"))+"\n— via Sama Biz";
+    "\n"+(state.biz.footer||t("thankYou"))+
+    (showPoweredByFooter()?"\n"+POWERED_BY_FOOTER:"");
 }
 
 /* ---- built-in PDF writer (no CDN) ---- */
@@ -6375,16 +6690,18 @@ function buildPdf(title,lines,qrPayload,opts){
         img,ini,imgSize,imgX} one table row (img = index into
         opts.images, ini = initials box when there is no photo)
        {rule:"blue"|"strong"|"light",space,gap} horizontal rule
-     opts: {image:{bytes,w,h}, images:[{bytes,w,h}], indentLines} —
-     image is the business logo (/Im1), drawn next to the first
-     indentLines lines (business name block) and again small beside any
-     line flagged logoThumb (the warranty); images are extra embedded
-     pictures (product photos, /Im2, /Im3, ...). */
+     opts: {image:{bytes,w,h}, images:[{bytes,w,h}], indentLines,
+     brand, footerText} — image is the business logo (/Im1), drawn
+     next to the first indentLines lines (business name block) and
+     again small beside any line flagged logoThumb (the warranty);
+     images are extra embedded pictures (product photos, /Im2, ...).
+     brand:false removes the Sama Biz page header (paid/demo receipts);
+     footerText is centred after the QR proof (Free receipt footer). */
   opts=opts||{};
   var image=opts.image||null, extraImages=opts.images||[];
   var indentLines=image?(opts.indentLines||0):0;
   var PW=595.28,PH=841.89,M=48,W=PW-M*2,R=PW-M;
-  var pages=[[]], y=86;
+  var pages=[[]], y=opts.brand===false?72:86;
   function put(s){pages[pages.length-1].push(s);}
   /* Helvetica character widths (units/1000) for right/centre alignment */
   var CHAR_W={" ":278,"!":278,'"':355,"#":556,"$":556,"%":889,"&":667,"'":222,
@@ -6419,14 +6736,15 @@ function buildPdf(title,lines,qrPayload,opts){
   }
   function drawLogo(boxX,boxYTop,boxW,boxH){ drawImage(image,"Im1",boxX,boxYTop,boxW,boxH); }
   function header(){
+    if(opts.brand===false) return;
     put("0.08 0.34 0.69 rg 0 "+(PH-46)+" "+PW+" 46 re f");
     text("Sama Biz",M,30,14,true,"1 1 1");
     var tag=t("tagline");
     text(tag,PW-M-tag.length*4.6,30,9,false,"0.85 0.91 1");
   }
-  function newPage(){ pages.push([]); header(); y=86; }
+  function newPage(){ pages.push([]); header(); y=opts.brand===false?72:86; }
   header();
-  if(image) drawLogo(M,64,54,54); /* beside the business name */
+  if(image) drawLogo(M,y-22,54,54); /* beside the business name */
   lines.forEach(function(ln,li){
     var size=ln.size||11.5, lead=ln.space||size*1.55;
     if(ln.rule){
@@ -6506,6 +6824,11 @@ function buildPdf(title,lines,qrPayload,opts){
       var cap=t("scanVerify"); text(cap,PW/2-cap.length*2.7,qy+qs+20,9.5,true,"0.08 0.34 0.69");
       y=qy+qs+40;
     }catch(e){}
+  }
+  if(opts.footerText){
+    if(y+24>PH-44) newPage();
+    text(opts.footerText,(PW-textWidth(opts.footerText,10,true))/2,y+8,10,true,"0.08 0.34 0.69");
+    y+=28;
   }
   var objs=[],offsets=[];
   function obj(body){objs.push(body);return objs.length;}
@@ -6651,8 +6974,10 @@ function receiptPdfBlob(o,imgs){
   if(inv&&invoiceTerms())
     lines.push({t:invoiceTerms(),size:10,italic:true,color:MUTED,align:"center",space:14,gap:2});
   lines.push({t:b.footer||t("thankYou"),size:11,align:"center",color:MUTED,space:14});
+  var powered=showPoweredByFooter();
   return buildPdf(docLabel(o)+" "+o.receiptNo,lines,receiptPayload(o),
-    {image:logoImg,images:thumbs,indentLines:indentLines});
+    {image:logoImg,images:thumbs,indentLines:indentLines,
+     brand:powered,footerText:powered?POWERED_BY_FOOTER:""});
 }
 function receiptFileName(o){
   return "sama-biz-"+(docTypeOf(o)==="invoice"?"invoice":"receipt")+"-"+o.receiptNo+".pdf";
@@ -6887,24 +7212,23 @@ function planFeatures(id){
   return uxT("feat"+id.charAt(0).toUpperCase()+id.slice(1));
 }
 function viewPlans(){
-  var n=new Date();
-  var monthOrders=state.orders.filter(function(o){var d=new Date(o.createdAt);
-    return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()&&o.status!=="cancelled";}).length;
-  var pct=Math.min(100,Math.round(monthOrders/30*100));
+  if(typeof sbMaybeSyncPlan==="function") sbMaybeSyncPlan();
+  var planId=currentPlanId();
   var cfg=activeCountry();
   var otherCur=planCurrency()==="XOF"?"GMD":"XOF";
   var providers=cfg.code==="SN"?"Wave · Orange Money":"Wave · Afrimoney · QMoney";
   var h="<h1>👑 "+t("plans")+" "+cfg.flag+'</h1><p class="small">'+
     esc(t("plansSub").replace("{cur}",planCurrency()==="XOF"?"francs CFA (FCFA)":"dalasi (GMD)"))+"</p>"+
     '<div class="card mt"><div class="row between wrapflex"><b>'+t("currentPlan")+": "+
-    esc(planName(state.plan))+" — "+fmtPlanPrice(state.plan)+t("perMonth")+
+    esc(planName(planId))+" — "+fmtPlanPrice(planId)+t("perMonth")+
     '</b><span class="pill green">✓ '+t("currentPlan")+"</span></div>"+
-    '<p class="small mt8">'+monthOrders+" "+uxT("ordersThisMonth")+
-    (state.plan==="free"?" · "+uxT("freeLimit"):"")+"</p>"+
-    (state.plan==="free"?'<div class="meter'+(pct>=80?" hot":"")+'"><i style="width:'+pct+'%"></i></div>':"")+
-    '<p class="small mt8">ℹ️ '+uxT("currentPlanNote")+"</p></div>"+
+    freeUsageHtml()+
+    '<p class="small mt8">ℹ️ '+uxT("currentPlanNote")+"</p>"+
+    (typeof sbSession==="function"&&sbSession()&&state.cloud&&state.cloud.businessId&&!isDemoBiz()
+      ?'<button class="btn sm mt8" onclick="sbRefreshPlan()">↻ '+esc(limitT("refreshPlan"))+"</button>":"")+
+    "</div>"+
     '<div class="plangrid mt">'+PLANS.map(function(p){
-      var cur2=state.plan===p.id;
+      var cur2=planId===p.id;
       return '<div class="card plan'+(p.pop?" pop":"")+(cur2?" current":"")+'">'+
         (cur2?'<span class="pill green" style="position:absolute;top:14px;right:14px">✓ '+t("currentPlan")+"</span>"
              :p.pop?'<span class="pill" style="position:absolute;top:14px;right:14px">'+uxT("popular")+"</span>":"")+
@@ -6940,8 +7264,13 @@ function viewPlans(){
 }
 function choosePlan(id){
   if(id==="free"){
-    confirmSheet(uxT("switchFree"),uxT("currentPlanNote"),uxT("switchFree"),function(){
-      state.plan="free"; save(); render(); toast(planName("free"));
+    if(state.planSource==="cloud"&&isPaidPlan()){
+      openSheet(uxT("switchFree"),"<p>"+esc(limitT("cloudPlanNote"))+"</p>"+
+        '<button class="btn primary block mt" onclick="closeModal()">'+t("understood")+"</button>");
+      return;
+    }
+    confirmSheet(uxT("switchFree"),limitT("switchFreeNote"),uxT("switchFree"),function(){
+      state.plan="free"; state.planSource="local"; save(); render(); toast(planName("free"));
     });
     return;
   }
@@ -7886,6 +8215,11 @@ function payGenerate(){
   }
   if(_pay.customerPhone&&!checkPhoneField("pay_custphone",bizCountryCode()))return;
   if(_pay.customerPhone)_pay.customerPhone=normalizePhone(_pay.customerPhone,bizCountryCode());
+  /* Collecting in full is always unlimited; collecting part of a new
+     sale creates credit, so it follows the same Free cap. Collecting
+     against an existing balance (linked order) is a repayment. */
+  if(!o&&_pay.items.length&&_pay.amount<payTotalToPay()&&
+     !guardCreditCustomer(null,_pay.customerName||"",_pay.customerPhone||""))return;
   if(!_pay.ref)_pay.ref=o?o.receiptNo:payGenRef();
   save();
   _pay.step="qr"; render(); window.scrollTo(0,0);
@@ -9940,7 +10274,7 @@ function debtTotals(){
   var overdue=open.filter(debtIsOverdue);
   return {open:open,total:open.reduce(function(s,e){return s+e.remaining;},0),
     overdueTotal:overdue.reduce(function(s,e){return s+e.remaining;},0),
-    overdueCount:overdue.length,customers:open.length};
+    overdueCount:overdue.length,customers:activeCreditCustomerCount()};
 }
 function debtDuePill(e){
   if(e.remaining<=0)return '<span class="pill green">✓ '+stkT("fSettled")+"</span>";
@@ -9954,10 +10288,13 @@ function viewDebts(){
   var tot=debtTotals();
   var filters=[["all",t("all")],["overdue",stkT("fOverdue")],["order",stkT("fOrders")],
     ["manual",stkT("fManual")],["settled",stkT("fSettled")]];
-  var h='<div class="row between wrapflex"><div><h1>📒 '+stkT("debts")+'</h1><p class="small">'+stkT("debtsSub")+"</p></div>"+
+  var h='<div class="row between wrapflex"><div><h1>📒 '+stkT("debts")+'</h1><p class="small">'+stkT("debtsSub")+
+    (freeLimitsApply()?' · '+esc(limitFill(limitT("usageCredit"),{n:tot.customers})):"")+"</p></div>"+
     '<button class="btn primary" onclick="debtForm()">'+icon("plus")+stkT("addDebt")+"</button></div>";
   h+='<div class="grid stats mt">'+
-    stat(stkT("totalOwed"),fmt(tot.total),stkFill(stkT("debtorsN"),{n:tot.customers}),tot.total>0?"warn":"good")+
+    stat(stkT("totalOwed"),fmt(tot.total),
+      freeLimitsApply()?limitFill(limitT("usageCredit"),{n:tot.customers})
+        :stkFill(stkT("debtorsN"),{n:tot.customers}),tot.total>0?"warn":"good")+
     stat(stkT("overdue"),fmt(tot.overdueTotal),tot.overdueCount+" · "+stkT("fOverdue"),tot.overdueTotal>0?"warn":"")+
     "</div>";
   h+='<div class="chips mt">'+filters.map(function(f){
@@ -10164,6 +10501,8 @@ function saveDebt(){
   if(_debtEditId){
     var d=debtById(_debtEditId); if(!d)return;
     if(amount<manualDebtPaid(d)){toast(stkT("paidTooMuch"));return;}
+    if(amount-manualDebtPaid(d)>0&&
+       !guardCreditCustomer(custId||null,name,phone,"manual",d.id))return;
     d.customerId=custId||null; d.customerName=name; d.phone=phone;
     d.amount=amount; d.date=date; d.dueDate=due; d.note=note;
     save(); render(); debtDetail("manual",d.id); toast(stkT("debtSaved"));
@@ -10171,6 +10510,7 @@ function saveDebt(){
   }
   var paid=parseMoney(val("df_paid"));
   if(paid>amount){toast(stkT("paidTooMuch"));return;}
+  if(amount-paid>0&&!guardCreditCustomer(custId||null,name,phone))return;
   var nd={id:uid(),customerId:custId||null,customerName:name,phone:phone,
     amount:amount,initialPaid:paid,date:date,dueDate:due,note:note,
     repayments:[],createdAt:Date.now()};
