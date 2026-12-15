@@ -812,7 +812,7 @@ body.tour-open{padding-bottom:430px}
 .sb-welcome.sm{margin:0 0 12px;padding:10px 14px}
 .sb-welcome-art{flex:none;width:150px;height:80px;color:var(--sb-accent,#1557B0)}
 .sb-welcome.sm .sb-welcome-art{width:118px;height:63px}
-.sb-welcome .sb-p1{color:#1557B0}.sb-welcome .sb-p2{color:#E85D9E}.sb-welcome .sb-p3{color:#1FA855}
+.sb-welcome .sb-p1{color:#1557B0}.sb-welcome .sb-p2{color:#E85D9E}.sb-welcome .sb-p3{color:#1FA855}.sb-welcome .sb-p4{color:#8A4FB0}
 .sb-welcome .sb-steam{color:#FF8A00}
 .sb-welcome-art svg{width:100%;height:100%;display:block;overflow:visible}
 .sb-welcome-txt{min-width:0}
@@ -825,6 +825,13 @@ body.tour-open{padding-bottom:430px}
 .sb-welcome .sb-p2{animation:sbPop .7s cubic-bezier(.2,.9,.3,1.4) .22s both,sbFloatLoop 2.6s ease-in-out 1.02s infinite alternate}
 .sb-welcome .sb-p3{animation:sbPop .7s cubic-bezier(.2,.9,.3,1.4) .39s both,sbFloatLoop 2.6s ease-in-out 1.19s infinite alternate}
 .sb-welcome .sb-steam{animation:sbSteam 1.6s ease-in-out .15s infinite alternate}
+.sb-welcome .sb-p4{animation:sbPop .7s cubic-bezier(.2,.9,.3,1.4) .56s both,sbFloatLoop 2.6s ease-in-out 1.36s infinite alternate}
+/* v40 beauty/cosmetics: pink banner + twinkling sparkles (wife asked for cosmetics girls will love) */
+.sb-welcome.sb-cat-beauty{background:linear-gradient(120deg,#FFF0F6,#FFE0EE 55%,#F1E6FF);border-color:#E85D9E}
+.sb-welcome.sb-dash.sb-cat-beauty{background:linear-gradient(120deg,#FFF0F6,#FFD9EA 55%,#EFE0FF);background-size:200% 200%;border-color:#E85D9E}
+.sb-welcome .sb-twinkle{color:#F2A007;transform-origin:center;animation:sbTwinkle 1.3s ease-in-out infinite alternate}
+.sb-welcome .sb-twinkle.d2{animation-delay:.45s}.sb-welcome .sb-twinkle.d3{animation-delay:.9s}
+@keyframes sbTwinkle{from{opacity:.35;transform:scale(.7) rotate(-10deg)}to{opacity:1;transform:scale(1.2) rotate(12deg)}}
 @keyframes sbPop{0%{opacity:0;transform:translateY(16px) scale(.6)}60%{opacity:1;transform:translateY(-6px) scale(1.08)}100%{opacity:1;transform:none}}
 @keyframes sbFloatLoop{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-7px) rotate(1.5deg)}}
 .sb-welcome.sb-static,.sb-welcome.sb-static *{animation:none!important}
@@ -2975,7 +2982,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v39";
+var SB_VERSION="v40";
 function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -5799,7 +5806,7 @@ function sbCatOf(product,biz){
   var c=String(product.category||"").toLowerCase();
   if(/access|écout|ecout|chargeur|coque|power|casque|montre|watch|earbud|cable|câble/.test(c)) return "accessories";
   if(/cloth|mode|vêtement|vetement|wax|bazin|robe|boubou|chauss|sneaker|fashion/.test(c)) return "clothing";
-  if(/beaut|cosm|parfum|maquillage|cheveux|hair|soap|savon|huile/.test(c)) return "beauty";
+  if(/beaut|beauté|beaute|cosm|parfum|maquillage|makeup|rouge|vernis|ongle|nail|mascara|gloss|cheveux|hair|perruque|soap|savon|huile|crème|creme|shampo|karité|karite|lotion|baume/.test(c)) return "beauty";
   if(/electr|téléphone|telephone|phone|smartphone|ordinateur|tv|informatique/.test(c)) return "electronics";
   var bc=biz&&biz.category;
   if(bc==="clothing_fashion") return "clothing";
@@ -11621,9 +11628,9 @@ function sbAnimCatOf(text){
   if(c==="beauty_cosmetics") return "beauty";
   if(/restaurant|bakery|boulangerie|patisserie|fast.?food|traiteur|pizza|burger|thiieb|dibi|cafe|coffee|croissant|gateau|\bcake\b|\bpain\b|\bbread\b/.test(c)) return "restaurant";
   if(/grocery|epicerie|alimentaire|supermarche|provisions|fruits?|legumes?|vegetables?|mangue|banane|oignon|tomate|\briz\b|\brice\b|marche alimentaire/.test(c)) return "grocery";
-  if(/beaut|cosmet|parfum|perfume|maquillage|lipstick|rouge a levres|cheveux|\bhair\b|\bwig\b|perruque|savon|\bsoap\b|skincare|ongles|huile capillaire/.test(c)) return "beauty";
+  if(/beaut|beaute|cosmet|parfum|perfume|maquillage|makeup|make-up|lipstick|rouge a levres|vernis|nail|mascara|eyeliner|gloss|fond de teint|poudre|blush|cheveux|hair|wig|perruque|meches|tresses|braid|savon|soap|skincare|peau|skin|ongles|huile capillaire|karite|shea|shampo|creme|lotion|baume|henne|henna|kohl|deodorant|gel douche/.test(c)) return "beauty";
   if(/fashion|\bmode\b|clothing|vetement|\brobe\b|boubou|\bwax\b|bazin|chaussure|\bshoes?\b|sneaker|\bsac\b|\bbags?\b|bijou|textile/.test(c)) return "fashion";
-  if(/electronic|accessoir|accessories|\bphone\b|telephone|smartphone|ecouteur|headphone|casque|montre|\bwatch\b|\btv\b|ordinateur|laptop|chargeur|coque|informatique/.test(c)) return "electronics";
+  if(/electronic|electronique|accessoir|accessories|\bphone\b|telephone|smartphone|ecouteur|headphone|casque|montre|\bwatch\b|\btv\b|ordinateur|laptop|chargeur|coque|informatique/.test(c)) return "electronics";
   return "general";
 }
 function sbAnimDominantCat(bizCat,items){
@@ -11631,24 +11638,24 @@ function sbAnimDominantCat(bizCat,items){
   function add(cat,w){ if(cat&&cat!=="general"){ score[cat]=(score[cat]||0)+w;
     if(score[cat]>bestN){ bestN=score[cat]; best=cat; } } }
   add(sbAnimCatOf(bizCat),3);
-  (items||[]).forEach(function(it){ add(sbAnimCatOf((it&&(it.catLabel||it.cat))||""),1); });
+  (items||[]).forEach(function(it){ add(sbAnimCatOf(it?((it.catLabel||it.cat||it.category||"")+" "+(it.n||it.name||"")):""),1); });
   return best;
 }
 var SB_ANIM_TXT={
  en:{electronics:["Welcome! Phones & tech","Browse, add to cart, order on WhatsApp."],
-     beauty:["Welcome! Beauty & care","Browse, add to cart, order on WhatsApp."],
+     beauty:["Welcome! Beauty & cosmetics 💄","Lipstick, perfume, nail polish & makeup — order on WhatsApp."],
      fashion:["Welcome! Style for every day","Browse, add to cart, order on WhatsApp."],
      grocery:["Welcome! Fresh & everyday essentials","Browse, add to cart, order on WhatsApp."],
      restaurant:["Welcome! Tasty & fresh","Browse, add to cart, order on WhatsApp."],
      general:["Welcome! Happy shopping","Browse, add to cart, order on WhatsApp."]},
  fr:{electronics:["Bienvenue ! Téléphones & tech","Parcourez, ajoutez au panier, commandez sur WhatsApp."],
-     beauty:["Bienvenue ! Beauté & soins","Parcourez, ajoutez au panier, commandez sur WhatsApp."],
+     beauty:["Bienvenue ! Beauté & cosmétiques 💄","Rouge à lèvres, parfum, vernis & maquillage — commandez sur WhatsApp."],
      fashion:["Bienvenue ! Le style au quotidien","Parcourez, ajoutez au panier, commandez sur WhatsApp."],
      grocery:["Bienvenue ! Frais & produits du quotidien","Parcourez, ajoutez au panier, commandez sur WhatsApp."],
      restaurant:["Bienvenue ! Bon & frais","Parcourez, ajoutez au panier, commandez sur WhatsApp."],
      general:["Bienvenue ! Bon shopping","Parcourez, ajoutez au panier, commandez sur WhatsApp."]},
  wo:{electronics:["Dalal ak jàmm ! Telefon ak tech","Xool, yokk ci panier bi, commande ci WhatsApp."],
-     beauty:["Dalal ak jàmm ! Beauté ak soins","Xool, yokk ci panier bi, commande ci WhatsApp."],
+     beauty:["Dalal ak jàmm ! Beauté & cosmétiques 💄","Rouge à lèvres, parfum, vernis ak maquillage — commande ci WhatsApp."],
      fashion:["Dalal ak jàmm ! Style bu bés bu nekk","Xool, yokk ci panier bi, commande ci WhatsApp."],
      grocery:["Dalal ak jàmm ! Produits yu bees","Xool, yokk ci panier bi, commande ci WhatsApp."],
      restaurant:["Dalal ak jàmm ! Lu neex, lu bees","Xool, yokk ci panier bi, commande ci WhatsApp."],
@@ -11661,9 +11668,14 @@ function sbAnimSvg(cat){
    electronics:'<g class="sb-p1"><rect x="8" y="10" width="24" height="44" rx="5" '+f+'/><rect x="8" y="10" width="24" height="44" rx="5" '+a+'/><line x1="16" y1="47" x2="24" y2="47" '+a+'/></g>'+
      '<g class="sb-p2"><path d="M46 40v-8a13 13 0 0 1 26 0v8" '+a+'/><rect x="42" y="38" width="9" height="15" rx="4" '+f+'/><rect x="67" y="38" width="9" height="15" rx="4" '+f+'/></g>'+
      '<g class="sb-p3"><rect x="90" y="6" width="12" height="12" rx="3" '+a+'/><rect x="90" y="46" width="12" height="12" rx="3" '+a+'/><circle cx="96" cy="32" r="14" '+f+'/><circle cx="96" cy="32" r="14" '+a+'/><path d="M96 24v8l6 4" '+a+'/></g>',
-   beauty:'<g class="sb-p1"><rect x="16" y="26" width="26" height="30" rx="6" '+f+'/><rect x="16" y="26" width="26" height="30" rx="6" '+a+'/><rect x="23" y="16" width="12" height="10" rx="2" '+a+'/><circle cx="29" cy="41" r="6" '+a+'/></g>'+
-     '<g class="sb-p2"><path d="M62 56V34h16v22z" '+f+'/><path d="M62 56V34h16v22zM65 34V22l10-6v18" '+a+'/></g>'+
-     '<g class="sb-p3"><path d="M94 14l2.5 6.5L103 23l-6.5 2.5L94 32l-2.5-6.5L85 23l6.5-2.5z" '+a+'/><circle cx="104" cy="44" r="3" fill="currentColor"/></g>',
+   /* v40 cosmetics: perfume bottle, lipstick, nail polish, makeup compact + brush, sparkles */
+   beauty:'<g class="sb-p1"><circle cx="8" cy="8" r="1.8" fill="currentColor"/><circle cx="15" cy="5" r="1.4" fill="currentColor"/><circle cx="4" cy="15" r="1.4" fill="currentColor"/><rect x="14" y="12" width="10" height="8" rx="2" fill="#F2A007"/><rect x="7" y="20" width="24" height="36" rx="7" fill="#F7B8D0" opacity=".85"/><rect x="7" y="20" width="24" height="36" rx="7" '+a+'/><path d="M19 46c-4-3.2-6-5.4-6-8a3.4 3.4 0 0 1 6-2.2A3.4 3.4 0 0 1 25 38c0 2.6-2 4.8-6 8z" fill="#E85D9E"/></g>'+
+     '<g class="sb-p2"><path d="M42 30V16l9-6v20z" fill="#D81B60"/><path d="M42 30V16l9-6v20z" '+a+'/><rect x="40" y="30" width="13" height="6" fill="#F2A007"/><rect x="39" y="36" width="15" height="20" rx="2" fill="#3A2456"/><rect x="39" y="36" width="15" height="20" rx="2" '+a+'/></g>'+
+     '<g class="sb-p3"><rect x="66" y="8" width="9" height="18" rx="3" fill="#3A2456"/><path d="M70.5 26v7" '+a+'/><path d="M58 38c0-3 2-5 5-5h15c3 0 5 2 5 5v13c0 3-2 5-5 5H63c-3 0-5-2-5-5z" fill="#F48FB1" opacity=".9"/><path d="M58 38c0-3 2-5 5-5h15c3 0 5 2 5 5v13c0 3-2 5-5 5H63c-3 0-5-2-5-5z" '+a+'/><path d="M64 40v9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>'+
+     '<g class="sb-p4"><circle cx="99" cy="40" r="15" fill="#F8BBD0"/><circle cx="99" cy="40" r="15" '+a+'/><circle cx="99" cy="40" r="9" fill="#F48FB1"/><circle cx="99" cy="40" r="9" '+a+'/><path d="M108 14l6 14" '+a+'/><path d="M106 8c3-3 8-2 9 2 1 4-2 7-5 8l-4-10z" fill="#C98A5E"/></g>'+
+     '<g class="sb-twinkle"><path d="M34 6l1.6 4L40 11.6l-4.4 1.6L34 17l-1.6-3.8L28 11.6l4.4-1.6z" fill="currentColor"/></g>'+
+     '<g class="sb-twinkle d2"><path d="M90 52l1.3 3.2 3.2 1.3-3.2 1.3L90 61l-1.3-3.2-3.2-1.3 3.2-1.3z" fill="currentColor"/></g>'+
+     '<g class="sb-twinkle d3"><path d="M55 4l1.2 3 3 1.2-3 1.2L55 12.4l-1.2-3-3-1.2 3-1.2z" fill="currentColor"/></g>',
    fashion:'<g class="sb-p1"><path d="M6 44c10 0 16-2 22-8l8-8 6 6c6 4 12 6 18 6v8H6z" '+f+'/><path d="M6 44c10 0 16-2 22-8l8-8 6 6c6 4 12 6 18 6v8H6zM6 52h54" '+a+'/></g>'+
      '<g class="sb-p2"><path d="M74 24h26l4 32H70z" '+f+'/><path d="M74 24h26l4 32H70zM80 24v-4a7 7 0 0 1 14 0v4" '+a+'/></g>'+
      '<g class="sb-p3"><path d="M34 8l8-4 8 4 6 8-7 4v16H35V20l-7-4z" '+a+'/></g>',
@@ -11699,10 +11711,16 @@ var SB_DASH_TXT={
  en:["Your shop is alive!","This animated welcome greets customers in your shop and the Marché."],
  fr:["Votre boutique s'anime !","Cet accueil animé accueille vos clientes dans votre boutique et le Marché."],
  wo:["Sa boutique dafa dund !","Accueil animé bii moo dalal sa clientes ci sa boutique ak Marché bi."]};
+var SB_DASH_BEAUTY_TXT={
+ en:["Your beauty shop is alive! 💄","Lipstick, perfume, nail polish & makeup greet your customers in your shop and the Marché."],
+ fr:["Votre boutique beauté s'anime ! 💄","Rouge à lèvres, parfum, vernis et maquillage accueillent vos clientes dans votre boutique et le Marché."],
+ wo:["Sa boutique beauté dafa dund ! 💄","Rouge à lèvres, parfum, vernis ak maquillage ñoo dalal sa clientes ci sa boutique ak Marché bi."]};
 function sbAnimDashHtml(){
-  var cat=sbAnimCatOf(state.biz?state.biz.category:"");
-  return sbAnimWelcomeHtml("dash:"+cat,cat,state.lang,false,
-    SB_DASH_TXT[state.lang]||SB_DASH_TXT.en,"sb-dash");
+  var cat=sbAnimDominantCat(state.biz?state.biz.category:"",
+    (typeof state!=="undefined"&&state.products)?state.products.filter(function(p){return !p.archived;}):[]);
+  var txt=(cat==="beauty")?(SB_DASH_BEAUTY_TXT[state.lang]||SB_DASH_BEAUTY_TXT.en)
+    :(SB_DASH_TXT[state.lang]||SB_DASH_TXT.en);
+  return sbAnimWelcomeHtml("dash:"+cat,cat,state.lang,false,txt,"sb-dash");
 }
 function sbAnimEmptyHtml(cat){
   cat=SB_ANIM_TXT.en[cat]?cat:"general";
@@ -11784,6 +11802,6 @@ document.addEventListener("click",function(ev){
 sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload39')){sessionStorage.setItem('sbSwReload39','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=39').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload40')){sessionStorage.setItem('sbSwReload40','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=40').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
