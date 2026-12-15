@@ -39,12 +39,12 @@ h2{font-size:24px;color:var(--navy);margin:34px 0 12px}h3{font-size:18px;color:v
 ul{padding-left:20px;margin:8px 0}li{margin:6px 0}ol li{margin:10px 0}
 .note{background:#EAF2FF;border:1px solid var(--line);border-radius:14px;padding:16px;margin:20px 0}
 details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:10px 0}summary{font-weight:700;color:var(--navy);cursor:pointer}
-footer{margin-top:48px;padding:26px 0 40px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}footer a{margin-right:14px}
+footer{margin-top:40px;padding:20px 0 calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--muted);font-size:14px}.footlinks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px}.footlinks a{display:inline-flex;align-items:center;min-height:36px;padding:4px 0}footer p{margin:0}@media(max-width:640px){footer{margin-top:28px;padding-top:16px;font-size:13.5px}.footlinks{gap:2px 14px}}
 @media(max-width:600px){h1{font-size:28px}.lead{font-size:17px}nav a{margin-left:10px}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="logo" href="/">Sama <span>Biz</span></a><nav><a href="/gambia/">Gambia</a><a href="/senegal/">Sénégal</a><a href="/pricing/">Pricing / Tarifs</a><a href="/faq/">FAQ</a><a href="/about/">About</a><a href="/contact/">Contact</a></nav></div></header>
+<header><div class="wrap"><a class="logo" href="/">Sama <span>Biz</span></a><nav><a href="/gambia/">Gambia</a><a href="/senegal/">Sénégal</a><a href="/pricing/">Tarifs</a><a href="/faq/">FAQ</a></nav></div></header>
 <main class="wrap">
 
 <section class="hero">
@@ -77,6 +77,6 @@ footer{margin-top:48px;padding:26px 0 40px;border-top:1px solid var(--line);colo
 <p>Aussi disponible pour <a href="/gambia/">les commerces en Gambie</a> (in English). Des questions ? Lisez la <a href="/faq/">FAQ</a>.</p>
 
 </main>
-<footer><div class="wrap"><p><a href="/">Open the app</a><a href="/gambia/">Sama Biz Gambia</a><a href="/senegal/">Sama Biz Sénégal</a><a href="/pricing/">Pricing / Tarifs</a><a href="/faq/">FAQ</a><a href="/about/">About / À propos</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy / Confidentialité</a><a href="/terms/">Terms / Conditions</a></p><p>Sama Biz — Your business, organised. Every order recorded. Every sale documented. Every customer remembered.</p></div></footer>
+<footer><div class="wrap"><nav class="footlinks" aria-label="Pied de page"><a href="/">Ouvrir l'app</a><a href="/gambia/">Sama Biz Gambia</a><a href="/senegal/">Sama Biz Sénégal</a><a href="/about/">À propos</a><a href="/contact/">Contact</a><a href="/pricing/">Tarifs</a><a href="/faq/">FAQ</a><a href="/privacy/">Confidentialité</a><a href="/terms/">Conditions générales</a></nav><p>Sama Biz — Votre commerce, bien organisé.</p></div></footer>
 </body>
 </html>

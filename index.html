@@ -43,7 +43,7 @@
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;padding-bottom:calc(98px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--blue)}
@@ -104,12 +104,16 @@ main{flex:1;min-width:0}
 .side a.on svg{color:var(--blue)}
 .side .newbtn{width:100%;margin:12px 0}
 /* bottom nav */
-nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;padding:6px 4px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-nav.bottom>*{min-width:0}nav.bottom a,nav.bottom button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;color:var(--muted);text-decoration:none;font-size:11.5px;font-weight:700;min-height:52px;border-radius:12px;padding:2px}
-nav.bottom svg{width:23px;height:23px}
-nav.bottom a.on{color:var(--blue)}
-nav.bottom .fab{background:var(--blue);color:#fff;width:56px;height:56px;border-radius:50%;margin:-20px auto 0;box-shadow:0 6px 18px rgba(21,87,176,.4);font-size:11px}
-nav.bottom .fab svg{width:26px;height:26px}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(11,36,71,.08);display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;gap:2px;align-items:end;padding:8px max(8px,env(safe-area-inset-left,0px)) calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) max(8px,env(safe-area-inset-right,0px))}
+nav.bottom>*{min-width:0}nav.bottom a,nav.bottom button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--muted);text-decoration:none;font-size:12px;line-height:1.15;font-weight:700;min-height:56px;min-width:44px;border-radius:12px;padding:4px 2px;text-align:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+nav.bottom a:active,nav.bottom button:active{background:var(--light)}
+nav.bottom a:focus-visible,nav.bottom button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+nav.bottom svg{width:23px;height:23px;flex:none}
+nav.bottom a.on,nav.bottom button.on{color:var(--blue)}
+nav.bottom .fab{background:var(--blue);color:#fff;width:60px;height:60px;min-height:60px;border-radius:50%;margin:-14px auto 0;padding:5px 4px;box-shadow:0 6px 18px rgba(21,87,176,.4);font-size:10.5px;line-height:1.1;font-weight:800}
+nav.bottom .fab:active{background:var(--blue2)}
+nav.bottom .fab svg{width:22px;height:22px}
+@media(max-width:360px){nav.bottom{grid-template-columns:1fr 1fr 64px 1fr 1fr;padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}nav.bottom a,nav.bottom button{font-size:11px}nav.bottom .fab{width:56px;height:56px;min-height:56px}}
 /* components */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 16px;min-height:46px;font-weight:750;text-decoration:none;font-size:15px}
 .btn svg{width:19px;height:19px;flex:none}
@@ -473,9 +477,15 @@ button.item{font:inherit;color:inherit}
 .trustRow{display:flex;gap:11px;align-items:flex-start}
 .trustRow .tic{flex:none;font-size:20px}
 .trustRow p{margin:0;font-size:15px}
-.welFooter{margin-top:22px;padding:18px 4px 6px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:14px}
-.welFooter nav{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;margin-bottom:8px}
-.welFooter a{font-weight:750;text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
+.welFooter{margin-top:20px;padding:16px 4px 4px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:14px;line-height:1.4}
+.welFooter nav{display:flex;flex-wrap:wrap;gap:2px 6px;justify-content:center}
+.welFooter a{font-weight:750;text-decoration:none;color:var(--blue);min-height:44px;padding:8px 10px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.welFooter a:active{background:var(--light)}
+.welFooter a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.welFooter nav.welCountries{gap:8px;margin:4px 0 10px}
+.welFooter nav.welCountries a{border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;background:var(--card);color:var(--navy)}
+.welFooter nav.welCountries a:active{border-color:var(--blue);background:var(--light)}
+@media(max-width:560px){.welFooter{margin-top:16px;padding:12px 2px 2px;font-size:13.5px}.welFooter a{padding:8px 8px;font-size:14px}.welFooter nav.welCountries a{padding:8px 13px}}
 /* Encaisser / collect payment (QR) */
 .paygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:640px){.paygrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -841,7 +851,7 @@ function val(id){ var e=$(id); return e ? e.value.trim() : ""; }
 var I18N = {
   en:{tagline:"Your business, organised.",home:"Home",products:"Products",customers:"Customers",orders:"Orders",
     reports:"Reports",receipts:"Receipts",warranties:"Warranties",catalogue:"Catalogue",plans:"Plans",settings:"Business & Settings",
-    newSale:"New sale",more:"More",dashboard:"Dashboard",totalSales:"Total sales",collected:"Collected",
+    newSale:"New sale",more:"More",mainNav:"Main navigation",dashboard:"Dashboard",totalSales:"Total sales",collected:"Collected",
     outstanding:"Outstanding",ordersN:"Orders",customersN:"Customers",recent:"Recent transactions",
     bestSellers:"Best sellers",addProduct:"Add product",addCustomer:"Add customer",search:"Search",
     today:"Today",d7:"7 days",d30:"30 days",custom:"Custom",save:"Save",cancel:"Cancel",delete:"Delete",
@@ -925,7 +935,7 @@ var I18N = {
     catPh:"e.g. Phones, Accessories, Shoes…",catHint:"Optional — customers can filter your shop by category."},
   fr:{tagline:"Votre commerce, bien organisé.",home:"Accueil",products:"Produits",customers:"Clients",orders:"Commandes",
     reports:"Rapports",receipts:"Reçus",warranties:"Garanties",catalogue:"Catalogue",plans:"Formules",settings:"Commerce & Réglages",
-    newSale:"Nouvelle vente",more:"Plus",dashboard:"Tableau de bord",totalSales:"Ventes totales",collected:"Encaissé",
+    newSale:"Nouvelle vente",more:"Plus",mainNav:"Navigation principale",dashboard:"Tableau de bord",totalSales:"Ventes totales",collected:"Encaissé",
     outstanding:"Reste à payer",ordersN:"Commandes",customersN:"Clients",recent:"Transactions récentes",
     bestSellers:"Meilleures ventes",addProduct:"Ajouter un produit",addCustomer:"Ajouter un client",search:"Rechercher",
     today:"Aujourd'hui",d7:"7 jours",d30:"30 jours",custom:"Personnalisé",save:"Enregistrer",cancel:"Annuler",delete:"Supprimer",
@@ -1009,7 +1019,7 @@ var I18N = {
     catPh:"ex. Téléphones, Accessoires, Chaussures…",catHint:"Optionnel — vos clients pourront filtrer votre boutique par catégorie."},
   wo:{tagline:"Sa biz, mu tegu.",home:"Kër",products:"Produits",customers:"Clients",orders:"Commandes",
     reports:"Rapports",receipts:"Reçus",warranties:"Garanties",catalogue:"Catalogue",plans:"Plans",settings:"Biz & Réglages",
-    newSale:"Jaay bu bees",more:"Yeneen",dashboard:"Tableau de bord",totalSales:"Jaay yépp",collected:"Xaalis bu ñu jot",
+    newSale:"Jaay bu bees",more:"Yeneen",mainNav:"Navigation bu mag",dashboard:"Tableau de bord",totalSales:"Jaay yépp",collected:"Xaalis bu ñu jot",
     outstanding:"Li des",ordersN:"Commandes",customersN:"Clients",recent:"Jaay yu mujj",
     bestSellers:"Li gën a jaay",addProduct:"Yokk produit",addCustomer:"Yokk client",search:"Seet",
     today:"Tay",d7:"7 fan",d30:"30 fan",custom:"Tànnal",save:"Aar",cancel:"Bàyyi",delete:"Far",
@@ -2639,11 +2649,12 @@ function render(){
         '<a href="#" class="'+(ui.view==="founder"?"on":"")+'" onclick="openFounder();return false">'+
         icon("crown")+esc(fdT("founder"))+"</a>" : "");
   var bn=[["home","home"],["products","box"],["orders","cart"]];
+  $("bottomnav").setAttribute("aria-label",t("mainNav"));
   $("bottomnav").innerHTML =
-    bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+t(n[0])+"</a>";}).join("")+
-    '<button class="fab" onclick="newOrder()" aria-label="'+t("newSale")+'">'+icon("plus")+t("newSale")+"</button>"+
-    '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" onclick="go(\'orders\');return false">'+icon("cart")+t("orders")+"</a>"+
-    '<button class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","closing","referral","founder"].indexOf(ui.view)>=0?"on":"")+'" onclick="moreSheet()">'+icon("dots")+t("more")+"</button>";
+    bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" aria-label="'+esc(t(n[0]))+'"'+(ui.view===n[0]?' aria-current="page"':"")+' onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+"<span>"+esc(t(n[0]))+"</span></a>";}).join("")+
+    '<button type="button" class="fab" onclick="newOrder()" aria-label="'+esc(t("newSale"))+'">'+icon("plus")+"<span>"+esc(t("newSale"))+"</span></button>"+
+    '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" aria-label="'+esc(t("orders"))+'"'+(ui.view==="orders"?' aria-current="page"':"")+' onclick="go(\'orders\');return false">'+icon("cart")+"<span>"+esc(t("orders"))+"</span></a>"+
+    '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","closing","referral","founder"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+"</span></button>";
   var v=$("view");
   if(ui.shop){
     $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
@@ -2786,7 +2797,8 @@ var WELCOME_I18N={
   trust:["💳 Payments go <b>directly to you</b> — cash, Wave, Orange Money, Afrimoney or QMoney. Sama Biz never holds your money and never asks for your PIN.",
          "📱 Your shop data is <b>saved on your phone</b>. Only the shop you choose to publish appears on the marketplace (hosted securely with Supabase).",
          "💾 Export a backup of your data anytime in Settings — it is your business, your records."],
-  about:"About",contact:"Contact & support",privacy:"Privacy",terms:"Terms",pricing:"Pricing",faq:"FAQ",
+  about:"About",contact:"Contact",privacy:"Privacy Policy",terms:"Terms",pricing:"Pricing",faq:"FAQ",
+  footerNav:"Sama Biz links",countryNav:"Sama Biz by country",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · For merchants in The Gambia and Senegal"},
  fr:{heroWhat:"Sama Biz est une application gratuite sur téléphone pour les commerçants du Sénégal 🇸🇳 et de Gambie 🇬🇲. Enregistrez vos ventes, suivez les crédits clients (leb), envoyez des reçus WhatsApp professionnels et publiez votre boutique — sans ordinateur, sans cahier papier.",
   startFree:"Commencer gratuitement",startFreeSub:"Créer un compte gratuit · sans carte",
@@ -2821,7 +2833,8 @@ var WELCOME_I18N={
   trust:["💳 Les paiements vont <b>directement chez vous</b> — espèces, Wave, Orange Money, Afrimoney ou QMoney. Sama Biz ne garde jamais votre argent et ne demande jamais votre PIN.",
          "📱 Les données de votre boutique sont <b>enregistrées sur votre téléphone</b>. Seule la boutique que vous choisissez de publier apparaît sur le marché (hébergée en sécurité avec Supabase).",
          "💾 Exportez une sauvegarde de vos données à tout moment dans les Réglages — c'est votre commerce, vos registres."],
-  about:"À propos",contact:"Contact & aide",privacy:"Confidentialité",terms:"Conditions",pricing:"Tarifs",faq:"FAQ",
+  about:"À propos",contact:"Contact",privacy:"Confidentialité",terms:"Conditions générales",pricing:"Tarifs",faq:"FAQ",
+  footerNav:"Liens Sama Biz",countryNav:"Sama Biz par pays",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Pour les commerçants de Gambie et du Sénégal"},
  wo:{heroWhat:"Sama Biz application gratuit la ci telefon ngir commerçants Sénégal 🇸🇳 ak Gambia 🇬🇲. Bind sa jaay, topp sa crédit client (leb), yónnee reçus WhatsApp yu rafet te publier sa boutique — soxlawoo ordinateur, soxlawoo kaye.",
   startFree:"Tambali gratuit",startFreeSub:"Sos compte gratuit · amul carte",
@@ -2856,7 +2869,8 @@ var WELCOME_I18N={
   trust:["💳 Paiements yi dem nañu <b>directement ci yaw</b> — espèces, Wave, Orange Money, Afrimoney walla QMoney. Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN.",
          "📱 Données sa boutique <b>des nañu ci sa telefon</b>. Boutique boo tànn publier rekk moo feeñ ci marché bi (Supabase moo ko héberger).",
          "💾 Mën nga exporter sauvegarde sa données saa yu nekk ci Réglages — sa biz la, sa registres lañu."],
-  about:"À propos",contact:"Contact ak jàppale",privacy:"Confidentialité",terms:"Conditions",pricing:"Tarifs",faq:"FAQ",
+  about:"Ci mbiru Sama Biz",contact:"Jokko ak ñun",privacy:"Sutura données",terms:"Sàrtu jëfandikoo",pricing:"Njég yi",faq:"Laaj ak tontu",
+  footerNav:"Liens Sama Biz",countryNav:"Sama Biz ci réew mu nekk",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
@@ -2904,13 +2918,16 @@ function welcomePricingTrustHtml(){
     esc(welT("seePricing"))+"</b></a></p></div>";
   h+='<div class="card mt"><h2>🛡️ '+esc(welT("trustTitle"))+'</h2><div class="trustList">'+
     welT("trust").map(function(x){return '<div class="trustRow"><p>'+x+"</p></div>";}).join("")+"</div></div>";
-  h+='<footer class="welFooter"><nav>'+
+  h+='<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
     '<a href="https://getsamabiz.com/about/" target="_blank" rel="noopener">'+esc(welT("about"))+"</a>"+
     '<a href="https://getsamabiz.com/contact/" target="_blank" rel="noopener">'+esc(welT("contact"))+"</a>"+
     '<a href="https://getsamabiz.com/pricing/" target="_blank" rel="noopener">'+esc(welT("pricing"))+"</a>"+
     '<a href="https://getsamabiz.com/faq/" target="_blank" rel="noopener">'+esc(welT("faq"))+"</a>"+
     '<a href="https://getsamabiz.com/privacy/" target="_blank" rel="noopener">'+esc(welT("privacy"))+"</a>"+
     '<a href="https://getsamabiz.com/terms/" target="_blank" rel="noopener">'+esc(welT("terms"))+"</a>"+
+    '</nav><nav class="welCountries" aria-label="'+esc(welT("countryNav"))+'">'+
+    '<a href="https://getsamabiz.com/gambia/" target="_blank" rel="noopener">🇬🇲 Sama Biz Gambia</a>'+
+    '<a href="https://getsamabiz.com/senegal/" target="_blank" rel="noopener">🇸🇳 Sama Biz Sénégal</a>'+
     "</nav><div>"+esc(welT("footerNote"))+"</div></footer>";
   return h;
 }
@@ -11454,7 +11471,6 @@ fdForecastState();
 sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 </script>
-<footer style="text-align:center;padding:18px 12px 8px;font-size:13px"><a href="/gambia/">Sama Biz Gambia</a> · <a href="/senegal/">Sama Biz Sénégal</a> · <a href="/pricing/">Pricing / Tarifs</a> · <a href="/faq/">FAQ</a> · <a href="/about/">About</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></footer>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
 </body>
 </html>
