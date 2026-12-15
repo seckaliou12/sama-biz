@@ -949,7 +949,12 @@ var ui = {view:"home",dashFilter:"30",dashFrom:"",dashTo:"",prodQ:"",prodFilter:
   ordQ:"",ordFilter:"all",recQ:"",warQ:"",orderDraft:null,editId:null,
   repPeriod:"month",repFrom:"",repTo:"",debtQ:"",debtFilter:"all"};
 function load(){ try{ var s = localStorage.getItem(LS_KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
-function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ toast("Storage full — export a backup in Settings"); } }
+var _syncApplying=false;
+function save(){
+  if(!_syncApplying) state._syncAt=Date.now();
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ toast("Storage full — export a backup in Settings"); }
+  if(!_syncApplying&&typeof sbQueueSync==="function") sbQueueSync();
+}
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function $(id){ return document.getElementById(id); }
@@ -2982,7 +2987,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v40";
+var SB_VERSION="v41";
 function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -5093,7 +5098,7 @@ var CLOUD_I18N={
   googleSoon:"Google sign-in is being set up — use email below for now.",
   tooMany:"Too many emails sent — wait a few minutes and try again.",
   variantsSqlNote:"🎨 Colours/sizes are live in your shop & product links. To show them on the marketplace too, the Sama Biz team must run one small database update (sama-biz-variants.sql), then tap Update again.",
-  conditionSqlNote:"♻️ Neuf/Occasion is live in your shop & product links. To show it on the marketplace too, the Sama Biz team must run one small database update (sama-biz-condition.sql), then tap Update again."},
+  conditionSqlNote:"♻️ Neuf/Occasion is live in your shop & product links. To show it on the marketplace too, the Sama Biz team must run one small database update (sama-biz-condition.sql), then tap Update again.",syncTitle:"☁️ Cloud sync — same shop on phone & computer",syncOk:"✅ Synced {when}. Sign in with the same account on another phone or computer and your shop, products, customers and orders appear there.",syncPending:"⏳ Changes on this device are waiting to sync (offline or not sent yet). They are safe on this phone.",syncSetup:"⚠️ Cloud sync needs one small database update by the Sama Biz team (sama-biz-cloud-sync.sql). Until then, signing in on another device loads your published shop & products only — customers/orders stay on this phone.",syncNow:"☁️ Sync now",syncLoaded:"☁️ Your shop was loaded from your account ✓",syncConflict:"⚠️ This device and your account both have different shops — nothing was overwritten. Contact support before syncing.",syncNone:"Sign in, and your shop syncs to your account automatically."},
  fr:{title:"☁️ Compte commerçant & marché",sub:"Créez un compte gratuit, puis publiez votre boutique : les clients voient vos vrais produits sur le marché Sama Biz et commandent sur votre WhatsApp. Aucun compte n'est nécessaire pour utiliser Sama Biz sur ce téléphone — vos données restent ici dans tous les cas.",
   email:"E-mail",password:"Mot de passe",passwordHint:"Au moins 6 caractères. Ne le partagez jamais — Sama Biz ne vous le demandera jamais sur WhatsApp.",
   signIn:"Se connecter",signUp:"Créer un compte gratuit",forgot:"Mot de passe oublié ?",signOut:"Se déconnecter",
@@ -5140,7 +5145,7 @@ var CLOUD_I18N={
   googleSoon:"La connexion Google est en cours de configuration — utilisez l'e-mail ci-dessous pour l'instant.",
   tooMany:"Trop d'e-mails envoyés — attendez quelques minutes et réessayez.",
   variantsSqlNote:"🎨 Les couleurs/tailles sont actives dans votre boutique et vos liens produit. Pour les afficher aussi sur le marché, l'équipe Sama Biz doit lancer une petite mise à jour de la base (sama-biz-variants.sql), puis touchez Mettre à jour.",
-  conditionSqlNote:"♻️ Neuf/Occasion est actif dans votre boutique et vos liens produit. Pour l'afficher aussi sur le marché, l'équipe Sama Biz doit lancer une petite mise à jour de la base (sama-biz-condition.sql), puis touchez Mettre à jour."},
+  conditionSqlNote:"♻️ Neuf/Occasion est actif dans votre boutique et vos liens produit. Pour l'afficher aussi sur le marché, l'équipe Sama Biz doit lancer une petite mise à jour de la base (sama-biz-condition.sql), puis touchez Mettre à jour.",syncTitle:"☁️ Synchronisation — même boutique sur téléphone & ordinateur",syncOk:"✅ Synchronisé {when}. Connectez-vous avec le même compte sur un autre téléphone ou ordinateur : votre boutique, produits, clients et commandes y apparaissent.",syncPending:"⏳ Des changements sur cet appareil attendent la synchronisation (hors ligne ou pas encore envoyés). Ils sont en sécurité sur ce téléphone.",syncSetup:"⚠️ La synchronisation complète demande une petite mise à jour de la base par l’équipe Sama Biz (sama-biz-cloud-sync.sql). En attendant, la connexion sur un autre appareil charge seulement votre boutique publiée et ses produits — clients/commandes restent sur ce téléphone.",syncNow:"☁️ Synchroniser",syncLoaded:"☁️ Votre boutique a été chargée depuis votre compte ✓",syncConflict:"⚠️ Cet appareil et votre compte ont deux boutiques différentes — rien n’a été écrasé. Contactez le support avant de synchroniser.",syncNone:"Connectez-vous : votre boutique se synchronise automatiquement sur votre compte."},
  wo:{title:"☁️ Compte commerçant & marché bi",sub:"Sos compte bu gratuit, ginnaaw bi publier sa boutique : clients yi dinañu gis sa produits yu dëgg ci marché Sama Biz te commande ci sa WhatsApp. Amul compte bu ñu soxla ngir jëfandikoo Sama Biz ci telefon bii — sa données des nañu fii.",
   email:"E-mail",password:"Mot de passe",passwordHint:"Au moins 6 caractères. Bul ko séddale mukk — Sama Biz du la ko laaj mukk ci WhatsApp.",
   signIn:"Dugg",signUp:"Sos compte gratuit",forgot:"Fàtte nga sa mot de passe ?",signOut:"Génn",
@@ -5187,7 +5192,7 @@ var CLOUD_I18N={
   googleSoon:"Connexion Google bi ñu ngi ko tegal — jëfandikoo e-mail bi ci suuf léegi.",
   tooMany:"E-mail yu bare yónnee nañu — xaaral ay simili te jéemaat.",
   variantsSqlNote:"🎨 Couleurs/tailles yi am nañu ci sa boutique ak sa liens produit. Ngir won leen ci marché bi itam, équipe Sama Biz war na def benn mise à jour bu ndaw (sama-biz-variants.sql), ginnaaw bi tëral Yeesal.",
-  conditionSqlNote:"♻️ Bees/Jëfandikoo nañu ko am na ci sa boutique ak sa liens produit. Ngir won ko ci marché bi itam, équipe Sama Biz war na def benn mise à jour bu ndaw (sama-biz-condition.sql), ginnaaw bi tëral Yeesal."}
+  conditionSqlNote:"♻️ Bees/Jëfandikoo nañu ko am na ci sa boutique ak sa liens produit. Ngir won ko ci marché bi itam, équipe Sama Biz war na def benn mise à jour bu ndaw (sama-biz-condition.sql), ginnaaw bi tëral Yeesal.",syncTitle:"☁️ Synchronisation — boutique bi ci telefon ak ordinateur",syncOk:"✅ Synchronisé {when}. Dugg ak compte bi ci beneen telefon walla ordinateur : sa boutique, produits, clients ak commandes dinañu feeñ fa.",syncPending:"⏳ Changements yi ci appareil bii dañuy xaar synchronisation. Ñu ngi ci sa telefon.",syncSetup:"⚠️ Synchronisation bu mat bi soxla na mise à jour bu ndaw (sama-biz-cloud-sync.sql). Léegi, dugg ci beneen appareil dina yebbi sa boutique bu publier ak produits yi rekk.",syncNow:"☁️ Synchroniser léegi",syncLoaded:"☁️ Sa boutique yebbi nañu ko ci sa compte ✓",syncConflict:"⚠️ Appareil bii ak sa compte am nañu ñaari boutique yu wuute — dara écraséwul.",syncNone:"Dugg : sa boutique dina synchroniser ci sa compte."}
 };
 function sbT(k){ var d=CLOUD_I18N[state.lang]||CLOUD_I18N.en; return d[k]||CLOUD_I18N.en[k]||k; }
 function sbSession(){
@@ -5306,7 +5311,9 @@ function sbCreds(){
   return {email:email,password:pass};
 }
 function sbAfterAuth(sess){
-  return sbUpsertProfile(sess).catch(function(){ return null; }).then(function(){
+  return sbUpsertProfile(sess).catch(function(){ return null; })
+  .then(function(){ return sbSyncPull(); })
+  .then(function(){
     sbSetBusy(false); closeModal(); render(); toast(sbT("welcome"));
   });
 }
@@ -5422,7 +5429,9 @@ function sbHandleAuthReturn(){
     user:{id:claims.sub||"",email:claims.email||""}});
   if(state.biz){ ui.view="settings"; ui.landing=null; ui.shop=null; ui.market=null; }
   if(sess&&sess.user.id){
-    sbUpsertProfile(sess).catch(function(){ return null; });
+    sbUpsertProfile(sess).catch(function(){ return null; })
+      .then(function(){ return sbSyncPull(); })
+      .then(function(){ render(); });
     setTimeout(function(){ render(); toast(sbT("welcome")); },60);
   } else {
     /* Token without readable claims: ask the server who it belongs to. */
@@ -5430,7 +5439,8 @@ function sbHandleAuthReturn(){
       var s2=sbSaveSession({access_token:params.access_token,
         refresh_token:params.refresh_token||"",
         expires_in:parseInt(params.expires_in,10)||3600,user:u||{}});
-      if(s2) sbUpsertProfile(s2).catch(function(){ return null; });
+      if(s2) sbUpsertProfile(s2).catch(function(){ return null; })
+        .then(function(){ return sbSyncPull(); }).then(function(){ render(); });
       render(); toast(sbT("welcome"));
     },function(){ toast(sbT("failed").replace("{msg}",sbT("sessionExpired"))); });
   }
@@ -5637,6 +5647,219 @@ function sbPublish(){
     toast(sbT("failed").replace("{msg}",e.message));
   });
 }
+
+/* ---- cloud sync: whole merchant state <-> merchant_sync row ----
+   One private row per account (RLS: owner only). Local data stays
+   the offline source of truth; every save() queues a debounced push,
+   sign-in / app load pulls. Conflict = last write wins by _syncAt.
+   Until sama-biz-cloud-sync.sql is run, the table 404s: we fall back
+   to loading the published business+products on a fresh device and
+   say so honestly in the UI. Demo shops never sync. */
+var SYNC_LS="samaBiz.sync.v1";
+var _sync={busy:false,timer:null,tableMissing:false,lastError:""};
+function sbSyncMeta(){ try{ return JSON.parse(localStorage.getItem(SYNC_LS)||"{}")||{}; }catch(e){ return {}; } }
+function sbSyncMetaSave(m){ try{ localStorage.setItem(SYNC_LS,JSON.stringify(m)); }catch(e){} }
+function sbSyncEligible(){
+  var sess=sbSession();
+  if(!sess||!state.biz||state.biz.demo) return null;
+  if(state.cloud&&state.cloud.ownerId&&state.cloud.ownerId!==sess.user.id) return null;
+  return sess;
+}
+function sbQueueSync(){
+  var sess=sbSyncEligible(); if(!sess) return;
+  var m=sbSyncMeta(); m.ownerId=sess.user.id; m.dirty=true; m.dirtyAt=state._syncAt||Date.now();
+  sbSyncMetaSave(m);
+  if(_sync.timer) clearTimeout(_sync.timer);
+  _sync.timer=setTimeout(function(){ sbSyncPush(); },2500);
+}
+function sbSyncClone(){
+  var c=JSON.parse(JSON.stringify(state));
+  return c;
+}
+function sbSyncShrink(c){
+  /* Photos are 800px JPEGs; thumb them for sync so pushes stay light
+     on slow connections. The original stays on this phone. */
+  var jobs=[];
+  function shrink(obj,key,maxDim){
+    var v=obj&&obj[key];
+    if(typeof v==="string"&&v.indexOf("data:image/")===0&&v.length>60000){
+      jobs.push(sbThumbData(v,maxDim,0.7).then(function(t){ obj[key]=t||""; }));
+    }
+  }
+  (c.products||[]).forEach(function(pr){ shrink(pr,"photo",480); });
+  if(c.biz) shrink(c.biz,"logo",256);
+  return Promise.all(jobs).then(function(){
+    var json=JSON.stringify(c);
+    if(json.length>3500000){ /* hard cap: drop product photos, keep data */
+      (c.products||[]).forEach(function(pr){ if(pr.photo&&pr.photo.length>20000) pr.photo=""; });
+    }
+    return c;
+  });
+}
+function sbSyncIsTableMissing(e){
+  var m=String(e&&e.message||"").toLowerCase();
+  return e&&(e.status===404||m.indexOf("merchant_sync")>=0||m.indexOf("schema cache")>=0||m.indexOf("pgrst205")>=0);
+}
+function sbSyncPush(force){
+  var sess=sbSyncEligible();
+  if(!sess) return Promise.resolve(false);
+  if(_sync.busy&&!force) return Promise.resolve(false);
+  var m=sbSyncMeta();
+  if(!force&&!m.dirty) return Promise.resolve(false);
+  _sync.busy=true;
+  var snapshotAt=state._syncAt||Date.now();
+  return sbEnsureSession().then(function(s){
+    return sbSyncShrink(sbSyncClone()).then(function(data){
+      data._syncAt=snapshotAt;
+      return sbFetch("/rest/v1/merchant_sync?on_conflict=owner_id",
+        {method:"POST",token:s.access_token,
+         prefer:"resolution=merge-duplicates,return=minimal",
+         body:{owner_id:s.user.id,data:data,updated_at:new Date(snapshotAt).toISOString()}});
+    });
+  }).then(function(){
+    _sync.tableMissing=false; _sync.lastError="";
+    var m2=sbSyncMeta(); m2.ownerId=sess.user.id; m2.lastSyncAt=Date.now();
+    if((state._syncAt||0)<=snapshotAt) m2.dirty=false;
+    sbSyncMetaSave(m2); _sync.busy=false;
+    if(m2.dirty) sbQueueSync();
+    return true;
+  }).catch(function(e){
+    _sync.busy=false;
+    if(sbSyncIsTableMissing(e)) _sync.tableMissing=true;
+    _sync.lastError=e.message||"";
+    return false; /* dirty flag stays: retried on next save/online/sign-in */
+  });
+}
+function sbSyncApply(data){
+  if(!data||!data.biz||data.biz.demo) return false;
+  var keepLang=state.lang;
+  _syncApplying=true;
+  state=data;
+  if(!Array.isArray(state.products))state.products=[];
+  if(!Array.isArray(state.customers))state.customers=[];
+  if(!Array.isArray(state.orders))state.orders=[];
+  if(!Array.isArray(state.warranties))state.warranties=[];
+  if(keepLang) state.lang=keepLang;
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){}
+  _syncApplying=false;
+  return true;
+}
+function sbSyncPull(manual){
+  var sess=sbSession();
+  if(!sess) return Promise.resolve(false);
+  if(state.biz&&!state.biz.demo&&state.cloud&&state.cloud.ownerId&&
+     state.cloud.ownerId!==sess.user.id) return Promise.resolve(false);
+  return sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/merchant_sync?select=data,updated_at&owner_id=eq."+
+      encodeURIComponent(s.user.id)+"&limit=1",{token:s.access_token});
+  }).then(function(rows){
+    _sync.tableMissing=false;
+    var row=rows&&rows[0];
+    if(!row||!row.data){
+      /* No cloud copy yet: this device becomes the source. */
+      if(sbSyncEligible()){ var m=sbSyncMeta(); m.dirty=true; sbSyncMetaSave(m); return sbSyncPush(true); }
+      return false;
+    }
+    var cloudAt=row.data._syncAt||Date.parse(row.updated_at)||0;
+    var localAt=state._syncAt||0;
+    var localReal=!!(state.biz&&!state.biz.demo);
+    var meta=sbSyncMeta(), firstLink=meta.ownerId!==sess.user.id;
+    if(localReal&&row.data.biz&&
+       String(state.biz.name||"").toLowerCase()!==String(row.data.biz.name||"").toLowerCase()&&
+       (state.orders||[]).length&&(row.data.orders||[]).length){
+      _sync.lastError="conflict";
+      if(manual) toast(sbT("syncConflict"));
+      render(); return false;
+    }
+    if(!localReal||cloudAt>localAt||(firstLink&&!(state.orders||[]).length)){
+      if(sbSyncApply(row.data)){
+        var m2=sbSyncMeta(); m2.ownerId=sess.user.id; m2.dirty=false;
+        m2.lastSyncAt=Date.now(); sbSyncMetaSave(m2);
+        ui.view="home"; render(); toast(sbT("syncLoaded"));
+        if(typeof sbMaybeSyncPlan==="function") sbMaybeSyncPlan(true);
+        return true;
+      }
+      return false;
+    }
+    if(localAt>cloudAt){ var m3=sbSyncMeta(); m3.dirty=true; sbSyncMetaSave(m3); return sbSyncPush(true); }
+    var m4=sbSyncMeta(); m4.ownerId=sess.user.id; m4.dirty=false; m4.lastSyncAt=Date.now(); sbSyncMetaSave(m4);
+    return true;
+  }).catch(function(e){
+    if(sbSyncIsTableMissing(e)){
+      _sync.tableMissing=true;
+      return sbSyncFallbackLoad(sess);
+    }
+    _sync.lastError=e.message||"";
+    return false;
+  });
+}
+/* Pre-SQL fallback: a fresh device signing in gets the published
+   shop + products from the existing tables (customers/orders are
+   not stored there, so they cannot load until cloud sync is on). */
+function sbSyncFallbackLoad(sess){
+  if(state.biz&&!state.biz.demo) return Promise.resolve(false);
+  return sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/businesses?select=*&owner_id=eq."+
+      encodeURIComponent(s.user.id)+"&order=updated_at.desc&limit=1",{token:s.access_token})
+    .then(function(rows){
+      var b=rows&&rows[0]; if(!b) return false;
+      return sbFetch("/rest/v1/products?select=*&business_id=eq."+
+        encodeURIComponent(b.id)+"&order=created_at.asc&limit=500",{token:s.access_token})
+      .then(function(prods){
+        var catRev={electronics:"electronics",clothing_fashion:"clothing",
+          beauty_cosmetics:"beauty",other:"other"};
+        var cur=b.currency_code==="XOF"?"XOF":"GMD";
+        var data={biz:{name:b.name,category:catRev[b.category]||"other",
+            country:cur==="XOF"?"SN":"GM",phone:b.phone||"",whatsapp:b.whatsapp||b.phone||"",
+            address:b.address||"",description:b.description||"",currency:cur,
+            footer:b.receipt_footer||"",logo:b.logo_url||"",
+            social:(b.social_links&&b.social_links.social)||"",
+            publicPhone:!!(b.phone||b.whatsapp),publicAddress:!!b.address,
+            createdAt:Date.parse(b.created_at)||Date.now()},
+          products:(prods||[]).map(function(pr){
+            return {id:uid(),name:pr.name,description:pr.description||"",
+              category:pr.category||"",price:pr.price_minor||0,sku:pr.sku||"",
+              stock:pr.stock_quantity,photo:pr.image_url||"",
+              variants:pr.variants||null,
+              condition:pr.condition||"new",conditionGrade:pr.condition_grade||"",
+              conditionNote:pr.condition_note||"",archived:!!pr.is_archived,
+              createdAt:Date.parse(pr.created_at)||Date.now()};}),
+          customers:[],orders:[],warranties:[],debts:[],closings:[],payments:[],
+          seq:0,lang:state.lang,plan:state.plan||"free",
+          cloud:{businessId:b.id,slug:b.slug,published:!!b.is_public,
+            lastSync:Date.now(),productIds:{},ownerId:sess.user.id,
+            publishedCount:(prods||[]).length}};
+        (prods||[]).forEach(function(pr,i){ data.cloud.productIds[data.products[i].id]=pr.id; });
+        if(sbSyncApply(data)){ ui.view="home"; render(); toast(sbT("syncLoaded")); return true; }
+        return false;
+      });
+    });
+  }).catch(function(){ return false; });
+}
+function sbSyncNow(){
+  sbSetBusy(true);
+  sbSyncPull(true).then(function(){
+    return sbSyncPush(true);
+  }).then(function(){
+    sbSetBusy(false); render();
+    toast(_sync.tableMissing?sbT("syncSetup"):sbT("syncOk").replace("{when}",fmtDate(Date.now())));
+  });
+}
+function sbSyncStatusHtml(){
+  var sess=sbSession(); if(!sess) return "";
+  var m=sbSyncMeta(),msg;
+  if(_sync.lastError==="conflict") msg=sbT("syncConflict");
+  else if(_sync.tableMissing) msg=sbT("syncSetup");
+  else if(m.dirty) msg=sbT("syncPending");
+  else if(m.lastSyncAt) msg=sbT("syncOk").replace("{when}",fmtDate(m.lastSyncAt));
+  else msg=sbT("syncNone");
+  return '<p class="notice'+(_sync.tableMissing||_sync.lastError==="conflict"?" amber":" green")+'">'+
+    "<b>"+sbT("syncTitle")+"</b><br>"+esc(msg)+"</p>"+
+    '<button class="btn block sbbtn mt8" onclick="sbSyncNow()">'+sbT("syncNow")+"</button>";
+}
+window.addEventListener("online",function(){
+  var m=sbSyncMeta(); if(m.dirty) sbSyncPush();
+});
 function sbUnpublish(){
   if(_sbBusy)return;
   confirmSheet(sbT("confirmUnpublish"),sbT("confirmUnpublishMsg"),sbT("unpublish"),function(){
@@ -5721,6 +5944,7 @@ function accountSheetHtml(sess){
       '<button class="btn primary big block sbbtn mt" onclick="sbPublish()">'+
         (live?sbT("update"):sbT("publish"))+"</button>";
   }
+  h+=sbSyncStatusHtml();
   h+='<div class="row mt8 wrapflex"><button class="btn grow sbbtn" onclick="openMarket()">'+sbT("viewMarket")+"</button>"+
     (b?'<button class="btn grow sbbtn" onclick="closeModal();go(\'settings\')">'+t("settings")+"</button>":"")+
     '<button class="btn grow sbbtn" onclick="sbSignOut()">'+sbT("signOut")+"</button></div>"+
@@ -5750,6 +5974,7 @@ function cloudCardHtml(){
         ? '<p class="notice amber">'+sbT("noWaWarn")+"</p>":"")+
       '<button class="btn primary big block sbbtn" onclick="sbPublish()"'+(b&&b.demo?" disabled":"")+">"+
         (live?sbT("update"):sbT("publish"))+"</button>"+
+      sbSyncStatusHtml()+
       '<div class="row mt8 wrapflex"><button class="btn grow sbbtn" onclick="openMarket()">'+sbT("viewMarket")+"</button>"+
       (live?'<button class="btn grow sbbtn" onclick="sbUnpublish()">'+sbT("unpublish")+"</button>":"")+
       '<button class="btn grow sbbtn" onclick="sbSignOut()">'+sbT("signOut")+"</button></div>";
@@ -11801,7 +12026,8 @@ document.addEventListener("click",function(ev){
 
 sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
+if(sbSession()) setTimeout(function(){ sbSyncPull(); },800);
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload40')){sessionStorage.setItem('sbSwReload40','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=40').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload41')){sessionStorage.setItem('sbSwReload40','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=41').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
