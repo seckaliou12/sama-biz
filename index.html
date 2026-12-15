@@ -602,6 +602,48 @@ input[type=color]{width:58px;height:48px;border:1.5px solid var(--line);border-r
 .plan .limit{font-size:13px;font-weight:750;color:var(--navy);background:var(--light);border-radius:10px;padding:8px 11px;margin-top:11px}
 .plan.current{border:2px solid var(--green)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* guided tour for new merchants (4 simple steps) */
+body.tour-open{padding-bottom:430px}
+.tourwrap{position:fixed;inset:0;z-index:65;background:rgba(6,20,40,.45);display:flex;align-items:flex-end;justify-content:center}
+.tourcard{background:var(--card);width:100%;max-width:580px;max-height:78dvh;overflow-y:auto;border-radius:26px 26px 0 0;
+  padding:20px 20px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  box-shadow:0 -10px 44px rgba(6,20,40,.35)}
+@media(min-width:700px){.tourwrap{align-items:center;padding:20px}.tourcard{border-radius:26px}}
+.tourtop{display:flex;align-items:center;gap:12px}
+.tourstepn{font-size:13px;font-weight:850;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.tourdots{display:flex;gap:7px;margin-left:auto}
+.tourdot{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.tourdot.on{background:var(--blue);transform:scale(1.25)}
+.tourdot.done{background:var(--green)}
+.touricon{width:72px;height:72px;border-radius:22px;background:var(--light);display:grid;place-items:center;
+  font-size:38px;margin:16px 0 10px}
+.tourcard h2{font-size:29px;line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+.tourcard .tourbody{font-size:19px;line-height:1.5;color:var(--ink);margin:0 0 18px}
+.tourbtns{display:flex;gap:10px;align-items:stretch}
+.tourbtns .btn{min-height:58px;font-size:18px;border-radius:16px}
+.tourbtns .btn.primary{flex:1;font-weight:900}
+.tourdo{width:100%;min-height:52px;font-size:17px;border-radius:16px;margin-top:10px}
+.tour-hl{position:relative!important;z-index:66!important;pointer-events:none!important;
+  outline:4px solid #FFB020!important;outline-offset:3px;border-radius:14px;
+  box-shadow:0 0 0 8px rgba(255,176,32,.28),0 14px 34px rgba(6,20,40,.35)!important;
+  animation:tourpulse 1.4s ease-in-out infinite}
+@keyframes tourpulse{0%,100%{box-shadow:0 0 0 5px rgba(255,176,32,.35),0 14px 34px rgba(6,20,40,.35)}
+  50%{box-shadow:0 0 0 13px rgba(255,176,32,.12),0 14px 34px rgba(6,20,40,.35)}}
+@media(prefers-reduced-motion:reduce){.tour-hl{animation:none}}
+/* empty dashboard: 3 big actions only */
+.bigactions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px}
+@media(min-width:760px){.bigactions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bigact{display:flex;align-items:center;gap:16px;text-align:left;width:100%;min-height:104px;
+  background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;color:var(--ink);box-shadow:var(--shadow)}
+.bigact:active{border-color:var(--blue);background:var(--light)}
+.bigact .bic{width:60px;height:60px;flex:none;border-radius:18px;background:var(--light);
+  display:grid;place-items:center;font-size:31px}
+.bigact .bt{display:block;font-size:21px;font-weight:900;color:var(--navy);line-height:1.2}
+.bigact .bs{display:block;font-size:15px;color:var(--muted);line-height:1.35;margin-top:3px}
+.bigact.primary{background:var(--blue);border-color:var(--blue)}
+.bigact.primary .bic{background:rgba(255,255,255,.18)}
+.bigact.primary .bt{color:#fff}
+.bigact.primary .bs{color:#D9E9FF}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media print{
   header.top,nav.bottom,nav.side,.noprint{display:none!important}
@@ -634,6 +676,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 <nav class="bottom" id="bottomnav"></nav>
 <div id="modal"></div>
+<div id="tourModal"></div>
 <div id="cropModal"></div>
 <div id="shareModal"></div>
 <div id="toast" role="status"></div>
@@ -856,6 +899,7 @@ function setLang(l){
   if(ui.shop&&ui.shop.ok){ ui.shop.data.lang=l; render(); return; } /* customer shop: switch shop language only */
   if(typeof captureObDraft==="function") captureObDraft();
   state.lang=l; save(); render();
+  if(typeof _tourStep!=="undefined"&&_tourStep>=0&&typeof showTourStep==="function") showTourStep();
 }
 
 
@@ -1535,7 +1579,8 @@ var ICONS={
  qr:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 13.5h3v3h-3zM20.5 13.5v.01M13.5 20.5v.01M17.5 17.5h3v3h-3z"/>',
  book:'<path d="M5 3h13a1 1 0 0 1 1 1v17H6a2 2 0 0 1-2-2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/><path d="M9 7h6"/>',
  moon:'<path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/>',
- gift:'<rect x="3.5" y="8" width="17" height="4"/><path d="M5.5 12v9h13v-9M12 8v13"/><path d="M12 8a3 3 0 1 1 3-3c0 2-3 3-3 3zM12 8a3 3 0 1 0-3-3c0 2 3 3 3 3z"/>'
+ gift:'<rect x="3.5" y="8" width="17" height="4"/><path d="M5.5 12v9h13v-9M12 8v13"/><path d="M12 8a3 3 0 1 1 3-3c0 2-3 3-3 3zM12 8a3 3 0 1 0-3-3c0 2 3 3 3 3z"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4A2.5 2.5 0 1 1 12 12.3V14"/><path d="M12 17.4h.01"/>'
 };
 function icon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+'</svg>'; }
 
@@ -1756,6 +1801,142 @@ function quickReceipt(){
   if(state.orders.length) go("receipts"); else newOrder();
 }
 
+/* ---- guided tour for new merchants: 4 simple steps ----
+   Shown once automatically the first time a merchant reaches the
+   dashboard (state.tourSeen), skippable, replayable anytime from
+   the dashboard Guide button, the More sheet or the side nav.
+   Each step opens the real screen and highlights the real button. */
+var TOUR_I18N={
+ en:{guide:"Guide",guideSub:"4 simple steps — watch the guide again",
+  stepOf:"Step {i} of 4",skip:"Skip",next:"Next →",back:"← Back",finish:"Finish ✓",
+  doNow:"Do it now",publishShort:"Publish my shop",
+  emptyTitle:"Start here — 3 things only",
+  emptySub:"Do these in order. Everything else can wait.",
+  s1t:"Add your product",s1b:"Tap “Add product” — the button with the orange border. Put a photo, the name and the price. That is all.",
+  s1s:"Photo, name, price",
+  s2t:"Make a sale",s2b:"Tap “New sale” — the button with the orange border. Choose the product, choose the customer, then save.",
+  s2s:"Choose product + customer",
+  s3t:"Send the receipt",s3b:"After a sale, open the receipt and tap WhatsApp. Your customer gets a clean receipt.",
+  s3s:"Receipt on WhatsApp",
+  s4t:"Publish your shop",s4b:"Create a free account, then tap Publish my shop. Customers can find you and order on WhatsApp.",
+  s4s:"Customers find you"},
+ fr:{guide:"Guide",guideSub:"4 étapes simples — revoir le guide",
+  stepOf:"Étape {i} sur 4",skip:"Passer",next:"Suivant →",back:"← Retour",finish:"Terminer ✓",
+  doNow:"Le faire maintenant",publishShort:"Publier ma boutique",
+  emptyTitle:"Commencez ici — 3 choses seulement",
+  emptySub:"Faites-les dans l'ordre. Le reste peut attendre.",
+  s1t:"Ajoutez votre produit",s1b:"Appuyez sur « Ajouter un produit » — le bouton avec le bord orange. Mettez une photo, le nom et le prix. C'est tout.",
+  s1s:"Photo, nom, prix",
+  s2t:"Faites une vente",s2b:"Appuyez sur « Nouvelle vente » — le bouton avec le bord orange. Choisissez le produit, choisissez le client, puis enregistrez.",
+  s2s:"Produit + client",
+  s3t:"Envoyez le reçu",s3b:"Après une vente, ouvrez le reçu et appuyez sur WhatsApp. Votre client reçoit un reçu propre.",
+  s3s:"Reçu sur WhatsApp",
+  s4t:"Publiez votre boutique",s4b:"Créez un compte gratuit, puis appuyez sur Publier ma boutique. Les clients vous trouvent et commandent sur WhatsApp.",
+  s4s:"Les clients vous trouvent"},
+ wo:{guide:"Guide bi",guideSub:"4 étapes yu yomb — xool guide bi",
+  stepOf:"Étape {i} ci 4",skip:"Bàyyi",next:"Wéy →",back:"← Dellu",finish:"Jeexal ✓",
+  doNow:"Def ko léegi",publishShort:"Publier sama boutique",
+  emptyTitle:"Tambalee fii — 3 yëf rekk",
+  emptySub:"Def leen ci ordre bi. Li des mën na xaar.",
+  s1t:"Yokkal sa produit",s1b:"Bësal « Ajouter un produit » — bouton bu am bord orange bi. Dugal photo, tur bi ak prix bi. Jeex na.",
+  s1s:"Photo, tur, prix",
+  s2t:"Def jaay",s2b:"Bësal « Jaay bu bees » — bouton bu am bord orange bi. Tànnal produit bi, tànnal client bi, ginnaaw bind ko.",
+  s2s:"Produit + client",
+  s3t:"Yónnee reçu bi",s3b:"Ginnaaw jaay bi, ubbil reçu bi te bësal WhatsApp. Sa client dina jot reçu bu set.",
+  s3s:"Reçu ci WhatsApp",
+  s4t:"Publier sa boutique",s4b:"Sos compte gratuit, ginnaaw bësal Publier sama boutique. Clients yi dinañu la gis te commande ci WhatsApp.",
+  s4s:"Clients yi gis la"}
+};
+function tourT(k){ var d=TOUR_I18N[state.lang]||TOUR_I18N.en; return d[k]||TOUR_I18N.en[k]||k; }
+var TOUR_STEPS=[
+ {view:"products",sel:'[data-tour="add-product"]',icon:"📦",act:function(){ productForm(); }},
+ {view:"orders",sel:'[data-tour="new-sale"]',icon:"🛒",act:function(){ newOrder(); }},
+ {view:"receipts",sel:'#rlist .item, [data-tour="receipts-title"]',icon:"🧾",act:function(){ go("receipts"); }},
+ {view:"catalogue",sel:".cloudcard .btn.primary",icon:"🌐",act:function(){ go("catalogue"); }}
+];
+var _tourStep=-1,_tourAutoDone=false;
+function tourMarkSeen(){ if(!state.tourSeen){ state.tourSeen=true; save(); } }
+function startTour(){
+  if(!state.biz){ go("home"); return; }
+  closeModal();
+  _tourStep=0;
+  showTourStep();
+}
+function showTourStep(){
+  if(_tourStep<0) return;
+  var st=TOUR_STEPS[_tourStep],n=_tourStep+1,last=_tourStep===TOUR_STEPS.length-1;
+  go(st.view); /* real screen behind the tour card */
+  document.body.classList.add("tour-open");
+  var dots=TOUR_STEPS.map(function(_,i){
+    return '<span class="tourdot'+(i===_tourStep?" on":i<_tourStep?" done":"")+'"></span>';
+  }).join("");
+  $("tourModal").innerHTML=
+    '<div class="tourwrap"><div class="tourcard" role="dialog" aria-modal="true" aria-label="'+
+      esc(tourT("guide")+" — "+tourT("stepOf").replace("{i}",n))+'">'+
+    '<div class="tourtop"><span class="tourstepn">'+esc(tourT("stepOf").replace("{i}",n))+"</span>"+
+      '<span class="tourdots" aria-hidden="true">'+dots+"</span>"+
+      '<button class="btn ghost sm" onclick="tourSkip()">'+esc(tourT("skip"))+" ✕</button></div>"+
+    '<div class="touricon" aria-hidden="true">'+st.icon+"</div>"+
+    "<h2>"+n+". "+esc(tourT("s"+n+"t"))+"</h2>"+
+    '<p class="tourbody">'+esc(tourT("s"+n+"b"))+"</p>"+
+    '<div class="tourbtns">'+
+      (_tourStep>0?'<button class="btn" onclick="tourBack()">'+esc(tourT("back"))+"</button>":"")+
+      '<button class="btn primary" id="tourNext" onclick="tourNext()">'+
+        esc(last?tourT("finish"):tourT("next"))+"</button></div>"+
+    '<button class="btn tourdo" onclick="tourDo()">'+st.icon+" "+esc(tourT("doNow"))+
+      " — "+esc(tourT("s"+n+"t"))+"</button>"+
+    "</div></div>";
+  setTimeout(function(){
+    document.querySelectorAll(".tour-hl").forEach(function(e){ e.classList.remove("tour-hl"); });
+    var el=document.querySelector(st.sel);
+    if(el){
+      el.classList.add("tour-hl");
+      /* Keep the highlighted button near the top, clear of the tour sheet. */
+      var r=el.getBoundingClientRect();
+      window.scrollBy(0,r.top-104);
+    }
+    var nb=$("tourNext"); if(nb) nb.focus({preventScroll:true});
+  },60);
+}
+function closeTour(){
+  _tourStep=-1;
+  $("tourModal").innerHTML="";
+  document.body.classList.remove("tour-open");
+  document.querySelectorAll(".tour-hl").forEach(function(e){ e.classList.remove("tour-hl"); });
+}
+function tourNext(){
+  if(_tourStep>=TOUR_STEPS.length-1){ tourMarkSeen(); closeTour(); go("home"); return; }
+  _tourStep++; showTourStep();
+}
+function tourBack(){ if(_tourStep>0){ _tourStep--; showTourStep(); } }
+function tourSkip(){ tourMarkSeen(); closeTour(); go("home"); }
+function tourDo(){
+  var st=TOUR_STEPS[_tourStep];
+  tourMarkSeen(); closeTour();
+  if(st) st.act();
+}
+document.addEventListener("keydown",function(e){
+  if(_tourStep<0) return;
+  if(e.key==="Escape") tourSkip();
+  else if(e.key==="ArrowRight") tourNext();
+  else if(e.key==="ArrowLeft") tourBack();
+});
+/* First open: once, on the merchant dashboard, never over a sheet,
+   the marketplace or a customer shop. Replay stays available. */
+function maybeAutoTour(){
+  if(_tourAutoDone||_tourStep>=0) return;
+  if(!state.biz||state.biz.demo||state.tourSeen) return;
+  if(ui.view!=="home"||ui.market||ui.shop||ui.landing) return;
+  if($("modal").innerHTML) return;
+  _tourAutoDone=true;
+  setTimeout(function(){
+    if(_tourStep>=0||state.tourSeen||!state.biz||state.biz.demo) return;
+    if(ui.view!=="home"||ui.market||ui.shop||ui.landing) return;
+    if($("modal").innerHTML) return;
+    startTour();
+  },500);
+}
+
 /* ---- navigation / shell ---- */
 /* Navigation in logical sections; every existing feature stays. */
 var NAV_SECTIONS=[
@@ -1811,6 +1992,8 @@ function render(){
             icon(n[1])+esc(navLabel(n[0]))+"</a>";
         }).join("");
     }).join("")+
+    (state.biz?'<div class="navsec">'+esc(tourT("guide"))+"</div>"+
+      '<a href="#" onclick="startTour();return false">'+icon("help")+esc(tourT("guide"))+"</a>":"")+
     ((typeof _fd!=="undefined"&&_fd.isAdmin)
       ? '<div class="navsec">'+esc(fdT("founder"))+"</div>"+
         '<a href="#" class="'+(ui.view==="founder"?"on":"")+'" onclick="openFounder();return false">'+
@@ -1844,6 +2027,7 @@ function render(){
     debts:viewDebts,closing:viewClosing,referral:viewReferral,founder:viewFounder};
   v.innerHTML=(views[ui.view]||viewDashboard)();
   if(ui.view==="home") bindDash();
+  maybeAutoTour();
 }
 function initials(name){
   var parts=String(name||"?").trim().split(/\s+/)
@@ -1868,6 +2052,11 @@ function moreSheet(){
   var h='<button class="item" onclick="openAuth(\'signup\')"><span class="thumbini">👤</span><span class="grow"><span class="t">'+
       (_sess?esc(sbT("signedInAs")+" "+(_sess.user.email||"")):esc(sbT("signUp")))+'</span><br><span class="s">'+
       (_sess?esc(sbT("account")):esc(sbT("signIn")+" · Google · "+sbT("magicShort")))+"</span></span></button>";
+  if(state.biz){
+    h+='<div style="height:9px"></div><button class="item" onclick="startTour()"><span class="thumbini">❓</span>'+
+      '<span class="grow"><span class="t">'+esc(tourT("guide"))+'</span><br>'+
+      '<span class="s">'+esc(tourT("guideSub"))+"</span></span></button>";
+  }
   NAV_SECTIONS.forEach(function(sec){
     h+='<div class="navsec">'+esc(uxT(sec[0]))+"</div>"+
       sec[1].filter(function(n){return n[0]!=="account";}).map(function(n){
@@ -2059,7 +2248,29 @@ function viewDashboard(){
   var h='<div class="row between wrapflex"><div class="row" style="min-width:0">'+bizAvatarHtml("lg")+
     '<div style="min-width:0"><h1 style="overflow-wrap:break-word">'+esc(state.biz.name)+'</h1><p class="small" style="margin:0">'+t("tagline")+
     (state.biz.demo?' · <span class="pill amber">DEMO data</span>':"")+'</p></div></div>'+
-    '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>";
+    '<div class="row wrapflex"><button class="btn" onclick="startTour()">❓ '+esc(tourT("guide"))+"</button>"+
+    (isNew?"":'<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button>")+
+    "</div></div>";
+
+  if(isNew){
+    /* Brand-new empty shop: 3 big actions only, nothing else to
+       understand. The setup checklist returns once data exists. */
+    var sess=(typeof sbSession==="function")?sbSession():null;
+    h+='<div class="secttl"><h2>'+esc(tourT("emptyTitle"))+"</h2></div>"+
+      '<p class="small" style="margin:0">'+esc(tourT("emptySub"))+"</p>"+
+      '<div class="bigactions">'+
+      '<button class="bigact primary" onclick="productForm()"><span class="bic">📦</span>'+
+        '<span><span class="bt">1. '+esc(t("addProduct"))+'</span>'+
+        '<span class="bs">'+esc(tourT("s1s"))+"</span></span></button>"+
+      '<button class="bigact" onclick="newOrder()"><span class="bic">🛒</span>'+
+        '<span><span class="bt">2. '+esc(t("newSale"))+'</span>'+
+        '<span class="bs">'+esc(tourT("s2s"))+"</span></span></button>"+
+      '<button class="bigact" onclick="'+(sess?"sbPublish()":"openAuth('signup')")+'"><span class="bic">🌐</span>'+
+        '<span><span class="bt">3. '+esc(tourT("publishShort"))+'</span>'+
+        '<span class="bs">'+esc(tourT("s4s"))+"</span></span></button>"+
+      "</div>";
+    return h;
+  }
 
   /* Guided setup first for a new shop; resumable, never blocking. */
   h+=setupCardHtml();
@@ -2082,17 +2293,6 @@ function viewDashboard(){
     "</div>";
 
   h+=cloudDashCardHtml();
-
-  if(isNew){
-    /* New empty business: onboarding, not invented statistics. */
-    h+='<div class="card mt empty"><div class="big">🧾</div><h3>'+uxT("newBizTitle")+"</h3>"+
-      "<p>"+uxT("newBizSub")+"</p>"+
-      '<div class="row" style="justify-content:center;flex-wrap:wrap">'+
-      '<button class="btn primary" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button>"+
-      '<button class="btn" onclick="newOrder()">'+icon("cart")+t("newSale")+"</button>"+
-      '<button class="btn" onclick="openMarket()">🛒 '+mkT("shopNow")+"</button></div></div>";
-    return h;
-  }
 
   /* Today + totals — all from real records on this phone. */
   h+='<div class="grid stats mt">'+
@@ -2238,7 +2438,7 @@ function viewProducts(){
   var h='<div class="row between wrapflex"><div><h1>'+t("products")+'</h1><p class="small">'+
     state.products.filter(function(p){return !p.archived;}).length+' '+t("active")+' · '+t("stockValue")+' '+
     fmt(state.products.filter(function(p){return !p.archived;}).reduce(function(s,p){return s+p.price*(p.stock||0);},0))+'</p></div>'+
-    '<button class="btn primary" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button></div>"+
+    '<button class="btn primary" data-tour="add-product" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button></div>"+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+t("search")+' name, SKU, serial…" value="'+esc(ui.prodQ)+'" oninput="ui.prodQ=this.value;refreshList()"></div></div>'+
     '<div class="chips mt8">'+[["all",t("all")],["low","⚠️ "+t("lowStock")],["archived",t("archived")]].map(function(c){
@@ -5352,7 +5552,7 @@ var PAY_METHODS=[["cash","cash"],["mobile","mobileMoney"],["bank","bank"],["othe
 function mmProviders(){ return activeCountry().providers; }
 function viewOrders(){
   return '<div class="row between wrapflex"><div><h1>'+t("orders")+'</h1><p class="small">'+t("everyOrder")+'</p></div>'+
-    '<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>"+
+    '<button class="btn primary" data-tour="new-sale" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>"+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+t("search")+' receipt no., customer…" value="'+esc(ui.ordQ)+'" oninput="ui.ordQ=this.value;refreshList()"></div></div>'+
     '<div class="chips mt8">'+[["all",t("all")],["unpaid","🔴 "+t("unpaid")],["partial","🟠 "+t("partial")],["paid","🟢 "+t("paid")],
@@ -5934,7 +6134,7 @@ function setDueDate(id,v){
   save(); receiptDetail(id);
 }
 function viewReceipts(){
-  return "<h1>"+t("receipts")+'</h1><p class="small">'+t("receiptsSub")+'</p>'+
+  return '<h1 data-tour="receipts-title">'+t("receipts")+'</h1><p class="small">'+t("receiptsSub")+'</p>'+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+t("search")+' receipt number or customer…" value="'+esc(ui.recQ)+'" oninput="ui.recQ=this.value;refreshList()"></div></div>'+
     '<div id="rlist" class="mt">'+receiptListHtml()+"</div>";
