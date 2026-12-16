@@ -954,6 +954,7 @@ function save(){
   if(!_syncApplying) state._syncAt=Date.now();
   try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ toast("Storage full — export a backup in Settings"); }
   if(!_syncApplying&&typeof sbQueueSync==="function") sbQueueSync();
+  if(!_syncApplying&&typeof grQueueActivity==="function") grQueueActivity();
 }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
@@ -2227,12 +2228,14 @@ function setupSteps(){
     {id:"contact",done:!!((b.whatsapp||b.phone)&&b.address),action:"go('settings')"},
     {id:"currency",done:!!b.currency,action:"go('settings')"},
     {id:"products",done:nProd>0,action:"productForm()"},
+    {id:"sale",done:(state.orders||[]).length>0,action:"newOrder()"},
     {id:"catalogue",done:!!(b.description||bizLogo()||b.social),action:"go('catalogue')"},
     {id:"publish",done:!!(cloud.published&&cloud.businessId),
      action:sess?"sbPublish()":"openAuth('signup')"}
   ].map(function(st){
-    st.title=uxT("step"+st.id.charAt(0).toUpperCase()+st.id.slice(1));
-    st.sub=uxT("step"+st.id.charAt(0).toUpperCase()+st.id.slice(1)+"Sub");
+    if(st.id==="sale"){ st.title=grT("stepSale"); st.sub=grT("stepSaleSub"); }
+    else{ st.title=uxT("step"+st.id.charAt(0).toUpperCase()+st.id.slice(1));
+    st.sub=uxT("step"+st.id.charAt(0).toUpperCase()+st.id.slice(1)+"Sub"); }
     return st;
   });
 }
@@ -2987,7 +2990,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v42";
+var SB_VERSION="v43";
 function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -3025,6 +3028,7 @@ function welcomeSectionsHtml(){
   h+='<div class="mt"><h2>'+esc(welT("featTitle"))+'</h2><div class="featList">'+
     welT("feats").map(function(f){return '<div class="feat"><span class="fic" aria-hidden="true">'+f[0]+
       "</span><h3>"+esc(f[1])+"</h3><p>"+esc(f[2])+"</p></div>";}).join("")+"</div></div>";
+  h+=grHomeMocksHtml();
   h+='<div class="card mt"><h2>'+esc(welT("stepsTitle"))+'</h2><div class="stepList">'+
     welT("steps").map(function(st,i){return '<div class="stepBox"><span class="n">'+(i+1)+"</span><p>"+esc(st)+"</p></div>";}).join("")+
     '</div><p class="small mt8">'+esc(welT("stepsNote"))+"</p></div>";
@@ -5313,6 +5317,7 @@ function sbCreds(){
 function sbAfterAuth(sess){
   return sbUpsertProfile(sess).catch(function(){ return null; })
   .then(function(){ return sbSyncPull(); })
+  .then(function(){ if(typeof grAfterAuth==="function") grAfterAuth(); })
   .then(function(){
     sbSetBusy(false); closeModal(); render(); toast(sbT("welcome"));
   });
@@ -8274,7 +8279,8 @@ function choosePlan(id){
     "<li>"+esc(uxT("manual3").replace("{biz}",state.biz.name))+"</li>"+
     "<li>"+esc(uxT("manual4"))+"</li></ol>"+
     '<p class="notice amber mt">ℹ️ '+uxT("manualNote")+"</p>"+
-    '<button class="btn primary block mt" onclick="copyPlanRequest(\''+id+'\')">'+
+    grPayFormHtml(id)+
+    '<button class="btn block mt8" onclick="copyPlanRequest(\''+id+'\')">'+
       icon("link")+uxT("copyRequest")+"</button>"+
     '<button class="btn block mt8" onclick="closeModal()">'+t("understood")+"</button>");
 }
@@ -10085,14 +10091,18 @@ function fdLoad(){
     var tk=sess.access_token;
     return Promise.all([
       fdReq(tk,"/rest/v1/businesses?select=*&order=created_at.desc&limit=1000"),
-      fdReq(tk,"/rest/v1/profiles?select=id,email,full_name,phone,is_admin&limit=1000"),
+      fdReq(tk,"/rest/v1/profiles?select=id,email,full_name,phone,is_admin,created_at&limit=1000"),
       fdReq(tk,"/rest/v1/subscriptions?select=*&order=created_at.desc&limit=1000"),
       fdReq(tk,"/rest/v1/subscription_payments?select=*&order=paid_at.desc&limit=1000"),
       fdReq(tk,"/rest/v1/company_expenses?select=*&order=expense_date.desc&limit=1000"),
       fdReq(tk,"/rest/v1/representatives?select=*&order=created_at.desc&limit=500"),
       fdReq(tk,"/rest/v1/commissions?select=*&order=earned_at.desc&limit=1000"),
       fdReq(tk,"/rest/v1/plan_config?select=*&limit=50"),
-      fdReq(tk,"/rest/v1/founder_targets?select=*&limit=1")
+      fdReq(tk,"/rest/v1/founder_targets?select=*&limit=1"),
+      fdReq(tk,"/rest/v1/merchant_activity?select=*&limit=2000"),
+      fdReq(tk,"/rest/v1/referral_events?select=*&order=created_at.desc&limit=2000"),
+      fdReq(tk,"/rest/v1/subscription_payment_requests?select=*&order=created_at.desc&limit=500"),
+      fdReq(tk,"/rest/v1/referral_config?select=*&id=eq.1")
     ]);
   }).then(function(r){
     _fd.businesses=r[0].data; _fd.profiles=r[1].data; _fd.subs=r[2].data;
@@ -10104,6 +10114,10 @@ function fdLoad(){
     _fd.commissions=r[6].data; _fd.commissionsMissing=r[6].missing;
     _fd.planConfig=r[7].ok?r[7].data:null; _fd.planMissing=r[7].missing;
     _fd.targets=(r[8].ok&&r[8].data[0])?r[8].data[0]:null; _fd.targetsMissing=r[8].missing;
+    _fd.activity=r[9].data; _fd.activityMissing=r[9].missing;
+    _fd.refEvents=r[10].data; _fd.refMissing=r[10].missing;
+    _fd.payReqs=r[11].data; _fd.payReqMissing=r[11].missing;
+    _fd.refConfig=(r[12].ok&&r[12].data[0])?r[12].data[0]:null;
     _fd.loaded=true; _fd.loading=false; _fd.lastLoaded=Date.now();
     render();
   }).catch(function(e){
@@ -10274,6 +10288,7 @@ function fdOverviewHtml(){
   h+='<div class="card mt fdcard"><h3>'+fdT("last6")+"</h3>"+
     st.last6.map(function(m){ return fdBarHtml(m.label+" ("+m.key+")",m.n,max6,m.n,""); }).join("")+
     "</div>";
+  h+=grAnalyticsHtml();
   return h;
 }
 function fdBizFiltered(){
@@ -10459,7 +10474,7 @@ function fdSavePrice(plan,currency){
   }).catch(function(e){ _fd.busy=false; toast(sbT("failed").replace("{msg}",e.message)); });
 }
 function fdSubsHtml(){
-  var h=fdPlanPricesHtml();
+  var h=fdPlanPricesHtml()+grPayRequestsHtml();
   var now=Date.now();
   var subs=_fd.subs.slice().sort(function(a,b){
     return String(a.current_period_end||"9999").localeCompare(String(b.current_period_end||"9999")); });
@@ -11779,6 +11794,7 @@ function referralInviteText(){
 }
 function viewReferral(){
   ensureStickyState();
+  if(typeof grSyncReferral==="function") grSyncReferral();
   var code=referralCode(),invites=state.referral.invites;
   var n=Math.min(invites.length,3),pct=Math.round(n/3*100);
   var h="<h1>🎁 "+stkT("referral")+'</h1><p class="small">'+stkT("referralSub")+"</p>";
@@ -11799,6 +11815,7 @@ function viewReferral(){
     icon("wa")+stkT("shareWa")+"</a>"+
     '<button class="btn" onclick="referralNativeShare()">'+icon("share")+t("shareBtn")+"</button>"+
     "</div></div>";
+  h+=grReferralCardHtml();
   h+='<div class="secttl"><h2>'+stkT("invites")+" ("+invites.length+")</h2></div>";
   h+=invites.length?'<div class="list">'+invites.map(function(inv,i){
       return '<div class="item"><span class="thumbini">'+esc(initials(inv.name))+"</span>"+
@@ -11816,7 +11833,7 @@ function viewReferral(){
     '<label class="f"><span>'+stkT("invitePhone")+" ("+activeCountry().dial+
     ')</span><input type="tel" id="rf_phone" placeholder="'+activeCountry().phoneExample+'"></label>'+
     '<button class="btn primary block" onclick="addInvite()">'+icon("plus")+stkT("addInvite")+"</button></div>";
-  h+='<button class="btn primary block mt" '+(invites.length>=3?"":"disabled")+
+  h+='<button class="btn primary block mt" '+((invites.length>=grNeeded()||(_gr.refCount||0)>=grNeeded())?"":"disabled")+
     ' onclick="referralClaim()">🎁 '+stkT("claimReward")+"</button>"+
     '<p class="notice amber mt">ℹ️ '+stkT("manualVerify")+"</p>";
   return h;
@@ -11885,6 +11902,326 @@ function stickyDashCardsHtml(){
 ensureStickyState();
 parseReferralLink();
 
+
+
+/* ---- Growth readiness v43: server referral tracking, activity
+   aggregates, manual subscription payment requests, founder analytics.
+   All server parts degrade silently until sama-biz-growth.sql is run;
+   nothing auto-activates a paid plan. ---- */
+var GR_I18N={
+ en:{stepSale:"Record your first sale",stepSaleSub:"One sale = your first WhatsApp receipt and credit record.",
+  mocksTitle:"Inside the app",mockReceipt:"WhatsApp receipt",mockShop:"Your marketplace shop",
+  mockReceiptRows:["🧾 Receipt SB-2026-000001","✅ Paid · Wave","🛡️ Warranty until Dec 2027"],
+  mockShopRows:["📱 Samsung A18 — in stock","💄 Lipstick · Pink / Red","🛒 Order on WhatsApp"],
+  refTracked:"Tracked automatically",refTrackedSub:"When a shop owner signs up with your link, it is counted here — no need to add them by hand.",
+  refServer:"{n} signed up with your link",refSetup:"Automatic counting activates after a one-time setup by the Sama Biz team. Your link and manual invites already work.",
+  refSignIn:"Sign in so signups with your link are counted to your account.",
+  payTitle:"I already paid — send my reference",paySub:"Pay by mobile money first, then send the transaction reference. We verify it manually and activate your plan. Sending a reference alone does not activate anything.",
+  payMethod:"Payment method",payRef:"Transaction reference *",payRefPh:"e.g. Wave / Orange Money reference",
+  payPhone:"Number you paid from (optional)",paySend:"Send payment reference",
+  paySent:"Reference sent ✓ We verify and activate manually — you will see the plan change here.",
+  payNeedRef:"Enter the transaction reference from your payment.",
+  paySignIn:"Sign in first so we know which shop to activate.",
+  paySetup:"Online reference sending is being set up — copy the request below and send it to Sama Biz on WhatsApp instead."},
+ fr:{stepSale:"Enregistrez votre première vente",stepSaleSub:"Une vente = votre premier reçu WhatsApp et suivi de crédit.",
+  mocksTitle:"Dans l'application",mockReceipt:"Reçu WhatsApp",mockShop:"Votre boutique du Marché",
+  mockReceiptRows:["🧾 Reçu SB-2026-000001","✅ Payé · Wave","🛡️ Garantie jusqu'à déc. 2027"],
+  mockShopRows:["📱 Samsung A18 — en stock","💄 Rouge à lèvres · Rose / Rouge","🛒 Commander sur WhatsApp"],
+  refTracked:"Compté automatiquement",refTrackedSub:"Quand un commerçant s'inscrit avec votre lien, c'est compté ici — pas besoin de l'ajouter à la main.",
+  refServer:"{n} inscrit(s) avec votre lien",refSetup:"Le comptage automatique s'active après une configuration unique par l'équipe Sama Biz. Votre lien et vos invitations manuelles fonctionnent déjà.",
+  refSignIn:"Connectez-vous pour que les inscriptions via votre lien soient comptées sur votre compte.",
+  payTitle:"J'ai déjà payé — envoyer ma référence",paySub:"Payez d'abord par mobile money, puis envoyez la référence de transaction. Nous la vérifions manuellement et activons votre formule. Envoyer une référence seule n'active rien.",
+  payMethod:"Moyen de paiement",payRef:"Référence de transaction *",payRefPh:"ex. référence Wave / Orange Money",
+  payPhone:"Numéro utilisé pour payer (optionnel)",paySend:"Envoyer la référence de paiement",
+  paySent:"Référence envoyée ✓ Nous vérifions et activons manuellement — vous verrez la formule changer ici.",
+  payNeedRef:"Entrez la référence de transaction de votre paiement.",
+  paySignIn:"Connectez-vous d'abord pour savoir quelle boutique activer.",
+  paySetup:"L'envoi de référence en ligne est en cours de configuration — copiez la demande ci-dessous et envoyez-la à Sama Biz sur WhatsApp."},
+ wo:{stepSale:"Bind sa jaay bu jëkk",stepSaleSub:"Beneen jaay = sa reçu WhatsApp bu jëkk ak topp crédit.",
+  mocksTitle:"Ci application bi",mockReceipt:"Reçu WhatsApp",mockShop:"Sa boutique ci Marché bi",
+  mockReceiptRows:["🧾 Reçu SB-2026-000001","✅ Fey na · Wave","🛡️ Garantie ba déc. 2027"],
+  mockShopRows:["📱 Samsung A18 — am na stock","💄 Rouge à lèvres · Rose / Rouge","🛒 Commande ci WhatsApp"],
+  refTracked:"Ñu ngi ko compter automatiquement",refTrackedSub:"Bu commerçant bindé ak sa lien, ñu compter ko fii — soxlawoo yokk ko ci loxo.",
+  refServer:"{n} bindé nañu ak sa lien",refSetup:"Comptage automatique dina tambali ginnaaw configuration bu équipe Sama Biz def. Sa lien ak invitations yi dox nañu déjà.",
+  refSignIn:"Connecte-toi ngir inscriptions yi jaar ci sa lien ñu compter leen ci sa compte.",
+  payTitle:"Fey naa déjà — yónnee sama référence",paySub:"Fey d'abord ci mobile money, ginnaaw bi yónnee référence transaction bi. Dinañu xool ko ci loxo te activer sa formule. Yónnee référence rekk du activer dara.",
+  payMethod:"Moyen de paiement",payRef:"Référence transaction *",payRefPh:"ex. référence Wave / Orange Money",
+  payPhone:"Numéro boo feyé (optionnel)",paySend:"Yónnee référence paiement bi",
+  paySent:"Référence yónnee nañu ko ✓ Dinañu xool te activer ci loxo.",
+  payNeedRef:"Dugal référence transaction sa paiement.",
+  paySignIn:"Connecte-toi d'abord ngir xam boutique bu ñu activer.",
+  paySetup:"Yónnee référence en ligne ñu ngi ko waajal — copier demande bi te yónnee ko Sama Biz ci WhatsApp."}};
+function grT(k){ var d=GR_I18N[state.lang]||GR_I18N.en; return d[k]!=null?d[k]:GR_I18N.en[k]; }
+var _gr={refCount:null,needed:3,rewardMonths:3,missing:false,syncing:false,lastSync:0,actTimer:null,lastAct:0};
+function grNeeded(){ return _gr.needed||3; }
+function grHomeMocksHtml(){
+  function mock(title,rows){
+    return '<div class="card"><h3 style="margin:0 0 8px">'+esc(title)+
+      ' <span class="exBadge">'+esc(welT("example"))+'</span></h3>'+
+      '<div class="phoneMock"><div class="pmRows">'+
+      rows.map(function(r){return '<div class="pmRow">'+esc(r)+"</div>";}).join("")+
+      "</div></div></div>";
+  }
+  return '<div class="mt"><h2>'+esc(grT("mocksTitle"))+'</h2><div class="welGrid">'+
+    mock(grT("mockReceipt"),grT("mockReceiptRows"))+
+    mock(grT("mockShop"),grT("mockShopRows"))+"</div></div>";
+}
+function grCountry(){ return bizCountryCode()==="SN"?"SN":"GM"; }
+function grAfterAuth(){ grSyncReferral(true); grActivity(true); }
+function grSyncReferral(force){
+  var sess=sbSession();
+  if(!sess||!state.biz||state.biz.demo) return;
+  if(_gr.syncing||(!force&&Date.now()-_gr.lastSync<60000)) return;
+  _gr.syncing=true; _gr.lastSync=Date.now();
+  var code=referralCode(), me=sess.user.id;
+  sbEnsureSession().then(function(s){
+    var tk=s.access_token;
+    return sbFetch("/rest/v1/referral_config?select=*&id=eq.1",{token:tk})
+    .then(function(rows){
+      if(rows&&rows[0]){ _gr.needed=rows[0].invites_needed||3; _gr.rewardMonths=rows[0].reward_months||3; }
+      return sbFetch("/rest/v1/referral_codes?on_conflict=code",{method:"POST",token:tk,
+        prefer:"resolution=merge-duplicates,return=minimal",
+        body:{code:code,owner_id:me,business_name:state.biz.name,country_code:grCountry(),
+              updated_at:new Date().toISOString()}});
+    }).then(function(){
+      if(!state.referredBy||state.referredBy===code) return null;
+      return sbFetch("/rest/v1/referral_codes?select=code,owner_id&code=eq."+
+        encodeURIComponent(state.referredBy)+"&limit=1",{token:tk})
+      .then(function(rows){
+        var r=rows&&rows[0];
+        if(!r||r.owner_id===me) return null;
+        return sbFetch("/rest/v1/referral_events?on_conflict=referred_id",{method:"POST",token:tk,
+          prefer:"resolution=ignore-duplicates,return=minimal",
+          body:{code:r.code,referrer_id:r.owner_id,referred_id:me,
+                referred_business_name:state.biz.name,country_code:grCountry(),
+                status:(state.orders||[]).length?"activated":"registered"}});
+      });
+    }).then(function(){
+      return sbFetch("/rest/v1/referral_events?select=id,status&referrer_id=eq."+
+        encodeURIComponent(me)+"&limit=500",{token:tk});
+    }).then(function(rows){
+      _gr.missing=false;
+      _gr.refCount=(rows||[]).filter(function(r){return r.status!=="rejected";}).length;
+      _gr.syncing=false;
+      if(ui.view==="referral") render();
+    });
+  }).catch(function(){ _gr.syncing=false; _gr.missing=true;
+    if(ui.view==="referral") render(); });
+}
+function grReferralCardHtml(){
+  var sess=sbSession();
+  var body;
+  if(!sess) body=grT("refSignIn");
+  else if(_gr.missing) body=grT("refSetup");
+  else if(_gr.refCount!=null) body=grT("refServer").replace("{n}",_gr.refCount)+
+    " · "+_gr.refCount+"/"+grNeeded();
+  else body=grT("refTrackedSub");
+  return '<div class="card sharecard mt"><span class="sharedisc sd-wa">'+icon("gift")+"</span>"+
+    '<div class="grow"><h3 style="margin:0">🎁 '+esc(grT("refTracked"))+"</h3>"+
+    '<p class="small" style="margin:2px 0 0">'+esc(body)+"<br>"+esc(grT("refTrackedSub"))+"</p></div></div>";
+}
+function grQueueActivity(){
+  if(_gr.actTimer) return;
+  _gr.actTimer=setTimeout(function(){ _gr.actTimer=null; grActivity(false); },60000);
+}
+function grActivity(force){
+  var sess=sbSession();
+  if(!sess||!state.biz||state.biz.demo) return;
+  if(state.cloud&&state.cloud.ownerId&&state.cloud.ownerId!==sess.user.id) return;
+  if(!force&&Date.now()-_gr.lastAct<600000) return;
+  _gr.lastAct=Date.now();
+  var now=Date.now(), orders=(state.orders||[]).filter(function(o){
+    return o.status!=="cancelled"&&o.payStatus!=="refunded"; });
+  function since(days){ return orders.filter(function(o){
+    return (o.createdAt||0)>=now-days*86400000; }).length; }
+  var lastSale=orders.reduce(function(m,o){return Math.max(m,o.createdAt||0);},0);
+  sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/merchant_activity?on_conflict=owner_id",{method:"POST",
+      token:s.access_token,prefer:"resolution=merge-duplicates,return=minimal",
+      body:{owner_id:s.user.id,
+        business_id:(state.cloud&&state.cloud.businessId)||null,
+        business_name:state.biz.name,country_code:grCountry(),
+        currency_code:cur()==="XOF"?"XOF":"GMD",
+        products_count:(state.products||[]).filter(function(p){return !p.archived;}).length,
+        orders_total:orders.length,sales_7d:since(7),sales_30d:since(30),
+        last_sale_at:lastSale?new Date(lastSale).toISOString():null,
+        last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()}});
+  }).catch(function(){ /* table not created yet: analytics start after SQL */ });
+}
+function grPayFormHtml(plan){
+  var cfg=activeCountry();
+  var methods=cfg.code==="SN"?[["wave","Wave"],["orange_money","Orange Money"],["cash","Cash / Espèces"]]
+    :[["wave","Wave"],["afrimoney","Afrimoney"],["qmoney","QMoney"],["cash","Cash"]];
+  return '<div class="card mt" style="text-align:left"><h3 style="margin:0">💳 '+esc(grT("payTitle"))+"</h3>"+
+    '<p class="small">'+esc(grT("paySub"))+"</p>"+
+    '<label class="f"><span>'+esc(grT("payMethod"))+'</span><select id="gr_pay_method">'+
+    methods.map(function(m){return '<option value="'+m[0]+'">'+esc(m[1])+"</option>";}).join("")+
+    "</select></label>"+
+    '<label class="f"><span>'+esc(grT("payRef"))+'</span><input type="text" id="gr_pay_ref" placeholder="'+
+    esc(grT("payRefPh"))+'"></label>'+
+    '<label class="f"><span>'+esc(grT("payPhone"))+'</span><input type="tel" id="gr_pay_phone" placeholder="'+
+    esc(cfg.phoneExample)+'"></label>'+
+    '<button class="btn primary block" onclick="grSubmitPayReq(\''+plan+'\')">'+
+    esc(grT("paySend"))+"</button></div>";
+}
+function grSubmitPayReq(plan){
+  var sess=sbSession();
+  if(!sess){ toast(grT("paySignIn")); openAuth("signin"); return; }
+  var ref=val("gr_pay_ref");
+  if(!ref||ref.length<3){ toast(grT("payNeedRef")); var e=$("gr_pay_ref"); if(e)e.focus(); return; }
+  sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/subscription_payment_requests",{method:"POST",token:s.access_token,
+      prefer:"return=minimal",
+      body:{business_id:(state.cloud&&state.cloud.businessId)||null,owner_id:s.user.id,
+        business_name:state.biz?state.biz.name:null,plan:plan,
+        amount_minor:planPrice(plan),currency_code:planCurrency(),
+        method:val("gr_pay_method")||"wave",reference:ref,
+        payer_phone:val("gr_pay_phone")||null,status:"pending"}});
+  }).then(function(){
+    closeModal(); toast(grT("paySent")); render();
+  }).catch(function(){ toast(grT("paySetup")); });
+}
+/* ---- founder analytics + payment approval ---- */
+function grAnalyticsHtml(){
+  var now=Date.now(), day=86400000;
+  var act=_fd.activity||[], refs=_fd.refEvents||[], reqs=_fd.payReqs||[];
+  var profs=_fd.profiles||[];
+  function regSince(days){ return profs.filter(function(p){
+    return p.created_at&&Date.parse(p.created_at)>=now-days*day; }).length; }
+  function seenSince(days){ return act.filter(function(a){
+    return a.last_seen_at&&Date.parse(a.last_seen_at)>=now-days*day; }).length; }
+  var selling7=act.filter(function(a){return (a.sales_7d||0)>0;}).length;
+  var selling30=act.filter(function(a){return (a.sales_30d||0)>0;}).length;
+  var actByOwner={}; act.forEach(function(a){ actByOwner[a.owner_id]=a; });
+  var eligible=(_fd.businesses||[]).filter(function(b){
+    return b.created_at&&Date.parse(b.created_at)<=now-30*day; });
+  var retained=eligible.filter(function(b){ var a=actByOwner[b.owner_id];
+    return a&&a.last_seen_at&&Date.parse(a.last_seen_at)>=now-30*day; }).length;
+  var sn=(_fd.businesses||[]).filter(function(b){return b.currency_code==="XOF";}).length;
+  var gm=(_fd.businesses||[]).length-sn;
+  var refActivated=refs.filter(function(r){return r.status==="activated"||r.status==="rewarded";}).length;
+  var refRewarded=refs.filter(function(r){return r.status==="rewarded";}).length;
+  var byRef={}; refs.forEach(function(r){ if(r.status!=="rejected") byRef[r.code]=(byRef[r.code]||0)+1; });
+  var top=Object.keys(byRef).sort(function(a,b){return byRef[b]-byRef[a];}).slice(0,5);
+  var pending=reqs.filter(function(r){return r.status==="pending";}).length;
+  var h='<div class="card mt fdcard"><h3>📈 Growth analytics</h3>';
+  if(_fd.activityMissing||_fd.refMissing||_fd.payReqMissing)
+    h+='<p class="notice amber">⚠️ Run <b>sama-biz-growth.sql</b> in Supabase SQL Editor, then Refresh. Registration/country numbers below are already real; activity, referral and payment-request numbers start after that.</p>';
+  h+='<div class="grid stats">'+
+    stat("Registrations (accounts)",profs.length,"+7d: "+regSince(7)+" · +30d: "+regSince(30),"")+
+    stat("Active merchants 7d",seenSince(7),"30d: "+seenSince(30),"good")+
+    stat("Recording sales 7d",selling7,"30d: "+selling30,"good")+
+    stat("Retention 30d",eligible.length?Math.round(retained/eligible.length*100)+"%":"—",
+      retained+"/"+eligible.length+" shops older than 30d still active","")+
+    stat("Country 🇸🇳 / 🇬🇲",sn+" / "+gm,"Senegal (XOF) / Gambia (GMD)","")+
+    stat("Referrals",refs.length,"activated "+refActivated+" · rewarded "+refRewarded,"")+
+    stat("Pending payment requests",pending,"approve in Subs & payments tab",pending?"warn":"")+
+    "</div>";
+  if(top.length) h+='<p class="small mt8">Top referral codes: '+
+    top.map(function(c){return esc(c)+" ("+byRef[c]+")";}).join(" · ")+"</p>";
+  var cfg=_fd.refConfig||{invites_needed:3,reward_months:3};
+  h+='<div class="f2 mt8"><label class="f"><span>Referrals needed for reward</span>'+
+    '<input type="number" min="1" max="50" id="gr_cfg_needed" value="'+esc(cfg.invites_needed)+'"></label>'+
+    '<label class="f"><span>Reward (months Pro free)</span>'+
+    '<input type="number" min="1" max="24" id="gr_cfg_months" value="'+esc(cfg.reward_months)+'"></label></div>'+
+    '<button class="btn sm" onclick="grSaveRefConfig()">Save referral reward</button></div>';
+  return h;
+}
+function grSaveRefConfig(){
+  var needed=parseInt(val("gr_cfg_needed"),10), months=parseInt(val("gr_cfg_months"),10);
+  if(!(needed>=1&&needed<=50&&months>=1&&months<=24)){ toast("1–50 referrals, 1–24 months"); return; }
+  sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/referral_config?id=eq.1",{method:"PATCH",token:s.access_token,
+      prefer:"return=minimal",body:{invites_needed:needed,reward_months:months,
+      updated_at:new Date().toISOString()}});
+  }).then(function(){ toast(fdT("savedOk")); fdLoad(); })
+  .catch(function(e){ toast(sbT("failed").replace("{msg}",e.message)); });
+}
+function grPayRequestsHtml(){
+  var reqs=_fd.payReqs||[];
+  var h='<div class="secttl"><h2>💳 Payment requests (manual approval)</h2></div>';
+  if(_fd.payReqMissing)
+    return h+'<p class="notice amber">⚠️ Run <b>sama-biz-growth.sql</b> in Supabase, then Refresh.</p>';
+  if(!reqs.length) return h+'<div class="card empty"><p>No payment request yet. Merchants send Wave / Orange Money references from Plans.</p></div>';
+  return h+'<div class="fdlist">'+reqs.slice(0,100).map(function(r){
+    var b=r.business_id?fdBizById(r.business_id):null;
+    if(!b) b=(_fd.businesses||[]).filter(function(x){return x.owner_id===r.owner_id;})[0]||null;
+    return '<div class="fdrowcard"><div class="row between wrapflex">'+
+      '<span class="fdtitle">'+esc(r.business_name||(b?b.name:"—"))+"</span>"+
+      '<span class="pill '+(r.status==="approved"?"green":r.status==="pending"?"amber":"red")+'">'+
+      esc(fdPlanLabel(r.plan))+" · "+esc(r.status)+"</span></div>"+
+      '<p class="fdmeta" style="margin:6px 0 0"><b>'+esc(fdFmt(r.amount_minor,r.currency_code))+
+      "</b> · "+esc(r.method)+" · ref: <b>"+esc(r.reference)+"</b>"+
+      (r.payer_phone?" · "+esc(r.payer_phone):"")+" · "+esc(fdDate(r.created_at))+
+      (b?"":"<br>⚠️ No published business linked yet — merchant must publish/sign in before approval can activate a plan.")+
+      "</p>"+
+      (r.status==="pending"
+        ? '<div class="fdactions"><button class="btn sm primary" onclick="grApprovePayReq(\''+r.id+'\')">✓ Verify &amp; approve</button>'+
+          '<button class="btn sm danger" onclick="grRejectPayReq(\''+r.id+'\')">Reject</button></div>'
+        : "")+"</div>";
+  }).join("")+"</div>";
+}
+function grReqById(id){ return (_fd.payReqs||[]).filter(function(r){return r.id===id;})[0]||null; }
+function grApprovePayReq(id){
+  var r=grReqById(id); if(!r) return;
+  var b=r.business_id?fdBizById(r.business_id):
+    (_fd.businesses||[]).filter(function(x){return x.owner_id===r.owner_id;})[0];
+  if(!b){ toast("No business linked — ask merchant to publish their shop first."); return; }
+  confirmSheet("Approve payment?",
+    "Verify the "+r.method+" reference "+r.reference+" ("+fdFmt(r.amount_minor,r.currency_code)+
+    ") in your own Wave/Orange Money account first. Approving records the payment and activates "+
+    fdPlanLabel(r.plan)+" for "+(b.name||"this shop")+" for 1 month.",
+    "✓ Approve & activate",function(){ grDoApprovePayReq(r,b); });
+}
+function grDoApprovePayReq(r,b){
+  if(_fd.busy) return; _fd.busy=true; toast(fdT("working"));
+  var now=new Date(), end=new Date(now.getFullYear(),now.getMonth()+1,now.getDate());
+  var sess=null, subId=null;
+  sbEnsureSession().then(function(s){ sess=s;
+    return sbFetch("/rest/v1/subscriptions?business_id=eq."+encodeURIComponent(b.id)+
+      "&status=in.(active,trialing,past_due)",
+      {method:"PATCH",token:sess.access_token,prefer:"return=minimal",body:{status:"cancelled"}});
+  }).then(function(){
+    return sbFetch("/rest/v1/subscriptions",{method:"POST",token:sess.access_token,
+      prefer:"return=representation",
+      body:{business_id:b.id,plan:r.plan,status:"active",amount_minor:r.amount_minor,
+        currency_code:r.currency_code,current_period_start:now.toISOString(),
+        current_period_end:end.toISOString(),activated_by:sess.user.id,
+        payment_reference:r.reference}});
+  }).then(function(rows){
+    subId=rows&&rows[0]?rows[0].id:null;
+    return sbFetch("/rest/v1/subscription_payments",{method:"POST",token:sess.access_token,
+      prefer:"return=minimal",
+      body:{business_id:b.id,subscription_id:subId,amount_minor:r.amount_minor,
+        currency_code:r.currency_code,method:r.method,reference:r.reference,
+        status:"collected",paid_at:now.toISOString(),recorded_by:sess.user.id,
+        notes:"Approved payment request "+r.id}});
+  }).then(function(){
+    return sbFetch("/rest/v1/subscription_payment_requests?id=eq."+encodeURIComponent(r.id),
+      {method:"PATCH",token:sess.access_token,prefer:"return=minimal",
+       body:{status:"approved",business_id:b.id,reviewed_by:sess.user.id,
+             reviewed_at:now.toISOString(),updated_at:now.toISOString()}});
+  }).then(function(){
+    _fd.busy=false;
+    fdAudit("founder.payment_request_approved","subscription_payment_request",r.id,b.id,
+      {plan:r.plan,amount_minor:r.amount_minor,currency_code:r.currency_code,reference:r.reference});
+    toast(fdT("doneOk")); fdLoad();
+  }).catch(function(e){ _fd.busy=false; toast(sbT("failed").replace("{msg}",e.message)); fdLoad(); });
+}
+function grRejectPayReq(id){
+  var r=grReqById(id); if(!r) return;
+  confirmSheet("Reject payment request?",
+    "Reference "+r.reference+" will be marked rejected. No plan is activated.",
+    "Reject",function(){
+      sbEnsureSession().then(function(s){
+        return sbFetch("/rest/v1/subscription_payment_requests?id=eq."+encodeURIComponent(id),
+          {method:"PATCH",token:s.access_token,prefer:"return=minimal",
+           body:{status:"rejected",reviewed_by:s.user.id,
+                 reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}});
+      }).then(function(){ toast(fdT("doneOk")); fdLoad(); })
+      .catch(function(e){ toast(sbT("failed").replace("{msg}",e.message)); });
+    });
+}
 
 /* Founder init: #admin / #founder deep link (still admin-gated). */
 if(location.hash==="#admin"||location.hash==="#founder"){
@@ -12091,6 +12428,6 @@ sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 if(sbSession()) setTimeout(function(){ sbSyncPull(); },800);
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload42')){sessionStorage.setItem('sbSwReload42','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=42').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload43')){sessionStorage.setItem('sbSwReload43','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=43').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
