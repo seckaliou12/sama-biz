@@ -166,11 +166,13 @@ label.f .hint{font-weight:500;color:var(--muted);font-size:12.5px}
 button.item{font:inherit;color:inherit}
 .thumb{width:54px;height:54px;border-radius:13px;object-fit:cover;flex:none;background:var(--light)}
 .thumbini{width:54px;height:54px;border-radius:13px;flex:none;background:var(--light);color:var(--blue);display:grid;place-items:center;font-weight:900;font-size:19px}
+.thumbini svg{width:28px;height:28px}
 .item .grow{overflow:hidden}.item .t{font-weight:800;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .s{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .amt{font-weight:900;color:var(--navy);white-space:nowrap;text-align:right}
 .empty{text-align:center;padding:38px 20px;color:var(--muted)}
-.empty .big{font-size:40px;margin-bottom:8px}
+.empty .big{font-size:40px;margin-bottom:8px;color:var(--blue);line-height:0}
+.empty .big svg{width:44px;height:44px}
 .empty h3{color:var(--navy)}
 .notice{border-radius:14px;padding:13px 15px;font-size:14.5px;background:var(--light);color:var(--navy);border:1px solid var(--line)}
 .notice.amber{background:var(--amberbg);color:var(--ink)}
@@ -380,17 +382,20 @@ button.item{font:inherit;color:inherit}
 @media(min-width:640px){.rolegrid{grid-template-columns:1fr 1fr}}
 .rolebtn{display:flex;gap:14px;align-items:center;text-align:left;border:2.5px solid var(--line);background:var(--card);border-radius:18px;padding:18px 16px;min-height:104px;color:var(--ink);width:100%}
 .rolebtn:active{transform:scale(.99)}
-.rolebtn .ric{font-size:38px;line-height:1;flex:none}
+.rolebtn .ric{flex:none;width:56px;height:56px;border-radius:16px;background:var(--light);color:var(--blue);display:grid;place-items:center}
+.rolebtn .ric svg{width:32px;height:32px}
+.rolebtn.customer .ric{background:var(--card)}
 .rolebtn .rt{display:block;font-size:18px;font-weight:900;color:var(--navy);line-height:1.25}
 .rolebtn .rs{display:block;font-size:13.5px;color:var(--muted);margin-top:3px;line-height:1.4}
 .rolebtn.customer{border-color:var(--blue);background:var(--light)}
 .rolebtn .go{margin-left:auto;font-size:22px;font-weight:900;color:var(--blue);flex:none}
 .mkthumb{width:100%;aspect-ratio:1;display:grid;place-items:center;position:relative}
-.mkthumb .em{font-size:56px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
+.mkthumb .em{color:#fff;line-height:0;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
+.mkthumb .em svg{width:64px;height:64px}
 .mkthumb .ini2{position:absolute;bottom:10px;right:12px;color:rgba(255,255,255,.92);font-weight:900;font-size:15px;letter-spacing:.04em;text-shadow:0 1px 4px rgba(0,0,0,.35)}
 .demobadge{position:absolute;top:10px;left:10px;background:#9A6200;color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:900;letter-spacing:.06em;z-index:2}
 .mkdetail .mkthumb{aspect-ratio:4/3;border-radius:14px}
-.mkdetail .mkthumb .em{font-size:88px}
+.mkdetail .mkthumb .em svg{width:96px;height:96px}
 .mkshopgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(min-width:820px){.mkshopgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .mkshopcard{display:flex;flex-direction:column;gap:7px;align-items:flex-start;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);color:var(--ink);width:100%}
@@ -437,7 +442,8 @@ button.item{font:inherit;color:inherit}
 
 /* welcome / homepage sections */
 .whoChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.whoChips span{background:var(--light);color:var(--navy);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-weight:750;font-size:14px}
+.whoChips span{display:inline-flex;align-items:center;gap:7px;background:var(--light);color:var(--navy);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-weight:750;font-size:14px}
+.whoChips svg{width:18px;height:18px;color:var(--blue);flex:none}
 .welGrid{display:grid;gap:16px;margin-top:16px}
 @media(min-width:820px){.welGrid{grid-template-columns:340px 1fr;align-items:start}}
 .phoneMock{max-width:340px;margin:0 auto;background:var(--card);border:2px solid var(--line);border-radius:28px;padding:16px;box-shadow:0 10px 30px rgba(11,36,71,.14);position:relative}
@@ -454,15 +460,18 @@ button.item{font:inherit;color:inherit}
 .pmStat.good .v{color:var(--green)} .pmStat.warn .v{color:var(--amber)}
 .pmRows{margin-top:11px;display:grid;gap:8px}
 .pmRow{display:flex;gap:9px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:13.5px;font-weight:700;color:var(--navy)}
+.pmRow svg{width:19px;height:19px;color:var(--blue);flex:none}
 .featList{display:grid;gap:10px}
 @media(min-width:640px){.featList{grid-template-columns:1fr 1fr}}
 .feat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px;box-shadow:var(--shadow)}
-.feat .fic{font-size:27px;line-height:1}
+.feat .fic{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--light);color:var(--blue);line-height:0}
+.feat .fic svg{width:26px;height:26px}
 .feat h3{margin:8px 0 4px}
 .feat p{margin:0;color:var(--muted);font-size:14.5px}
 .saveList{display:grid;gap:10px;margin-top:12px}
 .saveRow{display:flex;gap:12px;align-items:flex-start}
-.saveRow .sic{width:38px;height:38px;flex:none;border-radius:12px;background:var(--greenbg);display:grid;place-items:center;font-size:19px}
+.saveRow .sic{width:38px;height:38px;flex:none;border-radius:12px;background:var(--greenbg);color:var(--green);display:grid;place-items:center;line-height:0}
+.saveRow .sic svg{width:21px;height:21px}
 .saveRow p{margin:0;color:var(--muted);font-size:14.5px}
 .stepList{display:grid;gap:10px;margin-top:12px}
 @media(min-width:640px){.stepList{grid-template-columns:repeat(3,1fr)}}
@@ -477,7 +486,12 @@ button.item{font:inherit;color:inherit}
 @media(max-width:560px){.priceTable .desc{display:block;margin-top:2px}}
 .trustList{display:grid;gap:10px;margin-top:10px}
 .trustRow{display:flex;gap:11px;align-items:flex-start}
-.trustRow .tic{flex:none;font-size:20px}
+.trustRow .tic{flex:none;width:38px;height:38px;border-radius:12px;background:var(--light);color:var(--blue);display:grid;place-items:center;line-height:0}
+.trustRow .tic svg{width:21px;height:21px}
+.hic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--light);color:var(--blue);vertical-align:-9px;margin-right:8px;line-height:0}
+.hic svg{width:20px;height:20px}
+.notice .nic{display:inline-grid;place-items:center;vertical-align:-5px;margin-right:7px;color:var(--blue);line-height:0}
+.notice .nic svg{width:19px;height:19px}
 .trustRow p{margin:0;font-size:15px}
 .welFooter{margin-top:20px;padding:16px 4px 4px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:14px;line-height:1.4}
 .welFooter nav{display:flex;flex-wrap:wrap;gap:2px 6px;justify-content:center}
@@ -576,7 +590,9 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--blue)}
 .formsec .small{margin-bottom:2px}
 .hintopt{font-size:12px;color:var(--muted);font-weight:700}
 .catchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
-.catchip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 14px;min-height:44px;font-weight:750;font-size:14.5px;color:var(--ink)}
+.catchip{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 14px;min-height:44px;font-weight:750;font-size:14.5px;color:var(--ink)}
+.catchip svg{width:18px;height:18px;color:var(--blue);flex:none}
+.catchip.on svg{color:#fff}
 .catchip.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .swgrid{display:flex;flex-wrap:wrap;gap:8px 4px;margin-top:8px}
 .swpreset{display:flex;flex-direction:column;align-items:center;gap:4px;width:58px;background:none;border:0;padding:5px 1px;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.15;text-align:center}
@@ -698,7 +714,8 @@ body.tour-open{padding-bottom:430px}
 .tourdot.on{background:var(--blue);transform:scale(1.25)}
 .tourdot.done{background:var(--green)}
 .touricon{width:72px;height:72px;border-radius:22px;background:var(--light);display:grid;place-items:center;
-  font-size:38px;margin:16px 0 10px}
+  color:var(--blue);margin:16px 0 10px}
+.touricon svg{width:38px;height:38px}
 .tourcard h2{font-size:29px;line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
 .tourcard .tourbody{font-size:19px;line-height:1.5;color:var(--ink);margin:0 0 18px}
 .tourbtns{display:flex;gap:10px;align-items:stretch}
@@ -766,7 +783,8 @@ body.tour-open{padding-bottom:430px}
   font-family:inherit}
 .a2hs-bigbtn:active{transform:scale(.985)}
 .a2hs-bigbtn .aic{flex:none;width:46px;height:46px;border-radius:13px;background:#fff;
-  display:grid;place-items:center;font-size:24px;box-shadow:0 3px 10px rgba(0,0,0,.20)}
+  display:grid;place-items:center;color:var(--blue);line-height:0;box-shadow:0 3px 10px rgba(0,0,0,.20)}
+.a2hs-bigbtn .aic svg{width:27px;height:27px}
 .a2hs-bigbtn .atx{flex:1;min-width:0;display:block}
 .a2hs-bigbtn .atx [data-a2hs-label]{display:block;font-weight:900;font-size:19px;line-height:1.2;overflow-wrap:break-word}
 .a2hs-bigbtn .atx small{display:block;font-size:13.5px;font-weight:700;color:#3A2A00;margin-top:2px;line-height:1.3}
@@ -1262,18 +1280,18 @@ var COLOUR_PRESETS=[
 ];
 var SIZE_QUICK=["XS","S","M","L","XL","XXL","40","41","42","43","44","45","64 Go","128 Go","256 Go"];
 var CATEGORY_PRESETS=[
- ["📱",{en:"Phones",fr:"Téléphones",wo:"Téléphones"}],
- ["🎧",{en:"Accessories",fr:"Accessoires",wo:"Accessoires"}],
- ["👗",{en:"Clothing",fr:"Vêtements",wo:"Yére"}],
- ["👟",{en:"Shoes",fr:"Chaussures",wo:"Dàll"}],
- ["💄",{en:"Beauty & cosmetics",fr:"Beauté & cosmétiques",wo:"Beauté & cosmétiques"}],
- ["🏠",{en:"Home & kitchen",fr:"Maison & cuisine",wo:"Kër & cuisine"}],
- ["🛒",{en:"Food & groceries",fr:"Alimentation",wo:"Alimentation"}],
- ["🧸",{en:"Baby & kids",fr:"Bébé & enfants",wo:"Bébé & xale"}],
- ["⚽",{en:"Sport",fr:"Sport",wo:"Sport"}],
- ["🚗",{en:"Auto & moto",fr:"Auto & moto",wo:"Auto & moto"}],
- ["🔧",{en:"Services",fr:"Services",wo:"Services"}],
- ["🏪",{en:"Other",fr:"Autre",wo:"Yeneen"}]
+ ["phone",{en:"Phones",fr:"Téléphones",wo:"Téléphones"}],
+ ["headphones",{en:"Accessories",fr:"Accessoires",wo:"Accessoires"}],
+ ["bizClothing",{en:"Clothing",fr:"Vêtements",wo:"Yére"}],
+ ["shoe",{en:"Shoes",fr:"Chaussures",wo:"Dàll"}],
+ ["bizBeauty",{en:"Beauty & cosmetics",fr:"Beauté & cosmétiques",wo:"Beauté & cosmétiques"}],
+ ["home",{en:"Home & kitchen",fr:"Maison & cuisine",wo:"Kër & cuisine"}],
+ ["grocery",{en:"Food & groceries",fr:"Alimentation",wo:"Alimentation"}],
+ ["baby",{en:"Baby & kids",fr:"Bébé & enfants",wo:"Bébé & xale"}],
+ ["sport",{en:"Sport",fr:"Sport",wo:"Sport"}],
+ ["car",{en:"Auto & moto",fr:"Auto & moto",wo:"Auto & moto"}],
+ ["wrench",{en:"Services",fr:"Services",wo:"Services"}],
+ ["bizOther",{en:"Other",fr:"Autre",wo:"Yeneen"}]
 ];
 function presetColour(id){
   for(var i=0;i<COLOUR_PRESETS.length;i++) if(COLOUR_PRESETS[i][0]===id) return COLOUR_PRESETS[i];
@@ -1592,7 +1610,7 @@ function pfCategoryChipsHtml(current){
       var on=!!cur&&(cur===label.toLowerCase()||cur===c[1].en.toLowerCase()||
         cur===c[1].fr.toLowerCase()||cur===c[1].wo.toLowerCase());
       return '<button type="button" class="catchip'+(on?" on":"")+'" aria-pressed="'+on+
-        '" onclick="pfPickCat('+idx+')">'+c[0]+" "+esc(label)+"</button>";
+        '" onclick="pfPickCat('+idx+')">'+icon(c[0])+esc(label)+"</button>";
     }).join("")+"</div>";
 }
 function pfPickCat(idx){
@@ -2093,7 +2111,20 @@ var ICONS={
  bizElectronics:'<rect x="7" y="7" width="10" height="10" rx="2"/><rect x="10.2" y="10.2" width="3.6" height="3.6" rx=".8"/><path d="M9.5 7V3.5M14.5 7V3.5M9.5 20.5V17M14.5 20.5V17M7 9.5H3.5M7 14.5H3.5M20.5 9.5H17M20.5 14.5H17"/>',
  bizClothing:'<path d="M9 3.5 4 6.5l1.8 3.8L8 9.3V20.5h8V9.3l2.2 1L20 6.5l-5-3a3.2 3.2 0 0 1-6 0z"/>',
  bizBeauty:'<path d="M10 11V5.8L14 3.5V11"/><path d="M9 11h6v3.5H9z"/><path d="M8 14.5h8V21H8z"/><path d="M18.5 4.5v.01M20.5 7.5v.01"/>',
- bizOther:'<path d="M4.5 10 5.8 4.5h12.4L19.5 10"/><path d="M4.5 10a2.5 2.4 0 0 0 5 0 2.5 2.4 0 0 0 5 0 2.5 2.4 0 0 0 5 0"/><path d="M6 12.5V21h12v-8.5"/><path d="M10 21v-5h4v5"/>'
+ bizOther:'<path d="M4.5 10 5.8 4.5h12.4L19.5 10"/><path d="M4.5 10a2.5 2.4 0 0 0 5 0 2.5 2.4 0 0 0 5 0 2.5 2.4 0 0 0 5 0"/><path d="M6 12.5V21h12v-8.5"/><path d="M10 21v-5h4v5"/>',
+ basket:'<path d="M5 8h14l-1.6 12a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8z"/><path d="M8.5 8 12 3l3.5 5M9.5 12v5M14.5 12v5"/>',
+ headphones:'<path d="M4 15v-2.5a8 8 0 0 1 16 0V15"/><rect x="3" y="14" width="4" height="7" rx="1.8"/><rect x="17" y="14" width="4" height="7" rx="1.8"/>',
+ shoe:'<path d="M3 17.5V20h18v-2.2c-3-.4-5-1.3-6.8-3L12 12.5l-1.8 1.6a8 8 0 0 1-4.4 2.2L3 17.5z"/><path d="m12.5 13.5 1.8 1.5M10.8 15.2l1.7 1.3"/>',
+ grocery:'<path d="M5.5 8h13l-1.2 12a2 2 0 0 1-2 1.8H8.7a2 2 0 0 1-2-1.8z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/>',
+ baby:'<circle cx="12" cy="8" r="4"/><path d="M12 12v3M8.5 21a3.5 3.5 0 0 1 7 0M9 6.5h.01M15 6.5h.01"/>',
+ sport:'<circle cx="12" cy="12" r="9"/><path d="M12 7l3 2.2-1.1 3.5h-3.8L9 9.2zM12 3v4M20.5 9.5 15 9.2M17.5 19l-3.6-6.3M6.5 19l3.6-6.3M3.5 9.5 9 9.2"/>',
+ car:'<path d="M5 16 6.5 8.5A2 2 0 0 1 8.5 7h7a2 2 0 0 1 2 1.5L19 16"/><path d="M4 16h16v4h-2.5M4 20h2.5M9 20h6"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/><path d="M4 13h16"/>',
+ wrench:'<path d="M14.7 6.3a4.5 4.5 0 0 0-6 5.6L3 17.6V21h3.4l5.7-5.7a4.5 4.5 0 0 0 5.6-6l-3 3-2.4-.6-.6-2.4z"/>',
+ card:'<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+ bag:'<path d="M5.5 8h13l-1.2 12a2 2 0 0 1-2 1.8H8.7a2 2 0 0 1-2-1.8z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/>',
+ install:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 6v7m0 0 2.8-2.8M12 13 9.2 10.2M11 18.5h2"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.5 9"/>'
 };
 function icon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+'</svg>'; }
 
@@ -2363,10 +2394,10 @@ var TOUR_I18N={
 };
 function tourT(k){ var d=TOUR_I18N[state.lang]||TOUR_I18N.en; return d[k]||TOUR_I18N.en[k]||k; }
 var TOUR_STEPS=[
- {view:"products",sel:'[data-tour="add-product"]',icon:"📦",act:function(){ productForm(); }},
- {view:"orders",sel:'[data-tour="new-sale"]',icon:"🛒",act:function(){ newOrder(); }},
- {view:"receipts",sel:'#rlist .item, [data-tour="receipts-title"]',icon:"🧾",act:function(){ go("receipts"); }},
- {view:"catalogue",sel:".cloudcard .btn.primary",icon:"🌐",act:function(){ go("catalogue"); }}
+ {view:"products",sel:'[data-tour="add-product"]',icon:"box",act:function(){ productForm(); }},
+ {view:"orders",sel:'[data-tour="new-sale"]',icon:"cart",act:function(){ newOrder(); }},
+ {view:"receipts",sel:'#rlist .item, [data-tour="receipts-title"]',icon:"receipt",act:function(){ go("receipts"); }},
+ {view:"catalogue",sel:".cloudcard .btn.primary",icon:"globe",act:function(){ go("catalogue"); }}
 ];
 var _tourStep=-1,_tourAutoDone=false;
 function tourMarkSeen(){ if(!state.tourSeen){ state.tourSeen=true; save(); } }
@@ -2390,14 +2421,14 @@ function showTourStep(){
     '<div class="tourtop"><span class="tourstepn">'+esc(tourT("stepOf").replace("{i}",n))+"</span>"+
       '<span class="tourdots" aria-hidden="true">'+dots+"</span>"+
       '<button class="btn ghost sm" onclick="tourSkip()">'+esc(tourT("skip"))+" ✕</button></div>"+
-    '<div class="touricon" aria-hidden="true">'+st.icon+"</div>"+
+    '<div class="touricon" aria-hidden="true">'+icon(st.icon)+'</div>'+
     "<h2>"+n+". "+esc(tourT("s"+n+"t"))+"</h2>"+
     '<p class="tourbody">'+esc(tourT("s"+n+"b"))+"</p>"+
     '<div class="tourbtns">'+
       (_tourStep>0?'<button class="btn" onclick="tourBack()">'+esc(tourT("back"))+"</button>":"")+
       '<button class="btn primary" id="tourNext" onclick="tourNext()">'+
         esc(last?tourT("finish"):tourT("next"))+"</button></div>"+
-    '<button class="btn tourdo" onclick="tourDo()">'+st.icon+" "+esc(tourT("doNow"))+
+    '<button class="btn tourdo" onclick="tourDo()">'+icon(st.icon)+esc(tourT("doNow"))+
       " — "+esc(tourT("s"+n+"t"))+"</button>"+
     "</div></div>";
   setTimeout(function(){
@@ -2647,7 +2678,7 @@ function a2hsProminentHtml(){
   return '<div class="a2hs-prominent noprint" role="region" aria-label="'+esc(a2hsT("installApp"))+'">'+
     '<button type="button" class="a2hs-bigbtn" data-a2hs-primary onclick="'+
       (_a2hsPrompt?"a2hsInstall()":"openA2HSGuide()")+'">'+
-    '<span class="aic" aria-hidden="true">📲</span>'+
+    '<span class="aic" aria-hidden="true">'+icon("install")+'</span>'+
     '<span class="atx"><span data-a2hs-label>'+esc(a2hsT("installApp"))+"</span>"+
     "<small>"+esc(a2hsT("installAppSub"))+"</small></span>"+
     '<span class="aarr" aria-hidden="true">›</span></button>'+
@@ -2972,21 +3003,21 @@ var WELCOME_I18N={
   obCreate:"✅ Create my business — Start",obCreateSub:"Tap this button when your business name is written",
   obOnlyName:"✍️ Write your business name first. Phone, WhatsApp and address can be added later.",
   whoTitle:"Made for sellers like you",
-  who:["🏪 Shops & boutiques","🧺 Market & street sellers","📱 Electronics","👗 Clothing & fashion","💄 Beauty & cosmetics","💬 WhatsApp / online sellers"],
+  who:[["bizOther","Shops & boutiques"],["basket","Market & street sellers"],["bizElectronics","Electronics"],["bizClothing","Clothing & fashion"],["bizBeauty","Beauty & cosmetics"],["wa","WhatsApp / online sellers"]],
   previewTitle:"See your business clearly",
   previewSub:"Example preview — your own numbers appear here once you record your sales.",
   example:"EXAMPLE",pmToday:"Today",pmSales:"Sales today",pmSalesAmt:"D 2,500",
   pmCollected:"Collected",pmCollectedAmt:"D 1,850",pmCredit:"Credit to collect",pmCreditAmt:"D 650",
-  pmRows:["📒 Credit — 3 customers owe you","🧾 Receipt sent on WhatsApp ✓","🌙 End-of-day closing ready"],
+  pmRows:[["book","Credit — 3 customers owe you"],["receipt","Receipt sent on WhatsApp ✓"],["moon","End-of-day closing ready"]],
   saveTitle:"Save time. Lose less money.",
-  save:[["📒","No more lost notebook","Every credit (leb) is recorded with the customer's name and amount — you know exactly who owes you, even weeks later."],
-        ["🧾","A receipt in seconds","Send a professional receipt on WhatsApp. Customers trust a serious shop — and come back."],
-        ["🌙","Know your day at night","End-of-day closing shows sales, money collected and credit left. No calculations after a long day."]],
+  save:[["book","No more lost notebook","Every credit (leb) is recorded with the customer's name and amount — you know exactly who owes you, even weeks later."],
+        ["receipt","A receipt in seconds","Send a professional receipt on WhatsApp. Customers trust a serious shop — and come back."],
+        ["moon","Know your day at night","End-of-day closing shows sales, money collected and credit left. No calculations after a long day."]],
   featTitle:"What you can do",
-  feats:[["📒","Customer credit (leb)","Record who took credit, how much, and every repayment. Send a WhatsApp reminder in one tap."],
-         ["🧾","WhatsApp receipts & warranties","Professional receipt or invoice PDF with your shop name and logo, plus warranty dates — your electronics edge."],
-         ["🛒","Your shop on the marketplace","Publish your products: customers search, add to cart and order on your WhatsApp."],
-         ["🌙","End-of-day closing","Close the day in one screen: sales, expenses, cash and mobile money collected, credit remaining."]],
+  feats:[["book","Customer credit (leb)","Record who took credit, how much, and every repayment. Send a WhatsApp reminder in one tap."],
+         ["receipt","WhatsApp receipts & warranties","Professional receipt or invoice PDF with your shop name and logo, plus warranty dates — your electronics edge."],
+         ["cart","Your shop on the marketplace","Publish your products: customers search, add to cart and order on your WhatsApp."],
+         ["moon","End-of-day closing","Close the day in one screen: sales, expenses, cash and mobile money collected, credit remaining."]],
   stepsTitle:"Start in 3 steps",
   steps:["Create your free account — or just set up your shop on this phone","Add your products and record your first sale","Send your first WhatsApp receipt and publish your shop"],
   stepsNote:"A simple guided tour helps you step by step. No account is needed to look around or shop as a customer.",
@@ -2999,9 +3030,9 @@ var WELCOME_I18N={
   manualNote:"Paid plans are activated manually today: pay by mobile money, send us the payment reference, we verify and activate your plan. No automatic charge, ever.",
   seePricing:"See full pricing →",
   trustTitle:"Your money and your data stay yours",
-  trust:["💳 Payments go <b>directly to you</b> — cash, Wave, Orange Money, Afrimoney or QMoney. Sama Biz never holds your money and never asks for your PIN.",
-         "📱 Your shop data is <b>saved on your phone</b>. Only the shop you choose to publish appears on the marketplace (hosted securely with Supabase).",
-         "💾 Export a backup of your data anytime in Settings — it is your business, your records."],
+  trust:["Payments go <b>directly to you</b> — cash, Wave, Orange Money, Afrimoney or QMoney. Sama Biz never holds your money and never asks for your PIN.",
+         "Your shop data is <b>saved on your phone</b>. Only the shop you choose to publish appears on the marketplace (hosted securely with Supabase).",
+         "Export a backup of your data anytime in Settings — it is your business, your records."],
   about:"About",contact:"Contact",privacy:"Privacy Policy",terms:"Terms",pricing:"Pricing",faq:"FAQ",
   footerNav:"Sama Biz links",countryNav:"Sama Biz by country",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · For merchants in The Gambia and Senegal"},
@@ -3011,21 +3042,21 @@ var WELCOME_I18N={
   obCreate:"✅ Créer mon commerce — Commencer",obCreateSub:"Appuyez sur ce bouton quand le nom de votre commerce est écrit",
   obOnlyName:"✍️ Écrivez d'abord le nom de votre commerce. Téléphone, WhatsApp et adresse peuvent être ajoutés plus tard.",
   whoTitle:"Fait pour les vendeurs comme vous",
-  who:["🏪 Boutiques & magasins","🧺 Vendeurs de marché","📱 Électronique","👗 Vêtements & mode","💄 Beauté & cosmétiques","💬 Vendeurs WhatsApp / en ligne"],
+  who:[["bizOther","Boutiques & magasins"],["basket","Vendeurs de marché"],["bizElectronics","Électronique"],["bizClothing","Vêtements & mode"],["bizBeauty","Beauté & cosmétiques"],["wa","Vendeurs WhatsApp / en ligne"]],
   previewTitle:"Voyez votre commerce clairement",
   previewSub:"Aperçu d'exemple — vos propres chiffres apparaîtront ici dès vos premières ventes.",
   example:"EXEMPLE",pmToday:"Aujourd'hui",pmSales:"Ventes du jour",pmSalesAmt:"25 000 FCFA",
   pmCollected:"Encaissé",pmCollectedAmt:"18 500 FCFA",pmCredit:"Crédit à récupérer",pmCreditAmt:"6 500 FCFA",
-  pmRows:["📒 Crédit — 3 clients vous doivent de l'argent","🧾 Reçu envoyé sur WhatsApp ✓","🌙 Clôture du jour prête"],
+  pmRows:[["book","Crédit — 3 clients vous doivent de l'argent"],["receipt","Reçu envoyé sur WhatsApp ✓"],["moon","Clôture du jour prête"]],
   saveTitle:"Gagnez du temps. Perdez moins d'argent.",
-  save:[["📒","Fini le cahier perdu","Chaque crédit (leb) est enregistré avec le nom du client et le montant — vous savez exactement qui vous doit, même des semaines plus tard."],
-        ["🧾","Un reçu en quelques secondes","Envoyez un reçu professionnel sur WhatsApp. Les clients font confiance à une boutique sérieuse — et reviennent."],
-        ["🌙","Connaissez votre journée le soir","La clôture du jour montre les ventes, l'argent encaissé et le crédit restant. Aucun calcul après une longue journée."]],
+  save:[["book","Fini le cahier perdu","Chaque crédit (leb) est enregistré avec le nom du client et le montant — vous savez exactement qui vous doit, même des semaines plus tard."],
+        ["receipt","Un reçu en quelques secondes","Envoyez un reçu professionnel sur WhatsApp. Les clients font confiance à une boutique sérieuse — et reviennent."],
+        ["moon","Connaissez votre journée le soir","La clôture du jour montre les ventes, l'argent encaissé et le crédit restant. Aucun calcul après une longue journée."]],
   featTitle:"Ce que vous pouvez faire",
-  feats:[["📒","Crédit client (leb)","Notez qui a pris un crédit, combien, et chaque remboursement. Envoyez un rappel WhatsApp en un clic."],
-         ["🧾","Reçus WhatsApp & garanties","Reçu ou facture PDF professionnel avec le nom et le logo de votre boutique, plus les dates de garantie — votre atout électronique."],
-         ["🛒","Votre boutique sur le marché","Publiez vos produits : les clients cherchent, ajoutent au panier et commandent sur votre WhatsApp."],
-         ["🌙","Clôture de fin de journée","Fermez la journée en un écran : ventes, dépenses, espèces et mobile money encaissés, crédit restant."]],
+  feats:[["book","Crédit client (leb)","Notez qui a pris un crédit, combien, et chaque remboursement. Envoyez un rappel WhatsApp en un clic."],
+         ["receipt","Reçus WhatsApp & garanties","Reçu ou facture PDF professionnel avec le nom et le logo de votre boutique, plus les dates de garantie — votre atout électronique."],
+         ["cart","Votre boutique sur le marché","Publiez vos produits : les clients cherchent, ajoutent au panier et commandent sur votre WhatsApp."],
+         ["moon","Clôture de fin de journée","Fermez la journée en un écran : ventes, dépenses, espèces et mobile money encaissés, crédit restant."]],
   stepsTitle:"Commencez en 3 étapes",
   steps:["Créez votre compte gratuit — ou configurez simplement votre boutique sur ce téléphone","Ajoutez vos produits et enregistrez votre première vente","Envoyez votre premier reçu WhatsApp et publiez votre boutique"],
   stepsNote:"Un guide simple vous aide pas à pas. Aucun compte n'est nécessaire pour regarder ou acheter comme client.",
@@ -3038,9 +3069,9 @@ var WELCOME_I18N={
   manualNote:"Les formules payantes sont activées manuellement aujourd'hui : payez par mobile money, envoyez-nous la référence de paiement, nous vérifions et activons votre formule. Aucun prélèvement automatique, jamais.",
   seePricing:"Voir tous les tarifs →",
   trustTitle:"Votre argent et vos données restent à vous",
-  trust:["💳 Les paiements vont <b>directement chez vous</b> — espèces, Wave, Orange Money, Afrimoney ou QMoney. Sama Biz ne garde jamais votre argent et ne demande jamais votre PIN.",
-         "📱 Les données de votre boutique sont <b>enregistrées sur votre téléphone</b>. Seule la boutique que vous choisissez de publier apparaît sur le marché (hébergée en sécurité avec Supabase).",
-         "💾 Exportez une sauvegarde de vos données à tout moment dans les Réglages — c'est votre commerce, vos registres."],
+  trust:["Les paiements vont <b>directement chez vous</b> — espèces, Wave, Orange Money, Afrimoney ou QMoney. Sama Biz ne garde jamais votre argent et ne demande jamais votre PIN.",
+         "Les données de votre boutique sont <b>enregistrées sur votre téléphone</b>. Seule la boutique que vous choisissez de publier apparaît sur le marché (hébergée en sécurité avec Supabase).",
+         "Exportez une sauvegarde de vos données à tout moment dans les Réglages — c'est votre commerce, vos registres."],
   about:"À propos",contact:"Contact",privacy:"Confidentialité",terms:"Conditions générales",pricing:"Tarifs",faq:"FAQ",
   footerNav:"Liens Sama Biz",countryNav:"Sama Biz par pays",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Pour les commerçants de Gambie et du Sénégal"},
@@ -3050,21 +3081,21 @@ var WELCOME_I18N={
   obCreate:"✅ Sos sama biz — Tambali",obCreateSub:"Bësal bouton bii bu tur sa biz bi bind nañu ko",
   obOnlyName:"✍️ Bindal tur sa biz bi bu jëkk. Téléphone, WhatsApp ak adresse mën nga leen yokk ginnaaw.",
   whoTitle:"Defar nañu ko ngir jaaykat yu mel ni yaw",
-  who:["🏪 Boutiques","🧺 Jaaykat marché","📱 Électronique","👗 Yére ak mode","💄 Beauté","💬 Jaaykat WhatsApp / en ligne"],
+  who:[["bizOther","Boutiques"],["basket","Jaaykat marché"],["bizElectronics","Électronique"],["bizClothing","Yére ak mode"],["bizBeauty","Beauté"],["wa","Jaaykat WhatsApp / en ligne"]],
   previewTitle:"Gis sa biz bu leer",
   previewSub:"Misaal la — sa chiffres yu bopp dinañu feeñ fii boo bindé sa jaay.",
   example:"MISAAL",pmToday:"Tey",pmSales:"Jaay tey",pmSalesAmt:"25 000 FCFA",
   pmCollected:"Lu dugg",pmCollectedAmt:"18 500 FCFA",pmCredit:"Leb bu des",pmCreditAmt:"6 500 FCFA",
-  pmRows:["📒 Crédit — 3 clients ameel nañu la xaalis","🧾 Reçu yónnee nañu ko ci WhatsApp ✓","🌙 Clôture bés bi pare na"],
+  pmRows:[["book","Crédit — 3 clients ameel nañu la xaalis"],["receipt","Reçu yónnee nañu ko ci WhatsApp ✓"],["moon","Clôture bés bi pare na"]],
   saveTitle:"Aaral sa waxtu. Ñàkk xaalis bu néew.",
-  save:[["📒","Kaye bu réer amul","Leb bu nekk bind nañu ko ak turu client bi ak montant bi — xam nga ku la ameel xaalis, ba ayubés yu bare."],
-        ["🧾","Reçu ci secondes","Yónnee reçu bu rafet ci WhatsApp. Clients yi dinañu gëm boutique bu sérieux — te dellu."],
-        ["🌙","Xam sa bés ci guddi","Clôture bés bi won na jaay, xaalis bu dugg ak leb bu des. Amul calcul ginnaaw bés bu gudd."]],
+  save:[["book","Kaye bu réer amul","Leb bu nekk bind nañu ko ak turu client bi ak montant bi — xam nga ku la ameel xaalis, ba ayubés yu bare."],
+        ["receipt","Reçu ci secondes","Yónnee reçu bu rafet ci WhatsApp. Clients yi dinañu gëm boutique bu sérieux — te dellu."],
+        ["moon","Xam sa bés ci guddi","Clôture bés bi won na jaay, xaalis bu dugg ak leb bu des. Amul calcul ginnaaw bés bu gudd."]],
   featTitle:"Lu mën nga def",
-  feats:[["📒","Crédit client (leb)","Bind ku jël crédit, ñaata la, ak fey bu nekk. Yónnee rappel WhatsApp ci beneen clic."],
-         ["🧾","Reçus WhatsApp ak garanties","Reçu walla facture PDF bu rafet ak turu sa boutique ak sa logo, ak dates garanties ngir électronique."],
-         ["🛒","Sa boutique ci marché bi","Publier sa produits : clients yi seet, yokk ci panier te commande ci sa WhatsApp."],
-         ["🌙","Clôture bés bi","Tëj bés bi ci beneen écran : jaay, dépenses, xaalis bu dugg, leb bu des."]],
+  feats:[["book","Crédit client (leb)","Bind ku jël crédit, ñaata la, ak fey bu nekk. Yónnee rappel WhatsApp ci beneen clic."],
+         ["receipt","Reçus WhatsApp ak garanties","Reçu walla facture PDF bu rafet ak turu sa boutique ak sa logo, ak dates garanties ngir électronique."],
+         ["cart","Sa boutique ci marché bi","Publier sa produits : clients yi seet, yokk ci panier te commande ci sa WhatsApp."],
+         ["moon","Clôture bés bi","Tëj bés bi ci beneen écran : jaay, dépenses, xaalis bu dugg, leb bu des."]],
   stepsTitle:"Tambali ci 3 étapes",
   steps:["Sos sa compte gratuit — walla tambali rekk ci telefon bii","Yokk sa produits te bind sa jaay bu jëkk","Yónnee sa reçu WhatsApp bu jëkk te publier sa boutique"],
   stepsNote:"Guide bu yomb dina la jàppale pas à pas. Amul compte bu ñu soxla ngir xool walla jënd ni client.",
@@ -3077,15 +3108,15 @@ var WELCOME_I18N={
   manualNote:"Formules yu ñu fey : léegi activation ci loxo la — fey ci mobile money, yónnee référence bi, dinañu xool te activer sa formule. Amul prélèvement automatique mukk.",
   seePricing:"Xool tarifs yépp →",
   trustTitle:"Sa xaalis ak sa données, sa yu bopp lañu",
-  trust:["💳 Paiements yi dem nañu <b>directement ci yaw</b> — espèces, Wave, Orange Money, Afrimoney walla QMoney. Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN.",
-         "📱 Données sa boutique <b>des nañu ci sa telefon</b>. Boutique boo tànn publier rekk moo feeñ ci marché bi (Supabase moo ko héberger).",
-         "💾 Mën nga exporter sauvegarde sa données saa yu nekk ci Réglages — sa biz la, sa registres lañu."],
+  trust:["Paiements yi dem nañu <b>directement ci yaw</b> — espèces, Wave, Orange Money, Afrimoney walla QMoney. Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN.",
+         "Données sa boutique <b>des nañu ci sa telefon</b>. Boutique boo tànn publier rekk moo feeñ ci marché bi (Supabase moo ko héberger).",
+         "Mën nga exporter sauvegarde sa données saa yu nekk ci Réglages — sa biz la, sa registres lañu."],
   about:"Ci mbiru Sama Biz",contact:"Jokko ak ñun",privacy:"Sutura données",terms:"Sàrtu jëfandikoo",pricing:"Njég yi",faq:"Laaj ak tontu",
   footerNav:"Liens Sama Biz",countryNav:"Sama Biz ci réew mu nekk",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v47";
+var SB_VERSION="v48";
 function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -3102,7 +3133,7 @@ function appFooterHtml(){
 }
 function welcomeSectionsHtml(){
   var h='<div class="card mt"><h2>'+esc(welT("whoTitle"))+'</h2><div class="whoChips">'+
-    welT("who").map(function(w){return "<span>"+esc(w)+"</span>";}).join("")+"</div></div>";
+    welT("who").map(function(w){return "<span>"+icon(w[0])+esc(w[1])+"</span>";}).join("")+"</div></div>";
   h+='<div class="welGrid"><div class="card"><h2>'+esc(welT("previewTitle"))+'</h2>'+
     '<p class="small">'+esc(welT("previewSub"))+'</p>'+
     '<div class="phoneMock" aria-label="'+esc(welT("example"))+'">'+
@@ -3114,14 +3145,14 @@ function welcomeSectionsHtml(){
     '<div class="pmStat good"><div class="l">✓ '+esc(welT("pmCollected"))+'</div><div class="v">'+esc(welT("pmCollectedAmt"))+"</div></div>"+
     '<div class="pmStat warn"><div class="l">'+esc(welT("pmCredit"))+'</div><div class="v">'+esc(welT("pmCreditAmt"))+"</div></div>"+
     "</div>"+
-    '<div class="pmRows">'+welT("pmRows").map(function(r){return '<div class="pmRow">'+esc(r)+"</div>";}).join("")+"</div>"+
+    '<div class="pmRows">'+welT("pmRows").map(function(r){return '<div class="pmRow">'+icon(r[0])+"<span>"+esc(r[1])+"</span></div>";}).join("")+"</div>"+
     "</div></div>";
   h+='<div class="card"><h2>'+esc(welT("saveTitle"))+'</h2><div class="saveList">'+
-    welT("save").map(function(r){return '<div class="saveRow"><span class="sic" aria-hidden="true">'+r[0]+
+    welT("save").map(function(r){return '<div class="saveRow"><span class="sic" aria-hidden="true">'+icon(r[0])+
       '</span><span><h3 style="margin:0 0 2px">'+esc(r[1])+"</h3><p>"+esc(r[2])+"</p></span></div>";}).join("")+
     "</div></div></div>";
   h+='<div class="mt"><h2>'+esc(welT("featTitle"))+'</h2><div class="featList">'+
-    welT("feats").map(function(f){return '<div class="feat"><span class="fic" aria-hidden="true">'+f[0]+
+    welT("feats").map(function(f){return '<div class="feat"><span class="fic" aria-hidden="true">'+icon(f[0])+
       "</span><h3>"+esc(f[1])+"</h3><p>"+esc(f[2])+"</p></div>";}).join("")+"</div></div>";
   h+=grHomeMocksHtml();
   h+='<div class="card mt"><h2>'+esc(welT("stepsTitle"))+'</h2><div class="stepList">'+
@@ -3133,18 +3164,18 @@ function welcomePricingTrustHtml(){
   function row(name,amt,desc){return "<tr><td><b>"+esc(name)+'</b><span class="desc"> — '+esc(desc)+
     '</span></td><td class="amt">'+esc(amt)+"</td></tr>";}
   var pm=welT("perMonth");
-  var h='<div class="card mt"><h2>👑 '+esc(welT("pricingTitle"))+'</h2>'+
+  var h='<div class="card mt"><h2><span class="hic" aria-hidden="true">'+icon("crown")+'</span>'+esc(welT("pricingTitle"))+'</h2>'+
     '<table class="priceTable"><tr><th>'+esc(welT("plan"))+"</th><th>"+esc(welT("price"))+"</th></tr>"+
     row(welT("free"),"D0 · 0 FCFA",welT("freeDesc"))+
     row("Starter","D100 · 500 FCFA"+pm,welT("starterDesc"))+
     row("Business","D200 · 1 000 FCFA"+pm,welT("businessDesc"))+
     row("Premium","D350 · 2 000 FCFA"+pm,welT("premiumDesc"))+
     "</table>"+
-    '<p class="notice mt8">💳 '+esc(welT("manualNote"))+"</p>"+
+    '<p class="notice mt8"><span class="nic" aria-hidden="true">'+icon("card")+'</span>'+esc(welT("manualNote"))+'</p>'+
     '<p class="mt8" style="margin-bottom:0"><a href="https://getsamabiz.com/pricing/" target="_blank" rel="noopener"><b>'+
     esc(welT("seePricing"))+"</b></a></p></div>";
-  h+='<div class="card mt"><h2>🛡️ '+esc(welT("trustTitle"))+'</h2><div class="trustList">'+
-    welT("trust").map(function(x){return '<div class="trustRow"><p>'+x+"</p></div>";}).join("")+"</div></div>";
+  h+='<div class="card mt"><h2><span class="hic" aria-hidden="true">'+icon("shield")+'</span>'+esc(welT("trustTitle"))+'</h2><div class="trustList">'+
+    welT("trust").map(function(x,i){return '<div class="trustRow"><span class="tic" aria-hidden="true">'+icon(["card","phone","dl"][i]||"shield")+"</span><p>"+x+"</p></div>";}).join("")+"</div></div>";
   h+='<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
     '<a href="https://getsamabiz.com/about/" target="_blank" rel="noopener">'+esc(welT("about"))+"</a>"+
     '<a href="https://getsamabiz.com/contact/" target="_blank" rel="noopener">'+esc(welT("contact"))+"</a>"+
@@ -3168,9 +3199,9 @@ function viewOnboarding(){
     (_sess
       ? '<p class="heronote" style="font-weight:800;color:#fff">✅ '+esc(sbT("signedInAs")+" "+(_sess.user.email||""))+"<br>"+sbT("signedInSetup")+"</p>"+
         '<div class="authcta"><button type="button" class="btn onhero big" onclick="enterAsBiz()">'+sbT("continueSetup")+" ↓</button>"+
-        '<button type="button" class="btn onhero outline big" onclick="openMarket()">🛒 '+mkT("shopNow")+"</button></div>"
+        '<button type="button" class="btn onhero outline big" onclick="openMarket()">'+icon("cart")+mkT("shopNow")+"</button></div>"
       : '<div class="authcta">'+
-        '<button type="button" class="btn onhero big" onclick="openAuth(\'signup\')"><span>🚀 '+welT("startFree")+
+        '<button type="button" class="btn onhero big" onclick="openAuth(\'signup\')"><span>'+welT("startFree")+
           '<span class="bsub">'+welT("startFreeSub")+"</span></span></button>"+
         '<button type="button" class="btn onhero outline big" onclick="openAuth(\'signin\')"><span>'+sbT("signIn")+
           '<span class="bsub">'+(state.lang==="fr"?"Sign in":"Se connecter")+"</span></span></button></div>"+
@@ -3182,10 +3213,10 @@ function viewOnboarding(){
      customer marketplace. Bilingual labels so nobody has to guess. */
   h+='<div class="card mt"><h2>'+mkT("enterAs")+"</h2>"+
     '<div class="rolegrid">'+
-    '<button type="button" class="rolebtn" onclick="enterAsBiz()"><span class="ric" aria-hidden="true">🏪</span>'+
+    '<button type="button" class="rolebtn" onclick="enterAsBiz()"><span class="ric" aria-hidden="true">'+icon("bizOther")+'</span>'+
       '<span><span class="rt">Business owner · Je suis commerçant</span>'+
       '<span class="rs">'+mkT("bizRoleSub")+'</span></span><span class="go" aria-hidden="true">→</span></button>'+
-    '<button type="button" class="rolebtn customer" onclick="openMarket()"><span class="ric" aria-hidden="true">🛒</span>'+
+    '<button type="button" class="rolebtn customer" onclick="openMarket()"><span class="ric" aria-hidden="true">'+icon("cart")+'</span>'+
       '<span><span class="rt">Customer — shop now · Je suis client</span>'+
       '<span class="rs">'+mkT("custRoleSub")+'</span></span><span class="go" aria-hidden="true">→</span></button>'+
     "</div></div>";
@@ -4302,7 +4333,7 @@ function renderShareSheet(){
   var toggle=(state.biz&&_share.kind!=="product")
     ? '<div class="seg" style="margin:0 0 14px" role="group" aria-label="What to share">'+
       '<button type="button" class="'+(_share.kind==="shop"?"on":"")+'" aria-pressed="'+(_share.kind==="shop")+'" onclick="setShareKind(\'shop\')">🏪 '+t("myShop")+'</button>'+
-      '<button type="button" class="'+(_share.kind==="app"?"on":"")+'" aria-pressed="'+(_share.kind==="app")+'" onclick="setShareKind(\'app\')">📲 Sama Biz app</button></div>'
+      '<button type="button" class="'+(_share.kind==="app"?"on":"")+'" aria-pressed="'+(_share.kind==="app")+'" onclick="setShareKind(\'app\')"">'+icon("phone")+' Sama Biz app</button></div>'
     : "";
   $("shareModal").innerHTML=
     '<div class="overlay share-overlay" onclick="if(event.target===this)closeShare()">'+
@@ -6145,7 +6176,7 @@ function sbCatOf(product,biz){
   if(bc==="electronics") return "electronics";
   return "other";
 }
-var SB_CAT_EMOJI={electronics:"📱",accessories:"🎧",clothing:"👗",beauty:"💄",other:"🛍️"};
+var SB_CAT_ICON={electronics:"bizElectronics",accessories:"headphones",clothing:"bizClothing",beauty:"bizBeauty",other:"bag"};
 function sbLoadMarket(force){
   if(_mkReal.status==="loading") return;
   if(!force&&_mkReal.status==="ok"&&Date.now()-_mkReal.fetchedAt<60000) return;
@@ -6179,7 +6210,7 @@ function sbLoadMarket(force){
             var cat=sbCatOf(p,b);
             return {rid:p.id,n:String(p.name||"").slice(0,120),
               pr:Math.max(0,Math.round(p.price_minor||0)),cat:cat,
-              catLabel:String(p.category||"").slice(0,60),em:SB_CAT_EMOJI[cat]||"🛍️",
+              catLabel:String(p.category||"").slice(0,60),ic:SB_CAT_ICON[cat]||"bag",
               stock:(p.stock_quantity==null?null:Math.max(0,parseInt(p.stock_quantity,10)||0)),
               variants:normVariants(p.variants),
               condition:p.condition==="used"?"used":"new",
@@ -6419,7 +6450,7 @@ function mkThumbHtml(x){
     return '<span class="mkthumb">'+badge+
       '<img class="mkphoto" src="'+esc(x.item.photo)+'" alt="'+esc(x.item.n)+'" loading="lazy"></span>';
   return '<span class="mkthumb" style="background:'+grads[seed%grads.length]+'">'+badge+
-    '<span class="em" aria-hidden="true">'+(x.item.em||"🛍️")+'</span>'+
+    '<span class="em" aria-hidden="true">'+icon(x.item.ic||SB_CAT_ICON[x.item.cat]||"bag")+'</span>'+
     '<span class="ini2" aria-hidden="true">'+esc(initials(x.item.n))+"</span></span>";
 }
 function mkShopBadge(s){
@@ -6666,7 +6697,7 @@ function mkCartHtml(){
       '<div class="list">'+g.lines.map(function(l){
         return '<div class="oline">'+(l.item.photo
           ? '<img class="thumb" src="'+esc(l.item.photo)+'" alt="">'
-          : '<span class="thumbini" aria-hidden="true">'+(l.item.em||"🛍️")+"</span>")+
+          : '<span class="thumbini" aria-hidden="true">'+icon(l.item.ic||SB_CAT_ICON[l.item.cat]||"bag")+'</span>')+
           '<span class="grow"><b style="color:var(--navy)">'+esc(l.item.n)+"</b>"+
           "<br>"+condBadgeHtml(l.item,state.lang)+
           (variantShort(l.sel,state.lang)?"<br>"+variantLineHtml(l.sel,state.lang):"")+"<br>"+
@@ -10446,7 +10477,7 @@ function viewFounder(){
   }
   var tabs=[["overview",fdT("overview")],["businesses",fdT("businesses")],
     ["subs",fdT("subsPayments")],["expenses",fdT("expenses")],
-    ["reps",fdT("representatives")],["delivery","🛵 Delivery"],["forecast",fdT("forecast")]];
+    ["reps",fdT("representatives")],["delivery","Delivery"],["forecast",fdT("forecast")]];
   var h='<div class="row between wrapflex"><div><h1>'+fdT("title")+"</h1>"+
     '<p class="small" style="margin:0">'+fdT("sub")+"</p></div>"+
     '<button class="btn primary" onclick="fdLoad()"'+(_fd.loading?" disabled":"")+">"+fdT("refresh")+"</button></div>";
@@ -12134,8 +12165,8 @@ parseReferralLink();
 var GR_I18N={
  en:{stepSale:"Record your first sale",stepSaleSub:"One sale = your first WhatsApp receipt and credit record.",
   mocksTitle:"Inside the app",mockReceipt:"WhatsApp receipt",mockShop:"Your marketplace shop",
-  mockReceiptRows:["🧾 Receipt SB-2026-000001","✅ Paid · Wave","🛡️ Warranty until Dec 2027"],
-  mockShopRows:["📱 Samsung A18 — in stock","💄 Lipstick · Pink / Red","🛒 Order on WhatsApp"],
+  mockReceiptRows:[["receipt","Receipt SB-2026-000001"],["check","Paid · Wave"],["shield","Warranty until Dec 2027"]],
+  mockShopRows:[["phone","Samsung A18 — in stock"],["bizBeauty","Lipstick · Pink / Red"],["cart","Order on WhatsApp"]],
   refTracked:"Tracked automatically",refTrackedSub:"When a shop owner signs up with your link, it is counted here — no need to add them by hand.",
   refServer:"{n} signed up with your link",refSetup:"Automatic counting activates after a one-time setup by the Sama Biz team. Your link and manual invites already work.",
   refSignIn:"Sign in so signups with your link are counted to your account.",
@@ -12148,8 +12179,8 @@ var GR_I18N={
   paySetup:"Online reference sending is being set up — copy the request below and send it to Sama Biz on WhatsApp instead."},
  fr:{stepSale:"Enregistrez votre première vente",stepSaleSub:"Une vente = votre premier reçu WhatsApp et suivi de crédit.",
   mocksTitle:"Dans l'application",mockReceipt:"Reçu WhatsApp",mockShop:"Votre boutique du Marché",
-  mockReceiptRows:["🧾 Reçu SB-2026-000001","✅ Payé · Wave","🛡️ Garantie jusqu'à déc. 2027"],
-  mockShopRows:["📱 Samsung A18 — en stock","💄 Rouge à lèvres · Rose / Rouge","🛒 Commander sur WhatsApp"],
+  mockReceiptRows:[["receipt","Reçu SB-2026-000001"],["check","Payé · Wave"],["shield","Garantie jusqu'à déc. 2027"]],
+  mockShopRows:[["phone","Samsung A18 — en stock"],["bizBeauty","Rouge à lèvres · Rose / Rouge"],["cart","Commander sur WhatsApp"]],
   refTracked:"Compté automatiquement",refTrackedSub:"Quand un commerçant s'inscrit avec votre lien, c'est compté ici — pas besoin de l'ajouter à la main.",
   refServer:"{n} inscrit(s) avec votre lien",refSetup:"Le comptage automatique s'active après une configuration unique par l'équipe Sama Biz. Votre lien et vos invitations manuelles fonctionnent déjà.",
   refSignIn:"Connectez-vous pour que les inscriptions via votre lien soient comptées sur votre compte.",
@@ -12162,8 +12193,8 @@ var GR_I18N={
   paySetup:"L'envoi de référence en ligne est en cours de configuration — copiez la demande ci-dessous et envoyez-la à Sama Biz sur WhatsApp."},
  wo:{stepSale:"Bind sa jaay bu jëkk",stepSaleSub:"Beneen jaay = sa reçu WhatsApp bu jëkk ak topp crédit.",
   mocksTitle:"Ci application bi",mockReceipt:"Reçu WhatsApp",mockShop:"Sa boutique ci Marché bi",
-  mockReceiptRows:["🧾 Reçu SB-2026-000001","✅ Fey na · Wave","🛡️ Garantie ba déc. 2027"],
-  mockShopRows:["📱 Samsung A18 — am na stock","💄 Rouge à lèvres · Rose / Rouge","🛒 Commande ci WhatsApp"],
+  mockReceiptRows:[["receipt","Reçu SB-2026-000001"],["check","Fey na · Wave"],["shield","Garantie ba déc. 2027"]],
+  mockShopRows:[["phone","Samsung A18 — am na stock"],["bizBeauty","Rouge à lèvres · Rose / Rouge"],["cart","Commande ci WhatsApp"]],
   refTracked:"Ñu ngi ko compter automatiquement",refTrackedSub:"Bu commerçant bindé ak sa lien, ñu compter ko fii — soxlawoo yokk ko ci loxo.",
   refServer:"{n} bindé nañu ak sa lien",refSetup:"Comptage automatique dina tambali ginnaaw configuration bu équipe Sama Biz def. Sa lien ak invitations yi dox nañu déjà.",
   refSignIn:"Connecte-toi ngir inscriptions yi jaar ci sa lien ñu compter leen ci sa compte.",
@@ -12182,7 +12213,7 @@ function grHomeMocksHtml(){
     return '<div class="card"><h3 style="margin:0 0 8px">'+esc(title)+
       ' <span class="exBadge">'+esc(welT("example"))+'</span></h3>'+
       '<div class="phoneMock"><div class="pmRows">'+
-      rows.map(function(r){return '<div class="pmRow">'+esc(r)+"</div>";}).join("")+
+      rows.map(function(r){return '<div class="pmRow">'+icon(r[0])+"<span>"+esc(r[1])+"</span></div>";}).join("")+
       "</div></div></div>";
   }
   return '<div class="mt"><h2>'+esc(grT("mocksTitle"))+'</h2><div class="welGrid">'+
@@ -12461,7 +12492,7 @@ var DV_STATUSES=["requested","accepted","approaching_pickup","picked_up","in_tra
 var DV_VEHICLES=["moto","bicycle","car","van","other"];
 var DV_PARCELS=["documents","electronics","clothing","beauty","food","fragile","other"];
 var DV_I18N={
- en:{title:"🛵 Sama Biz Delivery",navSub:"Request a deliverer · Dakar / Greater Banjul pilot",
+ en:{title:"Sama Biz Delivery",navSub:"Request a deliverer · Dakar / Greater Banjul pilot",
   sub:"Ask for a verified deliverer in your country. Sama Biz assigns manually for now — you pay the deliverer directly (cash, Wave or Orange Money). Sama Biz never holds your money.",
   pilot:"Pilot: 🇸🇳 Dakar (FCFA) · 🇬🇲 Greater Banjul (Dalasi). Deliveries inside one country only.",
   tabRequest:"Request delivery",tabMine:"My requests",tabProvider:"Become a deliverer",
@@ -12485,7 +12516,7 @@ var DV_I18N={
   st_approaching_pickup:"Deliverer on the way to pickup",st_picked_up:"Parcel picked up",
   st_in_transit:"On the way to recipient",st_delivered:"Delivered ✓",
   st_cancelled:"Cancelled",st_failed:"Delivery failed",
-  veh_moto:"🛵 Moto",veh_bicycle:"🚲 Bicycle",veh_car:"🚗 Car",veh_van:"🚐 Van",veh_other:"Other vehicle",
+  veh_moto:"Moto",veh_bicycle:"Bicycle",veh_car:"Car",veh_van:"Van",veh_other:"Other vehicle",
   par_documents:"📄 Documents",par_electronics:"📱 Electronics",par_clothing:"👗 Clothing",
   par_beauty:"💄 Beauty / cosmetics",par_food:"🍲 Food",par_fragile:"⚠️ Fragile",par_other:"📦 Other parcel",
   provTitle:"Become a deliverer",provSub:"Register as a delivery provider. You are NOT active until Sama Biz verifies you (ID checked in person or on WhatsApp — no ID photo is uploaded or stored here). Only verified deliverers receive requests.",
@@ -12505,10 +12536,10 @@ var DV_I18N={
   nextStatus:"Move to next step",markFailed:"Mark failed",failedOk:"Marked as failed.",
   statusOk:"Status updated ✓",callRecipient:"WhatsApp recipient",
   loading:"Loading…",refresh:"↻ Refresh",loadError:"Could not load delivery data: {msg}",
-  trackTitle:"🛵 Delivery tracking",trackSub:"Live status of this Sama Biz Delivery.",
+  trackTitle:"Delivery tracking",trackSub:"Live status of this Sama Biz Delivery.",
   trackNotFound:"Tracking link not found. Check the link, or ask the shop to send it again.",
   trackBack:"Open Sama Biz",updated:"Last update",route:"Route"},
- fr:{title:"🛵 Sama Biz Delivery",navSub:"Demander un livreur · pilote Dakar / Grand Banjul",
+ fr:{title:"Sama Biz Delivery",navSub:"Demander un livreur · pilote Dakar / Grand Banjul",
   sub:"Demandez un livreur vérifié dans votre pays. Sama Biz attribue manuellement pour le moment — vous payez le livreur directement (espèces, Wave ou Orange Money). Sama Biz ne garde jamais votre argent.",
   pilot:"Pilote : 🇸🇳 Dakar (FCFA) · 🇬🇲 Grand Banjul (Dalasi). Livraisons dans un seul pays uniquement.",
   tabRequest:"Demander une livraison",tabMine:"Mes demandes",tabProvider:"Devenir livreur",
@@ -12532,7 +12563,7 @@ var DV_I18N={
   st_approaching_pickup:"Livreur en route vers le ramassage",st_picked_up:"Colis récupéré",
   st_in_transit:"En route vers le destinataire",st_delivered:"Livrée ✓",
   st_cancelled:"Annulée",st_failed:"Livraison échouée",
-  veh_moto:"🛵 Moto",veh_bicycle:"🚲 Vélo",veh_car:"🚗 Voiture",veh_van:"🚐 Fourgon",veh_other:"Autre véhicule",
+  veh_moto:"Moto",veh_bicycle:"Vélo",veh_car:"Voiture",veh_van:"Fourgon",veh_other:"Autre véhicule",
   par_documents:"📄 Documents",par_electronics:"📱 Électronique",par_clothing:"👗 Vêtements",
   par_beauty:"💄 Beauté / cosmétiques",par_food:"🍲 Nourriture",par_fragile:"⚠️ Fragile",par_other:"📦 Autre colis",
   provTitle:"Devenir livreur",provSub:"Inscrivez-vous comme livreur. Vous n'êtes PAS actif tant que Sama Biz ne vous a pas vérifié (pièce d'identité vérifiée en personne ou sur WhatsApp — aucune photo de pièce n'est envoyée ni gardée ici). Seuls les livreurs vérifiés reçoivent des demandes.",
@@ -12552,10 +12583,10 @@ var DV_I18N={
   nextStatus:"Passer à l'étape suivante",markFailed:"Marquer échouée",failedOk:"Marquée comme échouée.",
   statusOk:"Statut mis à jour ✓",callRecipient:"WhatsApp destinataire",
   loading:"Chargement…",refresh:"↻ Actualiser",loadError:"Impossible de charger les livraisons : {msg}",
-  trackTitle:"🛵 Suivi de livraison",trackSub:"Statut en direct de cette livraison Sama Biz Delivery.",
+  trackTitle:"Suivi de livraison",trackSub:"Statut en direct de cette livraison Sama Biz Delivery.",
   trackNotFound:"Lien de suivi introuvable. Vérifiez le lien, ou demandez à la boutique de le renvoyer.",
   trackBack:"Ouvrir Sama Biz",updated:"Dernière mise à jour",route:"Trajet"},
- wo:{title:"🛵 Sama Biz Delivery",navSub:"Laaj livreur · Dakar / Greater Banjul",
+ wo:{title:"Sama Biz Delivery",navSub:"Laaj livreur · Dakar / Greater Banjul",
   sub:"Laaj livreur buñu vérifié ci sa réew. Sama Biz mooy joxe livraison bi ak loxo léegi — yaay fay livreur bi directement (xaalis, Wave walla Orange Money). Sama Biz du laal sa xaalis mukk.",
   pilot:"Pilote : 🇸🇳 Dakar (FCFA) · 🇬🇲 Greater Banjul (Dalasi). Livraison ci benn réew rekk.",
   tabRequest:"Laaj livraison",tabMine:"Sama laaj yi",tabProvider:"Nekk livreur",
@@ -12579,7 +12610,7 @@ var DV_I18N={
   st_approaching_pickup:"Livreur bi ñëw na jëm ramassage bi",st_picked_up:"Colis bi jël nañu ko",
   st_in_transit:"Jëm na destinataire bi",st_delivered:"Livrer na ✓",
   st_cancelled:"Annuler na",st_failed:"Livraison bi échouer na",
-  veh_moto:"🛵 Moto",veh_bicycle:"🚲 Vélo",veh_car:"🚗 Voiture",veh_van:"🚐 Fourgon",veh_other:"Beneen véhicule",
+  veh_moto:"Moto",veh_bicycle:"Vélo",veh_car:"Voiture",veh_van:"Fourgon",veh_other:"Beneen véhicule",
   par_documents:"📄 Documents",par_electronics:"📱 Électronique",par_clothing:"👗 Yére",
   par_beauty:"💄 Beauté / cosmétiques",par_food:"🍲 Lekk",par_fragile:"⚠️ Fragile",par_other:"📦 Beneen colis",
   provTitle:"Nekk livreur",provSub:"Bindu livreur. Doo actif ba Sama Biz vérifié la (pièce d'identité bi, ñu xool ko en personne walla ci WhatsApp — amul foto pièce buñuy yónnee walla denc fii). Livreur yiñu vérifié rekk ñooy jot laaj yi.",
@@ -12599,7 +12630,7 @@ var DV_I18N={
   nextStatus:"Dem étape bu topp bi",markFailed:"Marquer échouée",failedOk:"Marquer na échouée.",
   statusOk:"Statut bi soppi na ✓",callRecipient:"WhatsApp destinataire",
   loading:"Chargement…",refresh:"↻ Actualiser",loadError:"Manuñu charger livraison yi : {msg}",
-  trackTitle:"🛵 Suivi livraison",trackSub:"Statut livraison Sama Biz Delivery bii ci direct.",
+  trackTitle:"Suivi livraison",trackSub:"Statut livraison Sama Biz Delivery bii ci direct.",
   trackNotFound:"Lien suivi bi gisuwuñu ko. Xoolal lien bi, walla laaj boutique bi mu yónnee ko wat.",
   trackBack:"Ubbi Sama Biz",updated:"Mise à jour bu mujj",route:"Trajet"}
 };
@@ -12627,7 +12658,7 @@ function dvTimeline(st){
   if(st==="cancelled"||st==="failed") return dvStatusPill(st);
   var cur=steps.indexOf(st);
   return '<div class="small" style="line-height:1.9">'+steps.map(function(s,i){
-    return (i<cur?"✅ ":i===cur?"🛵 ":"⚪ ")+esc(dvStatusLabel(s));
+    return (i<cur?"✅ ":i===cur?"● ":"○ ")+esc(dvStatusLabel(s));
   }).join("<br>")+"</div>";
 }
 function dvFmtPrice(r){
@@ -12702,7 +12733,7 @@ function dvOptions(list,prefix,selected){
 function viewDelivery(){
   dvLoad(false);
   var sess=sbSession(), code=dvCountry(), cur=dvCurrency(code);
-  var h="<h1>"+dvT("title")+'</h1><p class="small">'+dvT("sub")+"</p>"+
+  var h='<h1><span class="hic" aria-hidden="true">'+icon("moto")+'</span>'+dvT("title")+'</h1><p class="small">'+dvT("sub")+"</p>"+
     '<p class="notice mt">'+dvT("pilot")+"</p>";
   if(!sess)
     h+='<p class="notice amber mt">'+dvT("signInFirst")+
@@ -12743,7 +12774,7 @@ function dvRequestFormHtml(code,cur){
       ')</span><input type="number" inputmode="numeric" min="0" id="dv_price">'+
       '<span class="hint">'+dvT("priceHint")+"</span></label>"+
     '<label class="f"><span>'+dvT("notes")+'</span><textarea id="dv_notes" rows="2"></textarea></label>'+
-    '<button class="btn primary block" onclick="dvSubmitRequest()"'+(_dv.busy?" disabled":"")+">🛵 "+
+    '<button class="btn primary block" onclick="dvSubmitRequest()"'+(_dv.busy?" disabled":"")+">"+icon("moto")+
       dvT("send")+"</button></div>";
 }
 function dvSubmitRequest(){
@@ -12828,7 +12859,7 @@ function dvAllMine(){
 function dvMineHtml(){
   var list=dvAllMine();
   if(!list.length)
-    return '<div class="card empty mt"><div class="big">🛵</div><p>'+dvT("noRequests")+"</p></div>";
+    return '<div class="card empty mt"><div class="big">'+icon("moto")+'</div><p>'+dvT("noRequests")+"</p></div>";
   return list.map(function(r){ return dvRequestCardHtml(r,false); }).join("");
 }
 function dvFindMine(id){
@@ -12908,13 +12939,13 @@ function dvProviderHtml(){
     '<p class="small">🔒 '+dvT("idHint")+"</p>"+
     '<label class="f"><span>'+dvT("availability")+'</span><input type="text" id="dvp_availability" placeholder="'+
       esc(dvT("availabilityHint"))+'" value="'+esc(p&&p.availability_note?p.availability_note:"")+'"></label>'+
-    '<button class="btn primary block" onclick="dvSubmitProvider()"'+(_dv.busy?" disabled":"")+">🛵 "+
+    '<button class="btn primary block" onclick="dvSubmitProvider()"'+(_dv.busy?" disabled":"")+">"+icon("moto")+
       (p?dvT("updateReg"):dvT("register"))+"</button></div>";
   if(_dv.provider&&_dv.provider.status==="approved"){
     h+='<div class="secttl"><h2>'+dvT("assignedTitle")+" ("+_dv.assigned.length+")</h2></div>";
     h+=_dv.assigned.length
       ? _dv.assigned.map(function(r){ return dvRequestCardHtml(r,true); }).join("")
-      : '<div class="card empty"><div class="big">🛵</div><p>'+dvT("noAssigned")+"</p></div>";
+      : '<div class="card empty"><div class="big">'+icon("moto")+'</div><p>'+dvT("noAssigned")+"</p></div>";
   }
   return h;
 }
@@ -12984,7 +13015,7 @@ function viewTrack(){
   dvLoadTrack();
   var r=_dv.track.row;
   var h='<div class="card mt" style="max-width:560px;margin-left:auto;margin-right:auto">'+
-    "<h1>"+dvT("trackTitle")+'</h1><p class="small">'+dvT("trackSub")+"</p>";
+    '<h1><span class="hic" aria-hidden="true">'+icon("moto")+'</span>'+dvT("trackTitle")+'</h1><p class="small">'+dvT("trackSub")+"</p>";
   if(_dv.track.loading||!_dv.track.done) h+='<p class="mt">'+dvT("loading")+"</p>";
   else if(!r) h+='<p class="notice amber mt">'+esc(_dv.track.error||dvT("trackNotFound"))+"</p>";
   else h+='<p class="mt">'+dvStatusPill(r.status)+"</p>"+
@@ -13020,11 +13051,11 @@ function fdDeliveryHtml(){
     return ["accepted","approaching_pickup","picked_up","in_transit"].indexOf(r.status)>=0;
   }).length;
   var h='<div class="grid stats">'+
-    stat("🛵 Deliverers pending verification",pending,"approve only after checking real ID",pending?"warn":"")+
+    stat("Deliverers pending verification",pending,"approve only after checking real ID",pending?"warn":"")+
     stat("✅ Approved deliverers",approved,"only these can be assigned","good")+
     stat("📥 Requests waiting assignment",waiting,"manual assignment, Phase 1",waiting?"warn":"")+
     stat("🚚 Active deliveries",active,"accepted → in transit","")+"</div>";
-  h+='<div class="card mt fdcard"><h3>🛵 Delivery providers ('+provs.length+")</h3>"+
+  h+='<div class="card mt fdcard"><h3>Delivery providers ('+provs.length+")</h3>"+
     (provs.length?provs.map(function(p){
       var wa=p.whatsapp||p.phone;
       return '<div class="kv" style="align-items:flex-start"><span><b>'+esc(p.full_name)+"</b> "+
