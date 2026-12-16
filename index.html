@@ -2037,6 +2037,7 @@ var ICONS={
  box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.6 2.2 3 4.7"/>',
  cart:'<circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2.5 3h2l2.6 12.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20.5 7H6"/>',
+ moto:'<circle cx="5.5" cy="17" r="2.8"/><circle cx="18.5" cy="17" r="2.8"/><path d="M5.5 17 9 10h3.5l2.7 7M12.5 10 11 6H8.5M15.2 17h3.3"/>',
  receipt:'<path d="M5 2h14v20l-2.3-1.6L14.4 22l-2.4-1.6L9.6 22l-2.3-1.6L5 22z"/><path d="M8.5 7h7M8.5 11h7M8.5 15h4"/>',
  shield:'<path d="M12 3l7 2.5V11c0 4.8-3 8.4-7 10-4-1.6-7-5.2-7-10V5.5z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/>',
  grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
@@ -2706,7 +2707,7 @@ function a2hsSettingsHtml(){
 var NAV_SECTIONS=[
   ["navBusiness",[["home","home"],["products","box"],["customers","users"],["orders","cart"]]],
   ["navFinancial",[["collect","qr"],["debts","book"],["closing","moon"],["receipts","receipt"],["reports","chart"]]],
-  ["navGrowth",[["catalogue","grid"],["marketplace","cart"],["referral","gift"]]],
+  ["navGrowth",[["catalogue","grid"],["marketplace","cart"],["delivery","moto"],["referral","gift"]]],
   ["navSettingsSec",[["warranties","shield"],["plans","crown"],["settings","gear"],["account","users"]]]
 ];
 function navLabel(view){
@@ -2714,6 +2715,7 @@ function navLabel(view){
   if(view==="collect") return payT("collect");
   if(view==="marketplace") return mkT("marketplace");
   if(view==="account") return sbSession()?sbT("account"):sbT("signUp");
+  if(view==="delivery") return dvT("title");
   if(view==="debts"||view==="closing"||view==="referral") return stkT(view);
   return t(view);
 }
@@ -2724,8 +2726,8 @@ function navAction(view){
   return "go('"+view+"')";
 }
 function go(view){
-  ui.view=view; ui.landing=null; ui.shop=null; ui.market=null;
-  if(location.hash.indexOf("#p=")===0||location.hash.indexOf("#s=")===0||location.hash==="#market"||location.hash==="#admin"||location.hash==="#founder"){ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} }
+  ui.view=view; ui.landing=null; ui.shop=null; ui.market=null; ui.track=null;
+  if(location.hash.indexOf("#p=")===0||location.hash.indexOf("#s=")===0||location.hash.indexOf("#track=")===0||location.hash==="#market"||location.hash==="#admin"||location.hash==="#founder"){ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} }
   closeModal(); render(); window.scrollTo(0,0);
 }
 function exitLanding(){ go("home"); }
@@ -2770,7 +2772,7 @@ function render(){
     bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" aria-label="'+esc(t(n[0]))+'"'+(ui.view===n[0]?' aria-current="page"':"")+' onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+"<span>"+esc(t(n[0]))+"</span></a>";}).join("")+
     '<button type="button" class="fab" onclick="newOrder()" aria-label="'+esc(t("newSale"))+'">'+icon("plus")+"<span>"+esc(t("newSale"))+"</span></button>"+
     '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" aria-label="'+esc(t("orders"))+'"'+(ui.view==="orders"?' aria-current="page"':"")+' onclick="go(\'orders\');return false">'+icon("cart")+"<span>"+esc(t("orders"))+"</span></a>"+
-    '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","closing","referral","founder"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+"</span></button>";
+    '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","closing","referral","delivery","founder"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+"</span></button>";
   var v=$("view");
   if(ui.shop){
     $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
@@ -2787,11 +2789,14 @@ function render(){
     v.innerHTML=viewMarket();
     return;
   }
+  if(ui.track){ $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
+    v.innerHTML=viewTrack(); return; }
   if(ui.view==="founder"){ v.innerHTML=viewFounder(); return; }
+  if(ui.view==="delivery"){ v.innerHTML=viewDelivery(); return; }
   if(!state.biz){ v.innerHTML=viewOnboarding(); return; }
   var views={home:viewDashboard,products:viewProducts,customers:viewCustomers,orders:viewOrders,reports:viewReports,
     receipts:viewReceipts,warranties:viewWarranties,catalogue:viewCatalogue,plans:viewPlans,settings:viewSettings,collect:viewCollect,
-    debts:viewDebts,closing:viewClosing,referral:viewReferral,founder:viewFounder};
+    debts:viewDebts,closing:viewClosing,referral:viewReferral,delivery:viewDelivery,founder:viewFounder};
   v.innerHTML=(views[ui.view]||viewDashboard)();
   if(ui.view==="home") bindDash();
   maybeAutoTour();
@@ -2834,7 +2839,8 @@ function moreSheet(){
         var sub=n[0]==="collect"?esc(activeCountry().topProviders.join(" · "))+" · "+t("cash")
               :n[0]==="marketplace"?mkT("shopAsCustomer")
               :n[0]==="debts"?esc(fmt(debtTotals().total))+" · "+stkT("totalOwed")
-              :n[0]==="referral"?stkT("referralCardSub"):"";
+              :n[0]==="referral"?stkT("referralCardSub")
+              :n[0]==="delivery"?dvT("navSub"):"";
         return '<button class="item" onclick="'+navAction(n[0])+'"><span class="thumbini">'+icon(n[1])+
           '</span><span class="grow"><span class="t">'+esc(navLabel(n[0]))+"</span>"+
           (sub?'<br><span class="s">'+sub+"</span>":"")+"</span></button>";
@@ -2990,7 +2996,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v43";
+var SB_VERSION="v44";
 function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -6704,11 +6710,16 @@ function viewMarket(){
 ui.shop=parseShopHash();
 ui.landing=ui.shop?null:parseProductHash();
 ui.market=(!ui.shop&&!ui.landing&&location.hash==="#market")?_mk:null;
+ui.track=(!ui.shop&&!ui.landing&&!ui.market&&typeof dvParseTrackHash==="function")?(dvParseTrackHash()||null):null;
+if(ui.track&&typeof _dv!=="undefined") _dv.track.token=ui.track;
 if(ui.shop) resetShopState();
 window.addEventListener("hashchange",function(){
   ui.shop=parseShopHash();
   ui.landing=ui.shop?null:parseProductHash();
   ui.market=(!ui.shop&&!ui.landing&&location.hash==="#market")?_mk:null;
+  ui.track=(!ui.shop&&!ui.landing&&!ui.market&&typeof dvParseTrackHash==="function")?(dvParseTrackHash()||null):null;
+  if(ui.track&&typeof _dv!=="undefined"&&_dv.track.token!==ui.track)
+    _dv.track={token:ui.track,loading:false,row:null,error:"",done:false};
   if(location.hash==="#admin"||location.hash==="#founder"){
     ui.view="founder"; ui.shop=null; ui.landing=null; ui.market=null;
     if(typeof fdCheckAdmin==="function") fdCheckAdmin().then(function(ok){ if(ok&&!_fd.loaded) fdLoad(); });
@@ -9837,7 +9848,8 @@ var _fd={tab:"overview",loading:false,loaded:false,error:"",isAdmin:false,
   businesses:[],profiles:[],subs:[],payments:[],paymentsMissing:false,
   expenses:[],expensesMissing:false,expLocal:false,reps:[],repsMissing:false,
   commissions:[],commissionsMissing:false,planConfig:null,planMissing:false,
-  targets:null,targetsMissing:false,bizQ:"",expMonth:"",forecast:null,scenario:"realistic"};
+  targets:null,targetsMissing:false,bizQ:"",expMonth:"",forecast:null,scenario:"realistic",
+  dvProviders:[],dvRequests:[],dvMissing:false};
 var FD_I18N={
  en:{founder:"Founder",founderSub:"Company dashboard — businesses, revenue, expenses, forecast",
   title:"👑 Founder Dashboard",sub:"Sama Biz company view · real Supabase data · times in Europe/Rome (Italy)",
@@ -10102,7 +10114,9 @@ function fdLoad(){
       fdReq(tk,"/rest/v1/merchant_activity?select=*&limit=2000"),
       fdReq(tk,"/rest/v1/referral_events?select=*&order=created_at.desc&limit=2000"),
       fdReq(tk,"/rest/v1/subscription_payment_requests?select=*&order=created_at.desc&limit=500"),
-      fdReq(tk,"/rest/v1/referral_config?select=*&id=eq.1")
+      fdReq(tk,"/rest/v1/referral_config?select=*&id=eq.1"),
+      fdReq(tk,"/rest/v1/delivery_providers?select=*&order=created_at.desc&limit=500"),
+      fdReq(tk,"/rest/v1/delivery_requests?select=*&order=created_at.desc&limit=500")
     ]);
   }).then(function(r){
     _fd.businesses=r[0].data; _fd.profiles=r[1].data; _fd.subs=r[2].data;
@@ -10118,6 +10132,8 @@ function fdLoad(){
     _fd.refEvents=r[10].data; _fd.refMissing=r[10].missing;
     _fd.payReqs=r[11].data; _fd.payReqMissing=r[11].missing;
     _fd.refConfig=(r[12].ok&&r[12].data[0])?r[12].data[0]:null;
+    _fd.dvProviders=r[13].data; _fd.dvRequests=r[14].data;
+    _fd.dvMissing=r[13].missing||r[14].missing;
     _fd.loaded=true; _fd.loading=false; _fd.lastLoaded=Date.now();
     render();
   }).catch(function(e){
@@ -10224,7 +10240,7 @@ function viewFounder(){
   }
   var tabs=[["overview",fdT("overview")],["businesses",fdT("businesses")],
     ["subs",fdT("subsPayments")],["expenses",fdT("expenses")],
-    ["reps",fdT("representatives")],["forecast",fdT("forecast")]];
+    ["reps",fdT("representatives")],["delivery","🛵 Delivery"],["forecast",fdT("forecast")]];
   var h='<div class="row between wrapflex"><div><h1>'+fdT("title")+"</h1>"+
     '<p class="small" style="margin:0">'+fdT("sub")+"</p></div>"+
     '<button class="btn primary" onclick="fdLoad()"'+(_fd.loading?" disabled":"")+">"+fdT("refresh")+"</button></div>";
@@ -10244,6 +10260,7 @@ function viewFounder(){
   else if(_fd.tab==="subs") h+=fdSubsHtml();
   else if(_fd.tab==="expenses") h+=fdExpensesHtml();
   else if(_fd.tab==="reps") h+=fdRepsHtml();
+  else if(_fd.tab==="delivery") h+=fdDeliveryHtml();
   else if(_fd.tab==="forecast") h+=fdForecastHtml();
   else h+=fdOverviewHtml();
   return h;
@@ -12223,6 +12240,713 @@ function grRejectPayReq(id){
     });
 }
 
+
+/* ===== Sama Biz Delivery Phase 1 (v44) =====
+   Manual-assignment delivery pilot: Senegal (XOF, Dakar) and
+   The Gambia (GMD, Greater Banjul), domestic only. Peer-to-peer
+   payment: merchant/customer pays the deliverer directly; Sama Biz
+   never holds delivery money. No auto-matching, GPS or commission.
+   Server data lives in Supabase (run sama-biz-delivery.sql); without
+   sign-in or before that SQL is run, entries save on this phone only
+   with a WhatsApp-ready summary — nothing is faked as sent/assigned.
+   Unverified deliverers are never offered for assignment. */
+var DV_LS="samaBiz.delivery.v1";
+var DV_STATUSES=["requested","accepted","approaching_pickup","picked_up","in_transit","delivered","cancelled","failed"];
+var DV_VEHICLES=["moto","bicycle","car","van","other"];
+var DV_PARCELS=["documents","electronics","clothing","beauty","food","fragile","other"];
+var DV_I18N={
+ en:{title:"🛵 Sama Biz Delivery",navSub:"Request a deliverer · Dakar / Greater Banjul pilot",
+  sub:"Ask for a verified deliverer in your country. Sama Biz assigns manually for now — you pay the deliverer directly (cash, Wave or Orange Money). Sama Biz never holds your money.",
+  pilot:"Pilot: 🇸🇳 Dakar (FCFA) · 🇬🇲 Greater Banjul (Dalasi). Deliveries inside one country only.",
+  tabRequest:"Request delivery",tabMine:"My requests",tabProvider:"Become a deliverer",
+  country:"Country",pickup:"Pickup address",pickupCity:"Pickup city / area",
+  dest:"Destination address",destCity:"Destination city / area",
+  recipient:"Recipient name",recipientPhone:"Recipient phone / WhatsApp",
+  parcel:"Parcel type",vehicle:"Vehicle needed",notes:"Notes (optional)",
+  price:"Price you offer (optional)",priceHint:"You propose; final price is agreed with the deliverer. Paid directly to the deliverer.",
+  send:"Send delivery request",needFields:"Fill pickup, destination, recipient name and phone first.",
+  badPrice:"Offered price must be a number above 0, or leave it empty.",
+  sentServer:"✓ Request saved. Sama Biz will assign a verified deliverer manually and contact you.",
+  savedLocal:"Saved on this phone only — not sent yet. Sign in (and the delivery setup must be active) to send it, or share the WhatsApp summary below.",
+  signInFirst:"Sign in to send requests and track them on any phone.",
+  signIn:"Sign in",setupNotice:"Delivery server setup is not active yet (sama-biz-delivery.sql). Your entry is saved on this phone only.",
+  onPhone:"On this phone only",noRequests:"No delivery requests yet. Send your first request in the first tab.",
+  cancel:"Cancel request",cancelledOk:"Request cancelled ✓",alreadyChanged:"This request already changed — list refreshed.",
+  copyTrack:"Copy tracking link",trackCopied:"Tracking link copied ✓ — share it only with your customer.",
+  shareWa:"WhatsApp summary",summaryTitle:"🛵 Sama Biz Delivery request",
+  from:"From",to:"To",offered:"Offered",status:"Status",
+  st_requested:"Requested — waiting for assignment",st_accepted:"Deliverer assigned",
+  st_approaching_pickup:"Deliverer on the way to pickup",st_picked_up:"Parcel picked up",
+  st_in_transit:"On the way to recipient",st_delivered:"Delivered ✓",
+  st_cancelled:"Cancelled",st_failed:"Delivery failed",
+  veh_moto:"🛵 Moto",veh_bicycle:"🚲 Bicycle",veh_car:"🚗 Car",veh_van:"🚐 Van",veh_other:"Other vehicle",
+  par_documents:"📄 Documents",par_electronics:"📱 Electronics",par_clothing:"👗 Clothing",
+  par_beauty:"💄 Beauty / cosmetics",par_food:"🍲 Food",par_fragile:"⚠️ Fragile",par_other:"📦 Other parcel",
+  provTitle:"Become a deliverer",provSub:"Register as a delivery provider. You are NOT active until Sama Biz verifies you (ID checked in person or on WhatsApp — no ID photo is uploaded or stored here). Only verified deliverers receive requests.",
+  fullName:"Full name",phone:"Phone",whatsapp:"WhatsApp (if different)",zoneCity:"City / zone you cover",
+  yourVehicle:"Your vehicle",plate:"Plate number",plateHint:"Required except bicycle.",
+  idType:"ID type",idCni:"National ID (CNI)",idPassport:"Passport",idLicense:"Driving licence",idOther:"Other ID",
+  idLast4:"Last 4 characters of ID number (optional)",idHint:"Never send your full ID number or a photo here. Sama Biz checks the real ID with you directly.",
+  availability:"Availability (optional)",availabilityHint:"e.g. Mon–Sat 8h–20h, Dakar Plateau / Almadies",
+  register:"Register as deliverer",updateReg:"Update my registration",
+  needProvFields:"Fill name, phone, city/zone and plate (except bicycle) first.",
+  provPending:"⏳ Registration received — pending verification. You cannot receive requests yet. Sama Biz will contact you to check your ID.",
+  provApproved:"✅ Verified deliverer — you can receive assigned deliveries below.",
+  provRejected:"❌ Registration not approved. Contact Sama Biz if you think this is a mistake.",
+  provSuspended:"⏸️ Suspended — you cannot receive requests right now. Contact Sama Biz.",
+  provSavedLocal:"Registration saved on this phone only — not sent yet. Sign in to send it.",
+  assignedTitle:"Deliveries assigned to me",noAssigned:"No delivery assigned to you yet.",
+  nextStatus:"Move to next step",markFailed:"Mark failed",failedOk:"Marked as failed.",
+  statusOk:"Status updated ✓",callRecipient:"WhatsApp recipient",
+  loading:"Loading…",refresh:"↻ Refresh",loadError:"Could not load delivery data: {msg}",
+  trackTitle:"🛵 Delivery tracking",trackSub:"Live status of this Sama Biz Delivery.",
+  trackNotFound:"Tracking link not found. Check the link, or ask the shop to send it again.",
+  trackBack:"Open Sama Biz",updated:"Last update",route:"Route"},
+ fr:{title:"🛵 Sama Biz Delivery",navSub:"Demander un livreur · pilote Dakar / Grand Banjul",
+  sub:"Demandez un livreur vérifié dans votre pays. Sama Biz attribue manuellement pour le moment — vous payez le livreur directement (espèces, Wave ou Orange Money). Sama Biz ne garde jamais votre argent.",
+  pilot:"Pilote : 🇸🇳 Dakar (FCFA) · 🇬🇲 Grand Banjul (Dalasi). Livraisons dans un seul pays uniquement.",
+  tabRequest:"Demander une livraison",tabMine:"Mes demandes",tabProvider:"Devenir livreur",
+  country:"Pays",pickup:"Adresse de ramassage",pickupCity:"Ville / quartier de départ",
+  dest:"Adresse de destination",destCity:"Ville / quartier d'arrivée",
+  recipient:"Nom du destinataire",recipientPhone:"Téléphone / WhatsApp du destinataire",
+  parcel:"Type de colis",vehicle:"Véhicule souhaité",notes:"Notes (optionnel)",
+  price:"Prix proposé (optionnel)",priceHint:"Vous proposez ; le prix final se discute avec le livreur. Payé directement au livreur.",
+  send:"Envoyer la demande",needFields:"Remplissez d'abord ramassage, destination, nom et téléphone du destinataire.",
+  badPrice:"Le prix proposé doit être un nombre supérieur à 0, ou laissez vide.",
+  sentServer:"✓ Demande enregistrée. Sama Biz attribuera un livreur vérifié manuellement et vous contactera.",
+  savedLocal:"Enregistré sur ce téléphone uniquement — pas encore envoyé. Connectez-vous (et l'installation livraison doit être active) pour l'envoyer, ou partagez le résumé WhatsApp ci-dessous.",
+  signInFirst:"Connectez-vous pour envoyer des demandes et les suivre sur n'importe quel téléphone.",
+  signIn:"Se connecter",setupNotice:"L'installation serveur livraison n'est pas encore active (sama-biz-delivery.sql). Votre saisie est gardée sur ce téléphone uniquement.",
+  onPhone:"Sur ce téléphone uniquement",noRequests:"Aucune demande de livraison pour le moment. Envoyez la première dans le premier onglet.",
+  cancel:"Annuler la demande",cancelledOk:"Demande annulée ✓",alreadyChanged:"Cette demande a déjà changé — liste actualisée.",
+  copyTrack:"Copier le lien de suivi",trackCopied:"Lien de suivi copié ✓ — partagez-le seulement avec votre client.",
+  shareWa:"Résumé WhatsApp",summaryTitle:"🛵 Demande Sama Biz Delivery",
+  from:"Départ",to:"Arrivée",offered:"Prix proposé",status:"Statut",
+  st_requested:"Demandée — en attente d'attribution",st_accepted:"Livreur attribué",
+  st_approaching_pickup:"Livreur en route vers le ramassage",st_picked_up:"Colis récupéré",
+  st_in_transit:"En route vers le destinataire",st_delivered:"Livrée ✓",
+  st_cancelled:"Annulée",st_failed:"Livraison échouée",
+  veh_moto:"🛵 Moto",veh_bicycle:"🚲 Vélo",veh_car:"🚗 Voiture",veh_van:"🚐 Fourgon",veh_other:"Autre véhicule",
+  par_documents:"📄 Documents",par_electronics:"📱 Électronique",par_clothing:"👗 Vêtements",
+  par_beauty:"💄 Beauté / cosmétiques",par_food:"🍲 Nourriture",par_fragile:"⚠️ Fragile",par_other:"📦 Autre colis",
+  provTitle:"Devenir livreur",provSub:"Inscrivez-vous comme livreur. Vous n'êtes PAS actif tant que Sama Biz ne vous a pas vérifié (pièce d'identité vérifiée en personne ou sur WhatsApp — aucune photo de pièce n'est envoyée ni gardée ici). Seuls les livreurs vérifiés reçoivent des demandes.",
+  fullName:"Nom complet",phone:"Téléphone",whatsapp:"WhatsApp (si différent)",zoneCity:"Ville / zone couverte",
+  yourVehicle:"Votre véhicule",plate:"Numéro de plaque",plateHint:"Obligatoire sauf vélo.",
+  idType:"Type de pièce",idCni:"Carte d'identité (CNI)",idPassport:"Passeport",idLicense:"Permis de conduire",idOther:"Autre pièce",
+  idLast4:"4 derniers caractères du numéro de pièce (optionnel)",idHint:"N'envoyez jamais votre numéro complet ni une photo ici. Sama Biz vérifie la vraie pièce directement avec vous.",
+  availability:"Disponibilités (optionnel)",availabilityHint:"ex. lun–sam 8h–20h, Dakar Plateau / Almadies",
+  register:"S'inscrire comme livreur",updateReg:"Mettre à jour mon inscription",
+  needProvFields:"Remplissez d'abord nom, téléphone, ville/zone et plaque (sauf vélo).",
+  provPending:"⏳ Inscription reçue — vérification en attente. Vous ne pouvez pas encore recevoir de demandes. Sama Biz vous contactera pour vérifier votre pièce.",
+  provApproved:"✅ Livreur vérifié — vous pouvez recevoir les livraisons attribuées ci-dessous.",
+  provRejected:"❌ Inscription non approuvée. Contactez Sama Biz si vous pensez à une erreur.",
+  provSuspended:"⏸️ Suspendu — vous ne pouvez pas recevoir de demandes pour le moment. Contactez Sama Biz.",
+  provSavedLocal:"Inscription gardée sur ce téléphone uniquement — pas encore envoyée. Connectez-vous pour l'envoyer.",
+  assignedTitle:"Livraisons qui me sont attribuées",noAssigned:"Aucune livraison attribuée pour le moment.",
+  nextStatus:"Passer à l'étape suivante",markFailed:"Marquer échouée",failedOk:"Marquée comme échouée.",
+  statusOk:"Statut mis à jour ✓",callRecipient:"WhatsApp destinataire",
+  loading:"Chargement…",refresh:"↻ Actualiser",loadError:"Impossible de charger les livraisons : {msg}",
+  trackTitle:"🛵 Suivi de livraison",trackSub:"Statut en direct de cette livraison Sama Biz Delivery.",
+  trackNotFound:"Lien de suivi introuvable. Vérifiez le lien, ou demandez à la boutique de le renvoyer.",
+  trackBack:"Ouvrir Sama Biz",updated:"Dernière mise à jour",route:"Trajet"},
+ wo:{title:"🛵 Sama Biz Delivery",navSub:"Laaj livreur · Dakar / Greater Banjul",
+  sub:"Laaj livreur buñu vérifié ci sa réew. Sama Biz mooy joxe livraison bi ak loxo léegi — yaay fay livreur bi directement (xaalis, Wave walla Orange Money). Sama Biz du laal sa xaalis mukk.",
+  pilot:"Pilote : 🇸🇳 Dakar (FCFA) · 🇬🇲 Greater Banjul (Dalasi). Livraison ci benn réew rekk.",
+  tabRequest:"Laaj livraison",tabMine:"Sama laaj yi",tabProvider:"Nekk livreur",
+  country:"Réew",pickup:"Adres buñuy jële colis bi",pickupCity:"Dëkk / gox bu départ",
+  dest:"Adres destination bi",destCity:"Dëkk / gox bu arrivée",
+  recipient:"Tur destinataire bi",recipientPhone:"Telefon / WhatsApp destinataire bi",
+  parcel:"Xeetu colis",vehicle:"Véhicule bi nga bëgg",notes:"Notes (optionnel)",
+  price:"Prix bi nga propose (optionnel)",priceHint:"Yaay propose ; prix bu mujj bi, dingeen waxtaan ak livreur bi. Fay livreur bi directement.",
+  send:"Yónnee laaj bi",needFields:"Feesal d'abord ramassage, destination, tur ak telefon destinataire bi.",
+  badPrice:"Prix bi war na nekk lim bu ëpp 0, walla bàyyi ko vide.",
+  sentServer:"✓ Laaj bi enregistrer nañu ko. Sama Biz dina jox livreur buñu vérifié ak loxo te dina la woo.",
+  savedLocal:"Denc nañu ko ci telefon bii rekk — yónnee guñu ko ba léegi. Connecteel (te installation livraison bi war na active) ngir yónnee ko, walla partaje résumé WhatsApp bi ci suuf.",
+  signInFirst:"Connecteel ngir yónnee laaj yi te topp leen ci telefon bu nekk.",
+  signIn:"Connecte",setupNotice:"Installation serveur livraison bi active wul ba léegi (sama-biz-delivery.sql). Sa saisie denc nañu ko ci telefon bii rekk.",
+  onPhone:"Ci telefon bii rekk",noRequests:"Amul laaj livraison ba léegi. Yónnee sa bu jëkk ci onglet bu jëkk bi.",
+  cancel:"Annuler laaj bi",cancelledOk:"Laaj bi annuler na ✓",alreadyChanged:"Laaj bii soppi na ba pare — liste bi actualiser na.",
+  copyTrack:"Copier lien suivi bi",trackCopied:"Lien suivi bi copier na ✓ — partaje ko ak sa client rekk.",
+  shareWa:"Résumé WhatsApp",summaryTitle:"🛵 Laaj Sama Biz Delivery",
+  from:"Départ",to:"Arrivée",offered:"Prix proposé",status:"Statut",
+  st_requested:"Laaj nañu ko — xaar attribution",st_accepted:"Livreur jox nañu ko",
+  st_approaching_pickup:"Livreur bi ñëw na jëm ramassage bi",st_picked_up:"Colis bi jël nañu ko",
+  st_in_transit:"Jëm na destinataire bi",st_delivered:"Livrer na ✓",
+  st_cancelled:"Annuler na",st_failed:"Livraison bi échouer na",
+  veh_moto:"🛵 Moto",veh_bicycle:"🚲 Vélo",veh_car:"🚗 Voiture",veh_van:"🚐 Fourgon",veh_other:"Beneen véhicule",
+  par_documents:"📄 Documents",par_electronics:"📱 Électronique",par_clothing:"👗 Yére",
+  par_beauty:"💄 Beauté / cosmétiques",par_food:"🍲 Lekk",par_fragile:"⚠️ Fragile",par_other:"📦 Beneen colis",
+  provTitle:"Nekk livreur",provSub:"Bindu livreur. Doo actif ba Sama Biz vérifié la (pièce d'identité bi, ñu xool ko en personne walla ci WhatsApp — amul foto pièce buñuy yónnee walla denc fii). Livreur yiñu vérifié rekk ñooy jot laaj yi.",
+  fullName:"Tur bu mat",phone:"Telefon",whatsapp:"WhatsApp (su wuute)",zoneCity:"Dëkk / zone bi nga couvrir",
+  yourVehicle:"Sa véhicule",plate:"Numéro plaque bi",plateHint:"Obligatoire sauf vélo.",
+  idType:"Xeetu pièce",idCni:"Carte d'identité (CNI)",idPassport:"Passeport",idLicense:"Permis conduire",idOther:"Beneen pièce",
+  idLast4:"4 caractère yu mujj ci numéro pièce bi (optionnel)",idHint:"Bul yónnee sa numéro bu mat walla foto fii mukk. Sama Biz dina xool pièce bu dëgg bi ak yaw directement.",
+  availability:"Disponibilités (optionnel)",availabilityHint:"Misaal: altine–samedi 8h–20h, Dakar Plateau / Almadies",
+  register:"Bindu livreur",updateReg:"Soppi sama inscription",
+  needProvFields:"Feesal d'abord tur, telefon, dëkk/zone ak plaque (sauf vélo).",
+  provPending:"⏳ Inscription bi jot nañu ko — vérification xaar na. Manuloo jot laaj ba léegi. Sama Biz dina la woo ngir xool sa pièce.",
+  provApproved:"✅ Livreur buñu vérifié — man nga jot livraison yiñu la jox ci suuf.",
+  provRejected:"❌ Inscription bi approuveruñu ko. Woo Sama Biz su fekkee xalaat nga erreur la.",
+  provSuspended:"⏸️ Suspendu — manuloo jot laaj léegi. Woo Sama Biz.",
+  provSavedLocal:"Inscription bi denc nañu ko ci telefon bii rekk — yónnee guñu ko ba léegi. Connecteel ngir yónnee ko.",
+  assignedTitle:"Livraison yiñu ma jox",noAssigned:"Amul livraison buñu la jox ba léegi.",
+  nextStatus:"Dem étape bu topp bi",markFailed:"Marquer échouée",failedOk:"Marquer na échouée.",
+  statusOk:"Statut bi soppi na ✓",callRecipient:"WhatsApp destinataire",
+  loading:"Chargement…",refresh:"↻ Actualiser",loadError:"Manuñu charger livraison yi : {msg}",
+  trackTitle:"🛵 Suivi livraison",trackSub:"Statut livraison Sama Biz Delivery bii ci direct.",
+  trackNotFound:"Lien suivi bi gisuwuñu ko. Xoolal lien bi, walla laaj boutique bi mu yónnee ko wat.",
+  trackBack:"Ubbi Sama Biz",updated:"Mise à jour bu mujj",route:"Trajet"}
+};
+function dvT(k){ var d=DV_I18N[state.lang]||DV_I18N.en; return d[k]!=null?d[k]:DV_I18N.en[k]||k; }
+var _dv={tab:"request",loading:false,loadedFor:"",missing:false,error:"",busy:false,
+  requests:[],provider:null,assigned:[],notice:"",
+  track:{token:"",loading:false,row:null,error:"",done:false}};
+function dvLocal(){
+  try{ var o=JSON.parse(localStorage.getItem(DV_LS)||"null");
+    if(o&&Array.isArray(o.requests)) return o; }catch(e){}
+  return {requests:[],provider:null};
+}
+function dvSaveLocal(o){ try{ localStorage.setItem(DV_LS,JSON.stringify(o)); }catch(e){} }
+function dvCountry(){ return state.biz?bizCountryCode():(state.lang==="fr"||state.lang==="wo"?"SN":"GM"); }
+function dvCurrency(code){ return code==="SN"?"XOF":"GMD"; }
+function dvZoneId(code){ return code==="SN"?"dakar":"greater-banjul"; }
+function dvStatusLabel(st){ return dvT("st_"+st); }
+function dvStatusPill(st){
+  var cls=st==="delivered"?"green":(st==="cancelled"||st==="failed")?"red":
+    st==="requested"?"amber":"";
+  return '<span class="pill '+cls+'">'+esc(dvStatusLabel(st))+"</span>";
+}
+function dvTimeline(st){
+  var steps=["requested","accepted","approaching_pickup","picked_up","in_transit","delivered"];
+  if(st==="cancelled"||st==="failed") return dvStatusPill(st);
+  var cur=steps.indexOf(st);
+  return '<div class="small" style="line-height:1.9">'+steps.map(function(s,i){
+    return (i<cur?"✅ ":i===cur?"🛵 ":"⚪ ")+esc(dvStatusLabel(s));
+  }).join("<br>")+"</div>";
+}
+function dvFmtPrice(r){
+  return r.offered_price_minor?fmtCur(r.offered_price_minor,r.currency_code||dvCurrency(r.country_code)):"—";
+}
+function dvSummaryText(r){
+  return dvT("summaryTitle")+"\n"+dvT("from")+": "+r.pickup_address+" ("+r.pickup_city+")\n"+
+    dvT("to")+": "+r.destination_address+" ("+r.destination_city+")\n"+
+    dvT("recipient")+": "+r.recipient_name+" · "+r.recipient_phone+"\n"+
+    dvT("parcel")+": "+dvT("par_"+r.parcel_category)+" · "+dvT("veh_"+r.vehicle_type)+
+    (r.offered_price_minor?"\n"+dvT("offered")+": "+dvFmtPrice(r):"")+
+    (r.notes?"\n"+dvT("notes")+": "+r.notes:"")+
+    "\n"+dvT("status")+": "+dvStatusLabel(r.status);
+}
+function dvTrackLink(r){ return "https://getsamabiz.com/#track="+r.tracking_token; }
+function dvIsMissing(e){ return typeof fdIsMissing==="function"&&fdIsMissing(e); }
+function dvEvent(token,reqId,status){
+  var sess=sbSession(); if(!sess||!reqId||String(reqId).indexOf("local-")===0) return Promise.resolve();
+  return sbFetch("/rest/v1/delivery_status_events",{method:"POST",token:token,
+    prefer:"return=minimal",body:{request_id:reqId,status:status,actor_id:sess.user.id}})
+    .catch(function(){});
+}
+function dvLoad(force){
+  var sess=sbSession();
+  if(!sess){ _dv.loadedFor=""; return; }
+  if(_dv.loading) return;
+  if(!force&&_dv.loadedFor===sess.user.id) return;
+  _dv.loading=true; _dv.error="";
+  sbEnsureSession().then(function(s){
+    var tk=s.access_token, uid=s.user.id;
+    return Promise.all([
+      sbFetch("/rest/v1/delivery_requests?select=*&merchant_id=eq."+encodeURIComponent(uid)+
+        "&order=created_at.desc&limit=100",{token:tk}),
+      sbFetch("/rest/v1/delivery_providers?select=*&user_id=eq."+encodeURIComponent(uid)+
+        "&limit=1",{token:tk})
+    ]).then(function(r){
+      _dv.requests=r[0]||[]; _dv.provider=(r[1]&&r[1][0])||null; _dv.missing=false;
+      if(_dv.provider)
+        return sbFetch("/rest/v1/delivery_requests?select=*&assigned_provider_id=eq."+
+          encodeURIComponent(_dv.provider.id)+"&order=created_at.desc&limit=100",{token:tk})
+          .then(function(a){ _dv.assigned=a||[]; });
+      _dv.assigned=[];
+    }).then(function(){ _dv.loadedFor=uid; });
+  }).catch(function(e){
+    _dv.missing=dvIsMissing(e); _dv.error=_dv.missing?"":(e.message||String(e));
+    _dv.loadedFor=sess.user.id;
+  }).then(function(){
+    _dv.loading=false;
+    if(ui.view==="delivery") render();
+  });
+}
+function dvSetTab(tab){ _dv.tab=tab; _dv.notice=""; render(); window.scrollTo(0,0); }
+function dvCountryField(id,selected){
+  if(state.biz){
+    var c=countryCfg(bizCountryCode());
+    return '<p class="notice">'+c.flag+" "+esc(c.name)+" · "+c.dial+" · "+
+      (bizCountryCode()==="SN"?"FCFA (XOF)":"Dalasi (GMD)")+"</p>";
+  }
+  return '<label class="f"><span>'+dvT("country")+'</span><select id="'+id+'">'+
+    ["SN","GM"].map(function(code){
+      var c=countryCfg(code);
+      return '<option value="'+code+'"'+(selected===code?" selected":"")+">"+c.flag+" "+
+        esc(c.name)+" · "+c.dial+" · "+(code==="SN"?"FCFA":"Dalasi")+"</option>";
+    }).join("")+"</select></label>";
+}
+function dvFormCountry(id){ return state.biz?bizCountryCode():(val(id)||dvCountry()); }
+function dvOptions(list,prefix,selected){
+  return list.map(function(v){
+    return '<option value="'+v+'"'+(selected===v?" selected":"")+">"+esc(dvT(prefix+v))+"</option>";
+  }).join("");
+}
+function viewDelivery(){
+  dvLoad(false);
+  var sess=sbSession(), code=dvCountry(), cur=dvCurrency(code);
+  var h="<h1>"+dvT("title")+'</h1><p class="small">'+dvT("sub")+"</p>"+
+    '<p class="notice mt">'+dvT("pilot")+"</p>";
+  if(!sess)
+    h+='<p class="notice amber mt">'+dvT("signInFirst")+
+      ' <button class="btn sm primary" onclick="openAuth(\'signin\')">'+dvT("signIn")+"</button></p>";
+  if(_dv.missing) h+='<p class="notice amber mt">⚠️ '+dvT("setupNotice")+"</p>";
+  if(_dv.error) h+='<p class="notice amber mt">⚠️ '+esc(dvT("loadError").replace("{msg}",_dv.error))+"</p>";
+  if(_dv.notice) h+='<p class="notice mt">'+esc(_dv.notice)+"</p>";
+  h+='<div class="fdtabs" role="tablist">'+
+    [["request",dvT("tabRequest")],["mine",dvT("tabMine")],["provider",dvT("tabProvider")]]
+    .map(function(tb){
+      return '<button class="chip'+(_dv.tab===tb[0]?" on":"")+'" role="tab" aria-selected="'+
+        (_dv.tab===tb[0])+'" onclick="dvSetTab(\''+tb[0]+'\')">'+esc(tb[1])+"</button>";
+    }).join("")+
+    '<button class="chip" onclick="dvLoad(true)">'+dvT("refresh")+"</button></div>";
+  if(_dv.loading) h+='<p class="small">'+dvT("loading")+"</p>";
+  if(_dv.tab==="mine") h+=dvMineHtml();
+  else if(_dv.tab==="provider") h+=dvProviderHtml();
+  else h+=dvRequestFormHtml(code,cur);
+  return h;
+}
+function dvRequestFormHtml(code,cur){
+  var bizAddr=state.biz&&state.biz.address?state.biz.address:"";
+  return '<div class="card mt">'+dvCountryField("dv_country",code)+
+    '<label class="f"><span>'+dvT("pickup")+' *</span><input type="text" id="dv_pickup" value="'+esc(bizAddr)+'"></label>'+
+    '<div class="f2"><label class="f"><span>'+dvT("pickupCity")+' *</span><input type="text" id="dv_pickup_city" placeholder="'+
+      (code==="SN"?"Dakar, Plateau":"Serrekunda")+'"></label>'+
+    '<label class="f"><span>'+dvT("destCity")+' *</span><input type="text" id="dv_dest_city" placeholder="'+
+      (code==="SN"?"Dakar, Almadies":"Banjul")+'"></label></div>'+
+    '<label class="f"><span>'+dvT("dest")+' *</span><input type="text" id="dv_dest"></label>'+
+    '<div class="f2"><label class="f"><span>'+dvT("recipient")+' *</span><input type="text" id="dv_recipient"></label>'+
+    '<label class="f"><span>'+dvT("recipientPhone")+' *</span><input type="tel" id="dv_recipient_phone" placeholder="'+
+      countryCfg(code).phoneExample+'"></label></div>'+
+    '<div class="f2"><label class="f"><span>'+dvT("parcel")+'</span><select id="dv_parcel">'+
+      dvOptions(DV_PARCELS,"par_","other")+"</select></label>"+
+    '<label class="f"><span>'+dvT("vehicle")+'</span><select id="dv_vehicle">'+
+      dvOptions(DV_VEHICLES,"veh_","moto")+"</select></label></div>"+
+    '<label class="f"><span>'+dvT("price")+" ("+(cur==="XOF"?"FCFA":"Dalasi")+
+      ')</span><input type="number" inputmode="numeric" min="0" id="dv_price">'+
+      '<span class="hint">'+dvT("priceHint")+"</span></label>"+
+    '<label class="f"><span>'+dvT("notes")+'</span><textarea id="dv_notes" rows="2"></textarea></label>'+
+    '<button class="btn primary block" onclick="dvSubmitRequest()"'+(_dv.busy?" disabled":"")+">🛵 "+
+      dvT("send")+"</button></div>";
+}
+function dvSubmitRequest(){
+  if(_dv.busy) return;
+  var code=dvFormCountry("dv_country");
+  var pickup=val("dv_pickup"),pickupCity=val("dv_pickup_city"),dest=val("dv_dest"),
+      destCity=val("dv_dest_city"),recipient=val("dv_recipient"),phone=val("dv_recipient_phone");
+  if(!pickup||!pickupCity||!dest||!destCity||!recipient||!phone){ toast(dvT("needFields")); return; }
+  if(!checkPhoneField("dv_recipient_phone",code)) return;
+  var priceRaw=val("dv_price"),priceMinor=null;
+  if(priceRaw){
+    var p=Number(String(priceRaw).replace(/\s/g,"").replace(",","."));
+    if(!isFinite(p)||p<=0){ toast(dvT("badPrice")); return; }
+    priceMinor=Math.round(p*100);
+  }
+  var row={country_code:code,currency_code:dvCurrency(code),
+    pickup_country:code,destination_country:code,
+    pickup_address:pickup,pickup_city:pickupCity,
+    destination_address:dest,destination_city:destCity,
+    recipient_name:recipient,recipient_phone:normalizePhone(phone,code),
+    parcel_category:val("dv_parcel")||"other",vehicle_type:val("dv_vehicle")||"moto",
+    notes:val("dv_notes")||null,offered_price_minor:priceMinor,status:"requested",
+    business_name:state.biz?state.biz.name:null};
+  var sess=sbSession();
+  function saveLocal(notice){
+    var local=dvLocal();
+    var lr=Object.assign({},row,{id:"local-"+uid(),local:true,
+      tracking_token:"",created_at:new Date().toISOString()});
+    local.requests.unshift(lr); dvSaveLocal(local);
+    _dv.notice=notice; _dv.tab="mine"; toast(dvT("onPhone")); render(); window.scrollTo(0,0);
+  }
+  if(!sess){ saveLocal(dvT("savedLocal")); return; }
+  _dv.busy=true; render();
+  sbEnsureSession().then(function(s){
+    var body=Object.assign({},row,{merchant_id:s.user.id,
+      business_id:(state.cloud&&state.cloud.businessId)||null});
+    return sbFetch("/rest/v1/delivery_requests",{method:"POST",token:s.access_token,
+      prefer:"return=representation",body:body}).then(function(rows){
+        var saved=rows&&rows[0];
+        if(saved){ _dv.requests.unshift(saved); dvEvent(s.access_token,saved.id,"requested"); }
+      });
+  }).then(function(){
+    _dv.busy=false; _dv.notice=dvT("sentServer"); _dv.tab="mine";
+    toast("✓"); render(); window.scrollTo(0,0);
+  }).catch(function(e){
+    _dv.busy=false;
+    saveLocal(dvIsMissing(e)?dvT("setupNotice")+" "+dvT("savedLocal"):dvT("savedLocal"));
+  });
+}
+function dvRequestCardHtml(r,assignedMode){
+  var h='<div class="card mt"><div class="row between wrapflex"><b>'+
+    esc(r.pickup_city)+" → "+esc(r.destination_city)+"</b>"+dvStatusPill(r.status)+"</div>"+
+    '<p class="small" style="margin:6px 0">'+esc(r.pickup_address)+" → "+esc(r.destination_address)+"<br>"+
+    esc(dvT("recipient"))+": "+esc(r.recipient_name)+" · "+esc(r.recipient_phone)+"<br>"+
+    esc(dvT("par_"+r.parcel_category))+" · "+esc(dvT("veh_"+r.vehicle_type))+
+    (r.offered_price_minor?" · "+esc(dvT("offered"))+": <b>"+dvFmtPrice(r)+"</b>":"")+
+    (r.notes?"<br>"+esc(r.notes):"")+"</p>"+dvTimeline(r.status);
+  if(r.local) h+='<p class="notice amber mt8">📱 '+dvT("onPhone")+"</p>";
+  h+='<div class="grid mt" style="grid-template-columns:1fr 1fr">';
+  if(!r.local&&r.tracking_token)
+    h+='<button class="btn" onclick="dvCopyTrack(\''+esc(r.id)+'\')">'+dvT("copyTrack")+"</button>";
+  h+='<a class="btn wa" target="_blank" rel="noopener" href="'+
+    waLink(assignedMode?r.recipient_phone:"",dvSummaryText(r))+'">'+
+    (assignedMode?dvT("callRecipient"):dvT("shareWa"))+"</a>";
+  if(!assignedMode&&r.status==="requested")
+    h+='<button class="btn danger" onclick="dvCancelRequest(\''+esc(r.id)+'\')">'+dvT("cancel")+"</button>";
+  if(assignedMode){
+    var next={accepted:"approaching_pickup",approaching_pickup:"picked_up",
+      picked_up:"in_transit",in_transit:"delivered"}[r.status];
+    if(next)
+      h+='<button class="btn primary" onclick="dvAdvance(\''+esc(r.id)+'\',\''+r.status+
+        '\',\''+next+'\')">'+dvT("nextStatus")+": "+esc(dvStatusLabel(next))+"</button>"+
+        '<button class="btn danger" onclick="dvAdvance(\''+esc(r.id)+'\',\''+r.status+
+        '\',\'failed\')">'+dvT("markFailed")+"</button>";
+  }
+  return h+"</div></div>";
+}
+function dvAllMine(){
+  var local=dvLocal().requests;
+  return local.concat(_dv.requests);
+}
+function dvMineHtml(){
+  var list=dvAllMine();
+  if(!list.length)
+    return '<div class="card empty mt"><div class="big">🛵</div><p>'+dvT("noRequests")+"</p></div>";
+  return list.map(function(r){ return dvRequestCardHtml(r,false); }).join("");
+}
+function dvFindMine(id){
+  return dvAllMine().filter(function(r){ return String(r.id)===String(id); })[0]||null;
+}
+function dvCopyTrack(id){
+  var r=dvFindMine(id); if(!r||!r.tracking_token) return;
+  copyText(dvTrackLink(r),dvT("trackCopied"));
+}
+function dvCancelRequest(id){
+  var r=dvFindMine(id); if(!r||r.status!=="requested") return;
+  confirmSheet(dvT("cancel"),dvSummaryText(r),dvT("cancel"),function(){
+    if(r.local){
+      var local=dvLocal();
+      local.requests.forEach(function(x){ if(x.id===id)x.status="cancelled"; });
+      dvSaveLocal(local); toast(dvT("cancelledOk")); render(); return;
+    }
+    sbEnsureSession().then(function(s){
+      return sbFetch("/rest/v1/delivery_requests?id=eq."+encodeURIComponent(id)+
+        "&status=eq.requested",{method:"PATCH",token:s.access_token,
+        prefer:"return=representation",
+        body:{status:"cancelled",cancelled_at:new Date().toISOString()}})
+        .then(function(rows){
+          if(rows&&rows.length){ dvEvent(s.access_token,id,"cancelled"); toast(dvT("cancelledOk")); }
+          else toast(dvT("alreadyChanged"));
+          dvLoad(true);
+        });
+    }).catch(function(e){ toast(sbT("failed").replace("{msg}",e.message)); });
+  });
+}
+function dvAdvance(id,from,to){
+  sbEnsureSession().then(function(s){
+    var body={status:to};
+    if(to==="picked_up") body.picked_up_at=new Date().toISOString();
+    if(to==="delivered") body.delivered_at=new Date().toISOString();
+    return sbFetch("/rest/v1/delivery_requests?id=eq."+encodeURIComponent(id)+
+      "&status=eq."+encodeURIComponent(from),{method:"PATCH",token:s.access_token,
+      prefer:"return=representation",body:body}).then(function(rows){
+        if(rows&&rows.length){
+          dvEvent(s.access_token,id,to);
+          toast(to==="failed"?dvT("failedOk"):dvT("statusOk"));
+        } else toast(dvT("alreadyChanged"));
+        dvLoad(true);
+      });
+  }).catch(function(e){ toast(sbT("failed").replace("{msg}",e.message)); });
+}
+function dvProviderHtml(){
+  var p=_dv.provider||dvLocal().provider;
+  var code=p?p.country_code:dvCountry();
+  var h='<div class="card mt"><h3>'+dvT("provTitle")+'</h3><p class="small">'+dvT("provSub")+"</p>";
+  if(p){
+    var msg=p.status==="approved"?dvT("provApproved"):p.status==="rejected"?dvT("provRejected"):
+      p.status==="suspended"?dvT("provSuspended"):dvT("provPending");
+    h+='<p class="notice '+(p.status==="approved"?"":"amber")+' mt">'+esc(msg)+
+      (p.local?"<br>📱 "+dvT("onPhone"):"")+"</p>";
+  }
+  h+=dvCountryField("dvp_country",code)+
+    '<label class="f"><span>'+dvT("fullName")+' *</span><input type="text" id="dvp_name" value="'+
+      esc(p?p.full_name:"")+'"></label>'+
+    '<div class="f2"><label class="f"><span>'+dvT("phone")+' *</span><input type="tel" id="dvp_phone" placeholder="'+
+      countryCfg(code).phoneExample+'" value="'+esc(p?p.phone:"")+'"></label>'+
+    '<label class="f"><span>'+dvT("whatsapp")+'</span><input type="tel" id="dvp_wa" value="'+
+      esc(p&&p.whatsapp?p.whatsapp:"")+'"></label></div>'+
+    '<label class="f"><span>'+dvT("zoneCity")+' *</span><input type="text" id="dvp_city" placeholder="'+
+      (code==="SN"?"Dakar":"Serrekunda / Greater Banjul")+'" value="'+esc(p?p.city:"")+'"></label>'+
+    '<div class="f2"><label class="f"><span>'+dvT("yourVehicle")+'</span><select id="dvp_vehicle">'+
+      dvOptions(DV_VEHICLES,"veh_",p?p.vehicle_type:"moto")+"</select></label>"+
+    '<label class="f"><span>'+dvT("plate")+'</span><input type="text" id="dvp_plate" value="'+
+      esc(p&&p.plate_number?p.plate_number:"")+'"><span class="hint">'+dvT("plateHint")+"</span></label></div>"+
+    '<div class="f2"><label class="f"><span>'+dvT("idType")+'</span><select id="dvp_id_type">'+
+      [["cni",dvT("idCni")],["passport",dvT("idPassport")],["driver_license",dvT("idLicense")],
+       ["other",dvT("idOther")]].map(function(o){
+        return '<option value="'+o[0]+'"'+(p&&p.id_type===o[0]?" selected":"")+">"+esc(o[1])+"</option>";
+      }).join("")+"</select></label>"+
+    '<label class="f"><span>'+dvT("idLast4")+'</span><input type="text" maxlength="4" id="dvp_id_last4" value="'+
+      esc(p&&p.id_number_last4?p.id_number_last4:"")+'"></label></div>'+
+    '<p class="small">🔒 '+dvT("idHint")+"</p>"+
+    '<label class="f"><span>'+dvT("availability")+'</span><input type="text" id="dvp_availability" placeholder="'+
+      esc(dvT("availabilityHint"))+'" value="'+esc(p&&p.availability_note?p.availability_note:"")+'"></label>'+
+    '<button class="btn primary block" onclick="dvSubmitProvider()"'+(_dv.busy?" disabled":"")+">🛵 "+
+      (p?dvT("updateReg"):dvT("register"))+"</button></div>";
+  if(_dv.provider&&_dv.provider.status==="approved"){
+    h+='<div class="secttl"><h2>'+dvT("assignedTitle")+" ("+_dv.assigned.length+")</h2></div>";
+    h+=_dv.assigned.length
+      ? _dv.assigned.map(function(r){ return dvRequestCardHtml(r,true); }).join("")
+      : '<div class="card empty"><div class="big">🛵</div><p>'+dvT("noAssigned")+"</p></div>";
+  }
+  return h;
+}
+function dvSubmitProvider(){
+  if(_dv.busy) return;
+  var code=dvFormCountry("dvp_country");
+  var name=val("dvp_name"),phone=val("dvp_phone"),city=val("dvp_city"),
+      vehicle=val("dvp_vehicle")||"moto",plate=val("dvp_plate");
+  if(!name||!phone||!city||(vehicle!=="bicycle"&&!plate)){ toast(dvT("needProvFields")); return; }
+  if(!checkPhoneField("dvp_phone",code)) return;
+  if(val("dvp_wa")&&!checkPhoneField("dvp_wa",code)) return;
+  var row={full_name:name,phone:normalizePhone(phone,code),
+    whatsapp:val("dvp_wa")?normalizePhone(val("dvp_wa"),code):null,
+    country_code:code,zone_id:dvZoneId(code),city:city,vehicle_type:vehicle,
+    plate_number:plate||null,id_type:val("dvp_id_type")||"cni",
+    id_number_last4:val("dvp_id_last4").slice(0,4)||null,
+    availability_note:val("dvp_availability")||null};
+  var sess=sbSession();
+  function saveLocal(notice){
+    var local=dvLocal();
+    local.provider=Object.assign({},row,{status:"pending",local:true});
+    dvSaveLocal(local); _dv.notice=notice; toast(dvT("onPhone")); render();
+  }
+  if(!sess){ saveLocal(dvT("provSavedLocal")); return; }
+  _dv.busy=true; render();
+  sbEnsureSession().then(function(s){
+    if(_dv.provider)
+      return sbFetch("/rest/v1/delivery_providers?user_id=eq."+encodeURIComponent(s.user.id),
+        {method:"PATCH",token:s.access_token,prefer:"return=representation",body:row});
+    return sbFetch("/rest/v1/delivery_providers",{method:"POST",token:s.access_token,
+      prefer:"return=representation",
+      body:Object.assign({},row,{user_id:s.user.id,status:"pending"})});
+  }).then(function(rows){
+    _dv.busy=false;
+    if(rows&&rows[0]) _dv.provider=rows[0];
+    var local=dvLocal(); local.provider=null; dvSaveLocal(local);
+    _dv.notice=_dv.provider&&_dv.provider.status==="approved"?dvT("provApproved"):dvT("provPending");
+    toast("✓"); render();
+  }).catch(function(e){
+    _dv.busy=false;
+    saveLocal(dvIsMissing(e)?dvT("setupNotice")+" "+dvT("provSavedLocal"):dvT("provSavedLocal"));
+  });
+}
+/* ---- public tracking (#track=TOKEN, RPC returns no personal data) ---- */
+function dvParseTrackHash(){
+  if(location.hash.indexOf("#track=")!==0) return "";
+  var tok=location.hash.slice(7).trim();
+  return /^[A-Za-z0-9_-]{16,80}$/.test(tok)?tok:"";
+}
+function dvLoadTrack(){
+  if(ui.track&&_dv.track.token!==ui.track)
+    _dv.track={token:ui.track,loading:false,row:null,error:"",done:false};
+  var tok=_dv.track.token;
+  if(!tok||_dv.track.loading||_dv.track.done) return;
+  _dv.track.loading=true;
+  sbFetch("/rest/v1/rpc/delivery_tracking",{method:"POST",body:{p_token:tok}})
+    .then(function(rows){
+      _dv.track.row=rows&&rows[0]?rows[0]:null;
+      _dv.track.error=_dv.track.row?"":dvT("trackNotFound");
+    }).catch(function(){ _dv.track.error=dvT("trackNotFound"); })
+    .then(function(){
+      _dv.track.loading=false; _dv.track.done=true;
+      if(ui.track) render();
+    });
+}
+function viewTrack(){
+  dvLoadTrack();
+  var r=_dv.track.row;
+  var h='<div class="card mt" style="max-width:560px;margin-left:auto;margin-right:auto">'+
+    "<h1>"+dvT("trackTitle")+'</h1><p class="small">'+dvT("trackSub")+"</p>";
+  if(_dv.track.loading||!_dv.track.done) h+='<p class="mt">'+dvT("loading")+"</p>";
+  else if(!r) h+='<p class="notice amber mt">'+esc(_dv.track.error||dvT("trackNotFound"))+"</p>";
+  else h+='<p class="mt">'+dvStatusPill(r.status)+"</p>"+
+    '<div class="kv"><span>'+dvT("route")+"</span><b>"+esc(r.pickup_city)+" → "+
+      esc(r.destination_city)+"</b></div>"+
+    '<div class="kv"><span>'+dvT("vehicle")+"</span><b>"+esc(dvT("veh_"+r.vehicle_type))+"</b></div>"+
+    '<div class="kv"><span>'+dvT("updated")+"</span><b>"+
+      esc(String(r.updated_at||"").slice(0,16).replace("T"," "))+"</b></div>"+
+    '<div class="mt">'+dvTimeline(r.status)+"</div>";
+  h+='<button class="btn primary block mt" onclick="go(\'home\')">'+dvT("trackBack")+"</button></div>";
+  return h;
+}
+/* ---- Founder admin: verify deliverers, assign manually, move status.
+   Only approved providers are ever offered for assignment. ---- */
+function fdDvProviderById(id){
+  return (_fd.dvProviders||[]).filter(function(p){ return p.id===id; })[0]||null;
+}
+function fdDeliveryHtml(){
+  if(_fd.dvMissing)
+    return '<p class="notice amber mt">⚠️ Run <b>sama-biz-delivery.sql</b> in Supabase '+
+      'SQL Editor, then Refresh. Until then no delivery request or deliverer '+
+      'registration reaches the server (phones save locally only).</p>';
+  var provs=(_fd.dvProviders||[]).slice().sort(function(a,b){
+    var rank={pending:0,approved:1,suspended:2,rejected:3};
+    return (rank[a.status]-rank[b.status])||
+      String(b.created_at||"").localeCompare(String(a.created_at||""));
+  });
+  var reqs=_fd.dvRequests||[];
+  var pending=provs.filter(function(p){return p.status==="pending";}).length;
+  var approved=provs.filter(function(p){return p.status==="approved";}).length;
+  var waiting=reqs.filter(function(r){return r.status==="requested";}).length;
+  var active=reqs.filter(function(r){
+    return ["accepted","approaching_pickup","picked_up","in_transit"].indexOf(r.status)>=0;
+  }).length;
+  var h='<div class="grid stats">'+
+    stat("🛵 Deliverers pending verification",pending,"approve only after checking real ID",pending?"warn":"")+
+    stat("✅ Approved deliverers",approved,"only these can be assigned","good")+
+    stat("📥 Requests waiting assignment",waiting,"manual assignment, Phase 1",waiting?"warn":"")+
+    stat("🚚 Active deliveries",active,"accepted → in transit","")+"</div>";
+  h+='<div class="card mt fdcard"><h3>🛵 Delivery providers ('+provs.length+")</h3>"+
+    (provs.length?provs.map(function(p){
+      var wa=p.whatsapp||p.phone;
+      return '<div class="kv" style="align-items:flex-start"><span><b>'+esc(p.full_name)+"</b> "+
+        (p.country_code==="SN"?"🇸🇳":"🇬🇲")+" "+esc(p.city)+" · "+esc(dvT("veh_"+p.vehicle_type))+
+        (p.plate_number?" · "+esc(p.plate_number):"")+"<br>"+
+        '<span class="small">'+esc(p.phone)+(p.whatsapp&&p.whatsapp!==p.phone?" · WA "+esc(p.whatsapp):"")+
+        " · ID "+esc(p.id_type||"—")+(p.id_number_last4?" …"+esc(p.id_number_last4):"")+
+        (p.availability_note?"<br>"+esc(p.availability_note):"")+"</span></span>"+
+        '<span style="text-align:right"><span class="pill '+
+          (p.status==="approved"?"green":p.status==="pending"?"amber":"red")+'">'+
+          esc(p.status)+"</span><br>"+
+        '<a class="btn wa sm" target="_blank" rel="noopener" href="'+
+          waLink(wa,"Sama Biz Delivery: verification")+'">WhatsApp</a> '+
+        (p.status!=="approved"
+          ? '<button class="btn sm primary" onclick="fdDvSetProvider(\''+p.id+'\',\'approved\')">✓ Approve</button> ':"")+
+        (p.status==="pending"
+          ? '<button class="btn sm danger" onclick="fdDvSetProvider(\''+p.id+'\',\'rejected\')">Reject</button>':"")+
+        (p.status==="approved"
+          ? '<button class="btn sm danger" onclick="fdDvSetProvider(\''+p.id+'\',\'suspended\')">Suspend</button>':"")+
+        "</span></div>";
+    }).join(""):'<p class="small">No deliverer registered yet. The list stays empty until real deliverers register — no fake providers.</p>')+
+    "</div>";
+  h+='<div class="card mt fdcard"><h3>📦 Delivery requests ('+reqs.length+")</h3>"+
+    (reqs.length?reqs.map(function(r){
+      var assigned=r.assigned_provider_id?fdDvProviderById(r.assigned_provider_id):null;
+      var eligible=provs.filter(function(p){
+        return p.status==="approved"&&p.country_code===r.country_code;
+      });
+      var next={accepted:"approaching_pickup",approaching_pickup:"picked_up",
+        picked_up:"in_transit",in_transit:"delivered"}[r.status];
+      return '<div class="kv" style="align-items:flex-start"><span><b>'+
+        esc(r.pickup_city)+" → "+esc(r.destination_city)+"</b> "+
+        (r.country_code==="SN"?"🇸🇳":"🇬🇲")+"<br>"+
+        '<span class="small">'+esc(r.business_name||"—")+" · "+esc(r.pickup_address)+" → "+
+        esc(r.destination_address)+"<br>"+esc(r.recipient_name)+" · "+esc(r.recipient_phone)+
+        " · "+esc(dvT("par_"+r.parcel_category))+" · "+esc(dvT("veh_"+r.vehicle_type))+
+        (r.offered_price_minor?" · offered <b>"+fdFmt(r.offered_price_minor,r.currency_code)+"</b>":"")+
+        (assigned?"<br>Deliverer: <b>"+esc(assigned.full_name)+"</b> · "+esc(assigned.phone):"")+
+        (r.notes?"<br>"+esc(r.notes):"")+"</span></span>"+
+        '<span style="text-align:right;min-width:190px">'+dvStatusPill(r.status)+"<br>"+
+        '<a class="btn wa sm" target="_blank" rel="noopener" href="'+
+          waLink(r.recipient_phone,dvSummaryText(r))+'">WhatsApp recipient</a> '+
+        (assigned?'<a class="btn wa sm" target="_blank" rel="noopener" href="'+
+          waLink(assigned.whatsapp||assigned.phone,dvSummaryText(r))+'">WhatsApp deliverer</a>':"")+
+        (r.status==="requested"
+          ? (eligible.length
+            ? '<br><select id="dv_assign_'+r.id+'" style="margin-top:8px;max-width:100%">'+
+              eligible.map(function(p){
+                return '<option value="'+p.id+'">'+esc(p.full_name)+" · "+esc(p.city)+" · "+
+                  esc(dvT("veh_"+p.vehicle_type))+"</option>";
+              }).join("")+'</select><br><button class="btn sm primary" style="margin-top:6px" '+
+              'onclick="fdDvAssign(\''+r.id+'\')">Assign deliverer</button>'
+            : '<br><span class="small">No approved deliverer in this country yet.</span>')
+          :"")+
+        (next?'<br><button class="btn sm primary" style="margin-top:6px" onclick="fdDvSetStatus(\''+
+          r.id+"','"+r.status+"','"+next+'\')">→ '+esc(dvStatusLabel(next))+"</button>":"")+
+        (["requested","accepted","approaching_pickup","picked_up","in_transit"].indexOf(r.status)>=0
+          ? '<br><button class="btn sm danger" style="margin-top:6px" onclick="fdDvSetStatus(\''+
+            r.id+"','"+r.status+"','"+(r.status==="requested"?"cancelled":"failed")+'\')">'+
+            (r.status==="requested"?"Cancel":"Mark failed")+"</button>":"")+
+        "</span></div>";
+    }).join(""):'<p class="small">No delivery request yet.</p>')+"</div>"+
+    '<p class="small mt">Peer-to-peer only: merchant/customer pays the deliverer directly. '+
+    'Sama Biz never holds delivery money. Assignment is manual in Phase 1.</p>';
+  return h;
+}
+function fdDvSetProvider(id,status){
+  var p=fdDvProviderById(id); if(!p) return;
+  var verb=status==="approved"?"Approve":status==="rejected"?"Reject":"Suspend";
+  confirmSheet(verb+" deliverer?",
+    verb+" "+p.full_name+" ("+p.city+", "+p.vehicle_type+
+    (p.plate_number?", "+p.plate_number:"")+"). "+
+    (status==="approved"
+      ? "Approve only after checking their real ID in person or on WhatsApp. Approved deliverers can be assigned requests."
+      : "They will not be offered for assignment."),
+    verb,function(){
+      sbEnsureSession().then(function(s){
+        var body={status:status};
+        if(status==="approved"){ body.verified_by=s.user.id; body.verified_at=new Date().toISOString(); }
+        return sbFetch("/rest/v1/delivery_providers?id=eq."+encodeURIComponent(id),
+          {method:"PATCH",token:s.access_token,prefer:"return=representation",body:body});
+      }).then(function(rows){
+        toast(rows&&rows.length?"✓ Deliverer "+status:"No change — refresh and retry");
+        fdLoad();
+      }).catch(function(e){ toast(sbT("failed").replace("{msg}",e.message)); });
+    });
+}
+function fdDvAssign(reqId){
+  var providerId=val("dv_assign_"+reqId);
+  if(!providerId){ toast("Choose an approved deliverer first"); return; }
+  var p=fdDvProviderById(providerId);
+  if(!p||p.status!=="approved"){ toast("Only approved deliverers can be assigned"); return; }
+  sbEnsureSession().then(function(s){
+    var now=new Date().toISOString();
+    /* status=eq.requested + assigned is null: double assignment is
+       impossible even if two admins tap at the same time. */
+    return sbFetch("/rest/v1/delivery_requests?id=eq."+encodeURIComponent(reqId)+
+      "&status=eq.requested&assigned_provider_id=is.null",
+      {method:"PATCH",token:s.access_token,prefer:"return=representation",
+       body:{status:"accepted",assigned_provider_id:providerId,
+             assigned_at:now,accepted_at:now}})
+      .then(function(rows){
+        if(rows&&rows.length){
+          dvEvent(s.access_token,reqId,"accepted");
+          toast("✓ Assigned to "+p.full_name+" — WhatsApp them the details");
+        } else toast("Already assigned or cancelled — list refreshed");
+        fdLoad();
+      });
+  }).catch(function(e){ toast(sbT("failed").replace("{msg}",e.message)); });
+}
+function fdDvSetStatus(reqId,from,to){
+  sbEnsureSession().then(function(s){
+    var body={status:to};
+    if(to==="picked_up") body.picked_up_at=new Date().toISOString();
+    if(to==="delivered") body.delivered_at=new Date().toISOString();
+    if(to==="cancelled") body.cancelled_at=new Date().toISOString();
+    return sbFetch("/rest/v1/delivery_requests?id=eq."+encodeURIComponent(reqId)+
+      "&status=eq."+encodeURIComponent(from),
+      {method:"PATCH",token:s.access_token,prefer:"return=representation",body:body})
+      .then(function(rows){
+        if(rows&&rows.length){ dvEvent(s.access_token,reqId,to); toast("✓ "+dvStatusLabel(to)); }
+        else toast("Already changed — list refreshed");
+        fdLoad();
+      });
+  }).catch(function(e){ toast(sbT("failed").replace("{msg}",e.message)); });
+}
+
+
 /* Founder init: #admin / #founder deep link (still admin-gated). */
 if(location.hash==="#admin"||location.hash==="#founder"){
   ui.view="founder"; ui.shop=null; ui.landing=null; ui.market=null;
@@ -12428,6 +13152,6 @@ sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 if(sbSession()) setTimeout(function(){ sbSyncPull(); },800);
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload43')){sessionStorage.setItem('sbSwReload43','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=43').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload44')){sessionStorage.setItem('sbSwReload43','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=44').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
