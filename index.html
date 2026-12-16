@@ -2987,7 +2987,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v41";
+var SB_VERSION="v42";
 function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -6877,12 +6877,23 @@ function bindOrderForm(){
   $("of_addprod").onchange=function(){
     var p=productById(this.value); this.value="";
     if(!p)return;
+    captureDraftVariants();
     var v=variantsOf(p);
-    var ex=hasVariants(p)?null:ui.orderDraft.items.filter(function(i){return i.productId===p.id;})[0];
+    var same=ui.orderDraft.items.filter(function(i){return i.productId===p.id;});
+    var ex=hasVariants(p)?null:same[0];
     if(ex)ex.qty++;
+    else if(hasVariants(p)&&same.some(function(i){return variantMissing(i,i);})){
+      drawOrderLines();
+      var badIdx=ui.orderDraft.items.indexOf(same.filter(function(i){return variantMissing(i,i);})[0]);
+      var sel=$("of_colour_"+badIdx)||$("of_size_"+badIdx);
+      toast(varT(variantMissing(ui.orderDraft.items[badIdx],ui.orderDraft.items[badIdx])==="colour"?"colourReq":"sizeReq")+" — "+p.name);
+      if(sel){ sel.scrollIntoView({block:"center"}); sel.focus(); }
+      return;
+    }
     else ui.orderDraft.items.push({productId:p.id,name:p.name,price:p.price,qty:1,serial:p.serial||"",
-      variants:v,colour:v.colours.length===1?v.colours[0]:null,
-      size:v.sizes.length===1?v.sizes[0]:"",
+      variants:v,
+      colour:v.colours.length===1?v.colours[0]:(same.length&&same[same.length-1].colour)||null,
+      size:v.sizes.length===1?v.sizes[0]:(same.length&&same[same.length-1].size)||"",
       condition:normCondition(p).condition,
       conditionGrade:normCondition(p).grade,
       conditionNote:normCondition(p).note});
@@ -6930,12 +6941,25 @@ function setLineColour(idx,value){
   var it=ui.orderDraft.items[idx]; if(!it) return;
   var v=variantsOf(it);
   it.colour=value===""?null:(v.colours[parseInt(value,10)]||null);
-  drawOrderLines();
+  /* No full redraw: replacing the <select> while the native picker
+     closes loses the choice in some Android in-app browsers. */
+  var dot=$("of_dot_"+idx);
+  if(dot)dot.innerHTML=swDotHtml(it.colour||{hex:"#FFFFFF"});
 }
 function setLineSize(idx,value){
   var it=ui.orderDraft.items[idx]; if(!it) return;
   it.size=value||"";
-  drawOrderLines();
+}
+function captureDraftVariants(){
+  if(!ui.orderDraft)return;
+  ui.orderDraft.items.forEach(function(it,idx){
+    var v=variantsOf(it), el;
+    el=$("of_colour_"+idx);
+    if(el&&el.value!==""&&v.colours[parseInt(el.value,10)])
+      it.colour=v.colours[parseInt(el.value,10)];
+    el=$("of_size_"+idx);
+    if(el&&el.value!=="")it.size=el.value;
+  });
 }
 function drawOrderLines(){
   var d=ui.orderDraft, box=$("of_lines"); if(!box)return;
@@ -6944,14 +6968,14 @@ function drawOrderLines(){
     var pick="";
     if(v.colours.length||v.sizes.length){
       pick='<span class="varpick">'+
-        (v.colours.length?swDotHtml(i.colour||{hex:"#FFFFFF"})+
-          '<select aria-label="'+esc(varT("chooseColour"))+'" onchange="setLineColour('+idx+',this.value)">'+
+        (v.colours.length?'<span id="of_dot_'+idx+'">'+swDotHtml(i.colour||{hex:"#FFFFFF"})+'</span>'+
+          '<select id="of_colour_'+idx+'" aria-label="'+esc(varT("chooseColour"))+'" oninput="setLineColour('+idx+',this.value)" onchange="setLineColour('+idx+',this.value)">'+
           '<option value="">🎨 '+esc(varT("colour"))+" *</option>"+
           v.colours.map(function(c,ci){
             var on=i.colour&&(i.colour.id&&c.id?i.colour.id===c.id:i.colour.name===c.name);
             return '<option value="'+ci+'"'+(on?" selected":"")+">"+esc(colourName(c))+"</option>";
           }).join("")+"</select>":"")+
-        (v.sizes.length?'<select aria-label="'+esc(varT("chooseSize"))+'" onchange="setLineSize('+idx+',this.value)">'+
+        (v.sizes.length?'<select id="of_size_'+idx+'" aria-label="'+esc(varT("chooseSize"))+'" oninput="setLineSize('+idx+',this.value)" onchange="setLineSize('+idx+',this.value)">'+
           '<option value="">👕 '+esc(varT("size"))+" *</option>"+
           v.sizes.map(function(sz){
             return '<option value="'+esc(sz)+'"'+(i.size===sz?" selected":"")+">"+esc(sz)+"</option>";
@@ -7000,11 +7024,15 @@ function applyStock(o){
   }
 }
 function saveOrder(){
+  captureDraftVariants();
   var d=ui.orderDraft, tt=draftTotals();
   if(!d.items.length){toast("Add at least one item");return;}
   for(var vi=0;vi<d.items.length;vi++){
     var miss=variantMissing(d.items[vi],d.items[vi]);
-    if(miss){ toast(varT(miss==="colour"?"colourReq":"sizeReq")+" — "+d.items[vi].name); return; }
+    if(miss){ toast(varT(miss==="colour"?"colourReq":"sizeReq")+" — "+d.items[vi].name);
+      var msel=$(miss==="colour"?"of_colour_"+vi:"of_size_"+vi);
+      if(msel){ msel.scrollIntoView({block:"center"}); msel.focus(); }
+      return; }
   }
   var orderStatus=val("of_status")||"completed";
   var creditCustomerId=null, creditName="", creditPhone="";
@@ -8950,12 +8978,26 @@ function paySearch(v){
 }
 function payAddProduct(id){
   var p=productById(id); if(!p)return;
+  payCaptureVariants();
   var v=variantsOf(p);
-  var ex=hasVariants(p)?null:_pay.items.filter(function(i){return i.productId===p.id;})[0];
+  var same=_pay.items.filter(function(i){return i.productId===p.id;});
+  var ex=hasVariants(p)?null:same[0];
   if(ex)ex.qty++;
+  else if(hasVariants(p)&&same.some(function(i){return variantMissing(i,i);})){
+    /* A line for this product still needs its colour/size: point at
+       it instead of adding a second unchosen line that then blocks
+       the payment screen with the same product name. */
+    payDrawLines(); payDrawSummary();
+    var badIdx=_pay.items.indexOf(same.filter(function(i){return variantMissing(i,i);})[0]);
+    var sel=$("pay_colour_"+badIdx)||$("pay_size_"+badIdx);
+    toast(varT(variantMissing(_pay.items[badIdx],_pay.items[badIdx])==="colour"?"colourReq":"sizeReq")+" — "+p.name);
+    if(sel){ sel.scrollIntoView({block:"center"}); sel.focus(); }
+    return;
+  }
   else _pay.items.push({productId:p.id,name:p.name,price:p.price,qty:1,serial:p.serial||"",
-    variants:v,colour:v.colours.length===1?v.colours[0]:null,
-    size:v.sizes.length===1?v.sizes[0]:"",
+    variants:v,
+    colour:v.colours.length===1?v.colours[0]:(same.length&&same[same.length-1].colour)||null,
+    size:v.sizes.length===1?v.sizes[0]:(same.length&&same[same.length-1].size)||"",
     condition:normCondition(p).condition,
     conditionGrade:normCondition(p).grade,
     conditionNote:normCondition(p).note});
@@ -8979,14 +9021,14 @@ function payLinesHtml(){
     var v=variantsOf(i), pick="";
     if(v.colours.length||v.sizes.length){
       pick='<span class="varpick">'+
-        (v.colours.length?swDotHtml(i.colour||{hex:"#FFFFFF"})+
-          '<select aria-label="'+esc(varT("chooseColour"))+'" onchange="paySetLineColour('+idx+',this.value)">'+
+        (v.colours.length?'<span id="pay_dot_'+idx+'">'+swDotHtml(i.colour||{hex:"#FFFFFF"})+'</span>'+
+          '<select id="pay_colour_'+idx+'" aria-label="'+esc(varT("chooseColour"))+'" oninput="paySetLineColour('+idx+',this.value)" onchange="paySetLineColour('+idx+',this.value)">'+
           '<option value="">🎨 '+esc(varT("colour"))+" *</option>"+
           v.colours.map(function(c,ci){
             var on=i.colour&&(i.colour.id&&c.id?i.colour.id===c.id:i.colour.name===c.name);
             return '<option value="'+ci+'"'+(on?" selected":"")+">"+esc(colourName(c))+"</option>";
           }).join("")+"</select>":"")+
-        (v.sizes.length?'<select aria-label="'+esc(varT("chooseSize"))+'" onchange="paySetLineSize('+idx+',this.value)">'+
+        (v.sizes.length?'<select id="pay_size_'+idx+'" aria-label="'+esc(varT("chooseSize"))+'" oninput="paySetLineSize('+idx+',this.value)" onchange="paySetLineSize('+idx+',this.value)">'+
           '<option value="">👕 '+esc(varT("size"))+" *</option>"+
           v.sizes.map(function(sz){
             return '<option value="'+esc(sz)+'"'+(i.size===sz?" selected":"")+">"+esc(sz)+"</option>";
@@ -9037,12 +9079,30 @@ function paySetLineColour(idx,value){
   var it=_pay.items[idx]; if(!it)return;
   var v=variantsOf(it);
   it.colour=value===""?null:(v.colours[parseInt(value,10)]||null);
-  payDrawLines();
+  /* Do NOT redraw the lines here: replacing the <select> while the
+     native picker is closing loses the chosen colour in some Android
+     in-app browsers (Djibel, Samsung A18). Update only the dot. */
+  var dot=$("pay_dot_"+idx);
+  if(dot)dot.innerHTML=swDotHtml(it.colour||{hex:"#FFFFFF"});
 }
 function paySetLineSize(idx,value){
   var it=_pay.items[idx]; if(!it)return;
   it.size=value||"";
-  payDrawLines();
+}
+/* Read the visible colour/size selects back into state before
+   validating, so a choice the merchant can see on screen is never
+   reported as missing even if a change event was swallowed. Only
+   adopts non-empty values; clearing is the handlers' job. */
+function payCaptureVariants(){
+  if(!_pay||!_pay.items)return;
+  _pay.items.forEach(function(it,idx){
+    var v=variantsOf(it), el;
+    el=$("pay_colour_"+idx);
+    if(el&&el.value!==""&&v.colours[parseInt(el.value,10)])
+      it.colour=v.colours[parseInt(el.value,10)];
+    el=$("pay_size_"+idx);
+    if(el&&el.value!=="")it.size=el.value;
+  });
 }
 function paySummaryHtml(){
   if(_pay.orderId||!_pay.items.length)return "";
@@ -9151,7 +9211,7 @@ function payFormHtml(){
   return h;
 }
 function payGenerate(){
-  payCapture();
+  payCapture(); payCaptureVariants();
   var o=_pay.orderId?orderById(_pay.orderId):null;
   if(_pay.amount<=0){ toast(payT("enterAmount")); var a=$("pay_amount"); if(a)a.focus(); return; }
   if(o&&_pay.amount>orderBalance(o)){
@@ -9160,7 +9220,10 @@ function payGenerate(){
   if(!o&&_pay.items.length){
     for(var vi=0;vi<_pay.items.length;vi++){
       var miss=variantMissing(_pay.items[vi],_pay.items[vi]);
-      if(miss){ toast(varT(miss==="colour"?"colourReq":"sizeReq")+" — "+_pay.items[vi].name); return; }
+      if(miss){ toast(varT(miss==="colour"?"colourReq":"sizeReq")+" — "+_pay.items[vi].name);
+        var msel=$(miss==="colour"?"pay_colour_"+vi:"pay_size_"+vi);
+        if(msel){ msel.scrollIntoView({block:"center"}); msel.focus(); }
+        return; }
     }
     _pay.discount=Math.min(_pay.discount||0,payItemsTotal());
     if(_pay.amount>payTotalToPay()){
@@ -12028,6 +12091,6 @@ sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 if(sbSession()) setTimeout(function(){ sbSyncPull(); },800);
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload41')){sessionStorage.setItem('sbSwReload40','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=41').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload42')){sessionStorage.setItem('sbSwReload42','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=42').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
