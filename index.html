@@ -754,6 +754,35 @@ body.tour-open{padding-bottom:430px}
 .a2hs-tile.sb .tlb{color:#fff;font-weight:900}
 .a2hs-tile.dim .tic{background:rgba(255,255,255,.28);box-shadow:none}
 .a2hs-tile.dim .tlb{color:rgba(217,233,255,.65)}
+/* v45 prominent install button: homepage hero + dashboard, always
+   visible until installed (many merchants could not find it). */
+.a2hs-prominent{margin:14px 0;position:relative;z-index:1}
+.hero .a2hs-prominent{margin:14px 0 2px}
+.a2hs-bigbtn{width:100%;display:flex;align-items:center;gap:13px;text-align:left;cursor:pointer;
+  background:linear-gradient(135deg,#FFB020,#FF8A00);color:#0B2447;border:3px solid #fff;
+  border-radius:18px;min-height:66px;padding:12px 16px;box-shadow:0 10px 26px rgba(0,0,0,.28);
+  font-family:inherit}
+.a2hs-bigbtn:active{transform:scale(.985)}
+.a2hs-bigbtn .aic{flex:none;width:46px;height:46px;border-radius:13px;background:#fff;
+  display:grid;place-items:center;font-size:24px;box-shadow:0 3px 10px rgba(0,0,0,.20)}
+.a2hs-bigbtn .atx{flex:1;min-width:0;display:block}
+.a2hs-bigbtn .atx [data-a2hs-label]{display:block;font-weight:900;font-size:19px;line-height:1.2;overflow-wrap:break-word}
+.a2hs-bigbtn .atx small{display:block;font-size:13.5px;font-weight:700;color:#3A2A00;margin-top:2px;line-height:1.3}
+.a2hs-bigbtn .aarr{flex:none;font-size:26px;font-weight:900}
+.a2hs-inappwarn{margin-top:9px;background:#FFF1D6;color:#5A3B00;border:1.5px solid #FFB020;
+  border-radius:13px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.45}
+.hero .a2hs-inappwarn{color:#5A3B00}
+/* v45 onboarding clarity: next-step + create-business buttons */
+.ob-nextbtn{width:100%;display:block;cursor:pointer;font-family:inherit;text-align:center;
+  background:linear-gradient(135deg,#1FA855,#147A3D);color:#fff;border:0;border-radius:16px;
+  min-height:62px;padding:12px 16px;margin-top:12px;box-shadow:0 8px 22px rgba(20,122,61,.35)}
+.ob-nextbtn b{display:block;font-size:18.5px;font-weight:900;line-height:1.25}
+.ob-nextbtn small{display:block;font-size:13.5px;font-weight:700;color:#D9F5E3;margin-top:3px}
+.ob-createbtn{min-height:66px!important;font-size:19px!important;font-weight:900!important;
+  display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 16px!important}
+.ob-createbtn small{font-size:13px;font-weight:700;opacity:.88}
+#ob_setup.ob-highlight{outline:4px solid #FFB020;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.a2hs-bigbtn:active{transform:none}}
 /* guide sheet: phone illustration */
 .a2hs-phone{width:248px;max-width:86vw;margin:6px auto 16px;background:var(--card);
   border:3px solid var(--navy);border-radius:34px;padding:10px;box-shadow:0 14px 34px rgba(6,20,40,.28)}
@@ -2447,7 +2476,10 @@ var A2HS_I18N={
   mockInstall:"Install app",mockAdd:"Add to Home Screen",mockShare:"Share",mockCopy:"Copy link",
   done:"Done ✓",installedToast:"Sama Biz is on your home screen 🎉",
   menuSub:"Next to WhatsApp, one tap to open",
-  already:"Sama Biz is already on your home screen ✓"},
+  already:"Sama Biz is already on your home screen ✓",
+  installApp:"Install the Sama Biz app",installAppSub:"Put it on your home screen, next to WhatsApp — free, 1 minute",
+  inAppWarn:"⚠️ You are inside another app's browser (WhatsApp, Facebook…). Installing may not work here: tap ⋮ or … then “Open in Chrome” (Android) or “Open in Safari” (iPhone), then tap Install again.",
+  copyLink:"Copy link",linkCopied:"Link copied ✓ — paste it in Chrome or Safari"},
  fr:{title:"Ajouter à l'écran d'accueil",
   firstTitle:"🎉 Première vente enregistrée ! Ajouter à l'écran d'accueil",
   sub:"Mettez Sama Biz à côté de WhatsApp. Un appui ouvre votre boutique, en plein écran, comme une vraie application. Gratuit, sans téléchargement.",
@@ -2466,7 +2498,10 @@ var A2HS_I18N={
   mockInstall:"Installer l'application",mockAdd:"Sur l'écran d'accueil",mockShare:"Partager",mockCopy:"Copier le lien",
   done:"Terminé ✓",installedToast:"Sama Biz est sur votre écran d'accueil 🎉",
   menuSub:"À côté de WhatsApp, un appui pour ouvrir",
-  already:"Sama Biz est déjà sur votre écran d'accueil ✓"},
+  already:"Sama Biz est déjà sur votre écran d'accueil ✓",
+  installApp:"Installer l'application Sama Biz",installAppSub:"Mettez-la sur votre écran d'accueil, à côté de WhatsApp — gratuit, 1 minute",
+  inAppWarn:"⚠️ Vous êtes dans le navigateur d'une autre application (WhatsApp, Facebook…). L'installation peut ne pas marcher ici : appuyez sur ⋮ ou … puis « Ouvrir dans Chrome » (Android) ou « Ouvrir dans Safari » (iPhone), puis appuyez encore sur Installer.",
+  copyLink:"Copier le lien",linkCopied:"Lien copié ✓ — collez-le dans Chrome ou Safari"},
  wo:{title:"Yokkal Sama Biz ci écran d'accueil bi",
   firstTitle:"🎉 Sa jaay bu jëkk bind nañu ko ! Yokkal Sama Biz ci écran d'accueil bi",
   sub:"Tegal Sama Biz ci wetu WhatsApp. Benn bës rekk, sa boutique ubbiku, mel ni application bu dëgg. Gratuit la, amul téléchargement.",
@@ -2485,7 +2520,10 @@ var A2HS_I18N={
   mockInstall:"Installer l'application",mockAdd:"Sur l'écran d'accueil",mockShare:"Partager",mockCopy:"Copier le lien",
   done:"Jeex na ✓",installedToast:"Sama Biz nekk na ci sa écran d'accueil 🎉",
   menuSub:"Ci wetu WhatsApp, benn bës ngir ubbi",
-  already:"Sama Biz nekk na ba noppi ci sa écran d'accueil ✓"}
+  already:"Sama Biz nekk na ba noppi ci sa écran d'accueil ✓",
+  installApp:"Installer application Sama Biz bi",installAppSub:"Tegal ko ci sa écran d'accueil, ci wetu WhatsApp — gratuit, 1 minute",
+  inAppWarn:"⚠️ Ci navigateur beneen application nga nekk (WhatsApp, Facebook…). Installation bi mën na bañ fi : bësal ⋮ walla … ginnaaw « Ouvrir dans Chrome » (Android) walla « Ouvrir dans Safari » (iPhone), ginnaaw bësalaat Installer.",
+  copyLink:"Copier lien bi",linkCopied:"Lien bi copier nañu ko ✓ — coller ko ci Chrome walla Safari"}
 };
 function a2hsT(k){ var d=A2HS_I18N[state.lang]||A2HS_I18N.en; return d[k]||A2HS_I18N.en[k]||k; }
 var A2HS_LS="samaBiz.a2hs.v1";
@@ -2524,7 +2562,7 @@ function a2hsEligible(){
   return true;
 }
 function a2hsRemoveCards(){
-  document.querySelectorAll(".a2hs-card").forEach(function(e){ e.remove(); });
+  document.querySelectorAll(".a2hs-card,.a2hs-prominent").forEach(function(e){ e.remove(); });
 }
 function a2hsSnooze(closeGuide){
   var p=a2hsPrefs();
@@ -2556,7 +2594,7 @@ window.addEventListener("beforeinstallprompt",function(e){
     var rid=b.getAttribute("data-a2hs-receipt");
     b.setAttribute("onclick","a2hsInstall("+(rid?"'"+rid+"'":"")+")");
     var lab=b.querySelector("[data-a2hs-label]");
-    if(lab) lab.textContent=a2hsT("install");
+    if(lab) lab.textContent=a2hsT(b.closest&&b.closest(".a2hs-prominent")?"installApp":"install");
   });
   if(document.getElementById("a2hsGuide")) openA2HSGuide(_a2hsReturnReceipt);
 });
@@ -2580,6 +2618,35 @@ function a2hsInstall(receiptId){
       a2hsSnooze(true);                   /* refused the native prompt: don't nag */
     }
   }).catch(function(){});
+}
+/* In-app browsers (WhatsApp/Facebook/Instagram…) cannot install
+   a PWA — tell the merchant to open Chrome/Safari instead of
+   letting them tap a guide that cannot work there. */
+function a2hsInApp(){
+  var ua=navigator.userAgent||"";
+  return /fban|fbav|fb_iab|instagram|messenger|whatsapp|tiktok|musical_ly|snapchat|twitter|linkedinapp|; wv\)/i.test(ua);
+}
+function a2hsCopyLink(){
+  var url="https://getsamabiz.com/";
+  function done(){ toast(a2hsT("linkCopied")); }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done,function(){ window.prompt(a2hsT("copyLink"),url); });
+  }else window.prompt(a2hsT("copyLink"),url);
+}
+/* v45: big install button on the homepage hero and the merchant
+   dashboard. Always shown until installed — no snooze, no sale
+   needed — because merchants could not find the old card. */
+function a2hsProminentHtml(){
+  if(a2hsInstalled()) return "";
+  return '<div class="a2hs-prominent noprint" role="region" aria-label="'+esc(a2hsT("installApp"))+'">'+
+    '<button type="button" class="a2hs-bigbtn" data-a2hs-primary onclick="'+
+      (_a2hsPrompt?"a2hsInstall()":"openA2HSGuide()")+'">'+
+    '<span class="aic" aria-hidden="true">📲</span>'+
+    '<span class="atx"><span data-a2hs-label>'+esc(a2hsT("installApp"))+"</span>"+
+    "<small>"+esc(a2hsT("installAppSub"))+"</small></span>"+
+    '<span class="aarr" aria-hidden="true">›</span></button>'+
+    (a2hsInApp()?'<div class="a2hs-inappwarn">'+esc(a2hsT("inAppWarn"))+"</div>":"")+
+    "</div>";
 }
 function a2hsTilesHtml(){
   return '<div class="a2hs-tiles" aria-hidden="true">'+
@@ -2669,7 +2736,11 @@ function openA2HSGuide(receiptId){
       'data-a2hs-primary onclick="a2hsInstall()">'+icon("phone")+
       '<span data-a2hs-label>'+esc(a2hsT("install"))+"</span></button>";
   }else{
-    if(plat==="ios"&&!a2hsIosSafari())
+    if(a2hsInApp()){
+      h+='<p class="notice amber">'+esc(a2hsT("inAppWarn"))+"</p>"+
+        '<button class="btn primary block" style="min-height:54px;margin-bottom:12px" onclick="a2hsCopyLink()">'+
+        icon("link")+esc(a2hsT("copyLink"))+" — getsamabiz.com</button>";
+    }else if(plat==="ios"&&!a2hsIosSafari())
       h+='<p class="notice amber">⚠️ '+esc(a2hsT("notSafari"))+"</p>";
     h+='<p style="font-size:16.5px">'+esc(a2hsT("sub"))+"</p>"+
       a2hsPhoneHtml()+a2hsStepsHtml();
@@ -2879,8 +2950,7 @@ function pickCountry(code){
   var cfg=countryCfg(code);
   _ob.country=code; _ob.currency=cfg.currency;
   state.lang=cfg.lang; save(); render();
-  var el=$("ob_setup");
-  if(el) setTimeout(function(){ el.scrollIntoView({behavior:"smooth",block:"start"}); },60);
+  setTimeout(function(){ scrollSetup(false); },60);
 }
 /* ---- welcome / homepage: what, who, preview, features, pricing,
    trust. Preview is a CSS mock, clearly labelled as an example —
@@ -2888,6 +2958,9 @@ function pickCountry(code){
 var WELCOME_I18N={
  en:{heroWhat:"Sama Biz is a free phone app for shop owners and sellers in Senegal 🇸🇳 and The Gambia 🇬🇲. Record sales, follow customer credit (leb), send professional WhatsApp receipts and publish your shop — no computer, no paper notebook.",
   startFree:"Start free",startFreeSub:"Create free account · no card needed",
+  obNext:"✅ Country chosen! Now set up your business ↓",obNextSub:"Only your business name is required — 1 minute",
+  obCreate:"✅ Create my business — Start",obCreateSub:"Tap this button when your business name is written",
+  obOnlyName:"✍️ Write your business name first. Phone, WhatsApp and address can be added later.",
   whoTitle:"Made for sellers like you",
   who:["🏪 Shops & boutiques","🧺 Market & street sellers","📱 Electronics","👗 Clothing & fashion","💄 Beauty & cosmetics","💬 WhatsApp / online sellers"],
   previewTitle:"See your business clearly",
@@ -2924,6 +2997,9 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · For merchants in The Gambia and Senegal"},
  fr:{heroWhat:"Sama Biz est une application gratuite sur téléphone pour les commerçants du Sénégal 🇸🇳 et de Gambie 🇬🇲. Enregistrez vos ventes, suivez les crédits clients (leb), envoyez des reçus WhatsApp professionnels et publiez votre boutique — sans ordinateur, sans cahier papier.",
   startFree:"Commencer gratuitement",startFreeSub:"Créer un compte gratuit · sans carte",
+  obNext:"✅ Pays choisi ! Maintenant configurez votre commerce ↓",obNextSub:"Seul le nom de votre commerce est obligatoire — 1 minute",
+  obCreate:"✅ Créer mon commerce — Commencer",obCreateSub:"Appuyez sur ce bouton quand le nom de votre commerce est écrit",
+  obOnlyName:"✍️ Écrivez d'abord le nom de votre commerce. Téléphone, WhatsApp et adresse peuvent être ajoutés plus tard.",
   whoTitle:"Fait pour les vendeurs comme vous",
   who:["🏪 Boutiques & magasins","🧺 Vendeurs de marché","📱 Électronique","👗 Vêtements & mode","💄 Beauté & cosmétiques","💬 Vendeurs WhatsApp / en ligne"],
   previewTitle:"Voyez votre commerce clairement",
@@ -2960,6 +3036,9 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Pour les commerçants de Gambie et du Sénégal"},
  wo:{heroWhat:"Sama Biz application gratuit la ci telefon ngir commerçants Sénégal 🇸🇳 ak Gambia 🇬🇲. Bind sa jaay, topp sa crédit client (leb), yónnee reçus WhatsApp yu rafet te publier sa boutique — soxlawoo ordinateur, soxlawoo kaye.",
   startFree:"Tambali gratuit",startFreeSub:"Sos compte gratuit · amul carte",
+  obNext:"✅ Réew bi tànn nañu ko ! Léegi tegal sa biz ↓",obNextSub:"Tur sa biz rekk moo obligatoire — 1 minute",
+  obCreate:"✅ Sos sama biz — Tambali",obCreateSub:"Bësal bouton bii bu tur sa biz bi bind nañu ko",
+  obOnlyName:"✍️ Bindal tur sa biz bi bu jëkk. Téléphone, WhatsApp ak adresse mën nga leen yokk ginnaaw.",
   whoTitle:"Defar nañu ko ngir jaaykat yu mel ni yaw",
   who:["🏪 Boutiques","🧺 Jaaykat marché","📱 Électronique","👗 Yére ak mode","💄 Beauté","💬 Jaaykat WhatsApp / en ligne"],
   previewTitle:"Gis sa biz bu leer",
@@ -2996,7 +3075,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v44";
+var SB_VERSION="v45";
 function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -3086,6 +3165,7 @@ function viewOnboarding(){
         '<button type="button" class="btn onhero outline big" onclick="openAuth(\'signin\')"><span>'+sbT("signIn")+
           '<span class="bsub">'+(state.lang==="fr"?"Sign in":"Se connecter")+"</span></span></button></div>"+
         '<p class="heronote">'+sbT("welcomeCtaSub")+" "+sbT("guestNote")+"</p>")+
+    a2hsProminentHtml()+
     '<button class="btn ghost heroshare" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>";
   h+=welcomeSectionsHtml();
   /* Entry role choice: merchant setup below, or straight into the
@@ -3106,13 +3186,16 @@ function viewOnboarding(){
       "Choose your country first — language, currency, phone code and examples are set for you.<br>"+
       "Choisissez d'abord votre pays — la langue, la devise, l'indicatif et les exemples sont réglés pour vous.")+"</p>"+
     countryPickerHtml(_ob.country,"pickCountry")+
-    (cfg?"":'<p class="small mt8" style="text-align:center;font-weight:750">'+
+    (cfg?'<button type="button" class="ob-nextbtn" onclick="scrollSetup(true)"><b>'+esc(welT("obNext"))+"</b>"+
+      "<small>"+esc(welT("obNextSub"))+"</small></button>"
+      :'<p class="small mt8" style="text-align:center;font-weight:750">'+
       "Tap your country to continue 👆 · Touchez votre pays pour continuer</p>")+"</div>";
   if(cfg){
   /* Step 2 — business details, all examples from the chosen country */
   var curSel=_ob.currency||cfg.currency;
   h+='<div class="card mt" id="ob_setup"><h2>2 · <span class="stepflag">'+cfg.flag+"</span> "+t("setupBiz")+"</h2>"+
     '<p class="small">'+t("setupSub")+'</p>'+
+    '<p class="notice green">'+esc(welT("obOnlyName"))+"</p>"+
     '<label class="f"><span>'+t("bizName")+' *</span><input type="text" id="ob_name" value="'+esc(_ob.name)+
       '" placeholder="'+esc(exPrefix()+cfg.bizExample)+'" autocomplete="organization"></label>'+
     '<label class="f"><span>'+t("bizType")+'</span></label><div class="catgrid mb" id="ob_cats">'+
@@ -3128,7 +3211,8 @@ function viewOnboarding(){
       '<option value="XOF"'+(curSel==="XOF"?" selected":"")+'>Franc CFA (FCFA / XOF) 🇸🇳</option></select></label>'+
     '<p class="small">💳 '+t("payMethodsHere")+" <b>"+esc(cfg.topProviders.join(" · "))+"</b></p>"+
     '<p class="notice mt8">🧭 '+uxT("setupNext")+"</p>"+
-    '<button class="btn primary block mt8" onclick="createBiz()">'+t("startUsing")+' →</button>'+
+    '<button type="button" class="btn primary block mt8 ob-createbtn" onclick="createBiz()">'+
+      "<span>"+esc(welT("obCreate"))+"</span><small>"+esc(welT("obCreateSub"))+"</small></button>"+
     '<div class="dashed"></div><p class="small" style="text-align:center">'+t("demoText")+'</p>'+
     '<button class="btn block" onclick="loadDemo()">'+cfg.flag+" "+t("demoBtn")+"</button></div>";
   }
@@ -3220,6 +3304,7 @@ function viewDashboard(){
     (isNew?"":'<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button>")+
     "</div></div>";
   h+=sbAnimDashHtml();
+  h+=a2hsProminentHtml(); /* v45: always visible until installed */
 
   if(isNew){
     /* Brand-new empty shop: 3 big actions only, nothing else to
@@ -3242,8 +3327,8 @@ function viewDashboard(){
     return h;
   }
 
-  /* Add to Home Screen: once a sale exists, dismissible, snoozed. */
-  h+=a2hsCardHtml("dash");
+  /* Install button is the prominent one above (v45); the old
+     snoozed dashboard card is gone so it never duplicates. */
 
   /* Guided setup first for a new shop; resumable, never blocking. */
   h+=setupCardHtml();
@@ -6256,7 +6341,17 @@ var MK_SHOPS=[
 ];
 var _mk={screen:"home",q:"",cat:"",cond:"",country:"all",shopId:"",cart:{},form:{name:"",phone:"",addr:""}};
 var _mkDetail={key:"",qty:1,colour:null,size:"",missing:""};
+function scrollSetup(focusName){
+  var el=$("ob_setup");
+  if(!el){ var c=$("ob_country"); if(c) c.scrollIntoView({behavior:"smooth",block:"start"}); return; }
+  el.scrollIntoView({behavior:"smooth",block:"start"});
+  el.classList.add("ob-highlight");
+  setTimeout(function(){ el.classList.remove("ob-highlight"); },2600);
+  if(focusName) setTimeout(function(){ var n=$("ob_name");
+    if(n){ try{ n.focus({preventScroll:true}); }catch(e){ n.focus(); } } },500);
+}
 function enterAsBiz(){
+  if($("ob_setup")){ scrollSetup(true); return; }
   var el=$("ob_country");
   if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -13152,6 +13247,6 @@ sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 if(sbSession()) setTimeout(function(){ sbSyncPull(); },800);
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload44')){sessionStorage.setItem('sbSwReload43','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=44').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload45')){sessionStorage.setItem('sbSwReload45','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=45').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
