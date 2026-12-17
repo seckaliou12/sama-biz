@@ -3117,7 +3117,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v52";
+var SB_VERSION="v53";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
 function appFooterHtml(){
@@ -6294,7 +6294,7 @@ function sbLoadMarket(force){
 }
 
 
-/* ---- server orders + order notifications (v52) ----
+/* ---- server orders + order notifications (v52, handoff fix v53) ----
    A customer order is saved on the server BEFORE WhatsApp opens, so
    the merchant sees it in Commandes even if the customer never
    presses Send in WhatsApp. WhatsApp stays the chat/payment channel;
@@ -6356,13 +6356,16 @@ function soToken(key){
   }
   return cur.token;
 }
-function soPlaceOrder(p){
+function soOrderBody(p){
   var key=(p.businessId||p.shopWhatsapp||"")+":"+p.source;
-  var body={p_business_id:p.businessId||null,p_shop_whatsapp:p.shopWhatsapp||null,
+  return {key:key,body:{p_business_id:p.businessId||null,p_shop_whatsapp:p.shopWhatsapp||null,
     p_source:p.source,p_customer_name:p.name,p_customer_phone:p.phone,
     p_address_note:p.addr||null,p_currency_code:p.currency,
-    p_items:p.items,p_client_token:soToken(key)};
-  var req=sbFetch("/rest/v1/rpc/place_shop_order",{method:"POST",body:body});
+    p_items:p.items,p_client_token:soToken(key)}};
+}
+function soPlaceOrder(p){
+  var ob=soOrderBody(p),key=ob.key;
+  var req=sbFetch("/rest/v1/rpc/place_shop_order",{method:"POST",body:ob.body});
   var timeout=new Promise(function(_,reject){
     setTimeout(function(){ reject(new Error("timeout")); },8000); });
   return Promise.race([req,timeout]).then(function(rows){
@@ -6372,22 +6375,68 @@ function soPlaceOrder(p){
     return (rows&&rows[0])||null;
   });
 }
+function soJsonForScript(v){
+  return JSON.stringify(v).replace(/</g,"\\u003c").replace(/>/g,"\\u003e")
+    .replace(/&/g,"\\u0026").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
+}
+function soSavingPageHtml(body,waUrl){
+  /* v53: the saving tab itself calls the RPC. In v52 the original tab
+     saved while the blank tab was in front; on iPhone the background
+     tab can be suspended, stranding the customer on the saving screen
+     and delaying/losing the save. This foreground page saves, then
+     redirects to WhatsApp, and always shows a manual WhatsApp button
+     so the customer is never stuck. Payload stays on their own phone. */
+  var script="var B="+soJsonForScript(body)+",W="+soJsonForScript(waUrl)+
+    ",U="+soJsonForScript(SB_URL)+",K="+soJsonForScript(SB_KEY)+";"+
+    "var done=false;function go(){if(done)return;done=true;location.replace(W);}"+
+    "setTimeout(go,8000);"+
+    "try{var c=window.AbortController?new AbortController():null;"+
+    "if(c)setTimeout(function(){try{c.abort();}catch(e){}},7000);"+
+    "fetch(U+'/rest/v1/rpc/place_shop_order',{method:'POST',"+
+    "headers:{'apikey':K,'Authorization':'Bearer '+K,'Content-Type':'application/json'},"+
+    "body:JSON.stringify(B),signal:c?c.signal:undefined}).then(go,go);}catch(e){go();}";
+  return "<!doctype html><html><head><meta charset='utf-8'>"+
+    "<meta name='viewport' content='width=device-width,initial-scale=1'>"+
+    "<title>Sama Biz</title></head>"+
+    "<body style='font-family:sans-serif;padding:32px 24px;text-align:center;color:#123'>"+
+    "<p style='font-size:18px'>⏳ Sama Biz — enregistrement de la commande / saving your order…</p>"+
+    "<p><a href='"+esc(waUrl)+"' style='display:inline-block;background:#1faa55;color:#fff;"+
+    "padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:bold'>"+
+    "Ouvrir WhatsApp / Open WhatsApp</a></p>"+
+    "<p style='color:#567;font-size:14px'>Si WhatsApp ne s'ouvre pas tout seul, touchez le bouton. "+
+    "Appuyez ensuite sur Envoyer dans WhatsApp. / If WhatsApp does not open by itself, tap the button, "+
+    "then press Send in WhatsApp.</p>"+
+    "<scr"+"ipt>"+script+"</scr"+"ipt></body></html>";
+}
 function soSendWithSave(payload,waUrl){
-  /* Open the tab inside the tap gesture so popup blockers and iOS
-     do not eat the WhatsApp handoff while the order saves. */
+  var ob=soOrderBody(payload);
+  if(_soTokens[ob.key]) _soTokens[ob.key].at=Date.now();
+  /* Belt and braces: a beacon queues the same order (same token, so
+     the server dedupes) even if the customer closes tabs quickly. */
+  try{
+    if(navigator.sendBeacon&&window.Blob){
+      navigator.sendBeacon(SB_URL+"/rest/v1/rpc/place_shop_order?apikey="+
+        encodeURIComponent(SB_KEY),
+        new Blob([JSON.stringify(ob.body)],{type:"application/json"}));
+    }
+  }catch(e){}
+  /* Open the saving tab inside the tap gesture so popup blockers do
+     not eat the WhatsApp handoff; that tab saves in the foreground. */
   var win=null;
   try{ win=window.open("","_blank");
-    if(win) win.document.write("<p style='font-family:sans-serif;padding:24px'>⏳ Sama Biz — enregistrement de la commande / saving your order…</p>");
-  }catch(e){}
+    if(win){ win.document.open();
+      win.document.write(soSavingPageHtml(ob.body,waUrl));
+      win.document.close(); }
+  }catch(e){ win=null; }
   toast(soT("saved").replace("✅ ","⏳ "));
-  soPlaceOrder(payload).then(function(){
-    toast(soT("saved"));
-  },function(){
-    toast(soT("notSaved"));
-  }).then(function(){
-    if(win&&!win.closed){ try{ win.location.href=waUrl; return; }catch(e){} }
-    window.location.href=waUrl;
-  });
+  if(!win){
+    /* Popup blocked: save here in the foreground, then hand off. */
+    soPlaceOrder(payload).then(function(){
+      toast(soT("saved"));
+    },function(){
+      toast(soT("notSaved"));
+    }).then(function(){ window.location.href=waUrl; });
+  }
 }
 function soNewCount(){
   return _so.orders.filter(function(o){return o.status==="new";}).length;
@@ -7248,16 +7297,18 @@ var PAY_METHODS=[["cash","cash"],["mobile","mobileMoney"],["bank","bank"],["othe
    first, SN Wave/Orange Money first. All stay selectable. */
 function mmProviders(){ return activeCountry().providers; }
 function viewOrders(){
-  if(typeof soLoad==="function") soLoad(false);
+  /* v53: online customer orders first (they were buried under the old
+     orders), and reload if the last fetch is more than 10s old. */
+  if(typeof soLoad==="function"&&Date.now()-_so.fetchedAt>10000) soLoad(true);
   return '<div class="row between wrapflex"><div><h1>'+t("orders")+'</h1><p class="small">'+t("everyOrder")+'</p></div>'+
     '<button class="btn primary" data-tour="new-sale" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>"+
+    (typeof soSectionHtml==="function"?soSectionHtml():"")+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+t("search")+' receipt no., customer…" value="'+esc(ui.ordQ)+'" oninput="ui.ordQ=this.value;refreshList()"></div></div>'+
     '<div class="chips mt8">'+[["all",t("all")],["unpaid","🔴 "+t("unpaid")],["partial","🟠 "+t("partial")],["paid","🟢 "+t("paid")],
       ["pending",t("pending")],["completed",t("completed")],["cancelled",t("cancelled")]].map(function(c){
       return '<button class="chip'+(ui.ordFilter===c[0]?" on":"")+'" onclick="ui.ordFilter=\''+c[0]+'\';render()">'+c[1]+"</button>";}).join("")+"</div>"+
-    '<div id="olist" class="mt">'+orderListHtml()+"</div>"+
-    (typeof soSectionHtml==="function"?soSectionHtml():"");
+    '<div id="olist" class="mt">'+orderListHtml()+"</div>";
 }
 function orderListHtml(){
   var q=ui.ordQ.toLowerCase();
@@ -14025,6 +14076,6 @@ render();
 if(sbSession()) setTimeout(function(){ sbSyncPull(); },800);
 if(typeof soStartPolling==="function"){ soStartPolling(); if(sbSession()) setTimeout(function(){ soLoad(true); },1200); }
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload52')){sessionStorage.setItem('sbSwReload52','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=52').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload53')){sessionStorage.setItem('sbSwReload53','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=53').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
