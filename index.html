@@ -957,6 +957,27 @@ body.tour-open{padding-bottom:430px}
   .shopgrid .prodcard{transition:none!important}
   .shopgrid .prodcard:hover,.shopgrid .prodcard:active{transform:none!important}
 }
+
+/* v54 landing clean: public top bar, pricing cards, sticky CTA */
+.topnavlink{flex:none;border:0;background:transparent;color:var(--blue);font-weight:850;font-size:14.5px;min-height:42px;padding:9px 10px;white-space:nowrap}
+.topstart{flex:none;border:0;background:var(--green);color:#fff;border-radius:999px;padding:10px 16px;min-height:42px;font-weight:850;font-size:14.5px;white-space:nowrap}
+@media(max-width:639px){.topnavlink{display:none}.topstart{padding:9px 11px;font-size:13.5px}}
+.rolegrid.heroRoles{margin-top:14px}
+.priceCards{display:grid;gap:12px;margin-top:12px}
+@media(min-width:820px){.priceCards{grid-template-columns:repeat(4,1fr)}}
+.priceCard{position:relative;border:1.5px solid var(--line);border-radius:16px;padding:16px;background:var(--bg)}
+.priceCard.pop{border:2.5px solid var(--blue);background:var(--light)}
+.priceCard .pname{font-weight:900;color:var(--navy);font-size:17px}
+.priceCard .pamt{font-size:26px;font-weight:900;color:var(--navy);margin:6px 0 2px;letter-spacing:-.02em}
+.priceCard .pdesc{color:var(--muted);font-size:14px;margin:6px 0 0}
+.popBadge{position:absolute;top:-11px;right:12px;background:var(--blue);color:#fff;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:900;letter-spacing:.03em}
+.welSticky{display:none}
+@media(max-width:820px){
+  .welSticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(11,36,71,.14);padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .welSticky .btn{width:100%;min-height:54px;font-size:16.5px;border-radius:14px}
+  .welStickySpacer{height:84px}
+}
+.sb-ver-tiny{font-size:11.5px;color:var(--muted);text-align:center;margin-top:4px}
 </style>
 </head>
 <body>
@@ -968,7 +989,9 @@ body.tour-open{padding-bottom:430px}
     </button>
     <div class="topspace"></div>
     <div class="bizchip" id="bizchip"></div>
+    <button type="button" class="topnavlink" id="topPricing" hidden onclick="scrollPricing()">Pricing</button>
     <button type="button" class="topauth" id="topAuth" onclick="openAuth('signin')">Sign in</button>
+    <button type="button" class="topstart" id="topStart" hidden onclick="startFreeFlow()">Start free</button>
     <div class="langtog" role="group" aria-label="Language">
       <button id="langEn" onclick="setLang('en')">EN</button>
       <button id="langFr" onclick="setLang('fr')">FR</button>
@@ -2875,6 +2898,19 @@ function render(){
       ? '<div class="navsec">'+esc(fdT("founder"))+"</div>"+
         '<a href="#" class="'+(ui.view==="founder"?"on":"")+'" onclick="openFounder();return false">'+
         icon("crown")+esc(fdT("founder"))+"</a>" : "");
+  /* v54: public landing (no business yet) gets a clean top bar only —
+     no app sidebar/bottom nav. A merchant with a business keeps full
+     nav even signed out (local shop must keep working). */
+  var _landing=!state.biz&&!ui.shop&&!ui.landing&&!ui.market&&!ui.track&&!ui.verify&&ui.view!=="founder"&&ui.view!=="delivery";
+  var _tp=$("topPricing"),_ts=$("topStart");
+  if(_tp){ _tp.hidden=!_landing; _tp.textContent=welT("pricing"); }
+  if(_ts){ _ts.hidden=!_landing||!!(typeof sbSession==="function"&&sbSession()); _ts.textContent=welT("startFree"); }
+  if(_landing){
+    $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
+    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
+    var _v0=$("view"); _v0.innerHTML=viewOnboarding(); return;
+  }
+  $("sidenav").style.display=""; $("bottomnav").style.display="";
   var bn=[["home","home"],["products","box"],["orders","cart"]];
   $("bottomnav").setAttribute("aria-label",t("mainNav"));
   $("bottomnav").innerHTML =
@@ -2885,22 +2921,27 @@ function render(){
   var v=$("view");
   if(ui.shop){
     $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
+    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
     v.innerHTML=viewShop();
     return;
   }
   if(ui.landing){
     $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
+    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
     v.innerHTML=viewProductLanding(ui.landing);
     return;
   }
   if(ui.market){
     $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
+    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
     v.innerHTML=viewMarket();
     return;
   }
   if(ui.track){ $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
+    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
     v.innerHTML=viewTrack(); return; }
   if(ui.verify){ $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
+    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
     v.innerHTML=viewReceiptVerify(); return; }
   if(ui.view==="founder"){ v.innerHTML=viewFounder(); return; }
   if(ui.view==="delivery"){ v.innerHTML=viewDelivery(); return; }
@@ -2998,7 +3039,7 @@ function pickCountry(code){
    trust. Preview is a CSS mock, clearly labelled as an example —
    no merchant numbers are claimed. ---- */
 var WELCOME_I18N={
- en:{heroWhat:"Sama Biz is a free phone app for shop owners and sellers in Senegal 🇸🇳 and The Gambia 🇬🇲. Record sales, follow customer credit (leb), send professional WhatsApp receipts and publish your shop — no computer, no paper notebook.",
+ en:{heroTitle:"Stop losing money in paper notebooks.",bizQ:"Are you a business owner?",bizCta:"Start your business for free — no bank card required",shopQ:"Looking for products?",shopCta:"Explore the marketplace",mostPopular:"Most popular",sticky:"Start free — no card needed",heroWhat:"Sama Biz is a free phone app for shop owners and sellers in Senegal 🇸🇳 and The Gambia 🇬🇲. Record sales, follow customer credit (leb), send professional WhatsApp receipts and publish your shop — no computer, no paper notebook.",
   startFree:"Start free",startFreeSub:"Create free account · no card needed",
   obNext:"✅ Country chosen! Now set up your business ↓",obNextSub:"Only your business name is required — 1 minute",
   obCreate:"✅ Create my business — Start",obCreateSub:"Tap this button when your business name is written",
@@ -3014,11 +3055,8 @@ var WELCOME_I18N={
   save:[["book","No more lost notebook","Every credit (leb) is recorded with the customer's name and amount — you know exactly who owes you, even weeks later."],
         ["receipt","A receipt in seconds","Send a professional receipt on WhatsApp. Customers trust a serious shop — and come back."],
         ["moon","Know your day at night","End-of-day closing shows sales, money collected and credit left. No calculations after a long day."]],
-  featTitle:"What you can do",
-  feats:[["book","Customer credit (leb)","Record who took credit, how much, and every repayment. Send a WhatsApp reminder in one tap."],
-         ["receipt","WhatsApp receipts & warranties","Professional receipt or invoice PDF with your shop name and logo, plus warranty dates — your electronics edge."],
-         ["cart","Your shop on the marketplace","Publish your products: customers search, add to cart and order on your WhatsApp."],
-         ["moon","End-of-day closing","Close the day in one screen: sales, expenses, cash and mobile money collected, credit remaining."]],
+  featTitle:"Save time. Lose less money.",
+  feats:[["book","No more lost notebook","Every credit (leb) is recorded with the customer's name, amount and every repayment — you know exactly who owes you, even weeks later."],["receipt","A receipt in seconds","Professional WhatsApp receipt or invoice PDF with your shop name, logo and warranty dates. Customers trust a serious shop — and come back."],["cart","Your shop, open to customers","Publish your products on the marketplace. Customers order on WhatsApp — and the order is saved in your Commandes even if they never press Send."],["chart","Know your profit, close your day","Purchase prices, expenses and real profit per product, plus end-of-day closing: sales, money collected, credit left. No calculations after a long day."]],
   stepsTitle:"Start in 3 steps",
   steps:["Create your free account — or just set up your shop on this phone","Add your products and record your first sale","Send your first WhatsApp receipt and publish your shop"],
   stepsNote:"A simple guided tour helps you step by step. No account is needed to look around or shop as a customer.",
@@ -3028,16 +3066,16 @@ var WELCOME_I18N={
   businessDesc:"Everything in Starter · warranties & reports · Encaisser mobile-money QR",
   premiumDesc:"Everything in Business · featured marketplace shop",
   perMonth:"/month",
-  manualNote:"Paid plans are activated manually today: pay by mobile money, send us the payment reference, we verify and activate your plan. No automatic charge, ever.",
+  manualNote:"No bank card required. Pay by Wave, Orange Money, Afrimoney or QMoney, send us your payment reference, and we verify and activate your plan. Zero auto-charges, ever.",
   seePricing:"See full pricing →",
   trustTitle:"Your money and your data stay yours",
   trust:["Payments go <b>directly to you</b> — cash, Wave, Orange Money, Afrimoney or QMoney. Sama Biz never holds your money and never asks for your PIN.",
-         "Your shop data is <b>saved on your phone</b>. Only the shop you choose to publish appears on the marketplace (hosted securely with Supabase).",
+         "With an account, your shop data <b>syncs privately to your account</b> — phone and computer. Only the shop and products you choose to publish, and your WhatsApp number, are public. Customers, debts, receipts and profit are never public.",
          "Export a backup of your data anytime in Settings — it is your business, your records."],
   about:"About",contact:"Contact",privacy:"Privacy Policy",terms:"Terms",pricing:"Pricing",faq:"FAQ",
   footerNav:"Sama Biz links",countryNav:"Sama Biz by country",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · For merchants in The Gambia and Senegal"},
- fr:{heroWhat:"Sama Biz est une application gratuite sur téléphone pour les commerçants du Sénégal 🇸🇳 et de Gambie 🇬🇲. Enregistrez vos ventes, suivez les crédits clients (leb), envoyez des reçus WhatsApp professionnels et publiez votre boutique — sans ordinateur, sans cahier papier.",
+ fr:{heroTitle:"Arrêtez de perdre de l'argent dans les cahiers papier.",bizQ:"Vous êtes commerçant ?",bizCta:"Commencez votre commerce gratuitement — sans carte bancaire",shopQ:"Vous cherchez des produits ?",shopCta:"Explorer le marché",mostPopular:"Le plus choisi",sticky:"Commencer gratuitement — sans carte",heroWhat:"Sama Biz est une application gratuite sur téléphone pour les commerçants du Sénégal 🇸🇳 et de Gambie 🇬🇲. Enregistrez vos ventes, suivez les crédits clients (leb), envoyez des reçus WhatsApp professionnels et publiez votre boutique — sans ordinateur, sans cahier papier.",
   startFree:"Commencer gratuitement",startFreeSub:"Créer un compte gratuit · sans carte",
   obNext:"✅ Pays choisi ! Maintenant configurez votre commerce ↓",obNextSub:"Seul le nom de votre commerce est obligatoire — 1 minute",
   obCreate:"✅ Créer mon commerce — Commencer",obCreateSub:"Appuyez sur ce bouton quand le nom de votre commerce est écrit",
@@ -3053,11 +3091,8 @@ var WELCOME_I18N={
   save:[["book","Fini le cahier perdu","Chaque crédit (leb) est enregistré avec le nom du client et le montant — vous savez exactement qui vous doit, même des semaines plus tard."],
         ["receipt","Un reçu en quelques secondes","Envoyez un reçu professionnel sur WhatsApp. Les clients font confiance à une boutique sérieuse — et reviennent."],
         ["moon","Connaissez votre journée le soir","La clôture du jour montre les ventes, l'argent encaissé et le crédit restant. Aucun calcul après une longue journée."]],
-  featTitle:"Ce que vous pouvez faire",
-  feats:[["book","Crédit client (leb)","Notez qui a pris un crédit, combien, et chaque remboursement. Envoyez un rappel WhatsApp en un clic."],
-         ["receipt","Reçus WhatsApp & garanties","Reçu ou facture PDF professionnel avec le nom et le logo de votre boutique, plus les dates de garantie — votre atout électronique."],
-         ["cart","Votre boutique sur le marché","Publiez vos produits : les clients cherchent, ajoutent au panier et commandent sur votre WhatsApp."],
-         ["moon","Clôture de fin de journée","Fermez la journée en un écran : ventes, dépenses, espèces et mobile money encaissés, crédit restant."]],
+  featTitle:"Gagnez du temps. Perdez moins d'argent.",
+  feats:[["book","Fini le cahier perdu","Chaque crédit (leb) est enregistré avec le nom du client, le montant et chaque remboursement — vous savez exactement qui vous doit, même des semaines plus tard."],["receipt","Un reçu en quelques secondes","Reçu ou facture PDF professionnel sur WhatsApp, avec le nom, le logo de votre boutique et les dates de garantie. Les clients font confiance — et reviennent."],["cart","Votre boutique, ouverte aux clients","Publiez vos produits sur le marché. Les clients commandent sur WhatsApp — et la commande est enregistrée dans vos Commandes même s'ils n'appuient jamais sur Envoyer."],["chart","Connaissez votre bénéfice, fermez votre journée","Prix d'achat, dépenses et bénéfice réel par produit, plus la clôture du jour : ventes, argent encaissé, crédit restant. Aucun calcul après une longue journée."]],
   stepsTitle:"Commencez en 3 étapes",
   steps:["Créez votre compte gratuit — ou configurez simplement votre boutique sur ce téléphone","Ajoutez vos produits et enregistrez votre première vente","Envoyez votre premier reçu WhatsApp et publiez votre boutique"],
   stepsNote:"Un guide simple vous aide pas à pas. Aucun compte n'est nécessaire pour regarder ou acheter comme client.",
@@ -3067,16 +3102,16 @@ var WELCOME_I18N={
   businessDesc:"Tout Starter · garanties & rapports · Encaisser par QR mobile money",
   premiumDesc:"Tout Business · boutique mise en avant sur le marché",
   perMonth:"/mois",
-  manualNote:"Les formules payantes sont activées manuellement aujourd'hui : payez par mobile money, envoyez-nous la référence de paiement, nous vérifions et activons votre formule. Aucun prélèvement automatique, jamais.",
+  manualNote:"Aucune carte bancaire requise. Payez par Wave, Orange Money, Afrimoney ou QMoney, envoyez-nous votre référence de paiement, nous vérifions et activons votre formule. Zéro prélèvement automatique, jamais.",
   seePricing:"Voir tous les tarifs →",
   trustTitle:"Votre argent et vos données restent à vous",
   trust:["Les paiements vont <b>directement chez vous</b> — espèces, Wave, Orange Money, Afrimoney ou QMoney. Sama Biz ne garde jamais votre argent et ne demande jamais votre PIN.",
-         "Les données de votre boutique sont <b>enregistrées sur votre téléphone</b>. Seule la boutique que vous choisissez de publier apparaît sur le marché (hébergée en sécurité avec Supabase).",
+         "Avec un compte, les données de votre boutique <b>se synchronisent en privé sur votre compte</b> — téléphone et ordinateur. Seuls la boutique et les produits que vous publiez, et votre numéro WhatsApp, sont publics. Clients, crédits, reçus et bénéfices ne sont jamais publics.",
          "Exportez une sauvegarde de vos données à tout moment dans les Réglages — c'est votre commerce, vos registres."],
   about:"À propos",contact:"Contact",privacy:"Confidentialité",terms:"Conditions générales",pricing:"Tarifs",faq:"FAQ",
   footerNav:"Liens Sama Biz",countryNav:"Sama Biz par pays",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Pour les commerçants de Gambie et du Sénégal"},
- wo:{heroWhat:"Sama Biz application gratuit la ci telefon ngir commerçants Sénégal 🇸🇳 ak Gambia 🇬🇲. Bind sa jaay, topp sa crédit client (leb), yónnee reçus WhatsApp yu rafet te publier sa boutique — soxlawoo ordinateur, soxlawoo kaye.",
+ wo:{heroTitle:"Baayi ñàkk xaalis ci kaye papier yi.",bizQ:"Commerçant nga ?",bizCta:"Tambali sa biz gratuit — amul carte bancaire",shopQ:"Danga seet produits ?",shopCta:"Xool marché bi",mostPopular:"Lu ñu gëna tànn",sticky:"Tambali gratuit — amul carte",heroWhat:"Sama Biz application gratuit la ci telefon ngir commerçants Sénégal 🇸🇳 ak Gambia 🇬🇲. Bind sa jaay, topp sa crédit client (leb), yónnee reçus WhatsApp yu rafet te publier sa boutique — soxlawoo ordinateur, soxlawoo kaye.",
   startFree:"Tambali gratuit",startFreeSub:"Sos compte gratuit · amul carte",
   obNext:"✅ Réew bi tànn nañu ko ! Léegi tegal sa biz ↓",obNextSub:"Tur sa biz rekk moo obligatoire — 1 minute",
   obCreate:"✅ Sos sama biz — Tambali",obCreateSub:"Bësal bouton bii bu tur sa biz bi bind nañu ko",
@@ -3092,11 +3127,8 @@ var WELCOME_I18N={
   save:[["book","Kaye bu réer amul","Leb bu nekk bind nañu ko ak turu client bi ak montant bi — xam nga ku la ameel xaalis, ba ayubés yu bare."],
         ["receipt","Reçu ci secondes","Yónnee reçu bu rafet ci WhatsApp. Clients yi dinañu gëm boutique bu sérieux — te dellu."],
         ["moon","Xam sa bés ci guddi","Clôture bés bi won na jaay, xaalis bu dugg ak leb bu des. Amul calcul ginnaaw bés bu gudd."]],
-  featTitle:"Lu mën nga def",
-  feats:[["book","Crédit client (leb)","Bind ku jël crédit, ñaata la, ak fey bu nekk. Yónnee rappel WhatsApp ci beneen clic."],
-         ["receipt","Reçus WhatsApp ak garanties","Reçu walla facture PDF bu rafet ak turu sa boutique ak sa logo, ak dates garanties ngir électronique."],
-         ["cart","Sa boutique ci marché bi","Publier sa produits : clients yi seet, yokk ci panier te commande ci sa WhatsApp."],
-         ["moon","Clôture bés bi","Tëj bés bi ci beneen écran : jaay, dépenses, xaalis bu dugg, leb bu des."]],
+  featTitle:"Aaral sa waxtu. Ñàkk xaalis bu néew.",
+  feats:[["book","Kaye bu réer amul","Leb bu nekk bind nañu ko ak turu client bi, montant bi ak fey bu nekk — xam nga ku la ameel xaalis, ba ayubés yu bare."],["receipt","Reçu ci secondes","Reçu walla facture PDF bu rafet ci WhatsApp, ak turu sa boutique, sa logo ak dates garanties. Clients yi dinañu gëm — te dellu."],["cart","Sa boutique, ubbi ngir clients yi","Publier sa produits ci marché bi. Clients yi commande ci WhatsApp — te commande bi des na ci sa Commandes sax bu ñu bësul Envoyer."],["chart","Xam sa bénéfice, tëj sa bés","Prix d'achat, dépenses ak bénéfice bu dëgg ci produit bu nekk, ak clôture bés bi : jaay, xaalis bu dugg, leb bu des. Amul calcul ginnaaw bés bu gudd."]],
   stepsTitle:"Tambali ci 3 étapes",
   steps:["Sos sa compte gratuit — walla tambali rekk ci telefon bii","Yokk sa produits te bind sa jaay bu jëkk","Yónnee sa reçu WhatsApp bu jëkk te publier sa boutique"],
   stepsNote:"Guide bu yomb dina la jàppale pas à pas. Amul compte bu ñu soxla ngir xool walla jënd ni client.",
@@ -3106,20 +3138,20 @@ var WELCOME_I18N={
   businessDesc:"Lépp ci Starter · garanties ak rapports · Encaisser ci QR mobile money",
   premiumDesc:"Lépp ci Business · boutique bu ñu gëna won ci marché bi",
   perMonth:"/weer",
-  manualNote:"Formules yu ñu fey : léegi activation ci loxo la — fey ci mobile money, yónnee référence bi, dinañu xool te activer sa formule. Amul prélèvement automatique mukk.",
+  manualNote:"Amul carte bancaire bu ñu soxla. Fey ci Wave, Orange Money, Afrimoney walla QMoney, yónnee référence bi, dinañu xool te activer sa formule. Amul prélèvement automatique mukk.",
   seePricing:"Xool tarifs yépp →",
   trustTitle:"Sa xaalis ak sa données, sa yu bopp lañu",
   trust:["Paiements yi dem nañu <b>directement ci yaw</b> — espèces, Wave, Orange Money, Afrimoney walla QMoney. Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN.",
-         "Données sa boutique <b>des nañu ci sa telefon</b>. Boutique boo tànn publier rekk moo feeñ ci marché bi (Supabase moo ko héberger).",
+         "Ak compte, données sa boutique <b>dinañu sync en privé ci sa compte</b> — telefon ak ordinateur. Boutique ak produits yi nga publier rekk, ak sa numéro WhatsApp, moo public. Clients, leb, reçus ak bénéfice duñu public mukk.",
          "Mën nga exporter sauvegarde sa données saa yu nekk ci Réglages — sa biz la, sa registres lañu."],
   about:"Ci mbiru Sama Biz",contact:"Jokko ak ñun",privacy:"Sutura données",terms:"Sàrtu jëfandikoo",pricing:"Njég yi",faq:"Laaj ak tontu",
   footerNav:"Liens Sama Biz",countryNav:"Sama Biz ci réew mu nekk",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v53";
+var SB_VERSION="v54";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
-function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
+function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
     '<a href="https://getsamabiz.com/about/" target="_blank" rel="noopener">'+esc(welT("about"))+"</a>"+
@@ -3131,9 +3163,11 @@ function appFooterHtml(){
     '</nav><nav class="welCountries" aria-label="'+esc(welT("countryNav"))+'">'+
     '<a href="https://getsamabiz.com/gambia/" target="_blank" rel="noopener">🇬🇲 Sama Biz Gambia</a>'+
     '<a href="https://getsamabiz.com/senegal/" target="_blank" rel="noopener">🇸🇳 Sama Biz Sénégal</a>'+
-    "</nav><div>"+esc(welT("footerNote"))+"</div>"+sbVersionHtml()+"</footer>";
+    "</nav><div>"+esc(welT("footerNote"))+"</div></footer>";
 }
 function welcomeSectionsHtml(){
+  var _cc=(typeof _ob!=="undefined"&&_ob.country)?_ob.country:"";
+  var _amt=_cc==="SN"?["25 000 FCFA","18 500 FCFA","6 500 FCFA"]:_cc==="GM"?["D 2,500","D 1,850","D 650"]:[welT("pmSalesAmt"),welT("pmCollectedAmt"),welT("pmCreditAmt")];
   var h='<div class="card mt"><h2>'+esc(welT("whoTitle"))+'</h2><div class="whoChips">'+
     welT("who").map(function(w){return "<span>"+icon(w[0])+esc(w[1])+"</span>";}).join("")+"</div></div>";
   h+='<div class="welGrid"><div class="card"><h2>'+esc(welT("previewTitle"))+'</h2>'+
@@ -3143,16 +3177,13 @@ function welcomeSectionsHtml(){
     '<span class="pmSub">'+esc(welT("pmToday"))+'</span></span>'+
     '<span class="exBadge">'+esc(welT("example"))+'</span></div>'+
     '<div class="pmStats">'+
-    '<div class="pmStat wide"><div class="l">'+esc(welT("pmSales"))+'</div><div class="v">'+esc(welT("pmSalesAmt"))+"</div></div>"+
-    '<div class="pmStat good"><div class="l">✓ '+esc(welT("pmCollected"))+'</div><div class="v">'+esc(welT("pmCollectedAmt"))+"</div></div>"+
-    '<div class="pmStat warn"><div class="l">'+esc(welT("pmCredit"))+'</div><div class="v">'+esc(welT("pmCreditAmt"))+"</div></div>"+
+    '<div class="pmStat wide"><div class="l">'+esc(welT("pmSales"))+'</div><div class="v">'+esc(_amt[0])+"</div></div>"+
+    '<div class="pmStat good"><div class="l">✓ '+esc(welT("pmCollected"))+'</div><div class="v">'+esc(_amt[1])+"</div></div>"+
+    '<div class="pmStat warn"><div class="l">'+esc(welT("pmCredit"))+'</div><div class="v">'+esc(_amt[2])+"</div></div>"+
     "</div>"+
     '<div class="pmRows">'+welT("pmRows").map(function(r){return '<div class="pmRow">'+icon(r[0])+"<span>"+esc(r[1])+"</span></div>";}).join("")+"</div>"+
     "</div></div>";
-  h+='<div class="card"><h2>'+esc(welT("saveTitle"))+'</h2><div class="saveList">'+
-    welT("save").map(function(r){return '<div class="saveRow"><span class="sic" aria-hidden="true">'+icon(r[0])+
-      '</span><span><h3 style="margin:0 0 2px">'+esc(r[1])+"</h3><p>"+esc(r[2])+"</p></span></div>";}).join("")+
-    "</div></div></div>";
+  h+="</div>"; /* v54: duplicate save/feat sections merged into feats below */
   h+='<div class="mt"><h2>'+esc(welT("featTitle"))+'</h2><div class="featList">'+
     welT("feats").map(function(f){return '<div class="feat"><span class="fic" aria-hidden="true">'+icon(f[0])+
       "</span><h3>"+esc(f[1])+"</h3><p>"+esc(f[2])+"</p></div>";}).join("")+"</div></div>";
@@ -3163,16 +3194,22 @@ function welcomeSectionsHtml(){
   return h;
 }
 function welcomePricingTrustHtml(){
-  function row(name,amt,desc){return "<tr><td><b>"+esc(name)+'</b><span class="desc"> — '+esc(desc)+
-    '</span></td><td class="amt">'+esc(amt)+"</td></tr>";}
   var pm=welT("perMonth");
-  var h='<div class="card mt"><h2><span class="hic" aria-hidden="true">'+icon("crown")+'</span>'+esc(welT("pricingTitle"))+'</h2>'+
-    '<table class="priceTable"><tr><th>'+esc(welT("plan"))+"</th><th>"+esc(welT("price"))+"</th></tr>"+
-    row(welT("free"),"D0 · 0 FCFA",welT("freeDesc"))+
-    row("Starter","D100 · 500 FCFA"+pm,welT("starterDesc"))+
-    row("Business","D200 · 1 000 FCFA"+pm,welT("businessDesc"))+
-    row("Premium","D350 · 2 000 FCFA"+pm,welT("premiumDesc"))+
-    "</table>"+
+  var cc=(typeof _ob!=="undefined"&&_ob.country)?_ob.country:"";
+  function amt(gm,sn){ return cc==="GM"?gm:cc==="SN"?sn:gm+" · "+sn; }
+  function card(name,price,desc,pop){
+    return '<div class="priceCard'+(pop?" pop":"")+'">'+
+      (pop?'<span class="popBadge">'+esc(welT("mostPopular"))+"</span>":"")+
+      '<div class="pname">'+esc(name)+'</div><div class="pamt">'+esc(price)+"</div>"+
+      '<p class="pdesc">'+esc(desc)+"</p></div>";
+  }
+  var h='<div class="card mt" id="wel_pricing"><h2><span class="hic" aria-hidden="true">'+icon("crown")+'</span>'+esc(welT("pricingTitle"))+'</h2>'+
+    '<div class="priceCards">'+
+    card(welT("free"),amt("D0","0 FCFA"),welT("freeDesc"),false)+
+    card("Starter",amt("D100","500 FCFA")+pm,welT("starterDesc"),false)+
+    card("Business",amt("D200","1 000 FCFA")+pm,welT("businessDesc"),true)+
+    card("Premium",amt("D350","2 000 FCFA")+pm,welT("premiumDesc"),false)+
+    "</div>"+
     '<p class="notice mt8"><span class="nic" aria-hidden="true">'+icon("card")+'</span>'+esc(welT("manualNote"))+'</p>'+
     '<p class="mt8" style="margin-bottom:0"><a href="https://getsamabiz.com/pricing/" target="_blank" rel="noopener"><b>'+
     esc(welT("seePricing"))+"</b></a></p></div>";
@@ -3188,13 +3225,28 @@ function welcomePricingTrustHtml(){
     '</nav><nav class="welCountries" aria-label="'+esc(welT("countryNav"))+'">'+
     '<a href="https://getsamabiz.com/gambia/" target="_blank" rel="noopener">🇬🇲 Sama Biz Gambia</a>'+
     '<a href="https://getsamabiz.com/senegal/" target="_blank" rel="noopener">🇸🇳 Sama Biz Sénégal</a>'+
-    "</nav><div>"+esc(welT("footerNote"))+"</div>"+sbVersionHtml()+"</footer>";
+    "</nav><div>"+esc(welT("footerNote"))+"</div></footer>";
   return h;
+}
+function startFreeFlow(){
+  /* Country first: never signup/prices in the wrong currency. */
+  if(typeof _ob!=="undefined"&&!_ob.country){
+    var c=$("ob_country");
+    if(c){ c.scrollIntoView({behavior:"smooth",block:"start"}); c.classList.add("ob-highlight");
+      setTimeout(function(){ c.classList.remove("ob-highlight"); },2600); }
+    return;
+  }
+  if(typeof sbSession==="function"&&sbSession()){ enterAsBiz(); return; }
+  openAuth("signup");
+}
+function scrollPricing(){
+  var el=$("wel_pricing");
+  if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function viewOnboarding(){
   var cfg=_ob.country?countryCfg(_ob.country):null;
   var _sess=sbSession();
-  var h='<div class="hero"><h1>'+t("welcome")+'</h1>'+
+  var h='<div class="hero"><h1>'+esc(welT("heroTitle"))+'</h1>'+
     '<p class="promise">'+t("heroPromise")+'</p>'+
     "<p>"+welT("heroWhat")+"</p>"+
     sbAnimWelcomeHtml("home:general","general",state.lang,false)+
@@ -3203,36 +3255,31 @@ function viewOnboarding(){
         '<div class="authcta"><button type="button" class="btn onhero big" onclick="enterAsBiz()">'+sbT("continueSetup")+" ↓</button>"+
         '<button type="button" class="btn onhero outline big" onclick="openMarket()">'+icon("cart")+mkT("shopNow")+"</button></div>"
       : '<div class="authcta">'+
-        '<button type="button" class="btn onhero big" onclick="openAuth(\'signup\')"><span>'+welT("startFree")+
+        '<button type="button" class="btn onhero big" onclick="startFreeFlow()"><span>'+welT("startFree")+
           '<span class="bsub">'+welT("startFreeSub")+"</span></span></button>"+
         '<button type="button" class="btn onhero outline big" onclick="openAuth(\'signin\')"><span>'+sbT("signIn")+
-          '<span class="bsub">'+(state.lang==="fr"?"Sign in":"Se connecter")+"</span></span></button></div>"+
+          "</span></button></div>"+
         '<p class="heronote">'+sbT("welcomeCtaSub")+" "+sbT("guestNote")+"</p>")+
     a2hsProminentHtml()+
     '<button class="btn ghost heroshare" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>";
-  h+=welcomeSectionsHtml();
-  /* Entry role choice: merchant setup below, or straight into the
-     customer marketplace. Bilingual labels so nobody has to guess. */
-  h+='<div class="card mt"><h2>'+mkT("enterAs")+"</h2>"+
-    '<div class="rolegrid">'+
-    '<button type="button" class="rolebtn" onclick="enterAsBiz()"><span class="ric" aria-hidden="true">'+icon("bizOther")+'</span>'+
-      '<span><span class="rt">Business owner · Je suis commerçant</span>'+
-      '<span class="rs">'+mkT("bizRoleSub")+'</span></span><span class="go" aria-hidden="true">→</span></button>'+
+  /* v54 two-audience split directly under the hero, one language. */
+  h+='<div class="rolegrid heroRoles">'+
+    '<button type="button" class="rolebtn" onclick="startFreeFlow()"><span class="ric" aria-hidden="true">'+icon("bizOther")+'</span>'+
+      '<span><span class="rt">'+esc(welT("bizQ"))+'</span>'+
+      '<span class="rs">'+esc(welT("bizCta"))+'</span></span><span class="go" aria-hidden="true">→</span></button>'+
     '<button type="button" class="rolebtn customer" onclick="openMarket()"><span class="ric" aria-hidden="true">'+icon("cart")+'</span>'+
-      '<span><span class="rt">Customer — shop now · Je suis client</span>'+
-      '<span class="rs">'+mkT("custRoleSub")+'</span></span><span class="go" aria-hidden="true">→</span></button>'+
-    "</div></div>";
-  /* Step 1 — country first, bilingual until chosen, so a Senegalese
-     merchant never lands on +220 / Banjul examples. */
-  h+='<div class="card mt" id="ob_country"><h2>1 · '+(cfg?t("whereBiz"):"Where is your business? · Où se trouve votre commerce ?")+"</h2>"+
-    '<p class="small">'+(cfg?t("chooseCountrySub"):
-      "Choose your country first — language, currency, phone code and examples are set for you.<br>"+
-      "Choisissez d'abord votre pays — la langue, la devise, l'indicatif et les exemples sont réglés pour vous.")+"</p>"+
+      '<span><span class="rt">'+esc(welT("shopQ"))+'</span>'+
+      '<span class="rs">'+esc(welT("shopCta"))+'</span></span><span class="go" aria-hidden="true">→</span></button>'+
+    "</div>";
+  /* Step 1 — country first, before examples/pricing, so a Senegalese
+     merchant never sees Dalasi and vice versa. */
+  h+='<div class="card mt" id="ob_country"><h2>1 · '+t("whereBiz")+"</h2>"+
+    '<p class="small">'+t("chooseCountrySub")+"</p>"+
     countryPickerHtml(_ob.country,"pickCountry")+
     (cfg?'<button type="button" class="ob-nextbtn" onclick="scrollSetup(true)"><b>'+esc(welT("obNext"))+"</b>"+
       "<small>"+esc(welT("obNextSub"))+"</small></button>"
-      :'<p class="small mt8" style="text-align:center;font-weight:750">'+
-      "Tap your country to continue 👆 · Touchez votre pays pour continuer</p>")+"</div>";
+      :'<p class="small mt8" style="text-align:center;font-weight:750">👆 '+
+      esc(t("whereBiz"))+"</p>")+"</div>";
   if(cfg){
   /* Step 2 — business details, all examples from the chosen country */
   var curSel=_ob.currency||cfg.currency;
@@ -3259,7 +3306,11 @@ function viewOnboarding(){
     '<div class="dashed"></div><p class="small" style="text-align:center">'+t("demoText")+'</p>'+
     '<button class="btn block" onclick="loadDemo()">'+cfg.flag+" "+t("demoBtn")+"</button></div>";
   }
+  h+=welcomeSectionsHtml();
   h+=welcomePricingTrustHtml();
+  if(!_sess)
+    h+='<div class="welStickySpacer"></div><div class="welSticky">'+
+      '<button type="button" class="btn primary" onclick="startFreeFlow()">'+esc(welT("sticky"))+"</button></div>";
   return h;
 }
 function pickCat(el){
@@ -9262,7 +9313,8 @@ function viewSettings(){
            :'<button class="btn block" onclick="loadDemoConfirm()">Load DEMO shop (replaces current data)</button>')+
     '<button class="btn danger block mt8" onclick="deleteAll()">Delete all data on this phone</button></div>'+
     '<div class="notice mt">☁️ <b>Cloud:</b> your merchant account and published marketplace shop live on Supabase. Orders, customers and receipts stay on this phone for now — export backups regularly. Nothing else leaves this phone except what you share yourself on WhatsApp.</div>'+
-    '<p class="small mt" style="text-align:center">Sama Biz 🇬🇲🇸🇳 · '+t("tagline")+'<br>'+t("heroPromise")+"</p>";
+    '<p class="small mt" style="text-align:center">Sama Biz 🇬🇲🇸🇳 · '+t("tagline")+'<br>'+t("heroPromise")+"</p>"+
+    '<p class="sb-ver-tiny">Sama Biz '+SB_VERSION+"</p>";
 }
 /* Picking a country in Settings updates the form in place (currency,
    phone code, examples, payment methods) without losing typed edits;
