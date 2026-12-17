@@ -5,7 +5,7 @@
 <meta name="google-site-verification" content="tJoaRCTPwopNMNsw4a85zc0sFK2wSn0dzCkbYXqtLYo" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Sama Biz — Your business, organised. Products, orders, customers, digital receipts and warranties for merchants in The Gambia and Senegal. Every order recorded. Every sale documented. Every customer remembered.">
+<meta name="description" content="Sama Biz — Run your business, track every sale, know your profit. Free phone app for merchants in Senegal and The Gambia: sales, stock, customer credit (leb), WhatsApp receipts, invoices, expenses and profit. English, French and Wolof.">
 <meta name="theme-color" content="#1557B0">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
@@ -19,7 +19,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sama Biz">
 <meta property="og:title" content="Sama Biz — Your business, organised.">
-<meta property="og:description" content="Products, orders, customers, receipts and warranties for Gambian businesses.">
+<meta property="og:description" content="Sales, stock, customer credit (leb), WhatsApp receipts, expenses and profit for merchants in Senegal and The Gambia. Free to start.">
 <meta property="og:url" content="https://getsamabiz.com/">
 <meta property="og:locale" content="en_GM">
 <meta property="og:image" content="https://getsamabiz.com/og-image.jpg">
@@ -27,9 +27,9 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Sama Biz — Your business, organised.">
-<meta name="twitter:description" content="Products, orders, customers, receipts and warranties for Gambian businesses.">
+<meta name="twitter:description" content="Sales, stock, customer credit (leb), WhatsApp receipts, expenses and profit for merchants in Senegal and The Gambia. Free to start.">
 <meta name="twitter:image" content="https://getsamabiz.com/og-image.jpg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Sama Biz", "description": "Business management software for merchants in The Gambia and Senegal: products, orders, customers, digital receipts and warranties.", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "url": "https://getsamabiz.com/", "image": "https://getsamabiz.com/og-image.jpg", "brand": {"@type": "Brand", "name": "Sama Biz"}, "offers": {"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "GMD", "availability": "https://schema.org/InStock", "url": "https://getsamabiz.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Sama Biz", "description": "Business management software for merchants in Senegal and The Gambia: sales, stock, customer credit, receipts, invoices, expenses and profit.", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "url": "https://getsamabiz.com/", "image": "https://getsamabiz.com/og-image.jpg", "brand": {"@type": "Brand", "name": "Sama Biz"}, "offers": {"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "GMD", "availability": "https://schema.org/InStock", "url": "https://getsamabiz.com/"}}</script>
 <style>
 :root{
   --blue:#1557B0;--blue2:#0E4390;--light:#EAF2FF;--navy:#0B2447;--ink:#14263F;--muted:#5B6B82;
@@ -184,6 +184,14 @@ button.item{font:inherit;color:inherit}
 .hero h1{color:#fff;font-size:31px;max-width:520px;position:relative;z-index:1}
 .hero p{color:#D9E9FF;max-width:540px;position:relative;z-index:1}
 .hero .promise{font-weight:800;color:#fff}
+.heroGrid{display:grid;gap:20px;position:relative;z-index:1}
+.heroPhone{background:var(--card);color:var(--ink);border-radius:26px;padding:16px;box-shadow:0 18px 40px rgba(0,0,0,.28);max-width:360px;width:100%;margin:0 auto}
+.heroPhone .pmStats{margin-top:10px}
+.trustStrip{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.trustStrip .ts{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:9px;align-items:flex-start}
+.trustStrip b{display:block;color:var(--navy);font-size:14.5px}
+.trustStrip span{font-size:12.5px;color:var(--muted)}
+@media(min-width:860px){.heroGrid{grid-template-columns:1.15fr .85fr;align-items:center}.hero h1{font-size:42px}.trustStrip{grid-template-columns:repeat(5,1fr)}}
 .catgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:640px){.catgrid{grid-template-columns:repeat(4,1fr)}}
 .cat{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:16px 10px;text-align:center;font-weight:800;color:var(--navy);min-height:96px}
@@ -3108,7 +3116,7 @@ function pickCountry(code){
    trust. Preview is a CSS mock, clearly labelled as an example —
    no merchant numbers are claimed. ---- */
 var WELCOME_I18N={
- en:{heroTitle:"Stop losing money in paper notebooks.",bizQ:"Are you a business owner?",bizCta:"Start your business for free — no bank card required",shopQ:"Looking for products?",shopCta:"Explore the marketplace",mostPopular:"Most popular",sticky:"Start free — no card needed",heroWhat:"Sama Biz is a free phone app for shop owners and sellers in Senegal 🇸🇳 and The Gambia 🇬🇲. Record sales, follow customer credit (leb), send professional WhatsApp receipts and publish your shop — no computer, no paper notebook.",
+ en:{heroTitle:"Run your business. Track every sale. Know your profit.",heroSub:"Stop losing money in paper notebooks — sales, stock, customer credit (leb), invoices, expenses and profit, from your phone.",tryDemo:"Try the demo",demoNote:"Sample data only — nothing real is touched.",strip:[["chart","Sales & reports","Know your day"],["box","Stock","Never run out"],["book","Customer debts","Leb, followed"],["receipt","Invoices & receipts","Sent on WhatsApp"],["shield","Secure & private","Never asks your PIN"]],bizQ:"Are you a business owner?",bizCta:"Start your business for free — no bank card required",shopQ:"Looking for products?",shopCta:"Explore the marketplace",mostPopular:"Most popular",sticky:"Start free — no card needed",heroWhat:"Sama Biz is a free phone app for shop owners and sellers in Senegal 🇸🇳 and The Gambia 🇬🇲. Record sales, follow customer credit (leb), send professional WhatsApp receipts and publish your shop — no computer, no paper notebook.",
   startFree:"Start free",startFreeSub:"Create free account · no card needed",
   obNext:"✅ Country chosen! Now set up your business ↓",obNextSub:"Only your business name is required — 1 minute",
   obCreate:"✅ Create my business — Start",obCreateSub:"Tap this button when your business name is written",
@@ -3125,7 +3133,7 @@ var WELCOME_I18N={
         ["receipt","A receipt in seconds","Send a professional receipt on WhatsApp. Customers trust a serious shop — and come back."],
         ["moon","Know your day at night","End-of-day closing shows sales, money collected and credit left. No calculations after a long day."]],
   featTitle:"Save time. Lose less money.",
-  feats:[["book","No more lost notebook","Every credit (leb) is recorded with the customer's name, amount and every repayment — you know exactly who owes you, even weeks later."],["receipt","A receipt in seconds","Professional WhatsApp receipt or invoice PDF with your shop name, logo and warranty dates. Customers trust a serious shop — and come back."],["cart","Your shop, open to customers","Publish your products on the marketplace. Customers order on WhatsApp — and the order is saved in your Commandes even if they never press Send."],["chart","Know your profit, close your day","Purchase prices, expenses and real profit per product, plus end-of-day closing: sales, money collected, credit left. No calculations after a long day."]],
+  feats:[["book","No more lost notebook","Every credit (leb) is recorded with the customer's name, amount and every repayment — you know exactly who owes you, even weeks later."],["receipt","A receipt in seconds","Professional WhatsApp receipt or invoice PDF with your shop name, logo and warranty dates. Customers trust a serious shop — and come back."],["cart","Your shop, open to customers","Publish your products on the marketplace. Customers order on WhatsApp — and the order is saved in your Commandes even if they never press Send."],["chart","Know your profit, close your day","Purchase prices, expenses and real profit per product, plus end-of-day closing: sales, money collected, credit left. No calculations after a long day."],["box","Stock under control","Quantities, colours and sizes per product, low-stock warnings — know what is left before a customer asks."],["card","Expenses recorded","Transport, rent, data, supplier costs: record expenses so profit means real profit, not just sales."]],
   stepsTitle:"Start in 3 steps",
   steps:["Create your free account — or just set up your shop on this phone","Add your products and record your first sale","Send your first WhatsApp receipt and publish your shop"],
   stepsNote:"A simple guided tour helps you step by step. No account is needed to look around or shop as a customer.",
@@ -3144,7 +3152,7 @@ var WELCOME_I18N={
   about:"About",contact:"Contact",privacy:"Privacy Policy",terms:"Terms",pricing:"Pricing",faq:"FAQ",
   footerNav:"Sama Biz links",countryNav:"Sama Biz by country",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · For merchants in The Gambia and Senegal"},
- fr:{heroTitle:"Arrêtez de perdre de l'argent dans les cahiers papier.",bizQ:"Vous êtes commerçant ?",bizCta:"Commencez votre commerce gratuitement — sans carte bancaire",shopQ:"Vous cherchez des produits ?",shopCta:"Explorer le marché",mostPopular:"Le plus choisi",sticky:"Commencer gratuitement — sans carte",heroWhat:"Sama Biz est une application gratuite sur téléphone pour les commerçants du Sénégal 🇸🇳 et de Gambie 🇬🇲. Enregistrez vos ventes, suivez les crédits clients (leb), envoyez des reçus WhatsApp professionnels et publiez votre boutique — sans ordinateur, sans cahier papier.",
+ fr:{heroTitle:"Gérez votre commerce. Suivez chaque vente. Connaissez votre bénéfice.",heroSub:"Arrêtez de perdre de l'argent dans les cahiers papier — ventes, stock, crédits clients (leb), factures, dépenses et bénéfice, depuis votre téléphone.",tryDemo:"Essayer la démo",demoNote:"Données d'exemple seulement — rien de réel n'est touché.",strip:[["chart","Ventes & rapports","Connaissez votre journée"],["box","Stock","Ne tombez jamais en rupture"],["book","Crédits clients","Le leb, suivi"],["receipt","Factures & reçus","Envoyés sur WhatsApp"],["shield","Sûr & privé","Ne demande jamais votre PIN"]],bizQ:"Vous êtes commerçant ?",bizCta:"Commencez votre commerce gratuitement — sans carte bancaire",shopQ:"Vous cherchez des produits ?",shopCta:"Explorer le marché",mostPopular:"Le plus choisi",sticky:"Commencer gratuitement — sans carte",heroWhat:"Sama Biz est une application gratuite sur téléphone pour les commerçants du Sénégal 🇸🇳 et de Gambie 🇬🇲. Enregistrez vos ventes, suivez les crédits clients (leb), envoyez des reçus WhatsApp professionnels et publiez votre boutique — sans ordinateur, sans cahier papier.",
   startFree:"Commencer gratuitement",startFreeSub:"Créer un compte gratuit · sans carte",
   obNext:"✅ Pays choisi ! Maintenant configurez votre commerce ↓",obNextSub:"Seul le nom de votre commerce est obligatoire — 1 minute",
   obCreate:"✅ Créer mon commerce — Commencer",obCreateSub:"Appuyez sur ce bouton quand le nom de votre commerce est écrit",
@@ -3161,7 +3169,7 @@ var WELCOME_I18N={
         ["receipt","Un reçu en quelques secondes","Envoyez un reçu professionnel sur WhatsApp. Les clients font confiance à une boutique sérieuse — et reviennent."],
         ["moon","Connaissez votre journée le soir","La clôture du jour montre les ventes, l'argent encaissé et le crédit restant. Aucun calcul après une longue journée."]],
   featTitle:"Gagnez du temps. Perdez moins d'argent.",
-  feats:[["book","Fini le cahier perdu","Chaque crédit (leb) est enregistré avec le nom du client, le montant et chaque remboursement — vous savez exactement qui vous doit, même des semaines plus tard."],["receipt","Un reçu en quelques secondes","Reçu ou facture PDF professionnel sur WhatsApp, avec le nom, le logo de votre boutique et les dates de garantie. Les clients font confiance — et reviennent."],["cart","Votre boutique, ouverte aux clients","Publiez vos produits sur le marché. Les clients commandent sur WhatsApp — et la commande est enregistrée dans vos Commandes même s'ils n'appuient jamais sur Envoyer."],["chart","Connaissez votre bénéfice, fermez votre journée","Prix d'achat, dépenses et bénéfice réel par produit, plus la clôture du jour : ventes, argent encaissé, crédit restant. Aucun calcul après une longue journée."]],
+  feats:[["book","Fini le cahier perdu","Chaque crédit (leb) est enregistré avec le nom du client, le montant et chaque remboursement — vous savez exactement qui vous doit, même des semaines plus tard."],["receipt","Un reçu en quelques secondes","Reçu ou facture PDF professionnel sur WhatsApp, avec le nom, le logo de votre boutique et les dates de garantie. Les clients font confiance — et reviennent."],["cart","Votre boutique, ouverte aux clients","Publiez vos produits sur le marché. Les clients commandent sur WhatsApp — et la commande est enregistrée dans vos Commandes même s'ils n'appuient jamais sur Envoyer."],["chart","Connaissez votre bénéfice, fermez votre journée","Prix d'achat, dépenses et bénéfice réel par produit, plus la clôture du jour : ventes, argent encaissé, crédit restant. Aucun calcul après une longue journée."],["box","Stock sous contrôle","Quantités, couleurs et tailles par produit, alertes de stock bas — sachez ce qui reste avant que le client demande."],["card","Dépenses enregistrées","Transport, loyer, données, fournisseurs : enregistrez les dépenses pour que le bénéfice soit un vrai bénéfice."]],
   stepsTitle:"Commencez en 3 étapes",
   steps:["Créez votre compte gratuit — ou configurez simplement votre boutique sur ce téléphone","Ajoutez vos produits et enregistrez votre première vente","Envoyez votre premier reçu WhatsApp et publiez votre boutique"],
   stepsNote:"Un guide simple vous aide pas à pas. Aucun compte n'est nécessaire pour regarder ou acheter comme client.",
@@ -3180,7 +3188,7 @@ var WELCOME_I18N={
   about:"À propos",contact:"Contact",privacy:"Confidentialité",terms:"Conditions générales",pricing:"Tarifs",faq:"FAQ",
   footerNav:"Liens Sama Biz",countryNav:"Sama Biz par pays",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Pour les commerçants de Gambie et du Sénégal"},
- wo:{heroTitle:"Baayi ñàkk xaalis ci kaye papier yi.",bizQ:"Commerçant nga ?",bizCta:"Tambali sa biz gratuit — amul carte bancaire",shopQ:"Danga seet produits ?",shopCta:"Xool marché bi",mostPopular:"Lu ñu gëna tànn",sticky:"Tambali gratuit — amul carte",heroWhat:"Sama Biz application gratuit la ci telefon ngir commerçants Sénégal 🇸🇳 ak Gambia 🇬🇲. Bind sa jaay, topp sa crédit client (leb), yónnee reçus WhatsApp yu rafet te publier sa boutique — soxlawoo ordinateur, soxlawoo kaye.",
+ wo:{heroTitle:"Saytu sa biz. Topp jaay bu nekk. Xam sa bénéfice.",heroSub:"Baayi ñàkk xaalis ci kaye papier yi — jaay, stock, leb, factures, dépenses ak bénéfice, ci sa telefon.",tryDemo:"Jéema démo bi",demoNote:"Misaal rekk la — dara yu dëgg duñu laal.",strip:[["chart","Jaay ak rapports","Xam sa bés"],["box","Stock","Bul ñàkk mukk"],["book","Leb clients","Topp nañu ko"],["receipt","Factures ak reçus","Ci WhatsApp"],["shield","Sutura","Du laaj sa PIN mukk"]],bizQ:"Commerçant nga ?",bizCta:"Tambali sa biz gratuit — amul carte bancaire",shopQ:"Danga seet produits ?",shopCta:"Xool marché bi",mostPopular:"Lu ñu gëna tànn",sticky:"Tambali gratuit — amul carte",heroWhat:"Sama Biz application gratuit la ci telefon ngir commerçants Sénégal 🇸🇳 ak Gambia 🇬🇲. Bind sa jaay, topp sa crédit client (leb), yónnee reçus WhatsApp yu rafet te publier sa boutique — soxlawoo ordinateur, soxlawoo kaye.",
   startFree:"Tambali gratuit",startFreeSub:"Sos compte gratuit · amul carte",
   obNext:"✅ Réew bi tànn nañu ko ! Léegi tegal sa biz ↓",obNextSub:"Tur sa biz rekk moo obligatoire — 1 minute",
   obCreate:"✅ Sos sama biz — Tambali",obCreateSub:"Bësal bouton bii bu tur sa biz bi bind nañu ko",
@@ -3197,7 +3205,7 @@ var WELCOME_I18N={
         ["receipt","Reçu ci secondes","Yónnee reçu bu rafet ci WhatsApp. Clients yi dinañu gëm boutique bu sérieux — te dellu."],
         ["moon","Xam sa bés ci guddi","Clôture bés bi won na jaay, xaalis bu dugg ak leb bu des. Amul calcul ginnaaw bés bu gudd."]],
   featTitle:"Aaral sa waxtu. Ñàkk xaalis bu néew.",
-  feats:[["book","Kaye bu réer amul","Leb bu nekk bind nañu ko ak turu client bi, montant bi ak fey bu nekk — xam nga ku la ameel xaalis, ba ayubés yu bare."],["receipt","Reçu ci secondes","Reçu walla facture PDF bu rafet ci WhatsApp, ak turu sa boutique, sa logo ak dates garanties. Clients yi dinañu gëm — te dellu."],["cart","Sa boutique, ubbi ngir clients yi","Publier sa produits ci marché bi. Clients yi commande ci WhatsApp — te commande bi des na ci sa Commandes sax bu ñu bësul Envoyer."],["chart","Xam sa bénéfice, tëj sa bés","Prix d'achat, dépenses ak bénéfice bu dëgg ci produit bu nekk, ak clôture bés bi : jaay, xaalis bu dugg, leb bu des. Amul calcul ginnaaw bés bu gudd."]],
+  feats:[["book","Kaye bu réer amul","Leb bu nekk bind nañu ko ak turu client bi, montant bi ak fey bu nekk — xam nga ku la ameel xaalis, ba ayubés yu bare."],["receipt","Reçu ci secondes","Reçu walla facture PDF bu rafet ci WhatsApp, ak turu sa boutique, sa logo ak dates garanties. Clients yi dinañu gëm — te dellu."],["cart","Sa boutique, ubbi ngir clients yi","Publier sa produits ci marché bi. Clients yi commande ci WhatsApp — te commande bi des na ci sa Commandes sax bu ñu bësul Envoyer."],["chart","Xam sa bénéfice, tëj sa bés","Prix d'achat, dépenses ak bénéfice bu dëgg ci produit bu nekk, ak clôture bés bi : jaay, xaalis bu dugg, leb bu des. Amul calcul ginnaaw bés bu gudd."],["box","Stock bu ñu saytu","Quantités, couleurs ak tailles ci produit bu nekk, alertes stock bu néew."],["card","Dépenses yu bind","Transport, loyer, données, fournisseurs : bind leen ngir bénéfice bi nekk bu dëgg."]],
   stepsTitle:"Tambali ci 3 étapes",
   steps:["Sos sa compte gratuit — walla tambali rekk ci telefon bii","Yokk sa produits te bind sa jaay bu jëkk","Yónnee sa reçu WhatsApp bu jëkk te publier sa boutique"],
   stepsNote:"Guide bu yomb dina la jàppale pas à pas. Amul compte bu ñu soxla ngir xool walla jënd ni client.",
@@ -3218,7 +3226,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v58";
+var SB_VERSION="v59";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -3312,11 +3320,37 @@ function scrollPricing(){
   var el=$("wel_pricing");
   if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
 }
+function heroPhoneHtml(){
+  var _cc=(typeof _ob!=="undefined"&&_ob.country)?_ob.country:"";
+  var _amt=_cc==="GM"?["D 2,500","D 1,850","D 650"]:["25 000 FCFA","18 500 FCFA","6 500 FCFA"];
+  return '<div class="heroPhone" aria-label="'+esc(welT("example"))+'">'+
+   '<div class="pmHead"><span class="pmMark">SB</span><span><span class="pmName">Sama Biz</span><br>'+
+   '<span class="pmSub">'+esc(welT("pmToday"))+'</span></span><span class="exBadge">'+esc(welT("example"))+'</span></div>'+
+   '<div class="pmStats"><div class="pmStat wide"><div class="l">'+esc(welT("pmSales"))+'</div><div class="v">'+esc(_amt[0])+'</div></div>'+
+   '<div class="pmStat good"><div class="l">\u2713 '+esc(welT("pmCollected"))+'</div><div class="v">'+esc(_amt[1])+'</div></div>'+
+   '<div class="pmStat warn"><div class="l">'+esc(welT("pmCredit"))+'</div><div class="v">'+esc(_amt[2])+'</div></div></div>'+
+   '<div class="pmRows">'+welT("pmRows").map(function(r){return '<div class="pmRow">'+icon(r[0])+"<span>"+esc(r[1])+"</span></div>";}).join("")+"</div></div>";
+}
+function tryDemoFlow(){
+  if(state.biz){ loadDemoConfirm(); return; }
+  if(typeof _ob!=="undefined"&&!_ob.country){
+    var c=$("ob_country");
+    if(c){ c.scrollIntoView({behavior:"smooth",block:"start"}); c.classList.add("ob-highlight");
+      setTimeout(function(){ c.classList.remove("ob-highlight"); },2600); }
+    return;
+  }
+  loadDemo();
+}
+function trustStripHtml(){
+  return '<div class="trustStrip">'+welT("strip").map(function(x){
+    return '<div class="ts"><span class="fic" aria-hidden="true">'+icon(x[0])+'</span><span><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></span></div>';
+  }).join("")+"</div>";
+}
 function viewOnboarding(){
   var cfg=_ob.country?countryCfg(_ob.country):null;
   var _sess=sbSession();
-  var h='<div class="hero"><h1>'+esc(welT("heroTitle"))+'</h1>'+
-    '<p class="promise">'+t("heroPromise")+'</p>'+
+  var h='<div class="hero"><div class="heroGrid"><div><h1>'+esc(welT("heroTitle"))+'</h1>'+
+    '<p class="promise">'+esc(welT("heroSub"))+'</p>'+
     "<p>"+welT("heroWhat")+"</p>"+
     sbAnimWelcomeHtml("home:general","general",state.lang,false)+
     (_sess
@@ -3329,8 +3363,11 @@ function viewOnboarding(){
         '<button type="button" class="btn onhero outline big" onclick="openAuth(\'signin\')"><span>'+sbT("signIn")+
           "</span></button></div>"+
         '<p class="heronote">'+sbT("welcomeCtaSub")+" "+sbT("guestNote")+"</p>")+
+    '<div class="authcta"><button type="button" class="btn onhero outline big" onclick="tryDemoFlow()">\u25B6 '+esc(welT("tryDemo"))+'</button></div>'+
+    '<p class="heronote">'+esc(welT("demoNote"))+'</p>'+
     a2hsProminentHtml()+
-    '<button class="btn ghost heroshare" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>";
+    '<button class="btn ghost heroshare" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>"+
+    heroPhoneHtml()+"</div></div>"+trustStripHtml();
   /* v54 two-audience split directly under the hero, one language. */
   h+='<div class="rolegrid heroRoles">'+
     '<button type="button" class="rolebtn" onclick="startFreeFlow()"><span class="ric" aria-hidden="true">'+icon("bizOther")+'</span>'+
@@ -15143,6 +15180,6 @@ render();
 if(sbSession()){ sbSyncPull(); soLoad(true); msgLoad(true); }
 fastStart();
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload58')){sessionStorage.setItem('sbSwReload58','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=58').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload59')){sessionStorage.setItem('sbSwReload59','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=59').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
