@@ -3217,7 +3217,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v56";
+var SB_VERSION="v57";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -6927,6 +6927,39 @@ function msgLoad(force){
     return false;
   });
 }
+/* v57: a sent reply must stay visible to its sender. Fetches MERGE
+   with what is already on screen (union by id) instead of replacing,
+   so a stale/concurrent refresh can never wipe a just-sent message;
+   optimistic bubbles are deduped against the server copy. */
+function msgMergeMsgs(id,rows){
+  var me=msgMe(), byId={}, out=[];
+  (rows||[]).forEach(function(m){ if(m&&m.id&&!byId[m.id]){ byId[m.id]=m; out.push(m); } });
+  (_msg.msgs[id]||[]).forEach(function(m){
+    if(!m||byId[m.id]) return;
+    if(String(m.id).indexOf("tmp-")===0){
+      var dup=out.some(function(r){ return r.sender_id===me&&r.body===m.body&&
+        Math.abs(Date.parse(r.created_at)-Date.parse(m.created_at))<180000; });
+      if(dup) return;
+    }
+    byId[m.id]=m; out.push(m);
+  });
+  out.sort(function(a,b){ return Date.parse(a.created_at)-Date.parse(b.created_at); });
+  return out;
+}
+function msgRenderKeepDraft(){
+  var ta=$("msg_reply"), draft=ta?ta.value:"";
+  var focused=ta&&document.activeElement===ta;
+  render();
+  if(draft){ var ta2=$("msg_reply"); if(ta2){ ta2.value=draft;
+    if(focused) try{ ta2.focus(); }catch(e){} } }
+}
+function msgScrollBottom(){
+  setTimeout(function(){
+    var rows=document.querySelectorAll(".msgthread .msgrow");
+    if(rows.length&&rows[rows.length-1].scrollIntoView)
+      rows[rows.length-1].scrollIntoView({block:"nearest"});
+  },60);
+}
 function msgLoadThread(id,silent){
   var sess=sbSession(); if(!sess) return Promise.resolve(false);
   return sbEnsureSession().then(function(s){
@@ -6934,13 +6967,10 @@ function msgLoadThread(id,silent){
       "&conversation_id=eq."+encodeURIComponent(id)+
       "&order=created_at.asc&limit=200",{token:s.access_token});
   }).then(function(rows){
-    var msgs=Array.isArray(rows)?rows:[];
-    var changed=JSON.stringify(msgs.map(function(m){return m.id;}))!==
-                JSON.stringify((_msg.msgs[id]||[]).map(function(m){return m.id;}));
-    _msg.msgs[id]=msgs;
-    var ae=document.activeElement;
-    var typing=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName||"");
-    if(changed&&!typing&&ui.view==="messages"&&_msg.openId===id) render();
+    var before=JSON.stringify((_msg.msgs[id]||[]).map(function(m){return m.id;}));
+    _msg.msgs[id]=msgMergeMsgs(id,Array.isArray(rows)?rows:[]);
+    var changed=JSON.stringify(_msg.msgs[id].map(function(m){return m.id;}))!==before;
+    if(changed&&ui.view==="messages"&&_msg.openId===id){ msgRenderKeepDraft(); msgScrollBottom(); }
     if(changed) msgMarkRead(id);
     return true;
   }).catch(function(){ return false; });
@@ -6958,11 +6988,17 @@ function msgMarkRead(id){
 }
 function msgStartPolling(){
   if(_msg.polling) return; _msg.polling=true;
+  var tick=0;
   setInterval(function(){
-    if(document.visibilityState==="visible") msgLoad(false);
-  },60000);
+    if(document.visibilityState!=="visible") return;
+    tick++;
+    if(_msg.openId&&ui.view==="messages") msgLoadThread(_msg.openId,true);
+    if(tick%4===0) msgLoad(false);
+  },15000);
   document.addEventListener("visibilitychange",function(){
-    if(document.visibilityState==="visible") msgLoad(false);
+    if(document.visibilityState!=="visible") return;
+    msgLoad(false);
+    if(_msg.openId&&ui.view==="messages") msgLoadThread(_msg.openId,true);
   });
 }
 /* Contact buttons on a product/shop: in-app first, then the channels
@@ -7028,7 +7064,7 @@ function msgOpen(id){
   _msg.openId=id;
   ui.view="messages"; ui.market=null; ui.shop=null; ui.landing=null;
   closeModal(); render(); window.scrollTo(0,0);
-  msgLoadThread(id).then(function(){ msgMarkRead(id); });
+  msgLoadThread(id).then(function(){ msgMarkRead(id); msgScrollBottom(); });
 }
 function msgBack(){ _msg.openId=null; _msg.fetchedAt=0; msgLoad(true); render(); }
 function viewMessages(){
@@ -7104,18 +7140,36 @@ function msgThreadHtml(c){
   return h;
 }
 function msgSend(){
-  var id=_msg.openId; if(!id) return;
+  var id=_msg.openId; if(!id||_msg.sending) return;
   var body=val("msg_reply").trim();
   if(!body||body.length>1000){ toast(msgT("invalid")); return; }
-  var btn=$("msg_replybtn"); if(btn){ btn.disabled=true; btn.textContent=msgT("sending"); }
+  _msg.sending=true;
+  var tmpId="tmp-"+Date.now()+"-"+Math.floor(Math.random()*1e6);
+  var mine={id:tmpId,conversation_id:id,sender_id:msgMe(),body:body,
+            created_at:new Date().toISOString()};
+  _msg.msgs[id]=(_msg.msgs[id]||[]).concat([mine]);
+  render(); msgScrollBottom(); /* own reply visible instantly, compose cleared */
   sbEnsureSession().then(function(s){
     return sbFetch("/rest/v1/rpc/send_message",{method:"POST",token:s.access_token,
       body:{p_conversation_id:id,p_body:body}});
-  }).then(function(){
+  }).then(function(rows){
+    _msg.sending=false;
+    var row=rows&&rows[0];
+    if(row&&row.message_id){
+      mine.id=row.message_id;
+      if(row.created_at) mine.created_at=row.created_at;
+      _msg.msgs[id]=msgMergeMsgs(id,[]);
+    }
+    if(ui.view==="messages"&&_msg.openId===id){ msgRenderKeepDraft(); msgScrollBottom(); }
     _msg.fetchedAt=0;
-    return msgLoadThread(id).then(function(){ render(); });
+    return msgLoadThread(id,true);
   }).catch(function(e){
-    if(btn){ btn.disabled=false; btn.textContent=msgT("send"); }
+    _msg.sending=false;
+    _msg.msgs[id]=(_msg.msgs[id]||[]).filter(function(m){ return m.id!==tmpId; });
+    if(ui.view==="messages"&&_msg.openId===id){
+      render();
+      var ta=$("msg_reply"); if(ta) ta.value=body; /* draft restored, nothing lost */
+    }
     toast(msgErr(e));
   });
 }
