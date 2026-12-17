@@ -958,6 +958,12 @@ body.tour-open{padding-bottom:430px}
   .shopgrid .prodcard:hover,.shopgrid .prodcard:active{transform:none!important}
 }
 
+.msgthread{display:flex;flex-direction:column;gap:8px}
+.msgrow{display:flex}.msgrow.mine{justify-content:flex-end}
+.msgbub{max-width:82%;padding:10px 13px;border-radius:16px;background:var(--light);
+  color:var(--navy);white-space:pre-wrap;overflow-wrap:break-word}
+.msgbub.mine{background:var(--blue);color:#fff}
+.msgtime{font-size:11px;opacity:.75;margin-top:4px}
 /* v54 landing clean: public top bar, pricing cards, sticky CTA */
 .topnavlink{flex:none;border:0;background:transparent;color:var(--blue);font-weight:850;font-size:14.5px;min-height:42px;padding:9px 10px;white-space:nowrap}
 .topstart{flex:none;border:0;background:var(--green);color:#fff;border-radius:999px;padding:10px 16px;min-height:42px;font-weight:850;font-size:14.5px;white-space:nowrap}
@@ -2110,6 +2116,7 @@ var ICONS={
  box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.6 2.2 3 4.7"/>',
  cart:'<circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2.5 3h2l2.6 12.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20.5 7H6"/>',
+ chat:'<path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h7M8.5 14.5h4"/>',
  moto:'<circle cx="5.5" cy="17" r="2.8"/><circle cx="18.5" cy="17" r="2.8"/><path d="M5.5 17 9 10h3.5l2.7 7M12.5 10 11 6H8.5M15.2 17h3.3"/>',
  receipt:'<path d="M5 2h14v20l-2.3-1.6L14.4 22l-2.4-1.6L9.6 22l-2.3-1.6L5 22z"/><path d="M8.5 7h7M8.5 11h7M8.5 15h4"/>',
  shield:'<path d="M12 3l7 2.5V11c0 4.8-3 8.4-7 10-4-1.6-7-5.2-7-10V5.5z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/>',
@@ -2837,7 +2844,7 @@ function a2hsSettingsHtml(){
 /* ---- navigation / shell ---- */
 /* Navigation in logical sections; every existing feature stays. */
 var NAV_SECTIONS=[
-  ["navBusiness",[["home","home"],["products","box"],["customers","users"],["orders","cart"]]],
+  ["navBusiness",[["home","home"],["products","box"],["customers","users"],["orders","cart"],["messages","chat"]]],
   ["navFinancial",[["collect","qr"],["debts","book"],["closing","moon"],["receipts","receipt"],["reports","chart"]]],
   ["navGrowth",[["catalogue","grid"],["marketplace","cart"],["delivery","moto"],["referral","gift"]]],
   ["navSettingsSec",[["warranties","shield"],["plans","crown"],["settings","gear"],["account","users"]]]
@@ -2848,6 +2855,7 @@ function navLabel(view){
   if(view==="marketplace") return mkT("marketplace");
   if(view==="account") return sbSession()?sbT("account"):sbT("signUp");
   if(view==="delivery") return dvT("title");
+  if(view==="messages") return msgT("messages");
   if(view==="debts"||view==="closing"||view==="referral") return stkT(view);
   return t(view);
 }
@@ -2888,7 +2896,7 @@ function render(){
       return '<div class="navsec">'+esc(uxT(sec[0]))+"</div>"+
         sec[1].map(function(n){
           return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="'+navAction(n[0])+';return false">'+
-            icon(n[1])+esc(navLabel(n[0]))+(n[0]==="orders"&&typeof soBadgeHtml==="function"?soBadgeHtml():"")+"</a>";
+            icon(n[1])+esc(navLabel(n[0]))+(n[0]==="orders"&&typeof soBadgeHtml==="function"?soBadgeHtml():"")+(n[0]==="messages"&&typeof msgBadgeHtml==="function"?msgBadgeHtml():"")+"</a>";
         }).join("");
     }).join("")+
     (state.biz?'<div class="navsec">'+esc(tourT("guide"))+"</div>"+
@@ -2901,7 +2909,7 @@ function render(){
   /* v54: public landing (no business yet) gets a clean top bar only —
      no app sidebar/bottom nav. A merchant with a business keeps full
      nav even signed out (local shop must keep working). */
-  var _landing=!state.biz&&!ui.shop&&!ui.landing&&!ui.market&&!ui.track&&!ui.verify&&ui.view!=="founder"&&ui.view!=="delivery";
+  var _landing=!state.biz&&!ui.shop&&!ui.landing&&!ui.market&&!ui.track&&!ui.verify&&ui.view!=="founder"&&ui.view!=="delivery"&&ui.view!=="messages";
   var _tp=$("topPricing"),_ts=$("topStart");
   if(_tp){ _tp.hidden=!_landing; _tp.textContent=welT("pricing"); }
   if(_ts){ _ts.hidden=!_landing||!!(typeof sbSession==="function"&&sbSession()); _ts.textContent=welT("startFree"); }
@@ -2917,7 +2925,7 @@ function render(){
     bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" aria-label="'+esc(t(n[0]))+'"'+(ui.view===n[0]?' aria-current="page"':"")+' onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+"<span>"+esc(t(n[0]))+"</span></a>";}).join("")+
     '<button type="button" class="fab" onclick="newOrder()" aria-label="'+esc(t("newSale"))+'">'+icon("plus")+"<span>"+esc(t("newSale"))+"</span></button>"+
     '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" aria-label="'+esc(t("orders"))+'"'+(ui.view==="orders"?' aria-current="page"':"")+' onclick="go(\'orders\');return false">'+icon("cart")+"<span>"+esc(t("orders"))+(typeof soBadgeHtml==="function"?soBadgeHtml():"")+"</span></a>"+
-    '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","closing","referral","delivery","founder"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+"</span></button>";
+    '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","closing","referral","delivery","founder","messages"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+(typeof msgBadgeHtml==="function"?msgBadgeHtml():"")+"</span></button>";
   var v=$("view");
   if(ui.shop){
     $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
@@ -2945,6 +2953,7 @@ function render(){
     v.innerHTML=viewReceiptVerify(); return; }
   if(ui.view==="founder"){ v.innerHTML=viewFounder(); return; }
   if(ui.view==="delivery"){ v.innerHTML=viewDelivery(); return; }
+  if(ui.view==="messages"){ v.innerHTML=viewMessages(); return; }
   if(!state.biz){ v.innerHTML=viewOnboarding(); return; }
   var views={home:viewDashboard,products:viewProducts,customers:viewCustomers,orders:viewOrders,reports:viewReports,
     receipts:viewReceipts,warranties:viewWarranties,catalogue:viewCatalogue,plans:viewPlans,settings:viewSettings,collect:viewCollect,
@@ -2994,7 +3003,7 @@ function moreSheet(){
               :n[0]==="referral"?stkT("referralCardSub")
               :n[0]==="delivery"?dvT("navSub"):"";
         return '<button class="item" onclick="'+navAction(n[0])+'"><span class="thumbini">'+icon(n[1])+
-          '</span><span class="grow"><span class="t">'+esc(navLabel(n[0]))+"</span>"+
+          '</span><span class="grow"><span class="t">'+esc(navLabel(n[0]))+(n[0]==="messages"&&typeof msgBadgeHtml==="function"?msgBadgeHtml():"")+"</span>"+
           (sub?'<br><span class="s">'+sub+"</span>":"")+"</span></button>";
       }).join('<div style="height:9px"></div>');
   });
@@ -3149,7 +3158,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v54";
+var SB_VERSION="v55";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -4748,6 +4757,8 @@ function shopMetaBase(items){
     cat:catLabel(b.category),desc:String(b.description||"").slice(0,160),
     wa:shopWaIntl(),cur:cur(),lang:state.lang,country:bizCountryCode(),
     bid:(state.cloud&&state.cloud.published&&state.cloud.businessId)?state.cloud.businessId:"",
+    ci:b.contactInApp!==false?1:0,cw:b.contactWhatsApp!==false?1:0,
+    ce:(b.contactEmail&&b.contactEmailAddress)?String(b.contactEmailAddress).slice(0,120):"",
     items:items.map(function(p){
       var it={n:String(p.name||"").slice(0,100),pr:Math.max(0,Math.round(p.price||0))};
       if(p.description) it.d=String(p.description).slice(0,200);
@@ -4864,7 +4875,9 @@ function normalizeShop(m){
     wa:wa,cur:m.cur==="XOF"?"XOF":"GMD",
     lang:["en","fr","wo"].indexOf(m.lang)>=0?m.lang:"en",
     country:m.country==="SN"?"SN":"GM",logo:photoOf(m.logo,12000),
-    bid:(typeof m.bid==="string"&&/^[0-9a-f-]{36}$/i.test(m.bid))?m.bid:"",items:items}};
+    bid:(typeof m.bid==="string"&&/^[0-9a-f-]{36}$/i.test(m.bid))?m.bid:"",
+    ci:m.ci===0?0:1,cw:m.cw===0?0:1,
+    ce:(typeof m.ce==="string"&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.ce))?m.ce.slice(0,120):"",items:items}};
 }
 function parseShopHash(){
   var h=location.hash||"";
@@ -5045,9 +5058,10 @@ function shopDetailHtml(){
     (it.desc?"<p>"+esc(it.desc)+"</p>":"")+
     condDetailHtml(it,shopLang())+
     (it.warranty?'<p class="notice green">🛡️ '+shopT("warranty").replace("{n}",it.warranty)+"</p>":"")+
+    msgShopContactHtml(it)+
     (out
       ? (hasVariants(it)?variantsSummaryHtml(it,shopLang()):"")+
-        (d.wa?'<a class="btn wa block mt" target="_blank" rel="noopener" href="'+
+        ((d.wa&&d.cw!==0)?'<a class="btn wa block mt" target="_blank" rel="noopener" href="'+
           waLink(d.wa,"Hello "+d.biz+", is *"+it.name+"* ("+fmtCur(it.price,d.cur)+") available again?")+
           '">'+icon("wa")+shopT("askWa")+"</a>"
         : '<p class="notice mt">'+shopT("outOfStock")+"</p>")
@@ -5226,7 +5240,7 @@ function viewShop(){
     "<p style='margin:3px 0 0'>"+
       ([d.cat,(d.addr||d.town)?"📍 "+(d.addr||d.town):""].filter(Boolean).map(esc).join(" · "))+
       (d.items.length?" · "+shopT("productsN").replace("{n}",d.items.length):"")+"</p>"+
-    (d.wa?'<a class="btn onhero sm" target="_blank" rel="noopener" href="'+
+    ((d.wa&&d.cw!==0)?'<a class="btn onhero sm" target="_blank" rel="noopener" href="'+
       waLink(d.wa,"Hello "+d.biz+"!")+'">'+icon("wa")+shopT("chatWa")+"</a>":"")+
     "</div></div>"+
     sbAnimWelcomeHtml("shop:"+(d.biz||"")+":"+sbAnimDominantCat(d.cat,d.items),sbAnimDominantCat(d.cat,d.items),shopLang(),false)+
@@ -5778,6 +5792,7 @@ function sbPublish(){
   .then(function(biz){
     if(!biz||!biz.id) throw new Error("business");
     bizId=biz.id; slug=biz.slug||slug;
+    if(typeof msgSaveContactSettings==="function") msgSaveContactSettings(bizId);
     return sbFetch("/rest/v1/business_members?on_conflict=business_id,user_id",
       {method:"POST",token:sess.access_token,
        prefer:"resolution=ignore-duplicates,return=minimal",
@@ -6297,15 +6312,18 @@ function sbLoadMarket(force){
   if(_mkReal.status==="loading") return;
   if(!force&&_mkReal.status==="ok"&&Date.now()-_mkReal.fetchedAt<60000) return;
   _mkReal.status="loading";
-  var bizQ="/rest/v1/businesses?select=id,name,slug,category,phone,whatsapp,address,description,logo_url,currency_code,locale,updated_at"+
-    "&is_public=eq.true&status=eq.active&order=updated_at.desc&limit=100";
+  var bizBase="/rest/v1/businesses?select=id,name,slug,category,phone,whatsapp,address,description,logo_url,currency_code,locale,updated_at";
+  var bizTail="&is_public=eq.true&status=eq.active&order=updated_at.desc&limit=100";
+  /* contact switches exist after sama-biz-messaging.sql; fall back
+     to the plain query before that so the marketplace never breaks. */
+  var bizQ=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address"+bizTail;
   function prodQ(mode){ /* 2 = variants+condition, 1 = variants, 0 = plain */
     return "/rest/v1/products?select=id,business_id,name,description,category,price_minor,currency_code,stock_quantity,image_url,updated_at"+
       (mode>=1?",variants":"")+
       (mode>=2?",condition,condition_grade,condition_note":"")+
       "&is_public=eq.true&is_archived=eq.false&order=updated_at.desc&limit=500";
   }
-  Promise.all([sbFetch(bizQ),
+  Promise.all([sbFetch(bizQ).catch(function(){ return sbFetch(bizBase+bizTail); }),
     sbFetch(prodQ(2)).catch(function(){ return sbFetch(prodQ(1)); })
       .catch(function(){ return sbFetch(prodQ(0)); })
   ]).then(function(res){
@@ -6321,6 +6339,9 @@ function sbLoadMarket(force){
           town:sbTownFrom(b.address),address:String(b.address||"").slice(0,120),
           country:country,cur:(b.currency_code==="XOF"?"XOF":"GMD"),
           wa:b.whatsapp||b.phone||"",desc:String(b.description||"").slice(0,300),
+          contact:{known:b.contact_inapp!==undefined,inapp:b.contact_inapp!==false,
+            whatsapp:b.contact_whatsapp!==false,
+            email:(b.contact_email&&b.contact_email_address)?String(b.contact_email_address).slice(0,120):""},
           logo:sbSafeImg(b.logo_url),
           items:(byBiz[b.id]||[]).map(function(p){
             var cat=sbCatOf(p,b);
@@ -6606,6 +6627,446 @@ function soStartPolling(){
   document.addEventListener("visibilitychange",function(){
     if(document.visibilityState==="visible") soLoad(false);
   });
+}
+
+/* ---- messaging (v55): customer <-> merchant in-app text chat ----
+   Merchant controls three channels (in-app / WhatsApp / email) in
+   Settings. In-app chat needs login, never shows phone/email, text
+   only. No push is faked: unread badge + polling while open/on
+   return; email alerts queue server-side until a provider exists.
+   Not end-to-end encrypted — the app says so plainly. */
+var MSG_I18N={
+ en:{messages:"Messages",inboxSub:"Chat with shops and customers inside Sama Biz. Your phone number and email are never shown here.",
+  messageShop:"Message in Sama Biz",askEmail:"Email the shop",signInToMessage:"Sign in to message this shop — your number stays private.",
+  yourName:"Your name (shown to the shop)",firstMsg:"Your message",firstMsgPh:"Hello! Is this product available?",
+  send:"Send",sending:"Sending…",sent:"Message sent ✓ The shop sees it in Sama Biz.",
+  empty:"No messages yet. Open a shop in the marketplace and tap “Message in Sama Biz”.",
+  signInNote:"Sign in with your Sama Biz account to see your messages. Login keeps spam away and your number private.",
+  setupNote:"⚠️ In-app messages need one small database update by the Sama Biz team (sama-biz-messaging.sql). Until then, use WhatsApp or email if the shop shows them.",
+  warning:"Never share a PIN, OTP code or password. Sama Biz will never ask for them. Pay the merchant directly as agreed — Sama Biz never holds your money.",
+  privacyNote:"Only you and the other person can read this chat. It is encrypted in transit and at rest, but it is not end-to-end encryption like WhatsApp.",
+  block:"Block",unblock:"Unblock",blocked:"You blocked this person. They cannot message you.",
+  blockedBy:"This conversation is blocked.",report:"Report",reportTitle:"Report this conversation",
+  reportSub:"The Sama Biz team can read this thread only because you reported it.",
+  reason:"Reason",r_spam:"Spam",r_scam:"Scam / fraud",r_abuse:"Abuse / harassment",
+  r_fake_product:"Fake product",r_other:"Other",noteOpt:"Details (optional)",
+  reportSent:"Report sent. Thank you — we will review it.",alreadyReported:"You already reported this conversation.",
+  blockConfirm:"Block this person? They will not be able to message you again.",
+  backInbox:"← Messages",writePh:"Write a message…",you:"You",newMsgs:"🔔 {n} new message(s)",
+  rateLimit:"Too many messages too fast. Please wait a little and try again.",
+  rateThreads:"You started several new conversations today. Please wait until tomorrow for a new shop.",
+  messagingOff:"This shop switched off in-app messages. Use WhatsApp or email if shown.",
+  ownShop:"This is your own shop.",invalid:"Please write your name and a message (max 1000 characters).",
+  contactTitle:"How customers can contact you",contactSub:"Choose what customers see on your shop and products. Changes apply when your shop is published/updated.",
+  cInapp:"Messages in Sama Biz (your number and email stay hidden)",
+  cWhats:"Show my WhatsApp number",cEmail:"Show my business email",
+  cEmailAddr:"Business email customers will see",cEmailHint:"Only shown if the email switch is on. Use a business email, not a private one.",
+  cEmailBad:"Please enter a valid business email, or switch email off.",
+  product:"Product",refresh:"↻ Refresh"},
+ fr:{messages:"Messages",inboxSub:"Discutez avec les boutiques et les clients dans Sama Biz. Votre numéro et votre email ne sont jamais affichés ici.",
+  messageShop:"Écrire dans Sama Biz",askEmail:"Écrire un email à la boutique",signInToMessage:"Connectez-vous pour écrire à cette boutique — votre numéro reste privé.",
+  yourName:"Votre nom (visible par la boutique)",firstMsg:"Votre message",firstMsgPh:"Bonjour ! Ce produit est-il disponible ?",
+  send:"Envoyer",sending:"Envoi…",sent:"Message envoyé ✓ La boutique le voit dans Sama Biz.",
+  empty:"Aucun message pour le moment. Ouvrez une boutique dans le Marché et touchez « Écrire dans Sama Biz ».",
+  signInNote:"Connectez-vous avec votre compte Sama Biz pour voir vos messages. La connexion évite le spam et garde votre numéro privé.",
+  setupNote:"⚠️ Les messages dans l'app demandent une petite mise à jour de la base par l'équipe Sama Biz (sama-biz-messaging.sql). En attendant, utilisez WhatsApp ou l'email si la boutique les affiche.",
+  warning:"Ne partagez jamais un code PIN, un code OTP ou un mot de passe. Sama Biz ne vous les demandera jamais. Payez le commerçant directement comme convenu — Sama Biz ne garde jamais votre argent.",
+  privacyNote:"Seuls vous et l'autre personne pouvez lire cette conversation. Elle est chiffrée en transit et au repos, mais ce n'est pas un chiffrement de bout en bout comme WhatsApp.",
+  block:"Bloquer",unblock:"Débloquer",blocked:"Vous avez bloqué cette personne. Elle ne peut plus vous écrire.",
+  blockedBy:"Cette conversation est bloquée.",report:"Signaler",reportTitle:"Signaler cette conversation",
+  reportSub:"L'équipe Sama Biz peut lire cette conversation uniquement parce que vous l'avez signalée.",
+  reason:"Raison",r_spam:"Spam",r_scam:"Arnaque / fraude",r_abuse:"Insultes / harcèlement",
+  r_fake_product:"Faux produit",r_other:"Autre",noteOpt:"Détails (optionnel)",
+  reportSent:"Signalement envoyé. Merci — nous allons le vérifier.",alreadyReported:"Vous avez déjà signalé cette conversation.",
+  blockConfirm:"Bloquer cette personne ? Elle ne pourra plus vous écrire.",
+  backInbox:"← Messages",writePh:"Écrivez un message…",you:"Vous",newMsgs:"🔔 {n} nouveau(x) message(s)",
+  rateLimit:"Trop de messages trop vite. Attendez un peu et réessayez.",
+  rateThreads:"Vous avez commencé plusieurs nouvelles conversations aujourd'hui. Attendez demain pour une nouvelle boutique.",
+  messagingOff:"Cette boutique a désactivé les messages dans l'app. Utilisez WhatsApp ou l'email s'ils sont affichés.",
+  ownShop:"C'est votre propre boutique.",invalid:"Écrivez votre nom et un message (1000 caractères max).",
+  contactTitle:"Comment les clients peuvent vous contacter",contactSub:"Choisissez ce que les clients voient sur votre boutique et vos produits. Les changements s'appliquent quand votre boutique est publiée/mise à jour.",
+  cInapp:"Messages dans Sama Biz (votre numéro et votre email restent cachés)",
+  cWhats:"Afficher mon numéro WhatsApp",cEmail:"Afficher mon email professionnel",
+  cEmailAddr:"Email professionnel visible par les clients",cEmailHint:"Affiché seulement si l'interrupteur email est activé. Utilisez un email professionnel, pas privé.",
+  cEmailBad:"Entrez un email professionnel valide, ou désactivez l'email.",
+  product:"Produit",refresh:"↻ Actualiser"},
+ wo:{messages:"Bataaxal yi",inboxSub:"Waxtaan ak butig yi ak kiliyaan yi ci Sama Biz. Sa nimero ak sa email duñu feeñ fii.",
+  messageShop:"Bind ci Sama Biz",askEmail:"Yónnee email butig bi",signInToMessage:"Duggal ngir bind butig bi — sa nimero dina nekk ci sutura.",
+  yourName:"Sa tur (butig bi dina ko gis)",firstMsg:"Sa bataaxal",firstMsgPh:"Salaam! Produit bi am na?",
+  send:"Yónnee",sending:"Yónnee…",sent:"Bataaxal bi yónnee na ✓ Butig bi dina ko gis ci Sama Biz.",
+  empty:"Amul bataaxal léegi. Ubbil butig ci Marché bi te laal « Bind ci Sama Biz ».",
+  signInNote:"Duggal ak sa compte Sama Biz ngir gis sa bataaxal yi. Dugg bi day aar spam te sutura sa nimero.",
+  setupNote:"⚠️ Bataaxal ci app bi dafa laaj tuuti yeesal base bi (sama-biz-messaging.sql). Ci diggante bi, jëfandikoo WhatsApp walla email su butig bi wonée leen.",
+  warning:"Bul wone mukk code PIN, code OTP walla mot de passe. Sama Biz du la ko laaj mukk. Fayal jëndkat bi ci sa bopp ni ñu waxtaanée — Sama Biz du jàpp sa xaalis mukk.",
+  privacyNote:"Yaw ak keneen ki rekk ñoo man jàng waxtaan wii. Dafa chiffré ci yoon ak ci base bi, waaye du chiffrement de bout en bout ni WhatsApp.",
+  block:"Téye",unblock:"Ubbi téye bi",blocked:"Téye nga nit kii. Manul la bindati.",
+  blockedBy:"Waxtaan wii téye nañu ko.",report:"Yégle",reportTitle:"Yégle waxtaan wii",
+  reportSub:"Équipe Sama Biz man na jàng waxtaan wii ndax yégle nga ko rekk.",
+  reason:"Sabab",r_spam:"Spam",r_scam:"Nax / fraude",r_abuse:"Saga / harcèlement",
+  r_fake_product:"Produit bu ñaaw",r_other:"Yeneen",noteOpt:"Détails (su la neexee)",
+  reportSent:"Yégle bi yónnee na. Jërejëf — dinañu ko seet.",alreadyReported:"Yégle nga waxtaan wii ba noppi.",
+  blockConfirm:"Téye nit kii? Dina manul la bindati.",
+  backInbox:"← Bataaxal yi",writePh:"Bindal bataaxal…",you:"Yaw",newMsgs:"🔔 {n} bataaxal bu bees",
+  rateLimit:"Bataaxal yu bare ci lu gaaw. Xaaraal tuuti te jéemaat.",
+  rateThreads:"Tàmbali nga ay waxtaan yu bees tey. Xaaraal ëllëg ngir butig bu bees.",
+  messagingOff:"Butig bii téye na bataaxal ci app bi. Jëfandikoo WhatsApp walla email su ñu feeñee.",
+  ownShop:"Sa butig la.",invalid:"Bindal sa tur ak bataaxal (1000 caractères max).",
+  contactTitle:"Naka kiliyaan yi man la jot",contactSub:"Tànnal li kiliyaan yi gis ci sa butig ak sa produit yi. Soppi yi dinañu am doole bu sa butig publie/yeesalee.",
+  cInapp:"Bataaxal ci Sama Biz (sa nimero ak sa email duñu feeñ)",
+  cWhats:"Won sama nimero WhatsApp",cEmail:"Won sama email professionnel",
+  cEmailAddr:"Email professionnel bu kiliyaan yi gis",cEmailHint:"Day feeñ rekk su interrupteur email bi ubbee. Jëfandikoo email professionnel, du bu privé.",
+  cEmailBad:"Duggal email professionnel bu baax, walla téye email bi.",
+  product:"Produit",refresh:"↻ Yeesal"}
+};
+function msgT(k){ var d=MSG_I18N[state.lang]||MSG_I18N.en;
+  return d[k]!=null?d[k]:(MSG_I18N.en[k]||k); }
+var _msg={status:"idle",convs:[],msgs:{},blocks:{},openId:null,busy:false,
+  fetchedAt:0,tableMissing:false,knownUnread:null,pending:null};
+function msgMe(){ var s=sbSession(); return s?s.user.id:""; }
+function msgIsUnread(c){
+  var me=msgMe(); if(!me||!c.last_sender_id||c.last_sender_id===me) return false;
+  var readAt=(c.customer_id===me)?c.customer_read_at:c.owner_read_at;
+  return !readAt||Date.parse(c.last_message_at)>Date.parse(readAt);
+}
+function msgUnreadCount(){ return _msg.convs.filter(msgIsUnread).length; }
+function msgBadgeHtml(){
+  var n=msgUnreadCount();
+  return n?'<span class="navbadge" aria-label="'+n+'">'+(n>99?"99+":n)+"</span>":"";
+}
+function msgOtherId(c){ return c.customer_id===msgMe()?c.owner_id:c.customer_id; }
+function msgTitle(c){ return c.customer_id===msgMe()?c.shop_name:c.customer_name; }
+function msgErr(e){
+  var m=String(e&&e.message||"");
+  if(m.indexOf("RATE_LIMIT_NEW_THREADS")>=0) return msgT("rateThreads");
+  if(m.indexOf("RATE_LIMIT")>=0) return msgT("rateLimit");
+  if(m.indexOf("MESSAGING_OFF")>=0) return msgT("messagingOff");
+  if(m.indexOf("OWN_SHOP")>=0) return msgT("ownShop");
+  if(m.indexOf("BLOCKED")>=0) return msgT("blockedBy");
+  if(m.indexOf("INVALID")>=0) return msgT("invalid");
+  if(m.indexOf("SIGN_IN")>=0) return msgT("signInNote");
+  if(e&&(e.status===404||m.indexOf("conversations")>=0||m.indexOf("schema cache")>=0||
+         m.indexOf("start_conversation")>=0||m.indexOf("send_message")>=0))
+    return msgT("setupNote");
+  return m||"Error";
+}
+function msgLoad(force){
+  var sess=sbSession();
+  if(!sess||_msg.busy) return Promise.resolve(false);
+  if(!force&&Date.now()-_msg.fetchedAt<45000) return Promise.resolve(false);
+  _msg.busy=true;
+  var uid=sess.user.id;
+  return sbEnsureSession().then(function(s){
+    return Promise.all([
+      sbFetch("/rest/v1/conversations?select=id,business_id,owner_id,customer_id,"+
+        "customer_name,shop_name,product_id,product_name,product_price_minor,"+
+        "currency_code,last_message_at,last_sender_id,customer_read_at,owner_read_at,created_at"+
+        "&or=(customer_id.eq."+encodeURIComponent(uid)+",owner_id.eq."+encodeURIComponent(uid)+")"+
+        "&order=last_message_at.desc&limit=50",{token:s.access_token}),
+      sbFetch("/rest/v1/message_blocks?select=blocked_id&blocker_id=eq."+
+        encodeURIComponent(uid),{token:s.access_token}).catch(function(){return [];})
+    ]);
+  }).then(function(res){
+    _msg.busy=false; _msg.tableMissing=false; _msg.fetchedAt=Date.now();
+    var convs=Array.isArray(res[0])?res[0]:[];
+    _msg.blocks={};
+    (Array.isArray(res[1])?res[1]:[]).forEach(function(b){ _msg.blocks[b.blocked_id]=1; });
+    var unread=convs.filter(msgIsUnread);
+    if(_msg.knownUnread){
+      var arrived=unread.filter(function(c){ return !_msg.knownUnread[c.id]&&c.id!==_msg.openId; });
+      if(arrived.length) toast(msgT("newMsgs").replace("{n}",arrived.length));
+    }
+    _msg.knownUnread={};
+    unread.forEach(function(c){ _msg.knownUnread[c.id]=1; });
+    var changed=JSON.stringify(convs.map(function(c){return c.id+c.last_message_at;}))!==
+                JSON.stringify(_msg.convs.map(function(c){return c.id+c.last_message_at;}));
+    _msg.convs=convs; _msg.status="ok";
+    var ae=document.activeElement;
+    var typing=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName||"");
+    if(_msg.openId) return msgLoadThread(_msg.openId,true).then(function(){ return true; });
+    if(changed&&!typing&&!ui.shop&&!ui.market&&!ui.landing) render();
+    return true;
+  }).catch(function(e){
+    _msg.busy=false; _msg.fetchedAt=Date.now();
+    var m=String(e&&e.message||"").toLowerCase();
+    if(e&&(e.status===404||m.indexOf("conversations")>=0||m.indexOf("schema cache")>=0))
+      _msg.tableMissing=true;
+    return false;
+  });
+}
+function msgLoadThread(id,silent){
+  var sess=sbSession(); if(!sess) return Promise.resolve(false);
+  return sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/messages?select=id,conversation_id,sender_id,body,created_at"+
+      "&conversation_id=eq."+encodeURIComponent(id)+
+      "&order=created_at.asc&limit=200",{token:s.access_token});
+  }).then(function(rows){
+    var msgs=Array.isArray(rows)?rows:[];
+    var changed=JSON.stringify(msgs.map(function(m){return m.id;}))!==
+                JSON.stringify((_msg.msgs[id]||[]).map(function(m){return m.id;}));
+    _msg.msgs[id]=msgs;
+    var ae=document.activeElement;
+    var typing=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName||"");
+    if(changed&&!typing&&ui.view==="messages"&&_msg.openId===id) render();
+    if(changed) msgMarkRead(id);
+    return true;
+  }).catch(function(){ return false; });
+}
+function msgMarkRead(id){
+  var sess=sbSession(); if(!sess) return;
+  sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/rpc/mark_conversation_read",{method:"POST",
+      token:s.access_token,body:{p_conversation_id:id}});
+  }).then(function(){
+    var c=_msg.convs.filter(function(x){return x.id===id;})[0];
+    if(c){ if(c.customer_id===msgMe()) c.customer_read_at=new Date().toISOString();
+           else c.owner_read_at=new Date().toISOString(); }
+  }).catch(function(){});
+}
+function msgStartPolling(){
+  if(_msg.polling) return; _msg.polling=true;
+  setInterval(function(){
+    if(document.visibilityState==="visible") msgLoad(false);
+  },60000);
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible") msgLoad(false);
+  });
+}
+/* Contact buttons on a product/shop: in-app first, then the channels
+   the merchant switched on. o={bizId,productId,shopName,productName,
+   wa,waText,email,inapp} — wa/email only passed when merchant shows them. */
+function msgContactHtml(o){
+  var h="";
+  if(o.bizId&&o.inapp){
+    h+='<button type="button" class="btn primary block mt" onclick="msgAsk()">'+
+       icon("chat")+esc(msgT("messageShop"))+"</button>";
+  }
+  if(o.wa){
+    h+='<a class="btn wa block mt" target="_blank" rel="noopener" href="'+
+       waLink(o.wa,o.waText||"")+'">'+icon("wa")+esc(uxT("contactWa"))+"</a>";
+  }
+  if(o.email){
+    h+='<a class="btn block mt" href="mailto:'+esc(o.email)+
+       "?subject="+encodeURIComponent("Sama Biz — "+(o.productName||o.shopName||""))+
+       '">✉️ '+esc(msgT("askEmail"))+"</a>";
+  }
+  return h;
+}
+function msgAsk(){
+  var p=_msg.pending;
+  if(!p||!p.bizId) return;
+  if(!sbSession()){ openAuth("signup"); toast(msgT("signInToMessage")); return; }
+  var saved="";
+  try{ saved=localStorage.getItem("sb_msg_name")||""; }catch(e){}
+  openSheet(msgT("messageShop"),
+    '<p class="small" style="margin-top:0"><b>'+esc(p.shopName)+"</b>"+
+    (p.productName?" · "+esc(p.productName):"")+"</p>"+
+    '<label class="f"><span>'+esc(msgT("yourName"))+' *</span>'+
+    '<input type="text" id="msg_name" maxlength="60" value="'+esc(saved)+'"></label>'+
+    '<label class="f"><span>'+esc(msgT("firstMsg"))+' *</span>'+
+    '<textarea id="msg_body" maxlength="1000" rows="4" placeholder="'+
+    esc(msgT("firstMsgPh"))+'"></textarea></label>'+
+    '<p class="notice amber">⚠️ '+esc(msgT("warning"))+"</p>"+
+    '<p class="small">'+esc(msgT("privacyNote"))+"</p>"+
+    '<button type="button" class="btn primary big block mt" id="msg_sendbtn" '+
+    'onclick="msgStartSubmit()">'+esc(msgT("send"))+"</button>");
+}
+function msgStartSubmit(){
+  var p=_msg.pending; if(!p) return;
+  var name=val("msg_name").trim(), body=val("msg_body").trim();
+  if(name.length<2||!body||body.length>1000){ toast(msgT("invalid")); return; }
+  var btn=$("msg_sendbtn"); if(btn){ btn.disabled=true; btn.textContent=msgT("sending"); }
+  try{ localStorage.setItem("sb_msg_name",name); }catch(e){}
+  sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/rpc/start_conversation",{method:"POST",token:s.access_token,
+      body:{p_business_id:p.bizId,p_product_id:p.productId||null,
+            p_customer_name:name,p_first_message:body}});
+  }).then(function(rows){
+    closeModal(); toast(msgT("sent"));
+    _msg.fetchedAt=0;
+    var id=rows&&rows[0]&&rows[0].conversation_id;
+    msgLoad(true).then(function(){ if(id) msgOpen(id); else go("messages"); });
+  }).catch(function(e){
+    if(btn){ btn.disabled=false; btn.textContent=msgT("send"); }
+    toast(msgErr(e));
+  });
+}
+function msgOpen(id){
+  _msg.openId=id;
+  ui.view="messages"; ui.market=null; ui.shop=null; ui.landing=null;
+  closeModal(); render(); window.scrollTo(0,0);
+  msgLoadThread(id).then(function(){ msgMarkRead(id); });
+}
+function msgBack(){ _msg.openId=null; _msg.fetchedAt=0; msgLoad(true); render(); }
+function viewMessages(){
+  var sess=sbSession();
+  if(!sess){
+    return "<h1>💬 "+esc(msgT("messages"))+"</h1>"+
+      '<p class="small">'+esc(msgT("inboxSub"))+"</p>"+
+      '<div class="card mt"><p>'+esc(msgT("signInNote"))+"</p>"+
+      '<div class="authbtns"><button class="btn primary big" onclick="openAuth(\'signup\')">'+
+      esc(sbT("signUp"))+'</button><button class="btn big" onclick="openAuth(\'signin\')">'+
+      esc(sbT("signIn"))+"</button></div></div>";
+  }
+  if(_msg.status==="idle") msgLoad(true);
+  if(_msg.openId){
+    var c=_msg.convs.filter(function(x){return x.id===_msg.openId;})[0];
+    if(c) return msgThreadHtml(c);
+    _msg.openId=null;
+  }
+  var h='<div class="row between wrapflex"><h1>💬 '+esc(msgT("messages"))+msgBadgeHtml()+
+    '</h1><button class="btn ghost sm" onclick="_msg.fetchedAt=0;msgLoad(true)">'+
+    esc(msgT("refresh"))+"</button></div>"+
+    '<p class="small">'+esc(msgT("inboxSub"))+"</p>";
+  if(_msg.tableMissing) h+='<p class="notice amber mt">'+esc(msgT("setupNote"))+"</p>";
+  if(!_msg.convs.length){
+    h+='<div class="card mt"><p class="small" style="margin:0">'+esc(msgT("empty"))+"</p></div>";
+    return h;
+  }
+  h+=_msg.convs.map(function(c){
+    var unread=msgIsUnread(c);
+    var when=c.last_message_at?fmtDate(Date.parse(c.last_message_at)):"";
+    return '<button type="button" class="item mt" style="width:100%;text-align:left" '+
+      'onclick="msgOpen(\''+c.id+'\')"><span class="thumbini">💬</span>'+
+      '<span class="grow"><span class="t">'+esc(msgTitle(c))+
+      (unread?' <span class="pill amber">●</span>':"")+"</span><br>"+
+      '<span class="s">'+(c.product_name?esc(msgT("product"))+": "+esc(c.product_name)+" · ":"")+
+      esc(when)+"</span></span></button>";
+  }).join("");
+  return h;
+}
+function msgThreadHtml(c){
+  var me=msgMe(), other=msgOtherId(c), blocked=!!_msg.blocks[other];
+  var msgs=_msg.msgs[c.id]||[];
+  var h='<button class="btn ghost" onclick="msgBack()">'+esc(msgT("backInbox"))+"</button>"+
+    "<h1 style=\"margin-bottom:2px\">"+esc(msgTitle(c))+"</h1>";
+  if(c.product_name){
+    h+='<p class="small" style="margin-top:0">🏷️ '+esc(c.product_name)+
+      (c.product_price_minor!=null&&c.currency_code
+        ?" · "+fmtCur(c.product_price_minor,c.currency_code):"")+"</p>";
+  }
+  h+='<p class="notice amber">⚠️ '+esc(msgT("warning"))+"</p>"+
+     '<p class="small">'+esc(msgT("privacyNote"))+"</p>"+
+     '<div class="msgthread mt">'+
+     msgs.map(function(m){
+       var mine=m.sender_id===me;
+       return '<div class="msgrow'+(mine?" mine":"")+'"><div class="msgbub'+
+         (mine?" mine":"")+'">'+esc(m.body)+
+         '<div class="msgtime">'+esc(fmtDate(Date.parse(m.created_at)))+"</div></div></div>";
+     }).join("")+"</div>";
+  if(blocked){
+    h+='<p class="notice mt">'+esc(msgT("blocked"))+"</p>"+
+      '<button type="button" class="btn mt" onclick="msgUnblock()">'+esc(msgT("unblock"))+"</button>";
+  }else{
+    h+='<label class="f mt"><textarea id="msg_reply" maxlength="1000" rows="3" '+
+      'placeholder="'+esc(msgT("writePh"))+'"></textarea></label>'+
+      '<button type="button" class="btn primary big block" id="msg_replybtn" '+
+      'onclick="msgSend()">'+esc(msgT("send"))+"</button>";
+  }
+  h+='<div class="row mt" style="gap:8px">'+
+    (blocked?"":'<button type="button" class="btn ghost sm" onclick="msgBlock()">🚫 '+
+      esc(msgT("block"))+"</button>")+
+    '<button type="button" class="btn ghost sm" onclick="msgReportSheet()">⚑ '+
+    esc(msgT("report"))+"</button></div>";
+  return h;
+}
+function msgSend(){
+  var id=_msg.openId; if(!id) return;
+  var body=val("msg_reply").trim();
+  if(!body||body.length>1000){ toast(msgT("invalid")); return; }
+  var btn=$("msg_replybtn"); if(btn){ btn.disabled=true; btn.textContent=msgT("sending"); }
+  sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/rpc/send_message",{method:"POST",token:s.access_token,
+      body:{p_conversation_id:id,p_body:body}});
+  }).then(function(){
+    _msg.fetchedAt=0;
+    return msgLoadThread(id).then(function(){ render(); });
+  }).catch(function(e){
+    if(btn){ btn.disabled=false; btn.textContent=msgT("send"); }
+    toast(msgErr(e));
+  });
+}
+function msgBlock(){
+  var c=_msg.convs.filter(function(x){return x.id===_msg.openId;})[0];
+  if(!c) return;
+  confirmSheet(msgT("block"),msgT("blockConfirm"),msgT("block"),function(){
+    sbEnsureSession().then(function(s){
+      return sbFetch("/rest/v1/message_blocks",{method:"POST",token:s.access_token,
+        prefer:"return=minimal",body:{blocker_id:s.user.id,blocked_id:msgOtherId(c)}});
+    }).then(function(){
+      _msg.blocks[msgOtherId(c)]=1; render();
+    }).catch(function(e){ toast(msgErr(e)); });
+  });
+}
+function msgUnblock(){
+  var c=_msg.convs.filter(function(x){return x.id===_msg.openId;})[0];
+  if(!c) return;
+  sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/message_blocks?blocker_id=eq."+encodeURIComponent(s.user.id)+
+      "&blocked_id=eq."+encodeURIComponent(msgOtherId(c)),
+      {method:"DELETE",token:s.access_token,prefer:"return=minimal"});
+  }).then(function(){
+    delete _msg.blocks[msgOtherId(c)]; render();
+  }).catch(function(e){ toast(msgErr(e)); });
+}
+function msgReportSheet(){
+  var reasons=["spam","scam","abuse","fake_product","other"];
+  openSheet(msgT("reportTitle"),
+    '<p class="small" style="margin-top:0">'+esc(msgT("reportSub"))+"</p>"+
+    '<label class="f"><span>'+esc(msgT("reason"))+'</span><select id="msg_reason">'+
+    reasons.map(function(r){return '<option value="'+r+'">'+esc(msgT("r_"+r))+"</option>";}).join("")+
+    "</select></label>"+
+    '<label class="f"><span>'+esc(msgT("noteOpt"))+'</span>'+
+    '<textarea id="msg_note" maxlength="500" rows="3"></textarea></label>'+
+    '<button type="button" class="btn primary big block mt" onclick="msgSubmitReport()">'+
+    esc(msgT("report"))+"</button>");
+}
+function msgSubmitReport(){
+  var c=_msg.convs.filter(function(x){return x.id===_msg.openId;})[0];
+  if(!c) return;
+  sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/message_reports",{method:"POST",token:s.access_token,
+      prefer:"return=minimal",
+      body:{conversation_id:c.id,reporter_id:s.user.id,reported_id:msgOtherId(c),
+            reason:val("msg_reason")||"other",note:val("msg_note").trim()||null}});
+  }).then(function(){
+    closeModal(); toast(msgT("reportSent"));
+  }).catch(function(e){
+    if(e&&(e.status===409||String(e.message||"").indexOf("duplicate")>=0)){
+      closeModal(); toast(msgT("alreadyReported"));
+    }else toast(msgErr(e));
+  });
+}
+/* Merchant contact switches -> businesses row (best effort: before
+   the messaging SQL runs the columns do not exist and this quietly
+   does nothing; publish itself is never blocked by it). */
+function msgSaveContactSettings(bizId){
+  var b=state.biz, sess=sbSession();
+  bizId=bizId||(state.cloud&&state.cloud.businessId);
+  if(!b||b.demo||!sess||!bizId) return Promise.resolve(false);
+  return sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/businesses?id=eq."+encodeURIComponent(bizId),
+      {method:"PATCH",token:s.access_token,prefer:"return=minimal",
+       body:{contact_inapp:b.contactInApp!==false,
+             contact_whatsapp:b.contactWhatsApp!==false,
+             contact_email:!!b.contactEmail,
+             contact_email_address:b.contactEmail?(b.contactEmailAddress||null):null}});
+  }).then(function(){ return true; }).catch(function(){ return false; });
+}
+
+
+function msgMarketContactHtml(s,it){
+  var c=s.contact||{known:false,inapp:false,whatsapp:true,email:""};
+  _msg.pending={bizId:s.bizId,productId:it.rid||null,shopName:s.name,productName:it.n};
+  return msgContactHtml({bizId:s.bizId,inapp:!!(c.known&&c.inapp),
+    wa:(c.whatsapp&&s.wa)?s.wa:"",
+    waText:uxT("contactMsg").replace("{shop}",s.name).replace("{product}",it.n),
+    email:c.email||"",shopName:s.name,productName:it.n});
+}
+function msgShopContactHtml(it){
+  var d=ui.shop&&ui.shop.data; if(!d) return "";
+  _msg.pending={bizId:d.bid||null,productId:null,shopName:d.biz,productName:it.name};
+  return msgContactHtml({bizId:d.bid||null,inapp:!!(d.bid&&d.ci!==0),
+    wa:"",email:d.ce||"",shopName:d.biz,productName:it.name});
 }
 
 /* ---- customer marketplace: enter as a customer, shop across shops ----
@@ -6982,11 +7443,7 @@ function mkDetailHtml(){
       '<span class="grow"><b style="color:var(--navy)">'+esc(s.name)+"</b> "+mkShopBadge(s)+
       '<br><span class="small">📍 '+esc(s.address||s.town)+" "+countryCfg(s.country).flag+"</span>"+
       (s.desc?'<br><span class="small">'+esc(s.desc)+"</span>":"")+"</span></div>"+
-      (s.real&&s.wa
-        ? '<a class="btn wa block" target="_blank" rel="noopener" href="'+
-          waLink(s.wa,uxT("contactMsg").replace("{shop}",s.name).replace("{product}",it.n))+'">'+
-          icon("wa")+uxT("contactWa")+"</a>"
-        : "")+"</div>"+
+      (s.real?msgMarketContactHtml(s,it):"")+"</div>"+
     (out
       ? (hasVariants(it)?variantsSummaryHtml(it,state.lang):"")+
         '<p class="notice mt">'+mkT("outOfStock")+"</p>"
@@ -7192,6 +7649,7 @@ function viewMarket(){
       ? '<button class="btn onhero big" onclick="openAuth()">👤 '+esc(_sess.user.email||sbT("account"))+"</button>"
       : '<button class="btn onhero big" onclick="openAuth(\'signup\')">'+sbT("signUp")+"</button>"+
         '<button class="btn onhero outline big" onclick="openAuth(\'signin\')">'+sbT("signIn")+"</button>")+
+    (_sess?'<button class="btn onhero outline big" onclick="go(\'messages\')">💬 '+esc(msgT("messages"))+msgBadgeHtml()+"</button>":"")+
     '<button class="btn onhero outline big" onclick="exitMarket()">'+(state.biz?mkT("backBiz"):mkT("switchBiz"))+"</button></div></div>"+
     (_sess?""
       : '<div class="card authbanner mt"><h3 style="margin:0">🏪 '+sbT("publishBannerTitle")+'</h3>'+
@@ -9292,6 +9750,12 @@ function viewSettings(){
       '<span class="hint">'+t("invoiceTermsHint")+'</span></label>'+
     '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_pubphone" '+(b.publicPhone?"checked":"")+' style="width:22px;height:22px"> '+t("showPhonePublic")+'</label>'+
     '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_pubaddr" '+(b.publicAddress?"checked":"")+' style="width:22px;height:22px"> '+t("showAddrPublic")+'</label>'+
+    '<div class="mt"><h3 style="margin:14px 0 2px">💬 '+esc(msgT("contactTitle"))+'</h3>'+
+    '<p class="small" style="margin:0 0 6px">'+esc(msgT("contactSub"))+'</p>'+
+    '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_ci" '+(b.contactInApp!==false?"checked":"")+' style="width:22px;height:22px"> '+esc(msgT("cInapp"))+'</label>'+
+    '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_cw" '+(b.contactWhatsApp!==false?"checked":"")+' style="width:22px;height:22px"> '+esc(msgT("cWhats"))+'</label>'+
+    '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_ce" '+(b.contactEmail?"checked":"")+' style="width:22px;height:22px"> '+esc(msgT("cEmail"))+'</label>'+
+    '<label class="f"><span>'+esc(msgT("cEmailAddr"))+'</span><input type="email" id="bs_cemail" value="'+esc(b.contactEmailAddress||"")+'" placeholder="boutique@exemple.com"><span class="hint">'+esc(msgT("cEmailHint"))+'</span></label></div>'+
     '<button class="btn primary block mt8" onclick="saveBiz()">'+t("saveProfile")+"</button></div>"+
     '<div class="card mt"><h2>💳 '+payT("settingsTitle")+'</h2>'+
     '<p class="small">'+payT("settingsSub")+'</p>'+
@@ -9347,6 +9811,9 @@ function saveBiz(){
     var pv=normalizePhone(val(pfid),code);
     if(pv) payNumbers[cfg.topProviders[pi]]=pv; else delete payNumbers[cfg.topProviders[pi]];
   }
+  if($("bs_ce")&&$("bs_ce").checked&&
+     !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val("bs_cemail").trim())){
+    toast(msgT("cEmailBad")); return; }
   var logoChanged=_photoDirty;
   /* Invoice terms: keep the language default dynamic (field absent)
      unless the merchant typed their own text or cleared it on purpose. */
@@ -9356,9 +9823,13 @@ function saveBiz(){
     phone:normalizePhone(val("bs_phone"),code),whatsapp:normalizePhone(val("bs_wa"),code),
     address:val("bs_addr"),description:val("bs_desc"),currency:val("bs_cur")||cfg.currency,social:val("bs_social"),
     footer:val("bs_footer"),invoiceTerms:termsIsDefault?undefined:terms,payNumbers:payNumbers,
-    logo:_photo,publicPhone:$("bs_pubphone").checked,publicAddress:$("bs_pubaddr").checked});
+    logo:_photo,publicPhone:$("bs_pubphone").checked,publicAddress:$("bs_pubaddr").checked,
+    contactInApp:$("bs_ci")?$("bs_ci").checked:true,
+    contactWhatsApp:$("bs_cw")?$("bs_cw").checked:true,
+    contactEmail:$("bs_ce")?$("bs_ce").checked:false,
+    contactEmailAddress:$("bs_cemail")?val("bs_cemail").trim():""});
   if(countryChanged) state.lang=cfg.lang;
-  save(); warmLogoPdf(); render();
+  save(); warmLogoPdf(); if(typeof msgSaveContactSettings==="function") msgSaveContactSettings(); render();
   if(countryChanged){
     toast(code==="SN"
       ? "Pays enregistré : Sénégal 🇸🇳 · Français · FCFA · +221"
@@ -14127,7 +14598,8 @@ sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 if(sbSession()) setTimeout(function(){ sbSyncPull(); },800);
 if(typeof soStartPolling==="function"){ soStartPolling(); if(sbSession()) setTimeout(function(){ soLoad(true); },1200); }
+if(typeof msgStartPolling==="function"){ msgStartPolling(); if(sbSession()) setTimeout(function(){ msgLoad(true); },1500); }
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload53')){sessionStorage.setItem('sbSwReload53','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=53').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload55')){sessionStorage.setItem('sbSwReload55','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=55').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
