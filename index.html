@@ -3116,7 +3116,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v50";
+var SB_VERSION="v51";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
 function appFooterHtml(){
@@ -7447,7 +7447,7 @@ var PF_I18N={
   operatingProfit:"Operating profit",addExpense:"Add expense",amount:"Amount",
   date:"Date",category:"Category",inventoryValue:"Stock value at cost",
   coverage:"Sales lines with known cost",unknownStock:"products in stock without a purchase price",
-  productProfit:"Profit by product",
+  productProfit:"Profit by product",partialShort:"partial",
   noCostYet:"Add a purchase price to your products (Edit product) or restock, and Sama Biz will show your real profit here. Old sales without a cost are not guessed.",
   expenseSaved:"Expense saved ✓",restockSaved:"Stock updated ✓",
   enterQtyCost:"Enter quantity and purchase price",enterAmount:"Enter the amount",
@@ -7467,7 +7467,7 @@ var PF_I18N={
   operatingProfit:"Bénéfice net d'exploitation",addExpense:"Ajouter une dépense",amount:"Montant",
   date:"Date",category:"Catégorie",inventoryValue:"Valeur du stock au prix d'achat",
   coverage:"Lignes de vente avec coût connu",unknownStock:"produits en stock sans prix d'achat",
-  productProfit:"Bénéfice par produit",
+  productProfit:"Bénéfice par produit",partialShort:"partiel",
   noCostYet:"Ajoutez un prix d'achat à vos produits (Modifier le produit) ou réapprovisionnez, et Sama Biz affichera votre vrai bénéfice ici. Les anciennes ventes sans coût ne sont pas devinées.",
   expenseSaved:"Dépense enregistrée ✓",restockSaved:"Stock mis à jour ✓",
   enterQtyCost:"Entrez la quantité et le prix d'achat",enterAmount:"Entrez le montant",
@@ -7487,7 +7487,7 @@ var PF_I18N={
   operatingProfit:"Bénéfice net",addExpense:"Yokk dépense",amount:"Montant",
   date:"Date",category:"Catégorie",inventoryValue:"Valeur stock bi ci prix d'achat",
   coverage:"Lignes jaay yu am coût",unknownStock:"produits ci stock yu amul prix d'achat",
-  productProfit:"Bénéfice par produit",
+  productProfit:"Bénéfice par produit",partialShort:"partiel",
   noCostYet:"Yokkal prix d'achat ci sa produits yi walla jënd stock, Sama Biz dina won sa bénéfice bu dëgg fii. Jaay yu yàgg yu amul coût, duñu leen xayma.",
   expenseSaved:"Dépense bi denc na ✓",restockSaved:"Stock bi yeesal na ✓",
   enterQtyCost:"Dugal quantité ak prix d'achat bi",enterAmount:"Dugal montant bi",
@@ -7540,12 +7540,12 @@ function computeProfit(start,end){
     o.items.forEach(function(i,idx){
       lines++;
       var rev=alloc[idx], key=i.productId||("n:"+i.name);
-      if(!byProd[key])byProd[key]={name:i.name,qty:0,rev:0,cogs:0,known:false};
-      byProd[key].qty+=i.qty; byProd[key].rev+=rev;
+      if(!byProd[key])byProd[key]={name:i.name,qty:0,rev:0,knownRev:0,knownQty:0,lines:0,knownLines:0,cogs:0,known:false};
+      byProd[key].qty+=i.qty; byProd[key].rev+=rev; byProd[key].lines++;
       if(i.unitCostAtSale!=null){
         knownLines++; knownRev+=rev;
         var c=i.unitCostAtSale*i.qty; cogs+=c;
-        byProd[key].cogs+=c; byProd[key].known=true;
+        byProd[key].cogs+=c; byProd[key].known=true; byProd[key].knownRev+=rev; byProd[key].knownQty+=i.qty; byProd[key].knownLines++;
       }
     });
   });
@@ -7571,9 +7571,11 @@ function computeProfit(start,end){
   var gross=knownRev-cogs;
   var ranking=Object.keys(byProd).map(function(k){return byProd[k];})
     .filter(function(x){return x.known;})
-    .map(function(x){return {name:x.name,qty:x.qty,rev:x.rev,
-      cogs:x.cogs,gross:x.rev-x.cogs,
-      marginPct:x.rev>0?Math.round((x.rev-x.cogs)/x.rev*100):0};})
+    .map(function(x){return {name:x.name,qty:x.qty,rev:x.rev,knownRev:x.knownRev,
+      knownQty:x.knownQty,lines:x.lines,knownLines:x.knownLines,
+      partial:x.knownLines<x.lines,
+      cogs:x.cogs,gross:x.knownRev-x.cogs,
+      marginPct:x.knownRev>0?Math.round((x.knownRev-x.cogs)/x.knownRev*100):0};})
     .sort(function(a,b){return b.gross-a.gross;}).slice(0,5);
   var coverage=lines?Math.round(knownLines/lines*100):0;
   return {revenue:revenue,knownRev:knownRev,cash:cash,outstanding:outstanding,cogs:cogs,
@@ -7606,7 +7608,8 @@ function profitHtml(r){
     h+='<div class="secttl"><h2>'+pfT("productProfit")+'</h2></div><div class="card">'+
       pf.ranking.map(function(x,i){
         return '<div class="kv"><span>'+(i+1)+". "+esc(x.name)+" × "+x.qty+
-          '<br><span class="small">'+pfT("margin")+" "+x.marginPct+"%</span></span>"+
+          '<br><span class="small">'+pfT("margin")+" "+x.marginPct+"%"+
+          (x.partial?" · ⚠️ "+pfT("partialShort")+" "+x.knownLines+"/"+x.lines:"")+"</span></span>"+
           '<b style="color:'+(x.gross>=0?"var(--green)":"var(--red,#c0392b)")+'">'+fmt(x.gross)+"</b></div>";
       }).join("")+"</div>";
   }
@@ -13766,6 +13769,6 @@ sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 if(sbSession()) setTimeout(function(){ sbSyncPull(); },800);
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload50')){sessionStorage.setItem('sbSwReload50','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=50').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload51')){sessionStorage.setItem('sbSwReload51','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=51').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
