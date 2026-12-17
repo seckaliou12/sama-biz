@@ -910,6 +910,7 @@ body.tour-open{padding-bottom:430px}
   .sb-welcome .sb-welcome-txt,.sb-welcome .sb-welcome-txt b{color:#0B2447}
   .sb-welcome .sb-welcome-txt small{color:#243A56;opacity:1}
 }
+.navbadge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:#d92d20;color:#fff;font-size:12px;font-weight:900;vertical-align:middle}
 .sb-ver{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:999px;background:var(--light);
   color:var(--navy);font-weight:800;font-size:13px}
 @keyframes sbWelcomeIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
@@ -2864,7 +2865,7 @@ function render(){
       return '<div class="navsec">'+esc(uxT(sec[0]))+"</div>"+
         sec[1].map(function(n){
           return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" onclick="'+navAction(n[0])+';return false">'+
-            icon(n[1])+esc(navLabel(n[0]))+"</a>";
+            icon(n[1])+esc(navLabel(n[0]))+(n[0]==="orders"&&typeof soBadgeHtml==="function"?soBadgeHtml():"")+"</a>";
         }).join("");
     }).join("")+
     (state.biz?'<div class="navsec">'+esc(tourT("guide"))+"</div>"+
@@ -2879,7 +2880,7 @@ function render(){
   $("bottomnav").innerHTML =
     bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" aria-label="'+esc(t(n[0]))+'"'+(ui.view===n[0]?' aria-current="page"':"")+' onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+"<span>"+esc(t(n[0]))+"</span></a>";}).join("")+
     '<button type="button" class="fab" onclick="newOrder()" aria-label="'+esc(t("newSale"))+'">'+icon("plus")+"<span>"+esc(t("newSale"))+"</span></button>"+
-    '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" aria-label="'+esc(t("orders"))+'"'+(ui.view==="orders"?' aria-current="page"':"")+' onclick="go(\'orders\');return false">'+icon("cart")+"<span>"+esc(t("orders"))+"</span></a>"+
+    '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" aria-label="'+esc(t("orders"))+'"'+(ui.view==="orders"?' aria-current="page"':"")+' onclick="go(\'orders\');return false">'+icon("cart")+"<span>"+esc(t("orders"))+(typeof soBadgeHtml==="function"?soBadgeHtml():"")+"</span></a>"+
     '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","closing","referral","delivery","founder"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+"</span></button>";
   var v=$("view");
   if(ui.shop){
@@ -3116,7 +3117,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v51";
+var SB_VERSION="v52";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return '<div><span class="sb-ver">Sama Biz '+SB_VERSION+'</span></div>'; }
 function appFooterHtml(){
@@ -3347,6 +3348,7 @@ function viewDashboard(){
     "</div></div>";
   h+=sbAnimDashHtml();
   h+=a2hsProminentHtml(); /* v45: always visible until installed */
+  if(typeof soDashAlertHtml==="function") h+=soDashAlertHtml();
 
   if(isNew){
     /* Brand-new empty shop: 3 big actions only, nothing else to
@@ -4694,6 +4696,7 @@ function shopMetaBase(items){
     addr:(b.publicAddress&&b.address)?String(b.address).slice(0,120):"",
     cat:catLabel(b.category),desc:String(b.description||"").slice(0,160),
     wa:shopWaIntl(),cur:cur(),lang:state.lang,country:bizCountryCode(),
+    bid:(state.cloud&&state.cloud.published&&state.cloud.businessId)?state.cloud.businessId:"",
     items:items.map(function(p){
       var it={n:String(p.name||"").slice(0,100),pr:Math.max(0,Math.round(p.price||0))};
       if(p.description) it.d=String(p.description).slice(0,200);
@@ -4809,7 +4812,8 @@ function normalizeShop(m){
     town:str(m.tw,60),addr:str(m.addr,140),cat:str(m.cat,60),desc:str(m.desc,220),
     wa:wa,cur:m.cur==="XOF"?"XOF":"GMD",
     lang:["en","fr","wo"].indexOf(m.lang)>=0?m.lang:"en",
-    country:m.country==="SN"?"SN":"GM",logo:photoOf(m.logo,12000),items:items}};
+    country:m.country==="SN"?"SN":"GM",logo:photoOf(m.logo,12000),
+    bid:(typeof m.bid==="string"&&/^[0-9a-f-]{36}$/i.test(m.bid))?m.bid:"",items:items}};
 }
 function parseShopHash(){
   var h=location.hash||"";
@@ -5121,12 +5125,31 @@ function shopOrderText(){
 }
 function shopSendOrder(){
   if(!shopValidateForm()) return;
-  sbAnimCelebrate(); toast(shopT("openingWa"));
-  window.open(waLink(ui.shop.data.wa,shopOrderText()),"_blank","noopener");
+  var d=ui.shop.data;
+  if(ui.shop.preview){ toast(shopT("openingWa"));
+    window.open(waLink(d.wa,shopOrderText()),"_blank","noopener"); return; }
+  sbAnimCelebrate();
+  soSendWithSave({
+    businessId:d.bid||null,shopWhatsapp:d.wa,source:"shop_link",
+    name:ui.shopForm.name,phone:ui.shopForm.phone,addr:ui.shopForm.addr,
+    currency:d.cur,
+    items:shopCartLines().map(function(l){return {product_id:null,
+      name:l.item.name,qty:l.qty,unit_price_minor:l.item.price,
+      variant:variantText(l.sel,shopLang()),condition:condText(l.item,shopLang())};})
+  },waLink(d.wa,shopOrderText()));
 }
 function shopCopyOrder(){
   if(!shopValidateForm()) return;
   sbAnimCelebrate(); copyText(shopOrderText(),shopT("copied"));
+  if(!ui.shop.preview){
+    var d=ui.shop.data;
+    soPlaceOrder({businessId:d.bid||null,shopWhatsapp:d.wa,source:"shop_link",
+      name:ui.shopForm.name,phone:ui.shopForm.phone,addr:ui.shopForm.addr,
+      currency:d.cur,
+      items:shopCartLines().map(function(l){return {product_id:null,
+        name:l.item.name,qty:l.qty,unit_price_minor:l.item.price,
+        variant:variantText(l.sel,shopLang()),condition:condText(l.item,shopLang())};})});
+  }
 }
 function viewShop(){
   if(!ui.shop.ok){
@@ -6270,6 +6293,221 @@ function sbLoadMarket(force){
   });
 }
 
+
+/* ---- server orders + order notifications (v52) ----
+   A customer order is saved on the server BEFORE WhatsApp opens, so
+   the merchant sees it in Commandes even if the customer never
+   presses Send in WhatsApp. WhatsApp stays the chat/payment channel;
+   payment is peer-to-peer, Sama Biz never holds money. If saving
+   fails (offline, shop not published, database update not run yet)
+   the old WhatsApp flow still opens and the customer is told to
+   press Send. Merchant side: badge + dashboard alert + Commandes
+   list, refreshed by polling while signed in. Email is queued in a
+   server outbox; no email/push is claimed until a provider is
+   connected and proven on a real phone. */
+var SO_I18N={
+ en:{saved:"✅ Order saved — the shop will see it. Opening WhatsApp…",
+   notSaved:"Opening WhatsApp — please press Send so the shop receives your order.",
+   newOrders:"🔔 {n} new customer order(s) — tap to view",
+   title:"🛎️ Customer orders (online)",sub:"Orders placed from your shop link or the marketplace. They appear here even if the customer did not send the WhatsApp message. Confirm availability and payment with the customer — payment goes directly to you.",
+   setupNote:"⚠️ Online orders need one small database update by the Sama Biz team (sama-biz-server-orders.sql). Until then, orders arrive on WhatsApp only — ask customers to press Send.",
+   publishNote:"Publish your shop to the marketplace (Account) and share a fresh shop link so customer orders are saved here, even if WhatsApp is not sent.",
+   signInNote:"Sign in with your merchant account to see online customer orders here.",
+   empty:"No online customer orders yet. Share your shop link or publish to the marketplace.",
+   st_new:"🆕 New",st_seen:"👀 Seen",st_confirmed:"✅ Confirmed",st_completed:"🏁 Completed",st_cancelled:"✕ Cancelled",
+   confirm:"Confirm",cancel:"Cancel",seen:"Mark seen",complete:"Complete",
+   waCustomer:"WhatsApp customer",viaMarket:"Marketplace",viaLink:"Shop link",
+   updated:"Order updated ✓",refresh:"↻ Refresh"},
+ fr:{saved:"✅ Commande enregistrée — la boutique la verra. Ouverture de WhatsApp…",
+   notSaved:"Ouverture de WhatsApp — appuyez sur Envoyer pour que la boutique reçoive votre commande.",
+   newOrders:"🔔 {n} nouvelle(s) commande(s) client — touchez pour voir",
+   title:"🛎️ Commandes clients (en ligne)",sub:"Commandes passées depuis votre lien boutique ou le Marché. Elles apparaissent ici même si le client n'a pas envoyé le message WhatsApp. Confirmez disponibilité et paiement avec le client — le paiement va directement à vous.",
+   setupNote:"⚠️ Les commandes en ligne demandent une petite mise à jour de la base par l'équipe Sama Biz (sama-biz-server-orders.sql). En attendant, les commandes arrivent sur WhatsApp uniquement — demandez aux clients d'appuyer sur Envoyer.",
+   publishNote:"Publiez votre boutique sur le Marché (Compte) et partagez un nouveau lien boutique pour que les commandes clients soient enregistrées ici, même sans envoi WhatsApp.",
+   signInNote:"Connectez-vous avec votre compte commerçant pour voir ici les commandes clients en ligne.",
+   empty:"Aucune commande client en ligne pour le moment. Partagez votre lien boutique ou publiez sur le Marché.",
+   st_new:"🆕 Nouvelle",st_seen:"👀 Vue",st_confirmed:"✅ Confirmée",st_completed:"🏁 Terminée",st_cancelled:"✕ Annulée",
+   confirm:"Confirmer",cancel:"Annuler",seen:"Marquer vue",complete:"Terminer",
+   waCustomer:"WhatsApp client",viaMarket:"Marché",viaLink:"Lien boutique",
+   updated:"Commande mise à jour ✓",refresh:"↻ Actualiser"},
+ wo:{saved:"✅ Commande bi enregistrer na — boutique bi dina ko gis. Ubbi WhatsApp…",
+   notSaved:"Ubbi WhatsApp — bësal Envoyer ngir boutique bi jot sa commande.",
+   newOrders:"🔔 {n} commande(s) client bu bees — bësal ngir xool",
+   title:"🛎️ Commandes clients (en ligne)",sub:"Commandes yu ñëw ci sa lien boutique walla Marché bi. Dinañu feeñ fii sax su client bi yónneewul message WhatsApp bi. Confirmer disponibilité ak paiement ak client bi — paiement bi dem na directement ci yaw.",
+   setupNote:"⚠️ Commandes en ligne yi soxla nañu beneen mise à jour bu ndaw ci base bi (sama-biz-server-orders.sql). Léegi commandes yi ñëw nañu ci WhatsApp rekk — laajal clients yi ñu bës Envoyer.",
+   publishNote:"Publier sa boutique ci Marché bi (Compte) te yónnee beneen lien boutique bu bees ngir commandes clients yi enregistrer fii, sax bu WhatsApp yónneewul.",
+   signInNote:"Connecteul ak sa compte commerçant ngir gis fii commandes clients en ligne yi.",
+   empty:"Amagul commande client en ligne. Yónnee sa lien boutique walla publier ci Marché bi.",
+   st_new:"🆕 Bu bees",st_seen:"👀 Gis nañu ko",st_confirmed:"✅ Confirmée",st_completed:"🏁 Jeex na",st_cancelled:"✕ Annulée",
+   confirm:"Confirmer",cancel:"Annuler",seen:"Marquer vue",complete:"Terminer",
+   waCustomer:"WhatsApp client",viaMarket:"Marché",viaLink:"Lien boutique",
+   updated:"Commande bi mise à jour na ✓",refresh:"↻ Actualiser"}
+};
+function soT(k){ var d=SO_I18N[state.lang]||SO_I18N.en; return d[k]||SO_I18N.en[k]||k; }
+var _so={status:"idle",orders:[],fetchedAt:0,busy:false,tableMissing:false,knownIds:null};
+var _soTokens={};
+function soToken(key){
+  var cur=_soTokens[key];
+  if(!cur||Date.now()-cur.at>600000){
+    cur={at:Date.now(),token:(window.crypto&&crypto.randomUUID)?crypto.randomUUID()
+      :"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){
+        var r=Math.random()*16|0,v=c==="x"?r:(r&0x3|0x8); return v.toString(16);})};
+    _soTokens[key]=cur;
+  }
+  return cur.token;
+}
+function soPlaceOrder(p){
+  var key=(p.businessId||p.shopWhatsapp||"")+":"+p.source;
+  var body={p_business_id:p.businessId||null,p_shop_whatsapp:p.shopWhatsapp||null,
+    p_source:p.source,p_customer_name:p.name,p_customer_phone:p.phone,
+    p_address_note:p.addr||null,p_currency_code:p.currency,
+    p_items:p.items,p_client_token:soToken(key)};
+  var req=sbFetch("/rest/v1/rpc/place_shop_order",{method:"POST",body:body});
+  var timeout=new Promise(function(_,reject){
+    setTimeout(function(){ reject(new Error("timeout")); },8000); });
+  return Promise.race([req,timeout]).then(function(rows){
+    /* Token kept 10 min: copy-then-WhatsApp or a double-tap is the
+       same order (server dedupes); a later reorder gets a new one. */
+    if(_soTokens[key]) _soTokens[key].at=Date.now();
+    return (rows&&rows[0])||null;
+  });
+}
+function soSendWithSave(payload,waUrl){
+  /* Open the tab inside the tap gesture so popup blockers and iOS
+     do not eat the WhatsApp handoff while the order saves. */
+  var win=null;
+  try{ win=window.open("","_blank");
+    if(win) win.document.write("<p style='font-family:sans-serif;padding:24px'>⏳ Sama Biz — enregistrement de la commande / saving your order…</p>");
+  }catch(e){}
+  toast(soT("saved").replace("✅ ","⏳ "));
+  soPlaceOrder(payload).then(function(){
+    toast(soT("saved"));
+  },function(){
+    toast(soT("notSaved"));
+  }).then(function(){
+    if(win&&!win.closed){ try{ win.location.href=waUrl; return; }catch(e){} }
+    window.location.href=waUrl;
+  });
+}
+function soNewCount(){
+  return _so.orders.filter(function(o){return o.status==="new";}).length;
+}
+function soBadgeHtml(){
+  var n=soNewCount();
+  return n?'<span class="navbadge" aria-label="'+n+'">'+(n>99?"99+":n)+"</span>":"";
+}
+function soIsTableMissing(e){
+  var m=String(e&&e.message||"").toLowerCase();
+  return e&&(e.status===404||m.indexOf("shop_orders")>=0||m.indexOf("schema cache")>=0);
+}
+function soLoad(force){
+  var sess=sbSession();
+  if(!sess||_so.busy) return Promise.resolve(false);
+  if(!force&&Date.now()-_so.fetchedAt<45000) return Promise.resolve(false);
+  _so.busy=true;
+  return sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/shop_orders?select=id,business_id,source,customer_name,customer_phone,address_note,currency_code,items,total_minor,status,created_at"+
+      "&owner_id=eq."+encodeURIComponent(s.user.id)+
+      "&order=created_at.desc&limit=50",{token:s.access_token});
+  }).then(function(rows){
+    _so.busy=false; _so.tableMissing=false; _so.fetchedAt=Date.now();
+    var orders=Array.isArray(rows)?rows:[];
+    var fresh=orders.filter(function(o){return o.status==="new";});
+    if(_so.knownIds){
+      var arrived=fresh.filter(function(o){return !_so.knownIds[o.id];});
+      if(arrived.length) toast(soT("newOrders").replace("{n}",arrived.length));
+    }
+    _so.knownIds={};
+    orders.forEach(function(o){ _so.knownIds[o.id]=1; });
+    var changed=JSON.stringify(orders.map(function(o){return o.id+o.status;}))!==
+                JSON.stringify(_so.orders.map(function(o){return o.id+o.status;}));
+    _so.orders=orders; _so.status="ok";
+    var ae=document.activeElement;
+    var typing=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName||"");
+    if(changed&&!typing&&!ui.shop&&!ui.market&&!ui.landing) render();
+    return true;
+  }).catch(function(e){
+    _so.busy=false; _so.fetchedAt=Date.now();
+    if(soIsTableMissing(e)) _so.tableMissing=true;
+    return false;
+  });
+}
+function soSetStatus(id,status){
+  var sess=sbSession(); if(!sess) return;
+  sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/shop_orders?id=eq."+encodeURIComponent(id),
+      {method:"PATCH",token:s.access_token,prefer:"return=minimal",
+       body:{status:status}});
+  }).then(function(){
+    toast(soT("updated")); _so.fetchedAt=0; soLoad(true);
+  }).catch(function(e){ toast(e.message||"Error"); });
+}
+function soOrderCardHtml(o){
+  var items=Array.isArray(o.items)?o.items:[];
+  var when=o.created_at?fmtDate(new Date(o.created_at).getTime()):"";
+  var h='<div class="card mt"><div class="row between wrapflex"><b style="color:var(--navy)">'+
+    esc(o.customer_name)+'</b><span class="pill '+(o.status==="new"?"amber":o.status==="cancelled"?"red":"green")+'">'+
+    esc(soT("st_"+o.status))+"</span></div>"+
+    '<p class="small" style="margin:4px 0">'+esc(when)+" · "+
+    esc(o.source==="marketplace"?soT("viaMarket"):soT("viaLink"))+" · 📱 "+esc(o.customer_phone)+
+    (o.address_note?"<br>📍 "+esc(o.address_note):"")+"</p>"+
+    '<div class="list">'+items.map(function(it){
+      return '<div class="oline"><span class="grow"><b style="color:var(--navy)">'+
+        esc(it.qty)+" × "+esc(it.name)+"</b>"+
+        (it.variant?"<br><span class=\"small\">"+esc(it.variant)+"</span>":"")+
+        (it.condition?"<br><span class=\"small\">"+esc(it.condition)+"</span>":"")+
+        '</span><b style="color:var(--navy)">'+
+        fmtCur((it.unit_price_minor||0)*(it.qty||1),o.currency_code)+"</b></div>";
+    }).join("")+"</div>"+
+    '<div class="totbox mt"><div class="row between grand" style="border:0;margin:0;padding:0"><span>'+
+    esc(shopT("total"))+"</span><span>"+fmtCur(o.total_minor,o.currency_code)+"</span></div></div>"+
+    '<div class="row wrapflex mt8">'+
+    '<a class="btn wa grow" target="_blank" rel="noopener" href="'+
+      waLink(o.customer_phone,"Hello "+o.customer_name+", thank you for your order ("+
+        fmtCur(o.total_minor,o.currency_code)+"). I confirm availability, payment and delivery.")+
+      '">'+icon("wa")+esc(soT("waCustomer"))+"</a>";
+  if(o.status==="new")
+    h+='<button class="btn grow" onclick="soSetStatus(\''+o.id+'\',\'seen\')">'+esc(soT("seen"))+"</button>";
+  if(o.status==="new"||o.status==="seen")
+    h+='<button class="btn primary grow" onclick="soSetStatus(\''+o.id+'\',\'confirmed\')">'+esc(soT("confirm"))+"</button>"+
+       '<button class="btn grow" onclick="soSetStatus(\''+o.id+'\',\'cancelled\')">'+esc(soT("cancel"))+"</button>";
+  if(o.status==="confirmed")
+    h+='<button class="btn primary grow" onclick="soSetStatus(\''+o.id+'\',\'completed\')">'+esc(soT("complete"))+"</button>"+
+       '<button class="btn grow" onclick="soSetStatus(\''+o.id+'\',\'cancelled\')">'+esc(soT("cancel"))+"</button>";
+  return h+"</div></div>";
+}
+function soSectionHtml(){
+  if(!state.biz||state.biz.demo) return "";
+  var sess=sbSession();
+  var h='<div class="secttl"><h2>'+esc(soT("title"))+soBadgeHtml()+'</h2>'+
+    (sess?'<button class="btn ghost sm" onclick="_so.fetchedAt=0;soLoad(true)">'+esc(soT("refresh"))+"</button>":"")+"</div>"+
+    '<p class="small" style="margin:0">'+esc(soT("sub"))+"</p>";
+  if(!sess) return h+'<p class="notice mt">ℹ️ '+esc(soT("signInNote"))+"</p>";
+  if(_so.tableMissing) return h+'<p class="notice amber mt">'+esc(soT("setupNote"))+"</p>";
+  var cloud=state.cloud||{};
+  if(!(cloud.published&&cloud.businessId))
+    h+='<p class="notice mt">ℹ️ '+esc(soT("publishNote"))+"</p>";
+  if(!_so.orders.length)
+    return h+'<p class="notice mt">ℹ️ '+esc(soT("empty"))+"</p>";
+  return h+_so.orders.map(soOrderCardHtml).join("");
+}
+function soDashAlertHtml(){
+  var n=soNewCount();
+  if(!n||!state.biz||state.biz.demo) return "";
+  return '<div class="notice amber mt" role="alert">🔔 <b>'+
+    esc(soT("newOrders").replace("{n}",n))+'</b> '+
+    '<button class="btn sm primary" onclick="go(\'orders\')">'+esc(t("orders"))+"</button></div>";
+}
+function soStartPolling(){
+  if(_so.polling) return; _so.polling=true;
+  setInterval(function(){
+    if(document.visibilityState==="visible") soLoad(false);
+  },60000);
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible") soLoad(false);
+  });
+}
+
 /* ---- customer marketplace: enter as a customer, shop across shops ----
    Amazon-style entry for customers (not business owners): search,
    category + country filters, product detail, cart grouped by shop,
@@ -6795,15 +7033,30 @@ function mkOrderText(shopId){
   lines.push(mkT("confirmAsk"));
   return lines.join("\n");
 }
+function mkOrderPayload(shopId){
+  var g=mkCartGroups().filter(function(x){return x.shop.id===shopId;})[0];
+  if(!g||!g.shop.real) return null;
+  return {businessId:g.shop.bizId||null,shopWhatsapp:g.shop.wa||"",
+    source:"marketplace",name:_mk.form.name,phone:_mk.form.phone,
+    addr:_mk.form.addr,currency:g.shop.cur,
+    items:g.lines.map(function(l){return {product_id:l.item.rid||null,
+      name:l.item.n,qty:l.qty,unit_price_minor:l.item.pr,
+      variant:variantText(l.sel,state.lang),condition:condText(l.item,state.lang)};})};
+}
 function mkSendOrder(shopId){
   if(!mkValidateForm()) return;
   var shop=mkShopById(shopId);
-  sbAnimCelebrate(); toast(mkT("openingWa"));
-  window.open(waLink(shop&&shop.real?(shop.wa||""):"",mkOrderText(shopId)),"_blank","noopener");
+  sbAnimCelebrate();
+  var payload=mkOrderPayload(shopId);
+  if(!payload){ toast(mkT("openingWa"));
+    window.open(waLink("",""+mkOrderText(shopId)),"_blank","noopener"); return; }
+  soSendWithSave(payload,waLink(shop.wa||"",mkOrderText(shopId)));
 }
 function mkCopyOrder(shopId){
   if(!mkValidateForm()) return;
   sbAnimCelebrate(); copyText(mkOrderText(shopId),mkT("copied"));
+  var payload=mkOrderPayload(shopId);
+  if(payload) soPlaceOrder(payload);
 }
 function mkShopCardsHtml(shops){
   return '<div class="mkshopgrid">'+shops.map(function(s){
@@ -6995,6 +7248,7 @@ var PAY_METHODS=[["cash","cash"],["mobile","mobileMoney"],["bank","bank"],["othe
    first, SN Wave/Orange Money first. All stay selectable. */
 function mmProviders(){ return activeCountry().providers; }
 function viewOrders(){
+  if(typeof soLoad==="function") soLoad(false);
   return '<div class="row between wrapflex"><div><h1>'+t("orders")+'</h1><p class="small">'+t("everyOrder")+'</p></div>'+
     '<button class="btn primary" data-tour="new-sale" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button></div>"+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
@@ -7002,7 +7256,8 @@ function viewOrders(){
     '<div class="chips mt8">'+[["all",t("all")],["unpaid","🔴 "+t("unpaid")],["partial","🟠 "+t("partial")],["paid","🟢 "+t("paid")],
       ["pending",t("pending")],["completed",t("completed")],["cancelled",t("cancelled")]].map(function(c){
       return '<button class="chip'+(ui.ordFilter===c[0]?" on":"")+'" onclick="ui.ordFilter=\''+c[0]+'\';render()">'+c[1]+"</button>";}).join("")+"</div>"+
-    '<div id="olist" class="mt">'+orderListHtml()+"</div>";
+    '<div id="olist" class="mt">'+orderListHtml()+"</div>"+
+    (typeof soSectionHtml==="function"?soSectionHtml():"");
 }
 function orderListHtml(){
   var q=ui.ordQ.toLowerCase();
@@ -13768,7 +14023,8 @@ document.addEventListener("click",function(ev){
 sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 render();
 if(sbSession()) setTimeout(function(){ sbSyncPull(); },800);
+if(typeof soStartPolling==="function"){ soStartPolling(); if(sbSession()) setTimeout(function(){ soLoad(true); },1200); }
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload51')){sessionStorage.setItem('sbSwReload51','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=51').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload52')){sessionStorage.setItem('sbSwReload52','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=52').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
