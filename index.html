@@ -2928,6 +2928,7 @@ function go(view){
   ui.view=view; ui.landing=null; ui.shop=null; ui.market=null; ui.track=null; ui.verify=null;
   if(location.hash.indexOf("#p=")===0||location.hash.indexOf("#s=")===0||location.hash.indexOf("#r=")===0||location.hash.indexOf("#track=")===0||location.hash==="#market"||location.hash==="#admin"||location.hash==="#founder"){ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} }
   closeModal(); render(); window.scrollTo(0,0);
+  if(typeof fastOnNavigate==="function") fastOnNavigate(view);
 }
 function exitLanding(){ go("home"); }
 function render(){
@@ -3217,7 +3218,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v57";
+var SB_VERSION="v58";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -5511,6 +5512,7 @@ function sbSaveSession(data){
 }
 function sbClearSession(){ try{ localStorage.removeItem(SB_LS); }catch(e){} }
 function sbResetAccountCaches(){
+  if(typeof fastResetAccount==="function") fastResetAccount();
   if(typeof _sync!=="undefined"){ if(_sync.timer)clearTimeout(_sync.timer);
     _sync.timer=null; _sync.busy=false; _sync.lastError=""; }
   if(typeof _so!=="undefined"){ _so.orders=[]; _so.fetchedAt=0;
@@ -5671,6 +5673,7 @@ function sbCreds(){
 }
 function sbAfterAuth(sess){
   sbBindAccount(sess);
+  if(typeof fastStart==="function") fastStart();
   return sbUpsertProfile(sess).catch(function(){ return null; })
   .then(function(){ return sbSyncPull(); })
   .then(function(){ if(typeof grAfterAuth==="function") grAfterAuth(); })
@@ -6025,7 +6028,7 @@ function sbPublish(){
    to loading the published business+products on a fresh device and
    say so honestly in the UI. Demo shops never sync. */
 var SYNC_LS="samaBiz.sync.v1";
-var _sync={busy:false,timer:null,tableMissing:false,lastError:""};
+var _sync={busy:false,timer:null,tableMissing:false,lastError:"",queueSince:0,pullBusy:false,checkBusy:false,lastCheckAt:0,thumbCache:{}};
 function sbSyncMetaKey(){ return SYNC_LS+"."+(_activeOwnerId||"guest"); }
 function sbSyncMeta(){ try{ return JSON.parse(localStorage.getItem(sbSyncMetaKey())||"{}")||{}; }catch(e){ return {}; } }
 function sbSyncMetaSave(m){ try{ localStorage.setItem(sbSyncMetaKey(),JSON.stringify(m)); }catch(e){} }
@@ -6051,8 +6054,11 @@ function sbQueueSync(){
   var sess=sbSyncEligible(); if(!sess) return;
   var m=sbSyncMeta(); m.ownerId=sess.user.id; m.dirty=true; m.dirtyAt=state._syncAt||Date.now();
   sbSyncMetaSave(m);
+  if(!_sync.queueSince) _sync.queueSince=Date.now();
   if(_sync.timer) clearTimeout(_sync.timer);
-  _sync.timer=setTimeout(function(){ sbSyncPush(); },2500);
+  /* v58: push after 700ms quiet, never wait more than ~2s total. */
+  var wait=Math.max(0,Math.min(700,2000-(Date.now()-_sync.queueSince)));
+  _sync.timer=setTimeout(function(){ _sync.queueSince=0; sbSyncPush(); },wait);
 }
 function sbSyncClone(){
   var c=JSON.parse(JSON.stringify(state));
@@ -6067,14 +6073,17 @@ function sbSyncShrink(c){
   function shrink(obj,key,maxDim){
     var v=obj&&obj[key];
     if(typeof v==="string"&&v.indexOf("data:image/")===0&&v.length>60000){
-      jobs.push(sbThumbData(v,maxDim,0.7).then(function(t){ obj[key]=t||""; }));
+      var ck=v.length+":"+v.slice(0,64)+":"+v.slice(-64)+":"+maxDim;
+      if(_sync.thumbCache[ck]!=null){ obj[key]=_sync.thumbCache[ck]; return; }
+      jobs.push(sbThumbData(v,maxDim,0.7).then(function(t){
+        _sync.thumbCache[ck]=t||""; obj[key]=t||""; }));
     }
   }
   (c.products||[]).forEach(function(pr){ shrink(pr,"photo",480); });
   if(c.biz) shrink(c.biz,"logo",256);
   return Promise.all(jobs).then(function(){
-    var json=JSON.stringify(c);
-    if(json.length>3500000){ /* hard cap: drop product photos, keep data */
+    var est=0; (c.products||[]).forEach(function(pr){ est+=(pr.photo||"").length; });
+    if(est>3000000){ /* hard cap: drop product photos, keep data */
       (c.products||[]).forEach(function(pr){ if(pr.photo&&pr.photo.length>20000) pr.photo=""; });
     }
     return c;
@@ -6136,11 +6145,21 @@ function sbSyncApply(data){
   _syncApplying=false;
   return true;
 }
-function sbSyncPull(manual){
+function sbSyncPull(manual,background){
   var sess=sbSession();
-  if(!sess) return Promise.resolve(false);
+  if(!sess||_sync.pullBusy) return Promise.resolve(false);
+  if(background){
+    var ae=document.activeElement;
+    if((ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName||""))||
+       ($("modal")&&$("modal").innerHTML)) return Promise.resolve(false);
+    var mm=sbSyncMeta(); if(mm.dirty||_sync.busy) return Promise.resolve(false);
+  }
+  _sync.pullBusy=true;
+  var donePull=function(v){ _sync.pullBusy=false; return v; };
   sbBindAccount(sess); /* never pull into another account's slot */
   return sbEnsureSession().then(function(s){
+    if(s.user.id!==sess.user.id||_activeOwnerId!==s.user.id)
+      throw new Error(sbT("sessionExpired"));
     return sbFetch("/rest/v1/merchant_sync?select=data,updated_at&owner_id=eq."+
       encodeURIComponent(s.user.id)+"&limit=1",{token:s.access_token});
   }).then(function(rows){
@@ -6154,7 +6173,7 @@ function sbSyncPull(manual){
     if(sbSchemaOf(row.data)>SB_SCHEMA){
       var ms=sbSyncMeta(); ms.seenSchemaVersion=sbSchemaOf(row.data);
       ms.dirty=false; sbSyncMetaSave(ms);
-      sbSchemaNotice(); render(); return false; /* never apply, never push over */
+      if(!background){ sbSchemaNotice(); render(); } return false; /* never apply, never push over */
     }
     var cloudAt=row.data._syncAt||Date.parse(row.updated_at)||0;
     var localAt=state._syncAt||0;
@@ -6165,13 +6184,14 @@ function sbSyncPull(manual){
        (state.orders||[]).length&&(row.data.orders||[]).length){
       _sync.lastError="conflict";
       if(manual) toast(sbT("syncConflict"));
-      render(); return false;
+      if(!background) render(); return false;
     }
     if(!localReal||cloudAt>localAt||(firstLink&&!(state.orders||[]).length)){
       if(sbSyncApply(row.data)){
         var m2=sbSyncMeta(); m2.ownerId=sess.user.id; m2.dirty=false;
         m2.lastSyncAt=Date.now(); sbSyncMetaSave(m2);
-        ui.view="home"; render(); toast(sbT("syncLoaded"));
+        if(!background){ ui.view="home"; toast(sbT("syncLoaded")); }
+        render();
         if(typeof sbMaybeSyncPlan==="function") sbMaybeSyncPlan(true);
         return true;
       }
@@ -6180,7 +6200,8 @@ function sbSyncPull(manual){
     if(localAt>cloudAt){ var m3=sbSyncMeta(); m3.dirty=true; sbSyncMetaSave(m3); return sbSyncPush(true); }
     var m4=sbSyncMeta(); m4.ownerId=sess.user.id; m4.dirty=false; m4.lastSyncAt=Date.now(); sbSyncMetaSave(m4);
     return true;
-  }).catch(function(e){
+  }).then(donePull,function(e){
+    _sync.pullBusy=false;
     if(sbSyncIsTableMissing(e)){
       _sync.tableMissing=true;
       return sbSyncFallbackLoad(sess);
@@ -6188,6 +6209,28 @@ function sbSyncPull(manual){
     _sync.lastError=e.message||"";
     return false;
   });
+}
+/* v58: lightweight shop-sync check — one tiny row (updated_at only),
+   full pull only when another device actually saved something newer.
+   merchant_sync is deliberately NOT on Realtime: its row carries the
+   whole shop JSON, so a realtime echo would ship megabytes. */
+function sbSyncCheck(){
+  var sess=sbSyncEligible();
+  if(!sess||_sync.checkBusy||_sync.pullBusy||_sync.busy) return Promise.resolve(false);
+  var m=sbSyncMeta(); if(m.dirty) return Promise.resolve(false);
+  if(Date.now()-_sync.lastCheckAt<4000) return Promise.resolve(false);
+  _sync.checkBusy=true; _sync.lastCheckAt=Date.now();
+  return sbEnsureSession().then(function(s){
+    if(s.user.id!==sess.user.id||_activeOwnerId!==s.user.id) return [];
+    return sbFetch("/rest/v1/merchant_sync?select=updated_at,sync_at:data->>_syncAt"+
+      "&owner_id=eq."+encodeURIComponent(s.user.id)+"&limit=1",{token:s.access_token});
+  }).then(function(rows){
+    _sync.checkBusy=false;
+    var row=rows&&rows[0]; if(!row) return false;
+    var cloudAt=parseInt(row.sync_at,10)||Date.parse(row.updated_at)||0;
+    if(cloudAt>(state._syncAt||0)+500) return sbSyncPull(false,true);
+    return false;
+  }).catch(function(){ _sync.checkBusy=false; return false; });
 }
 /* Pre-SQL fallback: a fresh device signing in gets the published
    shop + products from the existing tables (customers/orders are
@@ -6443,9 +6486,11 @@ function sbCatOf(product,biz){
 }
 var SB_CAT_ICON={electronics:"bizElectronics",accessories:"headphones",clothing:"bizClothing",beauty:"bizBeauty",other:"bag"};
 function sbLoadMarket(force){
-  if(_mkReal.status==="loading") return;
-  if(!force&&_mkReal.status==="ok"&&Date.now()-_mkReal.fetchedAt<60000) return;
-  _mkReal.status="loading";
+  if(_mkReal.status==="loading"||_mkReal.refreshing) return;
+  if(_mkReal.status==="idle"&&typeof fastMarketCacheLoad==="function")
+    fastMarketCacheLoad();
+  if(!force&&_mkReal.status==="ok"&&Date.now()-_mkReal.fetchedAt<30000) return;
+  if(_mkReal.shops.length) _mkReal.refreshing=true; else _mkReal.status="loading";
   var bizBase="/rest/v1/businesses?select=id,name,slug,category,phone,whatsapp,address,description,logo_url,currency_code,locale,updated_at";
   var bizTail="&is_public=eq.true&status=eq.active&order=updated_at.desc&limit=100";
   /* contact switches exist after sama-biz-messaging.sql; fall back
@@ -6461,6 +6506,7 @@ function sbLoadMarket(force){
     sbFetch(prodQ(2)).catch(function(){ return sbFetch(prodQ(1)); })
       .catch(function(){ return sbFetch(prodQ(0)); })
   ]).then(function(res){
+    _mkReal.refreshing=false;
     var businesses=res[0]||[],products=res[1]||[];
     var byBiz={};
     products.forEach(function(p){ (byBiz[p.business_id]=byBiz[p.business_id]||[]).push(p); });
@@ -6491,10 +6537,15 @@ function sbLoadMarket(force){
               d:{en:String(p.description||"").slice(0,400),fr:String(p.description||"").slice(0,400)}};
           }).filter(function(it){return it.n;})};
       }).filter(function(s){return s.items.length>0;});
+    var sig=_mkReal.shops.map(function(sh){return sh.bizId+":"+
+      sh.items.map(function(it){return it.rid+it.pr+"/"+it.stock;}).join(",");}).join("|");
+    var changed=sig!==_mkReal.sig; _mkReal.sig=sig;
     _mkReal.status="ok"; _mkReal.error=""; _mkReal.fetchedAt=Date.now();
-    if(ui.market) render();
+    if(typeof fastMarketCacheSave==="function") fastMarketCacheSave();
+    if(ui.market&&(changed||force)) render();
   }).catch(function(e){
-    _mkReal.status="error"; _mkReal.error=e.message||"";
+    _mkReal.refreshing=false;
+    if(!_mkReal.shops.length){ _mkReal.status="error"; _mkReal.error=e.message||""; }
     if(ui.market) render();
   });
 }
@@ -6649,7 +6700,7 @@ function soNewCount(){
 }
 function soBadgeHtml(){
   var n=soNewCount();
-  return n?'<span class="navbadge" aria-label="'+n+'">'+(n>99?"99+":n)+"</span>":"";
+  return n?'<span class="navbadge" data-fast-badge="orders" aria-label="'+n+'">'+(n>99?"99+":n)+"</span>":"";
 }
 function soIsTableMissing(e){
   var m=String(e&&e.message||"").toLowerCase();
@@ -6658,12 +6709,12 @@ function soIsTableMissing(e){
 function soLoad(force){
   var sess=sbSession();
   if(!sess||_so.busy) return Promise.resolve(false);
-  if(!force&&Date.now()-_so.fetchedAt<45000) return Promise.resolve(false);
+  if(!force&&Date.now()-_so.fetchedAt<4000) return Promise.resolve(false);
   _so.busy=true;
   return sbEnsureSession().then(function(s){
     return sbFetch("/rest/v1/shop_orders?select=id,business_id,source,customer_name,customer_phone,address_note,currency_code,items,total_minor,status,created_at"+
       "&owner_id=eq."+encodeURIComponent(s.user.id)+
-      "&order=created_at.desc&limit=50",{token:s.access_token});
+      "&order=created_at.desc&limit=30",{token:s.access_token});
   }).then(function(rows){
     _so.busy=false; _so.tableMissing=false; _so.fetchedAt=Date.now();
     var orders=Array.isArray(rows)?rows:[];
@@ -6677,9 +6728,13 @@ function soLoad(force){
     var changed=JSON.stringify(orders.map(function(o){return o.id+o.status;}))!==
                 JSON.stringify(_so.orders.map(function(o){return o.id+o.status;}));
     _so.orders=orders; _so.status="ok";
+    if(typeof fastCacheSave==="function") fastCacheSave();
     var ae=document.activeElement;
     var typing=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName||"");
-    if(changed&&!typing&&!ui.shop&&!ui.market&&!ui.landing) render();
+    if(changed&&!typing&&!ui.shop&&!ui.market&&!ui.landing){
+      if(ui.view==="orders"||ui.view==="home") render();
+      else if(typeof fastBadgePaint==="function") fastBadgePaint();
+    }
     return true;
   }).catch(function(e){
     _so.busy=false; _so.fetchedAt=Date.now();
@@ -6689,13 +6744,19 @@ function soLoad(force){
 }
 function soSetStatus(id,status){
   var sess=sbSession(); if(!sess) return;
+  var row=_so.orders.filter(function(o){return o.id===id;})[0];
+  var prev=row?row.status:null;
+  if(row){ row.status=status; render();
+    if(typeof fastCacheSave==="function") fastCacheSave(); }
   sbEnsureSession().then(function(s){
     return sbFetch("/rest/v1/shop_orders?id=eq."+encodeURIComponent(id),
       {method:"PATCH",token:s.access_token,prefer:"return=minimal",
        body:{status:status}});
   }).then(function(){
     toast(soT("updated")); _so.fetchedAt=0; soLoad(true);
-  }).catch(function(e){ toast(e.message||"Error"); });
+  }).catch(function(e){
+    if(row&&prev){ row.status=prev; render(); }
+    toast(e.message||"Error"); });
 }
 function soOrderCardHtml(o){
   var items=Array.isArray(o.items)?o.items:[];
@@ -6753,15 +6814,7 @@ function soDashAlertHtml(){
     esc(soT("newOrders").replace("{n}",n))+'</b> '+
     '<button class="btn sm primary" onclick="go(\'orders\')">'+esc(t("orders"))+"</button></div>";
 }
-function soStartPolling(){
-  if(_so.polling) return; _so.polling=true;
-  setInterval(function(){
-    if(document.visibilityState==="visible") soLoad(false);
-  },60000);
-  document.addEventListener("visibilitychange",function(){
-    if(document.visibilityState==="visible") soLoad(false);
-  });
-}
+function soStartPolling(){ if(typeof fastStart==="function") fastStart(); }
 
 /* ---- messaging (v55): customer <-> merchant in-app text chat ----
    Merchant controls three channels (in-app / WhatsApp / email) in
@@ -6855,7 +6908,8 @@ var MSG_I18N={
 function msgT(k){ var d=MSG_I18N[state.lang]||MSG_I18N.en;
   return d[k]!=null?d[k]:(MSG_I18N.en[k]||k); }
 var _msg={status:"idle",convs:[],msgs:{},blocks:{},openId:null,busy:false,
-  fetchedAt:0,tableMissing:false,knownUnread:null,pending:null};
+  fetchedAt:0,tableMissing:false,knownUnread:null,pending:null,
+  blocksAt:0,threadBusy:{},threadAt:{}};
 function msgMe(){ var s=sbSession(); return s?s.user.id:""; }
 function msgIsUnread(c){
   var me=msgMe(); if(!me||!c.last_sender_id||c.last_sender_id===me) return false;
@@ -6865,7 +6919,7 @@ function msgIsUnread(c){
 function msgUnreadCount(){ return _msg.convs.filter(msgIsUnread).length; }
 function msgBadgeHtml(){
   var n=msgUnreadCount();
-  return n?'<span class="navbadge" aria-label="'+n+'">'+(n>99?"99+":n)+"</span>":"";
+  return n?'<span class="navbadge" data-fast-badge="messages" aria-label="'+n+'">'+(n>99?"99+":n)+"</span>":"";
 }
 function msgOtherId(c){ return c.customer_id===msgMe()?c.owner_id:c.customer_id; }
 function msgTitle(c){ return c.customer_id===msgMe()?c.shop_name:c.customer_name; }
@@ -6886,24 +6940,27 @@ function msgErr(e){
 function msgLoad(force){
   var sess=sbSession();
   if(!sess||_msg.busy) return Promise.resolve(false);
-  if(!force&&Date.now()-_msg.fetchedAt<45000) return Promise.resolve(false);
+  if(!force&&Date.now()-_msg.fetchedAt<3000) return Promise.resolve(false);
   _msg.busy=true;
   var uid=sess.user.id;
+  var needBlocks=force||Date.now()-_msg.blocksAt>300000;
   return sbEnsureSession().then(function(s){
+    if(s.user.id!==uid||_activeOwnerId!==uid) throw new Error(sbT("sessionExpired"));
     return Promise.all([
       sbFetch("/rest/v1/conversations?select=id,business_id,owner_id,customer_id,"+
         "customer_name,shop_name,product_id,product_name,product_price_minor,"+
-        "currency_code,last_message_at,last_sender_id,customer_read_at,owner_read_at,created_at"+
+        "currency_code,last_message_at,last_sender_id,customer_read_at,owner_read_at"+
         "&or=(customer_id.eq."+encodeURIComponent(uid)+",owner_id.eq."+encodeURIComponent(uid)+")"+
-        "&order=last_message_at.desc&limit=50",{token:s.access_token}),
-      sbFetch("/rest/v1/message_blocks?select=blocked_id&blocker_id=eq."+
-        encodeURIComponent(uid),{token:s.access_token}).catch(function(){return [];})
+        "&order=last_message_at.desc&limit=30",{token:s.access_token}),
+      needBlocks?sbFetch("/rest/v1/message_blocks?select=blocked_id&blocker_id=eq."+
+        encodeURIComponent(uid),{token:s.access_token}).catch(function(){return null;})
+        :Promise.resolve(null)
     ]);
   }).then(function(res){
     _msg.busy=false; _msg.tableMissing=false; _msg.fetchedAt=Date.now();
     var convs=Array.isArray(res[0])?res[0]:[];
-    _msg.blocks={};
-    (Array.isArray(res[1])?res[1]:[]).forEach(function(b){ _msg.blocks[b.blocked_id]=1; });
+    if(Array.isArray(res[1])){ _msg.blocks={}; _msg.blocksAt=Date.now();
+      res[1].forEach(function(b){ _msg.blocks[b.blocked_id]=1; }); }
     var unread=convs.filter(msgIsUnread);
     if(_msg.knownUnread){
       var arrived=unread.filter(function(c){ return !_msg.knownUnread[c.id]&&c.id!==_msg.openId; });
@@ -6914,10 +6971,15 @@ function msgLoad(force){
     var changed=JSON.stringify(convs.map(function(c){return c.id+c.last_message_at;}))!==
                 JSON.stringify(_msg.convs.map(function(c){return c.id+c.last_message_at;}));
     _msg.convs=convs; _msg.status="ok";
+    if(typeof fastCacheSave==="function") fastCacheSave();
     var ae=document.activeElement;
     var typing=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName||"");
-    if(_msg.openId) return msgLoadThread(_msg.openId,true).then(function(){ return true; });
-    if(changed&&!typing&&!ui.shop&&!ui.market&&!ui.landing) render();
+    if(_msg.openId&&ui.view==="messages")
+      return msgLoadThread(_msg.openId,true).then(function(){ return true; });
+    if(changed&&!ui.shop&&!ui.market&&!ui.landing){
+      if(ui.view==="messages"&&!typing) render();
+      else if(typeof fastBadgePaint==="function") fastBadgePaint();
+    }
     return true;
   }).catch(function(e){
     _msg.busy=false; _msg.fetchedAt=Date.now();
@@ -6961,19 +7023,37 @@ function msgScrollBottom(){
   },60);
 }
 function msgLoadThread(id,silent){
-  var sess=sbSession(); if(!sess) return Promise.resolve(false);
+  var sess=sbSession(); if(!sess||_msg.threadBusy[id]) return Promise.resolve(false);
+  _msg.threadBusy[id]=true;
+  var have=(_msg.msgs[id]||[]).filter(function(m){
+    return String(m.id).indexOf("tmp-")!==0; });
+  var lastAt=have.length?have[have.length-1].created_at:null;
+  /* Incremental: only messages after the newest one on screen (2 min
+     overlap, merge dedupes). First open: latest 100, not oldest 200. */
+  var q="/rest/v1/messages?select=id,conversation_id,sender_id,body,created_at"+
+    "&conversation_id=eq."+encodeURIComponent(id);
+  if(lastAt){
+    var since=new Date(Date.parse(lastAt)-120000).toISOString();
+    q+="&created_at=gte."+encodeURIComponent(since)+
+       "&order=created_at.asc&limit=50";
+  }else q+="&order=created_at.desc&limit=100";
   return sbEnsureSession().then(function(s){
-    return sbFetch("/rest/v1/messages?select=id,conversation_id,sender_id,body,created_at"+
-      "&conversation_id=eq."+encodeURIComponent(id)+
-      "&order=created_at.asc&limit=200",{token:s.access_token});
+    if(_activeOwnerId!==s.user.id) throw new Error(sbT("sessionExpired"));
+    return sbFetch(q,{token:s.access_token});
   }).then(function(rows){
+    _msg.threadBusy[id]=false; _msg.threadAt[id]=Date.now();
     var before=JSON.stringify((_msg.msgs[id]||[]).map(function(m){return m.id;}));
     _msg.msgs[id]=msgMergeMsgs(id,Array.isArray(rows)?rows:[]);
     var changed=JSON.stringify(_msg.msgs[id].map(function(m){return m.id;}))!==before;
-    if(changed&&ui.view==="messages"&&_msg.openId===id){ msgRenderKeepDraft(); msgScrollBottom(); }
-    if(changed) msgMarkRead(id);
+    if(changed&&ui.view==="messages"&&_msg.openId===id){
+      msgRenderKeepDraft(); msgScrollBottom(); }
+    if(changed){
+      var c=_msg.convs.filter(function(x){return x.id===id;})[0];
+      if(c&&msgIsUnread(c)) msgMarkRead(id);
+      if(typeof fastCacheSave==="function") fastCacheSave();
+    }
     return true;
-  }).catch(function(){ return false; });
+  }).catch(function(){ _msg.threadBusy[id]=false; return false; });
 }
 function msgMarkRead(id){
   var sess=sbSession(); if(!sess) return;
@@ -6986,21 +7066,7 @@ function msgMarkRead(id){
            else c.owner_read_at=new Date().toISOString(); }
   }).catch(function(){});
 }
-function msgStartPolling(){
-  if(_msg.polling) return; _msg.polling=true;
-  var tick=0;
-  setInterval(function(){
-    if(document.visibilityState!=="visible") return;
-    tick++;
-    if(_msg.openId&&ui.view==="messages") msgLoadThread(_msg.openId,true);
-    if(tick%4===0) msgLoad(false);
-  },15000);
-  document.addEventListener("visibilitychange",function(){
-    if(document.visibilityState!=="visible") return;
-    msgLoad(false);
-    if(_msg.openId&&ui.view==="messages") msgLoadThread(_msg.openId,true);
-  });
-}
+function msgStartPolling(){ if(typeof fastStart==="function") fastStart(); }
 /* Contact buttons on a product/shop: in-app first, then the channels
    the merchant switched on. o={bizId,productId,shopName,productName,
    wa,waText,email,inapp} — wa/email only passed when merchant shows them. */
@@ -7066,7 +7132,7 @@ function msgOpen(id){
   closeModal(); render(); window.scrollTo(0,0);
   msgLoadThread(id).then(function(){ msgMarkRead(id); msgScrollBottom(); });
 }
-function msgBack(){ _msg.openId=null; _msg.fetchedAt=0; msgLoad(true); render(); }
+function msgBack(){ _msg.openId=null; render(); msgLoad(false); }
 function viewMessages(){
   var sess=sbSession();
   if(!sess){
@@ -7148,6 +7214,11 @@ function msgSend(){
   var mine={id:tmpId,conversation_id:id,sender_id:msgMe(),body:body,
             created_at:new Date().toISOString()};
   _msg.msgs[id]=(_msg.msgs[id]||[]).concat([mine]);
+  var conv=_msg.convs.filter(function(x){return x.id===id;})[0];
+  if(conv){ conv.last_message_at=mine.created_at; conv.last_sender_id=msgMe();
+    if(conv.customer_id===msgMe()) conv.customer_read_at=mine.created_at;
+    else conv.owner_read_at=mine.created_at; }
+  if(typeof fastCacheSave==="function") fastCacheSave();
   render(); msgScrollBottom(); /* own reply visible instantly, compose cleared */
   sbEnsureSession().then(function(s){
     return sbFetch("/rest/v1/rpc/send_message",{method:"POST",token:s.access_token,
@@ -7161,6 +7232,8 @@ function msgSend(){
       _msg.msgs[id]=msgMergeMsgs(id,[]);
     }
     if(ui.view==="messages"&&_msg.openId===id){ msgRenderKeepDraft(); msgScrollBottom(); }
+    if(typeof fastCacheSave==="function") fastCacheSave();
+    if(row&&row.message_id) return true; /* realtime/poll brings the rest */
     _msg.fetchedAt=0;
     return msgLoadThread(id,true);
   }).catch(function(e){
@@ -14787,12 +14860,289 @@ document.addEventListener("click",function(ev){
   },40);
 },true);
 
+
+/* ---- v58 fast sync: realtime + visible-only fast polling ----
+   Why messages could take minutes: inbox poll was 60s with a 45s
+   fetch throttle, orders 60s, shop pull only on sign-in, and every
+   refresh re-rendered the whole app. Now:
+   - Supabase Realtime (native WebSocket, Phoenix protocol, user JWT
+     so RLS still decides what this account may see) for messages,
+     shop_orders and conversations (conversations joins once
+     sama-biz-realtime.sql is run; until then that one channel errors
+     and polling covers it — the other channels keep working).
+   - Visible-only polling fallback: open thread 3s, inbox 5s,
+     orders 8s, tiny shop-sync check 8s. Nothing polls while hidden;
+     returning to the app refreshes everything at once.
+   - Per-owner local cache so badges/inbox/orders paint instantly on
+     open; cleared on account switch (v56 isolation preserved).
+   - Badge-only DOM updates instead of full renders off-screen. */
+var _fast={started:false,ws:null,wsUid:"",wsRef:0,joined:{},hb:null,
+  retry:0,retryTimer:null,last:{thread:0,inbox:0,orders:0,shop:0},
+  debounce:{},rtOk:false};
+function fastVisible(){ return document.visibilityState==="visible"; }
+function fastCacheKey(uid){ return "samaBiz.fast.v1."+uid; }
+function fastCacheSave(){
+  var sess=sbSession(); if(!sess||_activeOwnerId!==sess.user.id) return;
+  try{
+    var openMsgs={};
+    if(_msg.openId&&_msg.msgs[_msg.openId])
+      openMsgs[_msg.openId]=_msg.msgs[_msg.openId].slice(-50);
+    localStorage.setItem(fastCacheKey(sess.user.id),JSON.stringify({
+      at:Date.now(),orders:_so.orders.slice(0,30),convs:_msg.convs.slice(0,30),
+      blocks:_msg.blocks,msgs:openMsgs}));
+  }catch(e){}
+}
+function fastCacheLoad(){
+  var sess=sbSession(); if(!sess||_activeOwnerId!==sess.user.id) return;
+  try{
+    var c=JSON.parse(localStorage.getItem(fastCacheKey(sess.user.id))||"null");
+    if(!c||Date.now()-(c.at||0)>7*86400000) return;
+    if(Array.isArray(c.orders)&&c.orders.length){
+      _so.orders=c.orders; _so.status="ok";
+      _so.knownIds={}; c.orders.forEach(function(o){ _so.knownIds[o.id]=1; });
+    }
+    if(Array.isArray(c.convs)&&c.convs.length){
+      _msg.convs=c.convs; _msg.status="ok"; _msg.blocks=c.blocks||{};
+      _msg.knownUnread={};
+      c.convs.filter(msgIsUnread).forEach(function(x){ _msg.knownUnread[x.id]=1; });
+    }
+    if(c.msgs) _msg.msgs=c.msgs;
+  }catch(e){}
+}
+function fastResetAccount(){
+  /* Account switch/sign-out: drop private caches + realtime identity. */
+  try{
+    var ks=[]; for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(k&&k.indexOf("samaBiz.fast.v1.")===0) ks.push(k);
+    }
+    ks.forEach(function(k){ localStorage.removeItem(k); });
+  }catch(e){}
+  _fast.last={thread:0,inbox:0,orders:0,shop:0};
+  fastWsClose();
+}
+function fastBadgePaint(){
+  [["orders",soNewCount()],["messages",msgUnreadCount()]].forEach(function(pair){
+    var kind=pair[0],n=pair[1];
+    document.querySelectorAll('[data-fast-badge="'+kind+'"]').forEach(function(el){
+      if(!n){ el.remove(); return; }
+      el.textContent=n>99?"99+":String(n); el.setAttribute("aria-label",String(n));
+    });
+    if(!n) return;
+    if(document.querySelector('[data-fast-badge="'+kind+'"]')) return;
+    var anchors=document.querySelectorAll(
+      '#sidenav a[onclick*="\''+kind+'\'"],#bottomnav a[onclick*="\''+kind+'\'"]');
+    anchors.forEach(function(a){
+      var sp=document.createElement("span");
+      sp.className="navbadge"; sp.setAttribute("data-fast-badge",kind);
+      sp.setAttribute("aria-label",String(n));
+      sp.textContent=n>99?"99+":String(n); a.appendChild(sp);
+    });
+  });
+}
+function fastDebounce(key,ms,fn){
+  if(_fast.debounce[key]) clearTimeout(_fast.debounce[key]);
+  _fast.debounce[key]=setTimeout(function(){ _fast.debounce[key]=null; fn(); },ms);
+}
+function fastRefreshAll(force){
+  if(!sbSession()||!fastVisible()) return;
+  if(_msg.openId&&ui.view==="messages") msgLoadThread(_msg.openId,true);
+  msgLoad(!!force); soLoad(!!force);
+  if(typeof sbSyncCheck==="function") sbSyncCheck();
+}
+function fastOnNavigate(view){
+  if(!sbSession()) return;
+  if(view==="messages"){
+    if(_msg.openId) msgLoadThread(_msg.openId,true); else msgLoad(false);
+  }else if(view==="orders"||view==="home"){ soLoad(false); msgLoad(false); }
+}
+function fastTick(){
+  if(!fastVisible()||!sbSession()) return;
+  var now=Date.now(),rt=_fast.rtOk;
+  if(_msg.openId&&ui.view==="messages"&&now-_fast.last.thread>=(rt?15000:3000)){
+    _fast.last.thread=now; msgLoadThread(_msg.openId,true);
+  }
+  if(now-_fast.last.inbox>=(rt?30000:5000)){ _fast.last.inbox=now; msgLoad(false); }
+  if(now-_fast.last.orders>=(rt?30000:8000)){ _fast.last.orders=now; soLoad(false); }
+  if(now-_fast.last.shop>=8000){ _fast.last.shop=now;
+    if(typeof sbSyncCheck==="function") sbSyncCheck(); }
+}
+function fastWsClose(){
+  if(_fast.hb){ clearInterval(_fast.hb); _fast.hb=null; }
+  if(_fast.retryTimer){ clearTimeout(_fast.retryTimer); _fast.retryTimer=null; }
+  if(_fast.ws){ try{ _fast.ws.onclose=null; _fast.ws.close(); }catch(e){} }
+  _fast.ws=null; _fast.wsUid=""; _fast.joined={}; _fast.rtOk=false;
+}
+function fastWsSend(obj){
+  if(_fast.ws&&_fast.ws.readyState===1){
+    try{ _fast.ws.send(JSON.stringify(obj)); }catch(e){}
+  }
+}
+function fastRtMessage(rec){
+  if(!rec||!rec.conversation_id) return;
+  var id=rec.conversation_id;
+  if(_msg.msgs[id]||_msg.openId===id){
+    _msg.msgs[id]=msgMergeMsgs(id,[rec]);
+    if(ui.view==="messages"&&_msg.openId===id){
+      msgRenderKeepDraft(); msgScrollBottom();
+      var c=_msg.convs.filter(function(x){return x.id===id;})[0];
+      if(c&&rec.sender_id!==msgMe()) msgMarkRead(id);
+    }
+  }
+  if(rec.sender_id!==msgMe())
+    fastDebounce("inbox",250,function(){ msgLoad(true); });
+  fastCacheSave();
+}
+function fastRtOrder(rec){
+  if(!rec||!rec.id) return;
+  var sess=sbSession();
+  if(!sess||(rec.owner_id&&rec.owner_id!==sess.user.id)) return;
+  var row={id:rec.id,business_id:rec.business_id,source:rec.source,
+    customer_name:rec.customer_name,customer_phone:rec.customer_phone,
+    address_note:rec.address_note,currency_code:rec.currency_code,
+    items:rec.items,total_minor:rec.total_minor,status:rec.status,
+    created_at:rec.created_at};
+  var isNew=!(_so.knownIds&&_so.knownIds[row.id]);
+  _so.orders=[row].concat(_so.orders.filter(function(o){return o.id!==row.id;}))
+    .sort(function(a,b){ return Date.parse(b.created_at)-Date.parse(a.created_at); })
+    .slice(0,30);
+  if(!_so.knownIds) _so.knownIds={};
+  _so.knownIds[row.id]=1; _so.status="ok";
+  if(isNew&&row.status==="new") toast(soT("newOrders").replace("{n}",1));
+  fastCacheSave();
+  var ae=document.activeElement;
+  var typing=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName||"");
+  if(!typing&&!ui.shop&&!ui.market&&(ui.view==="orders"||ui.view==="home")) render();
+  else fastBadgePaint();
+}
+function fastRtConversation(rec){
+  if(!rec||!rec.id) return;
+  var me=msgMe();
+  if(rec.customer_id!==me&&rec.owner_id!==me) return;
+  var found=false;
+  _msg.convs=_msg.convs.map(function(c){
+    if(c.id===rec.id){ found=true; return Object.assign({},c,rec); } return c;
+  });
+  if(!found) _msg.convs=[rec].concat(_msg.convs);
+  _msg.convs.sort(function(a,b){
+    return Date.parse(b.last_message_at||0)-Date.parse(a.last_message_at||0); });
+  _msg.status="ok"; fastCacheSave();
+  if(ui.view==="messages"&&!_msg.openId) render(); else fastBadgePaint();
+}
+function fastWsConnect(){
+  var sess=sbSession();
+  if(!sess||!window.WebSocket) return;
+  if(_fast.ws&&_fast.wsUid===sess.user.id&&_fast.ws.readyState<=1) return;
+  fastWsClose();
+  sbEnsureSession().then(function(s){
+    if(_activeOwnerId!==s.user.id) return;
+    var uid=s.user.id;
+    var url=SB_URL.replace(/^http/,"ws")+
+      "/realtime/v1/websocket?apikey="+encodeURIComponent(SB_KEY)+"&vsn=1.0.0";
+    var ws;
+    try{ ws=new WebSocket(url); }catch(e){ return; }
+    _fast.ws=ws; _fast.wsUid=uid;
+    var channels=[
+      ["messages",[{event:"INSERT",schema:"public",table:"messages"}]],
+      ["orders",[{event:"*",schema:"public",table:"shop_orders",
+        filter:"owner_id=eq."+uid}]],
+      ["convs",[{event:"*",schema:"public",table:"conversations"}]]
+    ];
+    ws.onopen=function(){
+      if(_fast.ws!==ws) return;
+      _fast.retry=0;
+      channels.forEach(function(ch){
+        var ref=String(++_fast.wsRef);
+        fastWsSend({topic:"realtime:sb-"+ch[0]+"-"+uid.slice(0,8),
+          event:"phx_join",ref:ref,join_ref:ref,
+          payload:{config:{broadcast:{self:false},presence:{key:""},
+            postgres_changes:ch[1]},access_token:s.access_token}});
+      });
+      if(_fast.hb) clearInterval(_fast.hb);
+      _fast.hb=setInterval(function(){
+        fastWsSend({topic:"phoenix",event:"heartbeat",payload:{},
+          ref:String(++_fast.wsRef)});
+      },25000);
+      /* Catch anything missed while disconnected. */
+      fastRefreshAll(true);
+    };
+    ws.onmessage=function(ev){
+      var m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+      if(!m||_fast.wsUid!==msgMe()) return;
+      if(m.event==="phx_reply"&&m.payload&&m.payload.status==="ok"&&
+         String(m.topic).indexOf("realtime:sb-")===0){
+        _fast.joined[m.topic]=true; _fast.rtOk=true; return;
+      }
+      if(m.event!=="postgres_changes"||!m.payload||!m.payload.data) return;
+      var d=m.payload.data,rec=d.record||d.new||null;
+      if(d.table==="messages") fastRtMessage(rec);
+      else if(d.table==="shop_orders") fastRtOrder(rec);
+      else if(d.table==="conversations") fastRtConversation(rec);
+    };
+    ws.onclose=function(){
+      if(_fast.ws!==ws) return;
+      _fast.ws=null; _fast.joined={}; _fast.rtOk=false;
+      if(_fast.hb){ clearInterval(_fast.hb); _fast.hb=null; }
+      if(!sbSession()) return;
+      _fast.retry=Math.min(_fast.retry+1,6);
+      var wait=Math.min(30000,1000*Math.pow(2,_fast.retry))+
+        Math.floor(Math.random()*500);
+      _fast.retryTimer=setTimeout(fastWsConnect,wait);
+    };
+    ws.onerror=function(){ try{ ws.close(); }catch(e){} };
+  }).catch(function(){});
+}
+function fastStart(){
+  if(_fast.started){ fastWsConnect(); return; }
+  _fast.started=true;
+  fastCacheLoad();
+  setInterval(fastTick,1000);
+  document.addEventListener("visibilitychange",function(){
+    if(fastVisible()){ fastWsConnect(); fastRefreshAll(true); }
+  });
+  window.addEventListener("online",function(){
+    fastWsConnect(); fastRefreshAll(true);
+    var m=sbSyncMeta(); if(m.dirty) sbSyncPush();
+  });
+  window.addEventListener("focus",function(){ fastRefreshAll(false); });
+  window.addEventListener("pageshow",function(){ fastRefreshAll(false); });
+  fastWsConnect();
+}
+/* Public marketplace cache: text-first copy (big photos dropped) so
+   the Marché paints instantly, then revalidates behind it. */
+function fastMarketCacheSave(){
+  try{
+    var shops=_mkReal.shops.map(function(sh){
+      var c=Object.assign({},sh);
+      c.logo=(sh.logo&&sh.logo.length<30000)?sh.logo:"";
+      c.items=sh.items.map(function(it){
+        var i2=Object.assign({},it);
+        i2.photo=(it.photo&&it.photo.length<30000)?it.photo:"";
+        return i2;
+      });
+      return c;
+    });
+    var json=JSON.stringify({at:Date.now(),shops:shops});
+    if(json.length<900000) localStorage.setItem("samaBiz.market.v1",json);
+  }catch(e){}
+}
+function fastMarketCacheLoad(){
+  try{
+    var c=JSON.parse(localStorage.getItem("samaBiz.market.v1")||"null");
+    if(c&&Array.isArray(c.shops)&&c.shops.length&&
+       Date.now()-(c.at||0)<86400000){
+      _mkReal.shops=c.shops; _mkReal.status="ok";
+      _mkReal.fetchedAt=c.at||0; _mkReal.sig="";
+    }
+  }catch(e){}
+}
+
 sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
+fastCacheLoad(); /* instant badges/inbox/orders from per-owner cache */
 render();
-if(sbSession()) setTimeout(function(){ sbSyncPull(); },800);
-if(typeof soStartPolling==="function"){ soStartPolling(); if(sbSession()) setTimeout(function(){ soLoad(true); },1200); }
-if(typeof msgStartPolling==="function"){ msgStartPolling(); if(sbSession()) setTimeout(function(){ msgLoad(true); },1500); }
+if(sbSession()){ sbSyncPull(); soLoad(true); msgLoad(true); }
+fastStart();
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload56')){sessionStorage.setItem('sbSwReload56','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=56').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload58')){sessionStorage.setItem('sbSwReload58','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=58').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
