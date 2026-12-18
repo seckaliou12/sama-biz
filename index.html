@@ -1015,6 +1015,26 @@ body.tour-open{padding-bottom:430px}
 nav.bottom{grid-template-columns:1fr 1fr 64px 1fr 1fr 1fr}
 @media(max-width:639px){.quicknav{top:62px}.quicknavin{padding:7px 10px;gap:8px}.quicknav button{min-height:50px;padding:7px 9px;gap:8px}.quicknav button b{font-size:15px}.quicknav button small{font-size:11px}.logotag{display:none}.topauth.avatar{width:42px;height:42px;min-height:42px}}
 @media(max-width:380px){nav.bottom{grid-template-columns:1fr 1fr 58px 1fr 1fr 1fr}nav.bottom a,nav.bottom button{font-size:10.5px;padding-inline:1px}nav.bottom .fab{width:54px;height:54px;min-height:54px}}
+/* v67 quick modes + compact signed-out quicknav */
+.quicknav.compact .quicknavin{padding:5px 12px;gap:8px}
+.quicknav.compact button{min-height:38px;padding:4px 10px;border-radius:11px;box-shadow:none}
+.quicknav.compact button svg{width:18px;height:18px}
+.quicknav.compact button b{font-size:13.5px;display:inline}
+.quicknav.compact button small{font-size:10.5px}
+.qpaygrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:12px}
+.qpay{min-height:64px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--navy);font-family:inherit;font-weight:900;font-size:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px}
+.qpay small{font-size:11px;font-weight:700;color:var(--muted)}
+.qpay.cash{background:#E7F6EC;border-color:#2E9E5B;color:#14632F}
+.qpay.wave{background:#E8F1FE;border-color:var(--blue);color:var(--blue)}
+.qpay.leb{background:#FFF4DE;border-color:#D9930D;color:#8A5A00}
+.qpay:active{transform:scale(.98)}
+.qmodebar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.qmodebar .qhint{font-size:12.5px;color:var(--muted);font-weight:700}
+details.qdetails{border:1.5px dashed var(--line);border-radius:14px;padding:10px 12px;margin:12px 0}
+details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-height:34px;display:flex;align-items:center}
+.qreceipt{display:flex;gap:9px;align-items:center;font-weight:750;margin-top:12px;cursor:pointer}
+.qreceipt input{width:22px;height:22px;flex:none}
+.setupOnly{max-width:640px;margin:0 auto}
 @media print{.quicknav{display:none!important}}
 </style>
 </head>
@@ -2178,7 +2198,7 @@ function openLimitSheet(kind,onClose){
     '<div class="overlay limit-overlay" onclick="if(event.target===this)closeLimitSheet()">'+
     '<div class="sheet limit-sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+
     '<div class="sheethead"><h2>👑 '+esc(title)+'</h2>'+
-    '<button class="xbtn" onclick="closeLimitSheet()" aria-label="Close">✕</button></div>'+
+    '<button class="xbtn" onclick="closeLimitSheet()" aria-label="'+esc(qT("close"))+'">✕</button></div>'+
     "<p>"+esc(body)+"</p>"+
     '<p class="small"><b>'+esc(limitFill(limitT("upgradeSub"),
       {price:fmtPlanPrice("starter")+t("perMonth")}))+"</b> "+esc(limitT("existingSafe"))+"</p>"+
@@ -2230,9 +2250,128 @@ function waLink(phone,text){
   return "https://wa.me/" + p + "?text=" + encodeURIComponent(text);
 }
 function toast(msg){
+  if(typeof qToastText==="function") msg=qToastText(msg);
   var el=$("toast"); el.textContent=msg; el.classList.add("show");
   clearTimeout(toast._t); toast._t=setTimeout(function(){el.classList.remove("show");},2600);
 }
+/* v67 quick-mode + leak-fix strings (EN/FR/Wolof) */
+var Q_I18N={
+en:{moreDetails:"More details (category, colours, warranty…)",lessDetails:"Hide details",detailsSaved:"details saved",
+quickSale:"Quick sale",quickHint:"Tap a product, then Cash, Wave or Leb — done.",fullForm:"Full form →",quickForm:"⚡ Quick sale",
+cash:"Cash",cashSub:"paid now",waveSub:"paid by Wave",leb:"Leb",lebSub:"pay later",
+showReceipt:"Show receipt after saving",lebNeedName:"For leb, write the customer name first",
+customerName:"Customer name (for leb)",newCustName:"New customer name",phoneOpt:"Phone / WhatsApp (optional)",
+choosePhoto:"Choose photo",changePhoto:"Change photo",enhanced:"Enhanced",original:"Original",cropped:"Cropped",
+crop:"Crop",cropAgain:"Crop again",cropLogo:"Crop logo",enhancePhoto:"Enhance photo",enhancing:"Enhancing…",
+remove:"Remove",noPhoto:"No photo yet",changeLogo:"Change logo",uploadLogo:"Upload logo",yourBusiness:"Your business",
+receiptPreview:"Receipt header preview",warrantyLogo:"your logo appears here too, so customers know who to come back to.",
+logoGood:"✓ Looking good. Tap ✂️ Crop logo to trim it (square works best), then Save profile to put it on your receipts, warranty, catalogue, shared products and dashboard.",
+logoHas:"This logo appears on your receipts, warranty, catalogue, shared products and dashboard. Change or remove it anytime.",
+logoNone:"Upload your shop logo — square works best. It will appear on your receipts, warranty, catalogue, shared products and dashboard. Without a logo, your initials are shown instead.",
+noteNone:"Choose or take a photo, then crop it and tap ✨ Enhance photo to make it look more professional.",
+noteCropped:"✓ Cropped. Tap ✨ Enhance photo for brighter light, richer colour and sharper detail on this area — or ✂️ Crop again to adjust. Everything stays on your phone.",
+noteCrop:"Tap ✂️ Crop and drag the sides to cut exactly the part you want, then ✨ Enhance photo for brighter light, richer colour and sharper detail — right on your phone, nothing is uploaded.",
+noteEnhanced:"✓ The enhanced photo will be saved with this product and shown in your catalogue. Tap ✂️ Crop to re-crop, then enhance again.",
+noteOriginal:"The original photo will be saved. Tap ✨ Enhanced to compare again, or ✂️ Crop to re-crop.",
+productSaved:"Product saved ✓",saleSaved:"Sale saved",typeItem:"Or type an item (e.g. Repair service)",
+enterNamePrice:"Type the item name and price",addItemFirst:"Add at least one item",
+productNameReq:"Enter a product name",priceReq:"Enter a price above 0",setupFirst:"Set up your business first",
+enhancingWait:"Enhancing your photo — one moment…",archived:"Archived",backCatalogue:"Back in catalogue",
+deleteProduct:"Delete product?",deleteProductSub:"Past orders keep their own copy of the item. This only removes it from your catalogue.",
+close:"Close",less:"Less",more:"More",quantity:"Quantity",applyCrop:"✓ Apply crop",free:"Free",square:"Square 1:1",
+cropHint:"Drag the <b>sides or corners</b> to cut exactly what you want. Drag inside the frame to move it. The bright part is what customers will see.",
+cropHintLogo:"Drag the <b>sides or corners</b> to trim your logo. <b>Square 1:1 works best</b> on receipts — or choose Free below. The bright part is your logo.",
+serialPh:"for warranty",electronicsPh:"electronics",namePh:"e.g. Samsung Galaxy A15 128GB",
+setupTitle:"Set up your business",setupSub2:"Country, shop name, create — everything else can be added later.",
+optionalLater:"Optional — add later in Settings",orShop:"Or buy / deliver:"},
+fr:{moreDetails:"Plus de détails (catégorie, couleurs, garantie…)",lessDetails:"Masquer les détails",detailsSaved:"détails enregistrés",
+quickSale:"Vente rapide",quickHint:"Touchez un produit, puis Espèces, Wave ou Leb — terminé.",fullForm:"Formulaire complet →",quickForm:"⚡ Vente rapide",
+cash:"Espèces",cashSub:"payé maintenant",waveSub:"payé par Wave",leb:"Leb",lebSub:"à payer plus tard",
+showReceipt:"Afficher le reçu après l'enregistrement",lebNeedName:"Pour le leb, écrivez d'abord le nom du client",
+customerName:"Nom du client (pour le leb)",newCustName:"Nom du nouveau client",phoneOpt:"Téléphone / WhatsApp (optionnel)",
+choosePhoto:"Choisir une photo",changePhoto:"Changer la photo",enhanced:"Améliorée",original:"Originale",cropped:"Recadrée",
+crop:"Recadrer",cropAgain:"Recadrer encore",cropLogo:"Recadrer le logo",enhancePhoto:"Améliorer la photo",enhancing:"Amélioration…",
+remove:"Retirer",noPhoto:"Pas encore de photo",changeLogo:"Changer le logo",uploadLogo:"Ajouter un logo",yourBusiness:"Votre commerce",
+receiptPreview:"Aperçu de l'en-tête du reçu",warrantyLogo:"votre logo apparaît aussi ici, pour que les clients sachent chez qui revenir.",
+logoGood:"✓ Très bien. Touchez ✂️ Recadrer le logo pour l'ajuster (le carré marche le mieux), puis Enregistrer le profil pour le mettre sur vos reçus, garanties, catalogue, produits partagés et tableau de bord.",
+logoHas:"Ce logo apparaît sur vos reçus, garanties, catalogue, produits partagés et tableau de bord. Changez-le ou retirez-le à tout moment.",
+logoNone:"Ajoutez le logo de votre boutique — le carré marche le mieux. Il apparaîtra sur vos reçus, garanties, catalogue, produits partagés et tableau de bord. Sans logo, vos initiales sont affichées.",
+noteNone:"Choisissez ou prenez une photo, recadrez-la puis touchez ✨ Améliorer la photo pour un rendu plus professionnel.",
+noteCropped:"✓ Recadrée. Touchez ✨ Améliorer la photo pour une lumière plus claire, des couleurs plus riches et plus de netteté — ou ✂️ Recadrer encore pour ajuster. Tout reste sur votre téléphone.",
+noteCrop:"Touchez ✂️ Recadrer et déplacez les côtés pour couper exactement la partie voulue, puis ✨ Améliorer la photo — directement sur votre téléphone, rien n'est envoyé.",
+noteEnhanced:"✓ La photo améliorée sera enregistrée avec ce produit et affichée dans votre catalogue. Touchez ✂️ Recadrer pour recadrer, puis améliorez à nouveau.",
+noteOriginal:"La photo originale sera enregistrée. Touchez ✨ Améliorée pour comparer, ou ✂️ Recadrer pour recadrer.",
+productSaved:"Produit enregistré ✓",saleSaved:"Vente enregistrée",typeItem:"Ou écrivez un article (ex. Service de réparation)",
+enterNamePrice:"Écrivez le nom et le prix de l'article",addItemFirst:"Ajoutez au moins un article",
+productNameReq:"Écrivez le nom du produit",priceReq:"Écrivez un prix supérieur à 0",setupFirst:"Configurez d'abord votre commerce",
+enhancingWait:"Amélioration de votre photo — un instant…",archived:"Archivé",backCatalogue:"De retour au catalogue",
+deleteProduct:"Supprimer le produit ?",deleteProductSub:"Les anciennes commandes gardent leur copie de l'article. Il sera seulement retiré de votre catalogue.",
+close:"Fermer",less:"Moins",more:"Plus",quantity:"Quantité",applyCrop:"✓ Appliquer le recadrage",free:"Libre",square:"Carré 1:1",
+cropHint:"Déplacez les <b>côtés ou les coins</b> pour couper exactement ce que vous voulez. Déplacez l'intérieur du cadre pour le bouger. La partie claire est ce que les clients verront.",
+cropHintLogo:"Déplacez les <b>côtés ou les coins</b> pour ajuster votre logo. <b>Le carré 1:1 marche le mieux</b> sur les reçus — ou choisissez Libre ci-dessous. La partie claire est votre logo.",
+serialPh:"pour la garantie",electronicsPh:"électronique",namePh:"ex. Samsung Galaxy A15 128GB",
+setupTitle:"Configurer votre commerce",setupSub2:"Pays, nom de la boutique, créer — le reste peut être ajouté plus tard.",
+optionalLater:"Optionnel — à ajouter plus tard dans Réglages",orShop:"Ou acheter / livrer :"},
+wo:{moreDetails:"Yeneen détails (catégorie, couleurs, garantie…)",lessDetails:"Nëbb détails yi",detailsSaved:"détails aar nañu",
+quickSale:"Jaay bu gaaw",quickHint:"Bësal produit, ginnaaw Espèces, Wave walla Leb — jeex na.",fullForm:"Formulaire bu mat →",quickForm:"⚡ Jaay bu gaaw",
+cash:"Espèces",cashSub:"fey na léegi",waveSub:"fey na ci Wave",leb:"Leb",lebSub:"fey ginnaaw",
+showReceipt:"Wone reçu bi ginnaaw enregistrer",lebNeedName:"Ngir leb bi, bindal jëkk turu client bi",
+customerName:"Turu client bi (ngir leb)",newCustName:"Turu client bu bees bi",phoneOpt:"Telefon / WhatsApp (su la neexee)",
+choosePhoto:"Tànnal photo",changePhoto:"Soppi photo bi",enhanced:"Améliorée",original:"Originale",cropped:"Recadrée",
+crop:"Recadrer",cropAgain:"Recadrer beneen yoon",cropLogo:"Recadrer logo bi",enhancePhoto:"Améliorer photo bi",enhancing:"Amélioration…",
+remove:"Jële",noPhoto:"Amagul photo",changeLogo:"Soppi logo bi",uploadLogo:"Yokkal logo",yourBusiness:"Sa biz",
+receiptPreview:"Aperçu en-tête reçu bi",warrantyLogo:"sa logo dina feeñ fii itam, ngir clients yi xam fan lañuy dellu.",
+logoGood:"✓ Baax na. Bësal ✂️ Recadrer logo bi ngir ko tegal (carré moo gën), ginnaaw Enregistrer profil bi ngir ko teg ci sa reçus, garanties, catalogue, produits partagés ak tableau de bord.",
+logoHas:"Logo bii dina feeñ ci sa reçus, garanties, catalogue, produits partagés ak tableau de bord. Soppi ko walla jële ko bu la neexee.",
+logoNone:"Yokkal logo sa boutique — carré moo gën. Dina feeñ ci sa reçus, garanties, catalogue, produits partagés ak tableau de bord. Su amul logo, sa initiales lañuy wone.",
+noteNone:"Tànnal walla jëlal photo, recadrer ko ginnaaw bësal ✨ Améliorer photo bi ngir mu gën a baax.",
+noteCropped:"✓ Recadrée. Bësal ✨ Améliorer photo bi ngir leer bu gën, couleurs yu gën ak netteté — walla ✂️ Recadrer beneen yoon. Lépp des na ci sa telefon.",
+noteCrop:"Bësal ✂️ Recadrer te yëngal côtés yi ngir dagg li nga bëgg, ginnaaw ✨ Améliorer photo bi — ci sa telefon rekk, amul dara lu ñu yónnee.",
+noteEnhanced:"✓ Photo améliorée bi dinañu ko aar ak produit bii te wone ko ci sa catalogue. Bësal ✂️ Recadrer ngir recadrer, ginnaaw améliorer beneen yoon.",
+noteOriginal:"Photo originale bi dinañu ko aar. Bësal ✨ Améliorée ngir comparer, walla ✂️ Recadrer.",
+productSaved:"Produit bi enregistrer na ✓",saleSaved:"Jaay bi enregistrer na",typeItem:"Walla bindal article (ex. Service réparation)",
+enterNamePrice:"Bindal tur ak prix article bi",addItemFirst:"Yokkal benn article",
+productNameReq:"Bindal turu produit bi",priceReq:"Bindal prix bu ëpp 0",setupFirst:"Tegal jëkk sa biz",
+enhancingWait:"Amélioration photo bi — xaaral tuuti…",archived:"Archivé",backCatalogue:"Dellu na ci catalogue bi",
+deleteProduct:"Far produit bi ?",deleteProductSub:"Commandes yu mag yi dinañu aar seen copie article bi. Dinañu ko jële rekk ci sa catalogue.",
+close:"Tëj",less:"Néew",more:"Yokk",quantity:"Quantité",applyCrop:"✓ Appliquer recadrage bi",free:"Libre",square:"Carré 1:1",
+cropHint:"Yëngal <b>côtés walla coins yi</b> ngir dagg li nga bëgg. Yëngal biir cadre bi ngir ko yëngal. Partie bu leer bi moo li clients yi di gis.",
+cropHintLogo:"Yëngal <b>côtés walla coins yi</b> ngir tegal sa logo. <b>Carré 1:1 moo gën</b> ci reçus yi — walla tànnal Libre ci suuf. Partie bu leer bi sa logo la.",
+serialPh:"ngir garantie bi",electronicsPh:"électronique",namePh:"ex. Samsung Galaxy A15 128GB",
+setupTitle:"Tegal sa biz",setupSub2:"Réew, turu boutique bi, sos — li des mën nga ko yokk ginnaaw.",
+optionalLater:"Su la neexee — yokk ginnaaw ci Réglages",orShop:"Walla jënd / livre :"}};
+function qT(k){ var d=Q_I18N[state.lang]||Q_I18N.en; return d[k]!=null?d[k]:(Q_I18N.en[k]||k); }
+/* v67: translate remaining hardcoded English toasts in FR/Wolof */
+var Q_TOAST_FR={"Deleted":"Supprimé","Customer saved ✓":"Client enregistré ✓","Payment recorded ✓":"Paiement enregistré ✓",
+"Payment updated":"Paiement mis à jour","Order deleted":"Commande supprimée","Receipt text copied ✓":"Texte du reçu copié ✓",
+"PDF downloaded ✓":"PDF téléchargé ✓","PDF downloaded — attach it in WhatsApp":"PDF téléchargé — joignez-le dans WhatsApp",
+"Warranty saved 🛡️":"Garantie enregistrée 🛡️","Claim registered":"Réclamation enregistrée",
+"Catalogue PDF downloaded ✓":"PDF du catalogue téléchargé ✓","Business name is required":"Le nom du commerce est requis",
+"Backup exported ✓":"Sauvegarde exportée ✓","Backup imported ✓":"Sauvegarde importée ✓",
+"That file is not a Sama Biz backup":"Ce fichier n'est pas une sauvegarde Sama Biz","All data deleted":"Toutes les données sont supprimées",
+"Enter the customer name":"Écrivez le nom du client","Enter the new customer name":"Écrivez le nom du nouveau client",
+"Enter the payment amount":"Écrivez le montant du paiement","Enter the product":"Écrivez le produit",
+"Describe the problem":"Décrivez le problème","Crop failed — your photo is unchanged":"Recadrage échoué — votre photo est inchangée",
+"Could not read that photo — try another one":"Impossible de lire cette photo — essayez-en une autre",
+"Enhance failed — your original photo is kept":"Amélioration échouée — votre photo originale est gardée",
+"Storage full — export a backup in Settings":"Stockage plein — exportez une sauvegarde dans Réglages",
+"Copy not available — use WhatsApp share":"Copie non disponible — utilisez le partage WhatsApp",
+"Copy not available on this phone":"Copie non disponible sur ce téléphone",
+"Update Sama Biz on this phone":"Mettez à jour Sama Biz sur ce téléphone"};
+var Q_TOAST_WO={"Deleted":"Far na","Customer saved ✓":"Client bi enregistrer na ✓","Payment recorded ✓":"Paiement bi enregistrer na ✓",
+"Order deleted":"Commande bi far na","Receipt text copied ✓":"Texte reçu bi copié na ✓","PDF downloaded ✓":"PDF bi téléchargé na ✓",
+"Warranty saved 🛡️":"Garantie bi enregistrer na 🛡️","Backup exported ✓":"Sauvegarde bi exporté na ✓",
+"Backup imported ✓":"Sauvegarde bi importé na ✓","All data deleted":"Données yépp far nañu"};
+function qToastText(msg){
+  if(state.lang==="en") return msg;
+  var map=state.lang==="fr"?Q_TOAST_FR:Q_TOAST_WO;
+  if(map[msg]) return map[msg];
+  if(msg.indexOf("Sale saved · ")===0) return qT("saleSaved")+" · "+msg.slice(13);
+  if(msg.indexOf("Status: ")===0) return (state.lang==="fr"?"Statut : ":"Statut : ")+msg.slice(8);
+  if(msg.indexOf("Claim: ")===0) return (state.lang==="fr"?"Réclamation : ":"Réclamation : ")+msg.slice(7);
+  return msg;
+}
+
 var ICONS={
  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
  box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
@@ -3014,6 +3153,10 @@ function renderQuickNav(){
  var q=$("quicknav"); if(!q) return;
  var hide=!!(ui.shop||ui.landing||ui.track||ui.verify);
  q.style.display=hide?"none":"";
+ /* v67: signed-out landing keeps Marché/Livraison visible but smaller;
+    signed-in (or local merchant) keeps the full-size buttons. */
+ var _si=!!(typeof sbSession==="function"&&sbSession());
+ q.className="quicknav"+((!_si&&!state.biz)?" compact":"");
  q.setAttribute("aria-label",primaryNavLabels().market+" · "+primaryNavLabels().delivery);
  q.innerHTML=hide?"":'<div class="quicknavin">'+primaryNavHtml("")+"</div>";
 }
@@ -3350,7 +3493,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v66";
+var SB_VERSION="v67";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -3371,20 +3514,8 @@ function welcomeSectionsHtml(){
   var _amt=_cc==="SN"?["25 000 FCFA","18 500 FCFA","6 500 FCFA"]:_cc==="GM"?["D 2,500","D 1,850","D 650"]:[welT("pmSalesAmt"),welT("pmCollectedAmt"),welT("pmCreditAmt")];
   var h='<div class="card mt"><h2>'+esc(welT("whoTitle"))+'</h2><div class="whoChips">'+
     welT("who").map(function(w){return "<span>"+icon(w[0])+esc(w[1])+"</span>";}).join("")+"</div></div>";
-  h+='<div class="welGrid"><div class="card"><h2>'+esc(welT("previewTitle"))+'</h2>'+
-    '<p class="small">'+esc(welT("previewSub"))+'</p>'+
-    '<div class="phoneMock" aria-label="'+esc(welT("example"))+'">'+
-    '<div class="pmHead"><span class="pmMark">SB</span><span><span class="pmName">Sama Biz</span><br>'+
-    '<span class="pmSub">'+esc(welT("pmToday"))+'</span></span>'+
-    '<span class="exBadge">'+esc(welT("example"))+'</span></div>'+
-    '<div class="pmStats">'+
-    '<div class="pmStat wide"><div class="l">'+esc(welT("pmSales"))+'</div><div class="v">'+esc(_amt[0])+"</div></div>"+
-    '<div class="pmStat good"><div class="l">✓ '+esc(welT("pmCollected"))+'</div><div class="v">'+esc(_amt[1])+"</div></div>"+
-    '<div class="pmStat warn"><div class="l">'+esc(welT("pmCredit"))+'</div><div class="v">'+esc(_amt[2])+"</div></div>"+
-    "</div>"+
-    '<div class="pmRows">'+welT("pmRows").map(function(r){return '<div class="pmRow">'+icon(r[0])+"<span>"+esc(r[1])+"</span></div>";}).join("")+"</div>"+
-    "</div></div>";
-  h+="</div>"; /* v54: duplicate save/feat sections merged into feats below */
+  /* v67: duplicate EXAMPLE dashboard preview removed — the hero
+     phone mock already shows it; receipt/shop mocks below stay. */
   h+='<div class="mt"><h2>'+esc(welT("featTitle"))+'</h2><div class="featList">'+
     welT("feats").map(function(f){return '<div class="feat"><span class="fic" aria-hidden="true">'+icon(f[0])+
       "</span><h3>"+esc(f[1])+"</h3><p>"+esc(f[2])+"</p></div>";}).join("")+"</div></div>";
@@ -3470,9 +3601,55 @@ function trustStripHtml(){
     return '<div class="ts"><span class="fic" aria-hidden="true">'+icon(x[0])+'</span><span><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></span></div>';
   }).join("")+"</div>";
 }
+
+/* v67: optional onboarding details, collapsed — Country -> Shop name
+   -> Create is the whole required path. Fields stay in the DOM so
+   createBiz()/captureObDraft() read them exactly as before. */
+function obDetailsHtml(cfg){
+  var curSel=_ob.currency||cfg.currency;
+  return '<details class="qdetails"><summary>'+esc(qT("moreDetails"))+'</summary>'+
+    '<p class="small">'+esc(qT("optionalLater"))+'</p>'+
+    '<label class="f"><span>'+t("bizType")+'</span></label><div class="catgrid mb" id="ob_cats">'+
+    CATS.map(function(c){return '<button type="button" class="cat'+(c[0]===_ob.cat?" on":"")+'" data-cat="'+c[0]+'" onclick="pickCat(this)"><span class="ic" aria-hidden="true">'+icon(c[1])+"</span>"+t("cat_"+c[0])+"</button>";}).join("")+"</div>"+
+    '<div class="f2"><label class="f"><span>'+t("phone")+' ('+cfg.dial+')</span><input type="tel" id="ob_phone" value="'+esc(_ob.phone)+
+      '" placeholder="'+cfg.phoneExample+'" autocomplete="tel"></label>'+
+    '<label class="f"><span>WhatsApp ('+cfg.dial+')</span><input type="tel" id="ob_wa" value="'+esc(_ob.wa)+
+      '" placeholder="'+cfg.phoneExample+'" autocomplete="tel"></label></div>'+
+    '<label class="f"><span>'+t("address")+'</span><input type="text" id="ob_addr" value="'+esc(_ob.addr)+
+      '" placeholder="'+esc(exPrefix()+cfg.addrExample)+'"></label>'+
+    '<label class="f"><span>'+t("currency")+'</span><select id="ob_cur">'+
+      '<option value="GMD"'+(curSel==="GMD"?" selected":"")+'>Gambian dalasi (GMD) 🇬🇲</option>'+
+      '<option value="XOF"'+(curSel==="XOF"?" selected":"")+'>Franc CFA (FCFA / XOF) 🇸🇳</option></select></label>'+
+    '<p class="small">💳 '+t("payMethodsHere")+" <b>"+esc(cfg.topProviders.join(" · "))+"</b></p></details>";
+}
+function obSetupCardHtml(cfg){
+  return '<div class="card mt" id="ob_setup"><h2>2 · <span class="stepflag">'+cfg.flag+"</span> "+t("setupBiz")+"</h2>"+
+    '<p class="notice green">'+esc(welT("obOnlyName"))+"</p>"+
+    '<label class="f"><span>'+t("bizName")+' *</span><input type="text" id="ob_name" value="'+esc(_ob.name)+
+      '" placeholder="'+esc(exPrefix()+cfg.bizExample)+'" autocomplete="organization"></label>'+
+    '<button type="button" class="btn primary block mt8 ob-createbtn" onclick="createBiz()">'+
+      "<span>"+esc(welT("obCreate"))+"</span><small>"+esc(welT("obCreateSub"))+"</small></button>"+
+    obDetailsHtml(cfg)+
+    '<p class="notice mt8">🧭 '+uxT("setupNext")+"</p></div>";
+}
+/* v67: signed-in with no business yet lands directly on setup —
+   no marketing hero, no scrolling to find "Configurer mon commerce". */
+function viewSetupOnly(sess){
+  var cfg=_ob.country?countryCfg(_ob.country):null;
+  var h='<div class="setupOnly"><div class="card"><h1 style="margin:0 0 6px">'+esc(qT("setupTitle"))+"</h1>"+
+    '<p class="small" style="margin:0">✅ '+esc(sbT("signedInAs")+" "+((sess.user&&sess.user.email)||""))+"<br>"+esc(qT("setupSub2"))+"</p></div>"+
+    '<div class="card mt" id="ob_country"><h2>1 · '+t("whereBiz")+"</h2>"+
+    '<p class="small">'+t("chooseCountrySub")+"</p>"+
+    countryPickerHtml(_ob.country,"pickCountry")+"</div>";
+  if(cfg) h+=obSetupCardHtml(cfg);
+  h+='<p class="small mt" style="font-weight:800">'+esc(qT("orShop"))+'</p>'+
+    '<div class="grid" style="grid-template-columns:1fr 1fr">'+primaryNavHtml("primarynav")+"</div></div>";
+  return h;
+}
 function viewOnboarding(){
   var cfg=_ob.country?countryCfg(_ob.country):null;
   var _sess=sbSession();
+  if(_sess) return viewSetupOnly(_sess);
   var h='<div class="hero"><div class="heroGrid"><div><h1>'+esc(welT("heroTitle"))+'</h1>'+
     '<p class="promise">'+esc(welT("heroSub"))+'</p>'+
     "<p>"+welT("heroWhat")+"</p>"+
@@ -3512,30 +3689,10 @@ function viewOnboarding(){
       :'<p class="small mt8" style="text-align:center;font-weight:750">👆 '+
       esc(t("whereBiz"))+"</p>")+"</div>";
   if(cfg){
-  /* Step 2 — business details, all examples from the chosen country */
-  var curSel=_ob.currency||cfg.currency;
-  h+='<div class="card mt" id="ob_setup"><h2>2 · <span class="stepflag">'+cfg.flag+"</span> "+t("setupBiz")+"</h2>"+
-    '<p class="small">'+t("setupSub")+'</p>'+
-    '<p class="notice green">'+esc(welT("obOnlyName"))+"</p>"+
-    '<label class="f"><span>'+t("bizName")+' *</span><input type="text" id="ob_name" value="'+esc(_ob.name)+
-      '" placeholder="'+esc(exPrefix()+cfg.bizExample)+'" autocomplete="organization"></label>'+
-    '<label class="f"><span>'+t("bizType")+'</span></label><div class="catgrid mb" id="ob_cats">'+
-    CATS.map(function(c){return '<button type="button" class="cat'+(c[0]===_ob.cat?" on":"")+'" data-cat="'+c[0]+'" onclick="pickCat(this)"><span class="ic" aria-hidden="true">'+icon(c[1])+"</span>"+t("cat_"+c[0])+"</button>";}).join("")+"</div>"+
-    '<div class="f2"><label class="f"><span>'+t("phone")+' ('+cfg.dial+')</span><input type="tel" id="ob_phone" value="'+esc(_ob.phone)+
-      '" placeholder="'+cfg.phoneExample+'" autocomplete="tel"></label>'+
-    '<label class="f"><span>WhatsApp ('+cfg.dial+')</span><input type="tel" id="ob_wa" value="'+esc(_ob.wa)+
-      '" placeholder="'+cfg.phoneExample+'" autocomplete="tel"></label></div>'+
-    '<label class="f"><span>'+t("address")+'</span><input type="text" id="ob_addr" value="'+esc(_ob.addr)+
-      '" placeholder="'+esc(exPrefix()+cfg.addrExample)+'"></label>'+
-    '<label class="f"><span>'+t("currency")+'</span><select id="ob_cur">'+
-      '<option value="GMD"'+(curSel==="GMD"?" selected":"")+'>Gambian dalasi (GMD) 🇬🇲</option>'+
-      '<option value="XOF"'+(curSel==="XOF"?" selected":"")+'>Franc CFA (FCFA / XOF) 🇸🇳</option></select></label>'+
-    '<p class="small">💳 '+t("payMethodsHere")+" <b>"+esc(cfg.topProviders.join(" · "))+"</b></p>"+
-    '<p class="notice mt8">🧭 '+uxT("setupNext")+"</p>"+
-    '<button type="button" class="btn primary block mt8 ob-createbtn" onclick="createBiz()">'+
-      "<span>"+esc(welT("obCreate"))+"</span><small>"+esc(welT("obCreateSub"))+"</small></button>"+
-    '<div class="dashed"></div><p class="small" style="text-align:center">'+t("demoText")+'</p>'+
-    '<button class="btn block" onclick="loadDemo()">'+cfg.flag+" "+t("demoBtn")+"</button></div>";
+    var _card=obSetupCardHtml(cfg);
+    h+=_card.slice(0,_card.length-6)+
+      '<div class="dashed"></div><p class="small" style="text-align:center">'+t("demoText")+'</p>'+
+      '<button class="btn block" onclick="loadDemo()">'+cfg.flag+" "+t("demoBtn")+"</button></div>";
   }
   h+=welcomeSectionsHtml();
   h+=welcomePricingTrustHtml();
@@ -3879,38 +4036,38 @@ function photoField(current,label,mode){
     return '<label class="f"><span>'+label+'</span></label><div class="mb">'+
       '<div id="photoPrev">'+logoPreviewHtml(current||"")+"</div>"+
       '<div class="photoenh-actions">'+
-      '<label class="btn" style="cursor:pointer">🏪 <span id="photoChooseLabel">'+(current?"Change logo":"Upload logo")+'</span>'+
+      '<label class="btn" style="cursor:pointer">🏪 <span id="photoChooseLabel">'+(current?qT("changeLogo"):qT("uploadLogo"))+'</span>'+
       '<input type="file" id="photoFile" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
-      '<button type="button" class="btn" id="cropBtn" onclick="openCropEditor()"'+(current?"":" hidden")+'>✂️ Crop logo</button>'+
-      '<button type="button" class="btn ghost" id="photoRemoveBtn" onclick="removePhoto()"'+(current?"":" hidden")+'>Remove</button>'+
+      '<button type="button" class="btn" id="cropBtn" onclick="openCropEditor()"'+(current?"":" hidden")+'>✂️ '+qT("cropLogo")+'</button>'+
+      '<button type="button" class="btn ghost" id="photoRemoveBtn" onclick="removePhoto()"'+(current?"":" hidden")+'>'+qT("remove")+'</button>'+
       "</div>"+
       '<p class="small" id="logoNote">'+logoNoteText()+'</p></div>';
   }
   if(!_photoEnhanceable){
     return '<label class="f"><span>'+label+'</span></label><div class="photobtn mb">'+
       '<span id="photoPrev">'+(current?'<img src="'+esc(current)+'" alt="">':'<span class="ini">📷</span>')+"</span>"+
-      '<label class="btn sm" style="cursor:pointer">Choose photo<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
-      (current?'<button type="button" class="btn sm ghost" onclick="_photo=\'\';document.getElementById(\'photoPrev\').innerHTML=\'<span class=&quot;ini&quot;>📷</span>\'">Remove</button>':"")+"</div>";
+      '<label class="btn sm" style="cursor:pointer">'+qT("choosePhoto")+'<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
+      (current?'<button type="button" class="btn sm ghost" onclick="_photo=\'\';document.getElementById(\'photoPrev\').innerHTML=\'<span class=&quot;ini&quot;>📷</span>\'">'+qT("remove")+'</button>':"")+"</div>";
   }
   return '<label class="f"><span>'+label+'</span></label><div class="mb">'+
     '<div class="photoenh-prev" id="photoPrev"></div>'+
     '<div class="photoenh-actions">'+
-    '<label class="btn" style="cursor:pointer">📷 <span id="photoChooseLabel">Choose photo</span>'+
+    '<label class="btn" style="cursor:pointer">📷 <span id="photoChooseLabel">'+qT("choosePhoto")+'</span>'+
     '<input type="file" id="photoFile" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
-    '<button type="button" class="btn" id="cropBtn" onclick="openCropEditor()" hidden>✂️ Crop</button>'+
-    '<button type="button" class="btn primary" id="enhanceBtn" onclick="enhancePhoto()" hidden>✨ Enhance photo</button>'+
-    '<button type="button" class="btn ghost" id="photoRemoveBtn" onclick="removePhoto()" hidden>Remove</button>'+
+    '<button type="button" class="btn" id="cropBtn" onclick="openCropEditor()" hidden>✂️ '+qT("crop")+'</button>'+
+    '<button type="button" class="btn primary" id="enhanceBtn" onclick="enhancePhoto()" hidden>✨ '+qT("enhancePhoto")+'</button>'+
+    '<button type="button" class="btn ghost" id="photoRemoveBtn" onclick="removePhoto()" hidden>'+qT("remove")+'</button>'+
     "</div>"+
-    '<div class="seg" id="enhanceCompare" role="group" aria-label="Choose which photo to keep" hidden>'+
-    '<button type="button" id="segOriginal" onclick="choosePhotoVersion(\'original\')" aria-pressed="true">Original</button>'+
-    '<button type="button" id="segEnhanced" onclick="choosePhotoVersion(\'enhanced\')" aria-pressed="false">✨ Enhanced</button>'+
+    '<div class="seg" id="enhanceCompare" role="group" aria-label="'+esc(qT("choosePhoto"))+'" hidden>'+
+    '<button type="button" id="segOriginal" onclick="choosePhotoVersion(\'original\')" aria-pressed="true">'+qT("original")+'</button>'+
+    '<button type="button" id="segEnhanced" onclick="choosePhotoVersion(\'enhanced\')" aria-pressed="false">✨ '+qT("enhanced")+'</button>'+
     "</div>"+
     '<p class="small" id="enhanceNote"></p></div>';
 }
 /* ---- business logo field (Settings): preview shows exactly where the
    logo lands — receipt header + warranty box. No logo = initials. ---- */
 function logoPreviewHtml(src){
-  var name=val("bs_name")||(state.biz?state.biz.name:"Your business");
+  var name=val("bs_name")||(state.biz?state.biz.name:qT("yourBusiness"));
   var avatar=src
     ? '<img class="bizavatar lg" src="'+esc(src)+'" alt="'+esc(name)+' logo">'
     : '<span class="bizavatar lg" aria-hidden="true">'+esc(initials(name))+"</span>";
@@ -3919,23 +4076,22 @@ function logoPreviewHtml(src){
     : '<span aria-hidden="true" style="font-size:19px">🛡️</span>';
   return '<div class="logoprev"><div class="row">'+avatar+
     '<div class="grow"><div class="lpname">'+esc(name)+'</div>'+
-    '<div class="lpsub">Receipt header preview</div></div></div>'+
-    '<div class="lpwar">'+mini+'<span><b>Warranty</b> — your logo appears here too, so customers know who to come back to.</span></div></div>';
+    '<div class="lpsub">'+qT("receiptPreview")+'</div></div></div>'+
+    '<div class="lpwar">'+mini+'<span><b>'+t("warranty")+'</b> — '+qT("warrantyLogo")+'</span></div></div>';
 }
 function logoNoteText(){
   if(_photoOriginal)
     return _photoDirty
-      ? "✓ Looking good. Tap ✂️ Crop logo to trim it (square works best), then Save profile to put it on your receipts, warranty, catalogue, shared products and dashboard."
-      : "This logo appears on your receipts, warranty, catalogue, shared products and dashboard. Change or remove it anytime.";
-  return "Upload your shop logo — square works best. It will appear on your receipts, warranty, catalogue, shared products and dashboard. Without a logo, your initials are shown instead.";
+      ? qT("logoGood") : qT("logoHas");
+  return qT("logoNone");
 }
 function renderLogoUI(){
   var prev=$("photoPrev"); if(!prev) return;
   prev.innerHTML=logoPreviewHtml(_photoOriginal);
-  $("photoChooseLabel").textContent=_photoOriginal?"Change logo":"Upload logo";
+  $("photoChooseLabel").textContent=_photoOriginal?qT("changeLogo"):qT("uploadLogo");
   var cb=$("cropBtn");
   cb.hidden=!_photoOriginal;
-  cb.textContent=_photoCrop?"✂️ Crop again":"✂️ Crop logo";
+  cb.textContent=_photoCrop?"✂️ "+qT("cropAgain"):"✂️ "+qT("cropLogo");
   $("photoRemoveBtn").hidden=!_photoOriginal;
   $("logoNote").textContent=logoNoteText();
 }
@@ -3946,19 +4102,19 @@ function renderPhotoEnhUI(){
   var src=(_photoChoice==="enhanced"&&_photoEnhanced)?_photoEnhanced:_photoOriginal;
   prev.innerHTML=src
     ? '<img src="'+esc(src)+'" alt="Product photo preview">'+
-      (_photoEnhanced?'<span class="photoenh-badge">'+(_photoChoice==="enhanced"?"✨ Enhanced":"Original")+"</span>"
-        :_photoCrop?'<span class="photoenh-badge">✂️ Cropped</span>':"")
-    : '<span class="photoenh-empty"><span class="ic">📷</span>No photo yet</span>';
-  $("photoChooseLabel").textContent=_photoOriginal?"Change photo":"Choose photo";
+      (_photoEnhanced?'<span class="photoenh-badge">'+(_photoChoice==="enhanced"?"✨ "+qT("enhanced"):qT("original"))+"</span>"
+        :_photoCrop?'<span class="photoenh-badge">✂️ '+qT("cropped")+'</span>':"")
+    : '<span class="photoenh-empty"><span class="ic">📷</span>'+qT("noPhoto")+'</span>';
+  $("photoChooseLabel").textContent=_photoOriginal?qT("changePhoto"):qT("choosePhoto");
   $("photoFile").disabled=_photoBusy;
   var cb=$("cropBtn");
   cb.hidden=!_photoOriginal;
   cb.disabled=_photoBusy;
-  cb.textContent=_photoCrop?"✂️ Crop again":"✂️ Crop";
+  cb.textContent=_photoCrop?"✂️ "+qT("cropAgain"):"✂️ "+qT("crop");
   var eb=$("enhanceBtn");
   eb.hidden=!_photoOriginal||!!_photoEnhanced;
   eb.disabled=_photoBusy;
-  eb.textContent=_photoBusy?"Enhancing…":"✨ Enhance photo";
+  eb.textContent=_photoBusy?qT("enhancing"):"✨ "+qT("enhancePhoto");
   var rb=$("photoRemoveBtn");
   rb.hidden=!_photoOriginal;
   rb.disabled=_photoBusy;
@@ -3969,15 +4125,13 @@ function renderPhotoEnhUI(){
     $("segOriginal").setAttribute("aria-pressed",_photoChoice==="original"?"true":"false");
     $("segEnhanced").setAttribute("aria-pressed",_photoChoice==="enhanced"?"true":"false");
   }
-  $("enhanceNote").textContent=!_photoOriginal
-    ? "Choose or take a photo, then crop it and tap ✨ Enhance photo to make it look more professional."
-    : !_photoEnhanced
-    ? _photoCrop
-      ? "✓ Cropped. Tap ✨ Enhance photo for brighter light, richer colour and sharper detail on this area — or ✂️ Crop again to adjust. Everything stays on your phone."
-      : "Tap ✂️ Crop and drag the sides to cut exactly the part you want, then ✨ Enhance photo for brighter light, richer colour and sharper detail — right on your phone, nothing is uploaded."
-    : _photoChoice==="enhanced"
-    ? "✓ The enhanced photo will be saved with this product and shown in your catalogue. Tap ✂️ Crop to re-crop, then enhance again."
-    : "The original photo will be saved. Tap ✨ Enhanced to compare again, or ✂️ Crop to re-crop.";
+  $("enhanceNote").textContent=!_photoOriginal ? qT("noteNone")
+    : !_photoEnhanced ? (_photoCrop ? qT("noteCropped") : qT("noteCrop"))
+    : _photoChoice==="enhanced" ? qT("noteEnhanced") : qT("noteOriginal");
+  var _so=$("segOriginal"),_se=$("segEnhanced");
+  if(_so)_so.textContent=qT("original");
+  if(_se)_se.textContent="✨ "+qT("enhanced");
+  var _rb2=$("photoRemoveBtn"); if(_rb2)_rb2.textContent=qT("remove");
 }
 function removePhoto(){
   if(_photoBusy) return;
@@ -3998,6 +4152,7 @@ function choosePhotoVersion(v){
    Re-opening Crop restores the previous rectangle and ratio. */
 var _crop=null;
 var CROP_RATIOS=[["free","Free",0],["1:1","Square 1:1",1],["4:3","4:3",4/3],["3:4","3:4",3/4]];
+function cropRatioLabel(r){ return r[0]==="free"?qT("free"):r[0]==="1:1"?qT("square"):r[1]; }
 var CROP_HANDLES=[["nw","top-left corner"],["n","top side"],["ne","top-right corner"],
   ["e","right side"],["se","bottom-right corner"],["s","bottom side"],
   ["sw","bottom-left corner"],["w","left side"]];
@@ -4014,11 +4169,10 @@ function openCropEditor(session){
     $("cropModal").innerHTML=
       '<div class="overlay crop-overlay" onclick="if(event.target===this)closeCropEditor()">'+
       '<div class="sheet" role="dialog" aria-modal="true" aria-label="Crop photo">'+
-      '<div class="sheethead"><h2>'+(sess?esc(sess.title||"✂️ Crop"):"✂️ Crop "+(_photoMode==="logo"?"logo":"photo"))+'</h2>'+
-      '<button type="button" class="xbtn" onclick="closeCropEditor()" aria-label="Cancel crop">✕</button></div>'+
+      '<div class="sheethead"><h2>'+(sess?esc(sess.title||"✂️ "+qT("crop")):"✂️ "+(_photoMode==="logo"?qT("cropLogo"):qT("crop")))+'</h2>'+
+      '<button type="button" class="xbtn" onclick="closeCropEditor()" aria-label="'+esc(qT("close"))+'">✕</button></div>'+
       '<p class="small crop-hint">'+(sess?(sess.hint||""):(_photoMode==="logo"
-        ? 'Drag the <b>sides or corners</b> to trim your logo. <b>Square 1:1 works best</b> on receipts — or choose Free below. The bright part is your logo.'
-        : 'Drag the <b>sides or corners</b> to cut exactly what you want. Drag inside the frame to move it. The bright part is what customers will see.'))+'</p>'+
+        ? qT("cropHintLogo") : qT("cropHint")))+'</p>'+
       '<div class="crop-stage" id="cropStage" tabindex="0" role="img" aria-label="Crop frame. Drag the sides or corners to crop, drag inside to move the frame. Arrow keys move the frame, Alt plus arrow keys resize it.">'+
       '<img id="cropImg" alt="" draggable="false">'+
       '<div class="crop-frame" id="cropFrame">'+
@@ -4450,6 +4604,13 @@ function sharpenPhotoPixels(d,w,h){
     }
   }
 }
+function togglePfDetails(){
+  var d=$("pf_details"),b=$("pf_details_btn"); if(!d||!b)return;
+  var open=d.style.display==="none";
+  d.style.display=open?"":"none";
+  b.setAttribute("aria-expanded",open?"true":"false");
+  b.textContent=(open?"▾ ":"▸ ")+qT(open?"lessDetails":"moreDetails")+(b.getAttribute("data-has")==="1"?" •":"");
+}
 function productForm(id){
   if(!id&&!guardProductLimit()) return;
   var p=id?productById(id):null;
@@ -4458,9 +4619,20 @@ function productForm(id){
   var _pc=normCondition(p);
   _pfCondition={condition:_pc.condition,grade:_pc.grade||"good",note:_pc.note};
   _pfCustomColour=""; _pfCustomHex="#1557B0"; _pfCustomSize="";
+  /* v67 quick product: photo, name, price, stock, save. Everything
+     else lives in collapsed details; hidden fields keep their values
+     so a quick save never wipes category/colours/warranty/profit data. */
+  var _hasDetails=!!(p&&(p.category||p.purchasePrice!=null||p.supplier||p.sku||p.serial||p.description||p.warrantyMonths||
+    (_pfVariants.colours&&_pfVariants.colours.length)||(_pfVariants.sizes&&_pfVariants.sizes.length)||_pc.condition==="used"));
+  var _saveBtn='<button class="btn primary block" onclick="saveProduct()">'+t("save")+" "+t("product").toLowerCase()+"</button>";
   openSheet(p?t("editProduct"):t("addProduct"),
     photoField(p?p.photo:"",t("productPhoto"),true)+
-    '<label class="f"><span>'+t("productName")+' *</span><input type="text" id="pf_name" value="'+esc(p?p.name:"")+'" placeholder="e.g. Samsung Galaxy A15 128GB"></label>'+
+    '<label class="f"><span>'+t("productName")+' *</span><input type="text" id="pf_name" value="'+esc(p?p.name:"")+'" placeholder="'+esc(qT("namePh"))+'"></label>'+
+    '<div class="f2"><label class="f"><span>'+t("price")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+') *</span><input type="number" inputmode="decimal" min="0" step="any" id="pf_price" value="'+(p?moneyInput(p.price):"")+'" placeholder="0"></label>'+
+    '<label class="f"><span>'+t("stockQty")+'</span><input type="number" inputmode="numeric" min="0" id="pf_stock" value="'+(p&&p.stock!=null?p.stock:"")+'" placeholder="—"></label></div>'+
+    _saveBtn+
+    '<button type="button" class="btn block mt" id="pf_details_btn" data-has="'+(_hasDetails?"1":"0")+'" aria-expanded="false" onclick="togglePfDetails()">▸ '+esc(qT("moreDetails"))+(_hasDetails?" •":"")+'</button>'+
+    '<div id="pf_details" style="display:none">'+
     '<div class="formsec"><h3>🏷️ '+t("category")+'</h3><p class="small">'+varT("catHint")+"</p>"+
     '<div id="pf_catchips">'+pfCategoryChipsHtml(p?p.category:"")+"</div>"+
     '<label class="f mt8" style="margin-bottom:0"><span>'+varT("customCat")+'</span>'+
@@ -4468,8 +4640,6 @@ function productForm(id){
     '<datalist id="pf_cats">'+productCategories().map(function(c){return '<option value="'+esc(c)+'">';}).join("")+"</datalist></label></div>"+
     '<div class="formsec"><h3>♻️ '+condT("condition")+" — "+condT("new")+" / "+condT("used")+'</h3><p class="small">'+condT("formHint")+"</p>"+
     '<div id="pf_condition">'+pfConditionHtml()+"</div></div>"+
-    '<div class="f2"><label class="f"><span>'+t("price")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+') *</span><input type="number" inputmode="decimal" min="0" step="any" id="pf_price" value="'+(p?moneyInput(p.price):"")+'" placeholder="0"></label>'+
-    '<label class="f"><span>'+t("stockQty")+'</span><input type="number" inputmode="numeric" min="0" id="pf_stock" value="'+(p&&p.stock!=null?p.stock:"")+'" placeholder="—"></label></div>'+
     '<div class="f2"><label class="f"><span>'+pfT("purchasePrice")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+') <span class="hintopt">'+varT("optional")+'</span></span><input type="number" inputmode="decimal" min="0" step="any" id="pf_cost" value="'+(p&&p.purchasePrice!=null?moneyInput(p.purchasePrice):"")+'" placeholder="0"></label>'+
     '<label class="f"><span>'+pfT("supplier")+' <span class="hintopt">'+varT("optional")+'</span></span><input type="text" id="pf_supplier" value="'+esc(p?p.supplier||"":"")+'"></label></div>'+
     '<p class="small" style="margin:-4px 0 10px">🔒 '+pfT("costHint")+"</p>"+
@@ -4478,10 +4648,11 @@ function productForm(id){
     '<div class="formsec"><h3>👕 '+varT("sizes")+' <span class="hintopt">'+varT("optional")+"</span></h3>"+
     '<p class="small">'+varT("sizesHint")+'</p><div id="pf_sizes">'+pfSizesHtml()+"</div></div>"+
     '<div class="f2"><label class="f"><span>SKU / code</span><input type="text" id="pf_sku" value="'+esc(p?p.sku||"":"")+'"></label>'+
-    '<label class="f"><span>'+t("serial")+'</span><input type="text" id="pf_serial" value="'+esc(p?p.serial||"":"")+'" placeholder="electronics"></label></div>'+
+    '<label class="f"><span>'+t("serial")+'</span><input type="text" id="pf_serial" value="'+esc(p?p.serial||"":"")+'" placeholder="'+esc(qT("electronicsPh"))+'"></label></div>'+
     '<label class="f"><span>'+t("description")+'</span><textarea id="pf_desc" placeholder="'+esc(varT("descPh"))+'">'+esc(p?p.description||"":"")+"</textarea></label>"+
     '<label class="f"><span>'+t("warrantyMonths")+' (0 = —)</span><input type="number" inputmode="numeric" min="0" id="pf_war" value="'+(p?p.warrantyMonths||0:0)+'"></label>'+
-    '<button class="btn primary block" onclick="saveProduct()">'+t("save")+" "+t("product").toLowerCase()+"</button>"+
+    '</div>'+
+    '<div class="mt">'+_saveBtn+'</div>'+
     (p?'<button class="btn block mt" onclick="restockForm(\''+p.id+'\')">📦 '+pfT("restock")+"</button>":"")+
     (p?'<div class="row mt"><button class="btn grow" onclick="toggleArchive(\''+p.id+'\')">'+(p.archived?t("unarchive"):t("archive"))+'</button>'+
        '<button class="btn grow" onclick="openShare(\'product\',\''+p.id+'\')">'+icon("share")+t("shareBtn")+"</button>"+
@@ -4495,10 +4666,10 @@ function productCategories(){
   return out;
 }
 function saveProduct(){
-  if(_photoBusy){toast("Enhancing your photo — one moment…");return;}
+  if(_photoBusy){toast(qT("enhancingWait"));return;}
   var name=val("pf_name"), price=parseMoney(val("pf_price"));
-  if(!name){toast("Enter a product name");return;}
-  if(price<=0){toast("Enter a price above 0");return;}
+  if(!name){toast(qT("productNameReq"));return;}
+  if(price<=0){toast(qT("priceReq"));return;}
   if(!ui.editId&&!guardProductLimit())return;
   var stockRaw=val("pf_stock"), cond=pfCollectCondition();
   var data={name:name,price:price,stock:stockRaw===""?null:Math.max(0,parseInt(stockRaw,10)||0),
@@ -4523,16 +4694,16 @@ function saveProduct(){
   if(oldStock!=null&&prod.stock!=null&&prod.stock!==oldStock)
     pfPushMove({productId:prod.id,type:"adjust",qtyDelta:prod.stock-oldStock,
       unitCost:pfCostOf(prod),refId:null});
-  save(); closeModal(); render(); toast("Product saved ✓");
+  save(); closeModal(); render(); toast(qT("productSaved"));
 }
 function toggleArchive(id){
   var p=productById(id); if(!p)return;
   if(p.archived&&!guardProductLimit())return; /* unarchiving adds an active product */
   p.archived=!p.archived; save(); closeModal(); render();
-  toast(p.archived?"Archived":"Back in catalogue");
+  toast(p.archived?qT("archived"):qT("backCatalogue"));
 }
 function deleteProduct(id){
-  confirmSheet("Delete product?","Past orders keep their own copy of the item. This only removes it from your catalogue.","Delete",function(){
+  confirmSheet(qT("deleteProduct"),qT("deleteProductSub"),t("delete"),function(){
     state.products=state.products.filter(function(p){return p.id!==id;}); save(); render(); toast("Deleted");
   });
 }
@@ -5950,7 +6121,10 @@ function sbAfterAuth(sess){
   .then(function(){ return sbSyncPull(); })
   .then(function(){ if(typeof grAfterAuth==="function") grAfterAuth(); })
   .then(function(){
-    sbSetBusy(false); closeModal(); render(); toast(sbT("welcome"));
+    /* v67: after sign-in land on dashboard (or setup if no business
+       yet), never back on the marketing landing. */
+    ui.view="home"; ui.landing=null; ui.shop=null; ui.market=null; ui.track=null; ui.verify=null;
+    sbSetBusy(false); closeModal(); render(); window.scrollTo(0,0); toast(sbT("welcome"));
   });
 }
 function sbSignUp(){
@@ -6064,7 +6238,7 @@ function sbHandleAuthReturn(){
     expires_in:parseInt(params.expires_in,10)||3600,
     user:{id:claims.sub||"",email:claims.email||""}});
   if(sess&&sess.user.id) sbBindAccount(sess);
-  if(state.biz){ ui.view="settings"; ui.landing=null; ui.shop=null; ui.market=null; }
+  if(state.biz){ ui.view="home"; ui.landing=null; ui.shop=null; ui.market=null; ui.track=null; ui.verify=null; }
   if(sess&&sess.user.id){
     sbUpsertProfile(sess).catch(function(){ return null; })
       .then(function(){ return sbSyncPull(); })
@@ -8427,12 +8601,102 @@ function orderListHtml(){
   return '<div class="list">'+list.map(orderItem).join("")+"</div>";
 }
 function newOrder(customerId){
-  if(!state.biz){ toast("Set up your business first"); return; }
+  if(!state.biz){ toast(qT("setupFirst")); return; }
   ui.orderDraft={customerId:customerId||"",newName:"",newPhone:"",items:[],discount:0,
     method:"cash",provider:"Wave",ref:"",amountPaid:"",status:"completed",payChoice:"paid",warrantyMonths:0,serial:"",
     docType:"receipt",dueDate:""};
-  openSheet(t("newSale"),orderFormHtml());
+  ui.quickSale=true; ui.quickReceipt=false;
+  openSheet(qT("quickSale"),quickOrderFormHtml());
   bindOrderForm();
+}
+/* v67 quick sale/leb: tap product -> Cash / Wave / Leb -> done.
+   Reuses the same draft, lines, totals, variant checks, stock,
+   profit snapshot, credit-limit guard and saveOrder() as the full
+   form; hidden fields carry the full-form values saveOrder reads. */
+function quickOrderFormHtml(){
+  var d=ui.orderDraft;
+  var custOpts='<option value="">'+t("walkIn")+'</option>'+state.customers.map(function(c){
+    return '<option value="'+c.id+'"'+(d.customerId===c.id?" selected":"")+">"+esc(c.name)+(c.phone?" · "+esc(c.phone):"")+"</option>";}).join("");
+  var prodOpts='<option value="">'+t("addProductOpt")+'</option>'+state.products.filter(function(p){return !p.archived;}).map(function(p){
+    return '<option value="'+p.id+'">'+esc(p.name)+" — "+fmt(p.price)+
+      (isUsed(p)?" · ♻️ "+esc(condLabel(p)):"")+
+      (p.stock!=null?" ("+p.stock+" "+t("inStock")+")":"")+"</option>";}).join("");
+  return '<div class="qmodebar"><span class="qhint">⚡ '+esc(qT("quickHint"))+'</span>'+
+    '<button type="button" class="btn sm" onclick="switchOrderMode(false)">'+esc(qT("fullForm"))+'</button></div>'+
+    '<label class="f"><span>'+t("items")+'</span><select id="of_addprod">'+prodOpts+"</select></label>"+
+    '<div id="of_lines"></div>'+
+    '<div class="row"><input type="text" id="of_manualname" placeholder="'+esc(qT("typeItem"))+'" class="grow">'+
+    '<input type="number" inputmode="decimal" id="of_manualprice" placeholder="'+t("price")+'" style="width:110px;flex:none">'+
+    '<button class="btn" onclick="addManualItem()">'+t("add")+'</button></div>'+
+    '<div class="totbox mt" id="of_totals"></div>'+
+    '<label class="f mt"><span>'+t("customer")+'</span><select id="of_cust">'+custOpts+"</select></label>"+
+    '<div class="f2"><label class="f"><span>'+esc(qT("customerName"))+'</span><input type="text" id="of_newname" value="'+esc(d.newName||"")+'"></label>'+
+    '<label class="f"><span>'+esc(qT("phoneOpt"))+'</span><input type="tel" id="of_newphone" value="'+esc(d.newPhone||"")+'" placeholder="'+activeCountry().phoneExample+'"></label></div>'+
+    '<label class="qreceipt"><input type="checkbox" id="qs_receipt"'+(ui.quickReceipt?" checked":"")+'> 🧾 '+esc(qT("showReceipt"))+'</label>'+
+    '<div class="qpaygrid">'+
+    '<button type="button" class="qpay cash" onclick="quickPay(\'cash\')">💵 '+esc(qT("cash"))+'<small>'+esc(qT("cashSub"))+'</small></button>'+
+    '<button type="button" class="qpay wave" onclick="quickPay(\'wave\')">🌊 Wave<small>'+esc(qT("waveSub"))+'</small></button>'+
+    '<button type="button" class="qpay leb" onclick="quickPay(\'leb\')">📒 '+esc(qT("leb"))+'<small>'+esc(qT("lebSub"))+'</small></button>'+
+    '</div>'+
+    /* hidden full-form fields saveOrder()/bindOrderForm() read */
+    '<input type="hidden" id="of_discount" value="'+(d.discount?d.discount/100:"")+'">'+
+    '<input type="hidden" id="of_status" value="'+esc(d.status||"completed")+'">'+
+    '<input type="hidden" id="of_paychoice" value="'+esc(d.payChoice||"paid")+'">'+
+    '<input type="hidden" id="of_paid" value="'+esc(d.amountPaid||"")+'">'+
+    '<input type="hidden" id="of_method" value="'+esc(d.method||"cash")+'">'+
+    '<span id="of_provider_wrap" style="display:none"><input type="hidden" id="of_provider" value="'+esc(d.provider||"Wave")+'"></span>'+
+    '<input type="hidden" id="of_ref" value="'+esc(d.ref||"")+'">'+
+    '<input type="hidden" id="of_war" value="'+(d.warrantyMonths||0)+'">'+
+    '<input type="hidden" id="of_serial" value="'+esc(d.serial||"")+'">'+
+    '<span id="of_due_wrap" style="display:none"><input type="hidden" id="of_due" value="'+esc(d.dueDate||"")+'"></span>';
+}
+function captureOrderDraftFromDom(){
+  var d=ui.orderDraft; if(!d)return;
+  captureDraftVariants();
+  if($("of_cust")) d.customerId=$("of_cust").value;
+  if($("of_newname")) d.newName=val("of_newname");
+  if($("of_newphone")) d.newPhone=val("of_newphone");
+  if($("of_discount")) d.discount=parseMoney(val("of_discount"));
+  if($("of_status")&&val("of_status")) d.status=val("of_status");
+  if($("of_paychoice")&&val("of_paychoice")) d.payChoice=val("of_paychoice");
+  if($("of_paid")) d.amountPaid=val("of_paid");
+  if($("of_method")&&val("of_method")) d.method=val("of_method");
+  if($("of_provider")) d.provider=val("of_provider")||d.provider;
+  if($("of_ref")) d.ref=val("of_ref");
+  if($("of_war")) d.warrantyMonths=Math.max(0,parseInt(val("of_war"),10)||0);
+  if($("of_serial")) d.serial=val("of_serial");
+  if($("of_due")) d.dueDate=val("of_due");
+  if($("qs_receipt")) ui.quickReceipt=$("qs_receipt").checked;
+}
+function switchOrderMode(quick){
+  if(!ui.orderDraft)return;
+  captureOrderDraftFromDom();
+  ui.quickSale=!!quick;
+  openSheet(quick?qT("quickSale"):t("newSale"),quick?quickOrderFormHtml():orderFormHtml());
+  bindOrderForm();
+}
+function quickPay(kind){
+  var d=ui.orderDraft; if(!d)return;
+  captureOrderDraftFromDom();
+  if(!d.items.length){ toast(qT("addItemFirst")); return; }
+  /* typed name with walk-in selected = new customer (needed for leb) */
+  if(!d.customerId&&d.newName) d.customerId="__new";
+  if(kind==="leb"&&!d.customerId){
+    toast(qT("lebNeedName"));
+    var n=$("of_newname"); if(n){ n.scrollIntoView({block:"center"}); n.focus(); }
+    return;
+  }
+  if(kind==="cash"){ d.payChoice="paid"; d.method="cash"; d.provider=""; }
+  else if(kind==="wave"){ d.payChoice="paid"; d.method="mobile"; d.provider="Wave"; }
+  else { d.payChoice="unpaid"; d.method="cash"; d.provider=""; }
+  d.amountPaid="";
+  /* mirror into hidden fields saveOrder reads */
+  if($("of_paychoice")) $("of_paychoice").value=d.payChoice;
+  if($("of_method")) $("of_method").value=d.method;
+  if($("of_provider")) $("of_provider").value=d.provider;
+  if($("of_paid")) $("of_paid").value="";
+  ui.quickSale=true;
+  saveOrder();
 }
 function orderFormHtml(){
   var d=ui.orderDraft;
@@ -8443,13 +8707,15 @@ function orderFormHtml(){
     return '<option value="'+p.id+'">'+esc(p.name)+" — "+fmt(p.price)+
       (isUsed(p)?" · ♻️ "+esc(condLabel(p)):"")+
       (p.stock!=null?" ("+p.stock+" "+t("inStock")+")":"")+"</option>";}).join("");
-  return '<label class="f"><span>'+t("customer")+'</span><select id="of_cust">'+custOpts+"</select></label>"+
+  return '<div class="qmodebar"><span class="qhint">'+esc(qT("quickHint"))+'</span>'+
+    '<button type="button" class="btn sm" onclick="switchOrderMode(true)">'+esc(qT("quickForm"))+'</button></div>'+
+    '<label class="f"><span>'+t("customer")+'</span><select id="of_cust">'+custOpts+"</select></label>"+
     '<div id="of_newcust" style="display:'+(d.customerId==="__new"?"block":"none")+'"><div class="f2">'+
     '<label class="f"><span>'+t("fullName")+' *</span><input type="text" id="of_newname" value="'+esc(d.newName)+'"></label>'+
     '<label class="f"><span>'+t("phone")+' / WhatsApp ('+activeCountry().dial+')</span><input type="tel" id="of_newphone" value="'+esc(d.newPhone)+'" placeholder="'+activeCountry().phoneExample+'"></label></div></div>'+
     '<label class="f"><span>'+t("items")+'</span><select id="of_addprod">'+prodOpts+"</select></label>"+
     '<div id="of_lines"></div>'+
-    '<div class="row"><input type="text" id="of_manualname" placeholder="Or type an item (e.g. Repair service)" class="grow">'+
+    '<div class="row"><input type="text" id="of_manualname" placeholder="'+esc(qT("typeItem"))+'" class="grow">'+
     '<input type="number" inputmode="decimal" id="of_manualprice" placeholder="'+t("price")+'" style="width:110px;flex:none">'+
     '<button class="btn" onclick="addManualItem()">'+t("add")+'</button></div>'+
     '<div class="totbox mt" id="of_totals"></div>'+
@@ -8473,12 +8739,12 @@ function orderFormHtml(){
       mmProviders().map(function(m){return '<option value="'+m+'"'+(d.provider===m?" selected":"")+">"+(m==="Other mobile money"?t("otherMobile"):m)+"</option>";}).join("")+"</select></label></div>"+
     '<label class="f"><span>'+t("payRef")+' <span class="hint">(ID — PIN ✕)</span></span><input type="text" id="of_ref" value="'+esc(d.ref)+'"></label>'+
     '<div class="f2"><label class="f"><span>'+t("warrantyMonths")+'</span><input type="number" inputmode="numeric" min="0" id="of_war" value="'+(d.warrantyMonths||0)+'"></label>'+
-    '<label class="f"><span>'+t("serial")+'</span><input type="text" id="of_serial" value="'+esc(d.serial)+'" placeholder="for warranty"></label></div>'+
+    '<label class="f"><span>'+t("serial")+'</span><input type="text" id="of_serial" value="'+esc(d.serial)+'" placeholder="'+esc(qT("serialPh"))+'"></label></div>'+
     '<button class="btn primary block" onclick="saveOrder()">'+t("saveSale")+' 🧾</button>';
 }
 function bindOrderForm(){
   $("of_cust").onchange=function(){ ui.orderDraft.customerId=this.value;
-    $("of_newcust").style.display=this.value==="__new"?"block":"none"; };
+    var _nc=$("of_newcust"); if(_nc)_nc.style.display=this.value==="__new"?"block":"none"; };
   $("of_addprod").onchange=function(){
     var p=productById(this.value); this.value="";
     if(!p)return;
@@ -8530,7 +8796,7 @@ function setDraftDocType(type){
 }
 function addManualItem(){
   var name=val("of_manualname"), price=parseMoney(val("of_manualprice"));
-  if(!name||price<=0){toast("Type the item name and price");return;}
+  if(!name||price<=0){toast(qT("enterNamePrice"));return;}
   ui.orderDraft.items.push({productId:null,name:name,price:price,qty:1,serial:""});
   $("of_manualname").value="";$("of_manualprice").value="";
   drawOrderLines();
@@ -8588,11 +8854,11 @@ function drawOrderLines(){
     }
     return '<div class="oline"><span class="grow"><b>'+esc(i.name)+'</b><br>'+condBadgeHtml(i)+
       '<br><span class="small">'+fmt(i.price)+" "+t("each")+"</span>"+pick+"</span>"+
-      '<span class="qty"><button onclick="chgQty('+idx+',-1)" aria-label="Less">−</button>'+
-      '<input type="number" min="1" value="'+i.qty+'" onchange="setQty('+idx+',this.value)" aria-label="Quantity">'+
-      '<button onclick="chgQty('+idx+',1)" aria-label="More">+</button></span>'+
+      '<span class="qty"><button onclick="chgQty('+idx+',-1)" aria-label="'+esc(qT("less"))+'">−</button>'+
+      '<input type="number" min="1" value="'+i.qty+'" onchange="setQty('+idx+',this.value)" aria-label="'+esc(qT("quantity"))+'">'+
+      '<button onclick="chgQty('+idx+',1)" aria-label="'+esc(qT("more"))+'">+</button></span>'+
       '<b style="min-width:74px;text-align:right">'+fmt(i.price*i.qty)+'</b>'+
-      '<button class="xbtn" style="width:38px;height:38px" onclick="rmLine('+idx+')" aria-label="Remove">✕</button></div>';
+      '<button class="xbtn" style="width:38px;height:38px" onclick="rmLine('+idx+')" aria-label="'+esc(qT("remove"))+'">✕</button></div>';
   }).join(""):'<p class="small">'+t("noItems")+'</p>';
   var tt=draftTotals();
   $("of_totals").innerHTML=
@@ -8670,7 +8936,7 @@ function saveOrder(){
   if(!ui.orderDraft)return;
   captureDraftVariants();
   var d=ui.orderDraft, tt=draftTotals();
-  if(!d.items.length){toast("Add at least one item");return;}
+  if(!d.items.length){toast(qT("addItemFirst"));return;}
   for(var vi=0;vi<d.items.length;vi++){
     var miss=variantMissing(d.items[vi],d.items[vi]);
     if(miss){ toast(varT(miss==="colour"?"colourReq":"sizeReq")+" — "+d.items[vi].name);
@@ -8681,7 +8947,7 @@ function saveOrder(){
   var orderStatus=val("of_status")||"completed";
   var creditCustomerId=null, creditName="", creditPhone="";
   if(d.customerId==="__new"){
-    creditName=val("of_newname"); if(!creditName){toast("Enter the new customer name");return;}
+    creditName=val("of_newname"); if(!creditName){toast(qT("lebNeedName"));return;}
     if(!checkPhoneField("of_newphone",bizCountryCode()))return;
     creditPhone=normalizePhone(val("of_newphone"),bizCountryCode());
   } else if(d.customerId){
@@ -8723,8 +8989,11 @@ function saveOrder(){
       months:o.warrantyMonths,conditions:"",claims:[],createdAt:Date.now()});
   }
   save(); ui.orderDraft=null;
-  receiptDetail(o.id,true);
-  toast("Sale saved · "+o.receiptNo+" ✓");
+  /* v67: quick sale ends immediately unless receipt was requested;
+     full form keeps opening the receipt as before. */
+  if(ui.quickSale&&!ui.quickReceipt){ ui.quickSale=false; closeModal(); render(); }
+  else { ui.quickSale=false; receiptDetail(o.id,true); }
+  toast(qT("saleSaved")+" · "+o.receiptNo+" ✓");
 }
 function orderDetail(id){
   var o=orderById(id); if(!o)return;
@@ -10387,7 +10656,7 @@ function pushEnable(){
   sbEnsureSession().then(function(sess){
     return Notification.requestPermission().then(function(perm){
       if(perm!=="granted") throw new Error(pushT("denied"));
-      return navigator.serviceWorker.register("/sw.js?v=64")
+      return navigator.serviceWorker.register("/sw.js?v=67")
         .then(function(){ return navigator.serviceWorker.ready; })
         .then(function(reg){
           return sbFetch("/functions/v1/send-push",{method:"POST",
@@ -11053,7 +11322,7 @@ function payInit(orderId){
   _pay.numbers[provider]=payNumberFor(provider);
 }
 function openCollect(orderId){
-  if(!state.biz){ toast("Set up your business first"); return; }
+  if(!state.biz){ toast(qT("setupFirst")); return; }
   if(orderId){
     var o=orderById(orderId);
     if(!o||orderBalance(o)<=0||o.payStatus==="refunded"){ toast(payT("collect")+" — "+t("paid")); return; }
@@ -11216,11 +11485,11 @@ function payLinesHtml(){
       '<input type="number" inputmode="decimal" min="0" step="any" class="paylineprice" value="'+
         esc(moneyInput(i.price))+'" aria-label="'+esc(t("price"))+" — "+esc(i.name)+
         '" onchange="paySetLinePrice('+idx+',this.value)">'+
-      '<span class="qty"><button type="button" onclick="payChgQty('+idx+',-1)" aria-label="Less">−</button>'+
+      '<span class="qty"><button type="button" onclick="payChgQty('+idx+',-1)" aria-label="'+esc(qT("less"))+'">−</button>'+
       '<input type="number" inputmode="numeric" min="1" value="'+i.qty+'" onchange="paySetQty('+idx+',this.value)" aria-label="'+esc(t("qty"))+'">'+
-      '<button type="button" onclick="payChgQty('+idx+',1)" aria-label="More">+</button></span>'+
+      '<button type="button" onclick="payChgQty('+idx+',1)" aria-label="'+esc(qT("more"))+'">+</button></span>'+
       '<b style="min-width:74px;text-align:right">'+fmt(i.price*i.qty)+'</b>'+
-      '<button type="button" class="xbtn" style="width:38px;height:38px" onclick="payRmLine('+idx+')" aria-label="Remove">✕</button></div>';
+      '<button type="button" class="xbtn" style="width:38px;height:38px" onclick="payRmLine('+idx+')" aria-label="'+esc(qT("remove"))+'">✕</button></div>';
   }).join("")+
   '<div class="kv"><span>'+payT("itemsTotal")+'</span><b>'+fmt(payItemsTotal())+"</b></div></div>";
 }
@@ -15677,6 +15946,6 @@ render();
 if(sbSession()){ sbSyncPull(); soLoad(true); msgLoad(true); }
 fastStart();
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload64')){sessionStorage.setItem('sbSwReload64','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=64').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload67')){sessionStorage.setItem('sbSwReload67','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=67').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
