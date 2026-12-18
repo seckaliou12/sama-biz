@@ -428,6 +428,8 @@ button.item{font:inherit;color:inherit}
 @media(min-width:640px){.authcta{grid-template-columns:1.4fr 1fr}}
 .authcta .btn{width:100%}
 .heronote{position:relative;z-index:1;color:#D9E9FF;font-size:13.5px;margin:12px 0 0}
+.heroPrivacy{position:relative;z-index:1;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:10px 12px;color:#fff;font-weight:700;font-size:14px;margin:12px 0}
+.seoPrerender{max-width:960px;margin:0 auto;padding:28px 18px}.seoPrerender h1{font-size:32px;line-height:1.15}.seoPrerender h2{margin-top:28px}.seoPrerender .lead{font-size:18px;color:var(--muted)}.seoPrerender .exampleBox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:18px 0}.seoPrerender .exTag{display:inline-block;background:var(--amberbg);color:var(--amber);font-weight:800;border-radius:999px;padding:2px 10px;font-size:12px;letter-spacing:.06em}
 .btn.heroshare{position:relative;z-index:1;margin-top:8px;padding-left:0;color:#fff;text-decoration:underline;text-underline-offset:3px}
 .mkheroactions{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1;margin-top:8px}
 .mkheroactions .btn{flex:1 1 190px;margin-top:0}
@@ -1038,7 +1040,37 @@ nav.bottom{grid-template-columns:1fr 1fr 64px 1fr 1fr 1fr}
 <nav class="quicknav" id="quicknav" aria-label="Marketplace and delivery"></nav>
 <div class="shell">
   <nav class="side" id="sidenav"></nav>
-  <main id="view" aria-live="polite"></main>
+  <main id="view" aria-live="polite">
+<!-- v66 prerendered landing text: readable by crawlers and slow phones before JavaScript; the app replaces this on load. -->
+<section class="seoPrerender">
+<h1>Sama Biz — Stop the credit notebook. Know exactly who owes you what.</h1>
+<p class="lead">Sama Biz is a free phone app for shop owners and sellers in Senegal and The Gambia. Run your business, track every sale and know your profit: products and stock, sales, customer credit (leb), WhatsApp receipts and invoices, expenses, reports and an online shop customers can order from — no computer, no paper notebook.</p>
+<p><strong>Private by default:</strong> your sales, leb (customer credit), customers, receipts and profit are never public. Only a shop you choose to publish — its products and the contact channels you choose — is public. Sama Biz never holds your money and never asks for your PIN; customers pay you directly.</p>
+<p><strong>Free to start</strong> — no bank card required. Paid plans start at 500 FCFA/month in Senegal and D100/month in The Gambia. <a href="/pricing/">See pricing</a> · <a href="/senegal/">Sama Biz Sénégal (français)</a> · <a href="/gambia/">Sama Biz Gambia (English)</a> · <a href="/faq/">FAQ</a></p>
+<div class="exampleBox"><span class="exTag">EXAMPLE</span>
+<h2>See your business clearly — example preview</h2>
+<p>Sales today: 25,000 FCFA · Collected: 18,500 FCFA · Credit (leb) to collect: 6,500 FCFA. Credit — 3 customers owe you money. Receipt sent on WhatsApp. End-of-day closing ready. These are sample numbers only; your own numbers appear once you record your sales.</p></div>
+<h2 lang="fr">Arrête le cahier de leb — tu sais qui te doit combien, sans cahier</h2>
+<p lang="fr">Sama Biz est une application gratuite sur téléphone pour les commerçants du Sénégal et de Gambie. Gérez votre commerce, suivez chaque vente et connaissez votre bénéfice : produits et stock, ventes, crédits clients (leb), reçus et factures WhatsApp, dépenses, rapports et boutique en ligne. <strong>Privé par défaut :</strong> vos ventes, votre leb et votre bénéfice ne sont jamais publics ; seule une boutique que vous choisissez de publier est publique. Gratuit pour commencer, sans carte bancaire. <a href="/senegal/">Sama Biz au Sénégal</a></p>
+<div class="exampleBox" lang="fr"><span class="exTag">EXEMPLE</span>
+<p>Ventes du jour : 25 000 FCFA · Encaissé : 18 500 FCFA · Crédit à récupérer : 6 500 FCFA. Données d'exemple seulement — rien de réel n'est touché.</p></div>
+<h2 lang="wo">Baayi kaye leb bi — xam ku la ameel xaalis, amul kaye</h2>
+<p lang="wo">Sama Biz application gratuit la ci telefon ngir commerçants Sénégal ak Gambia. Saytu sa biz, topp jaay bu nekk te xam sa bénéfice : produits ak stock, jaay, leb, reçus WhatsApp, dépenses, rapports ak boutique en ligne. <strong>Sutura bu jëkk :</strong> sa jaay, sa leb ak sa bénéfice duñu public mukk ; boutique bi nga tànn publier rekk moo public.</p>
+<div class="exampleBox" lang="wo"><span class="exTag">MISAAL</span>
+<p>Jaay tey : 25 000 FCFA · Lu dugg : 18 500 FCFA · Leb bu des : 6 500 FCFA. Misaal rekk la.</p></div>
+<h2>What Sama Biz does</h2>
+<ul>
+<li><strong>Customer credit (leb):</strong> every debt recorded with the customer's name, amount and repayments — know exactly who owes you, even weeks later.</li>
+<li><strong>Sales, stock and profit:</strong> quantities, colours and sizes, low-stock warnings, purchase prices, expenses and real profit per product.</li>
+<li><strong>Receipts and invoices:</strong> professional WhatsApp receipts with your shop name, logo, warranty dates and QR proof.</li>
+<li><strong>Online shop and marketplace:</strong> publish your products; customers order on WhatsApp and the order is saved in your Commandes even if they never press Send.</li>
+<li><strong>Messages and notifications:</strong> customers can message your shop in the app, and order/message alerts can reach your phone.</li>
+<li><strong>Delivery:</strong> request a deliverer or register as one, in Senegal and The Gambia.</li>
+</ul>
+<p>Available in English, French and Wolof. <a href="/">Open Sama Biz and start free</a> · <a href="/about/">About</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms</a></p>
+<noscript><p>Sama Biz needs JavaScript to run the app. You can still read about it: <a href="/senegal/">Sénégal</a>, <a href="/gambia/">Gambia</a>, <a href="/pricing/">pricing</a> and <a href="/faq/">FAQ</a>.</p></noscript>
+</section>
+</main>
 </div>
 <nav class="bottom" id="bottomnav"></nav>
 <div id="modal"></div>
@@ -3208,7 +3240,7 @@ function pickCountry(code){
    trust. Preview is a CSS mock, clearly labelled as an example —
    no merchant numbers are claimed. ---- */
 var WELCOME_I18N={
- en:{heroTitle:"Run your business. Track every sale. Know your profit.",heroSub:"Stop losing money in paper notebooks — sales, stock, customer credit (leb), invoices, expenses and profit, from your phone.",tryDemo:"Try the demo",demoNote:"Sample data only — nothing real is touched.",strip:[["chart","Sales & reports","Know your day"],["box","Stock","Never run out"],["book","Customer debts","Leb, followed"],["receipt","Invoices & receipts","Sent on WhatsApp"],["shield","Secure & private","Never asks your PIN"]],bizQ:"Are you a business owner?",bizCta:"Start your business for free — no bank card required",shopQ:"Looking for products?",shopCta:"Explore the marketplace",mostPopular:"Most popular",sticky:"Start free — no card needed",heroWhat:"Sama Biz is a free phone app for shop owners and sellers in Senegal 🇸🇳 and The Gambia 🇬🇲. Record sales, follow customer credit (leb), send professional WhatsApp receipts and publish your shop — no computer, no paper notebook.",
+ en:{heroTitle:"Stop the credit notebook — know exactly who owes you what.",heroSub:"Run your business, track every sale and know your profit: sales, stock, customer credit (leb), invoices, expenses and profit, from your phone.",privacyLine:"Private by default: your sales, leb and profit are never public. Only a shop you choose to publish is public.",tryDemo:"Try the demo",demoNote:"Sample data only — nothing real is touched.",strip:[["chart","Sales & reports","Know your day"],["box","Stock","Never run out"],["book","Customer debts","Leb, followed"],["receipt","Invoices & receipts","Sent on WhatsApp"],["shield","Secure & private","Never asks your PIN"]],bizQ:"Are you a business owner?",bizCta:"Start your business for free — no bank card required",shopQ:"Looking for products?",shopCta:"Explore the marketplace",mostPopular:"Most popular",sticky:"Start free — no card needed",heroWhat:"Sama Biz is a free phone app for shop owners and sellers in Senegal 🇸🇳 and The Gambia 🇬🇲. Record sales, follow customer credit (leb), send professional WhatsApp receipts and publish your shop — no computer, no paper notebook.",
   startFree:"Start free",startFreeSub:"Create free account · no card needed",
   obNext:"✅ Country chosen! Now set up your business ↓",obNextSub:"Only your business name is required — 1 minute",
   obCreate:"✅ Create my business — Start",obCreateSub:"Tap this button when your business name is written",
@@ -3244,7 +3276,7 @@ var WELCOME_I18N={
   about:"About",contact:"Contact",privacy:"Privacy Policy",terms:"Terms",pricing:"Pricing",faq:"FAQ",
   footerNav:"Sama Biz links",countryNav:"Sama Biz by country",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · For merchants in The Gambia and Senegal"},
- fr:{heroTitle:"Gérez votre commerce. Suivez chaque vente. Connaissez votre bénéfice.",heroSub:"Arrêtez de perdre de l'argent dans les cahiers papier — ventes, stock, crédits clients (leb), factures, dépenses et bénéfice, depuis votre téléphone.",tryDemo:"Essayer la démo",demoNote:"Données d'exemple seulement — rien de réel n'est touché.",strip:[["chart","Ventes & rapports","Connaissez votre journée"],["box","Stock","Ne tombez jamais en rupture"],["book","Crédits clients","Le leb, suivi"],["receipt","Factures & reçus","Envoyés sur WhatsApp"],["shield","Sûr & privé","Ne demande jamais votre PIN"]],bizQ:"Vous êtes commerçant ?",bizCta:"Commencez votre commerce gratuitement — sans carte bancaire",shopQ:"Vous cherchez des produits ?",shopCta:"Explorer le marché",mostPopular:"Le plus choisi",sticky:"Commencer gratuitement — sans carte",heroWhat:"Sama Biz est une application gratuite sur téléphone pour les commerçants du Sénégal 🇸🇳 et de Gambie 🇬🇲. Enregistrez vos ventes, suivez les crédits clients (leb), envoyez des reçus WhatsApp professionnels et publiez votre boutique — sans ordinateur, sans cahier papier.",
+ fr:{heroTitle:"Arrête le cahier de leb — tu sais qui te doit combien, sans cahier.",heroSub:"Gérez votre commerce, suivez chaque vente et connaissez votre bénéfice : ventes, stock, crédits clients (leb), factures, dépenses et bénéfice, depuis votre téléphone.",privacyLine:"Privé par défaut : vos ventes, votre leb et votre bénéfice ne sont jamais publics. Seule une boutique que vous choisissez de publier est publique.",tryDemo:"Essayer la démo",demoNote:"Données d'exemple seulement — rien de réel n'est touché.",strip:[["chart","Ventes & rapports","Connaissez votre journée"],["box","Stock","Ne tombez jamais en rupture"],["book","Crédits clients","Le leb, suivi"],["receipt","Factures & reçus","Envoyés sur WhatsApp"],["shield","Sûr & privé","Ne demande jamais votre PIN"]],bizQ:"Vous êtes commerçant ?",bizCta:"Commencez votre commerce gratuitement — sans carte bancaire",shopQ:"Vous cherchez des produits ?",shopCta:"Explorer le marché",mostPopular:"Le plus choisi",sticky:"Commencer gratuitement — sans carte",heroWhat:"Sama Biz est une application gratuite sur téléphone pour les commerçants du Sénégal 🇸🇳 et de Gambie 🇬🇲. Enregistrez vos ventes, suivez les crédits clients (leb), envoyez des reçus WhatsApp professionnels et publiez votre boutique — sans ordinateur, sans cahier papier.",
   startFree:"Commencer gratuitement",startFreeSub:"Créer un compte gratuit · sans carte",
   obNext:"✅ Pays choisi ! Maintenant configurez votre commerce ↓",obNextSub:"Seul le nom de votre commerce est obligatoire — 1 minute",
   obCreate:"✅ Créer mon commerce — Commencer",obCreateSub:"Appuyez sur ce bouton quand le nom de votre commerce est écrit",
@@ -3280,7 +3312,7 @@ var WELCOME_I18N={
   about:"À propos",contact:"Contact",privacy:"Confidentialité",terms:"Conditions générales",pricing:"Tarifs",faq:"FAQ",
   footerNav:"Liens Sama Biz",countryNav:"Sama Biz par pays",
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Pour les commerçants de Gambie et du Sénégal"},
- wo:{heroTitle:"Saytu sa biz. Topp jaay bu nekk. Xam sa bénéfice.",heroSub:"Baayi ñàkk xaalis ci kaye papier yi — jaay, stock, leb, factures, dépenses ak bénéfice, ci sa telefon.",tryDemo:"Jéema démo bi",demoNote:"Misaal rekk la — dara yu dëgg duñu laal.",strip:[["chart","Jaay ak rapports","Xam sa bés"],["box","Stock","Bul ñàkk mukk"],["book","Leb clients","Topp nañu ko"],["receipt","Factures ak reçus","Ci WhatsApp"],["shield","Sutura","Du laaj sa PIN mukk"]],bizQ:"Commerçant nga ?",bizCta:"Tambali sa biz gratuit — amul carte bancaire",shopQ:"Danga seet produits ?",shopCta:"Xool marché bi",mostPopular:"Lu ñu gëna tànn",sticky:"Tambali gratuit — amul carte",heroWhat:"Sama Biz application gratuit la ci telefon ngir commerçants Sénégal 🇸🇳 ak Gambia 🇬🇲. Bind sa jaay, topp sa crédit client (leb), yónnee reçus WhatsApp yu rafet te publier sa boutique — soxlawoo ordinateur, soxlawoo kaye.",
+ wo:{heroTitle:"Baayi kaye leb bi — xam ku la ameel xaalis, amul kaye.",heroSub:"Saytu sa biz, topp jaay bu nekk te xam sa bénéfice : jaay, stock, leb, factures, dépenses ak bénéfice, ci sa telefon.",privacyLine:"Sutura bu jëkk : sa jaay, sa leb ak sa bénéfice duñu public mukk. Boutique bi nga tànn publier rekk moo public.",tryDemo:"Jéema démo bi",demoNote:"Misaal rekk la — dara yu dëgg duñu laal.",strip:[["chart","Jaay ak rapports","Xam sa bés"],["box","Stock","Bul ñàkk mukk"],["book","Leb clients","Topp nañu ko"],["receipt","Factures ak reçus","Ci WhatsApp"],["shield","Sutura","Du laaj sa PIN mukk"]],bizQ:"Commerçant nga ?",bizCta:"Tambali sa biz gratuit — amul carte bancaire",shopQ:"Danga seet produits ?",shopCta:"Xool marché bi",mostPopular:"Lu ñu gëna tànn",sticky:"Tambali gratuit — amul carte",heroWhat:"Sama Biz application gratuit la ci telefon ngir commerçants Sénégal 🇸🇳 ak Gambia 🇬🇲. Bind sa jaay, topp sa crédit client (leb), yónnee reçus WhatsApp yu rafet te publier sa boutique — soxlawoo ordinateur, soxlawoo kaye.",
   startFree:"Tambali gratuit",startFreeSub:"Sos compte gratuit · amul carte",
   obNext:"✅ Réew bi tànn nañu ko ! Léegi tegal sa biz ↓",obNextSub:"Tur sa biz rekk moo obligatoire — 1 minute",
   obCreate:"✅ Sos sama biz — Tambali",obCreateSub:"Bësal bouton bii bu tur sa biz bi bind nañu ko",
@@ -3318,7 +3350,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v65";
+var SB_VERSION="v66";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -3444,6 +3476,7 @@ function viewOnboarding(){
   var h='<div class="hero"><div class="heroGrid"><div><h1>'+esc(welT("heroTitle"))+'</h1>'+
     '<p class="promise">'+esc(welT("heroSub"))+'</p>'+
     "<p>"+welT("heroWhat")+"</p>"+
+    '<p class="heroPrivacy">'+esc(welT("privacyLine"))+"</p>"+
     sbAnimWelcomeHtml("home:general","general",state.lang,false)+
     (_sess
       ? '<p class="heronote" style="font-weight:800;color:#fff">✅ '+esc(sbT("signedInAs")+" "+(_sess.user.email||""))+"<br>"+sbT("signedInSetup")+"</p>"+
