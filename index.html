@@ -2980,7 +2980,7 @@ function navAction(view){
 }
 function go(view){
   ui.view=view; ui.landing=null; ui.shop=null; ui.market=null; ui.track=null; ui.verify=null;
-  if(location.hash.indexOf("#p=")===0||location.hash.indexOf("#s=")===0||location.hash.indexOf("#r=")===0||location.hash.indexOf("#track=")===0||location.hash==="#market"||location.hash==="#admin"||location.hash==="#founder"){ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} }
+  if(location.hash.indexOf("#p=")===0||location.hash.indexOf("#s=")===0||location.hash.indexOf("#r=")===0||location.hash.indexOf("#track=")===0||location.hash==="#market"||location.hash==="#admin"||location.hash==="#founder"||location.hash==="#orders"||location.hash==="#messages"||location.hash==="#settings"){ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} }
   closeModal(); render(); window.scrollTo(0,0);
   if(typeof fastOnNavigate==="function") fastOnNavigate(view);
 }
@@ -3278,7 +3278,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v62";
+var SB_VERSION="v63";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -8230,7 +8230,9 @@ window.addEventListener("hashchange",function(){
   ui.verify=(!ui.shop&&!ui.landing&&!ui.market&&!ui.track)?parseReceiptHash():null;
   if(ui.track&&typeof _dv!=="undefined"&&_dv.track.token!==ui.track)
     _dv.track={token:ui.track,loading:false,row:null,error:"",done:false};
-  if(location.hash==="#admin"||location.hash==="#founder"){
+  if(location.hash==="#orders"||location.hash==="#messages"||location.hash==="#settings"){
+    ui.view=location.hash.slice(1); ui.shop=null; ui.landing=null; ui.market=null; ui.track=null; ui.verify=null;
+  } else if(location.hash==="#admin"||location.hash==="#founder"){
     ui.view="founder"; ui.shop=null; ui.landing=null; ui.market=null;
     if(typeof fdCheckAdmin==="function") fdCheckAdmin().then(function(ok){ if(ok&&!_fd.loaded) fdLoad(); });
   } else if(ui.view==="founder"&&!ui.shop&&!ui.landing&&!ui.market){
@@ -10234,6 +10236,136 @@ function copyPlanRequest(id){
   copyText(txt,uxT("requestCopied"));
 }
 
+
+/* ---- push notifications (v63) ----
+   Real Web Push: permission only after the user taps, subscription
+   saved per account through RPC, sender is the Supabase Edge
+   Function "send-push". Generic alert text only. If the SQL or the
+   function is not deployed yet, enabling fails honestly with a
+   message — no fake "on" state. iPhone: Home Screen app only. */
+var PUSH_I18N={
+ en:{title:"Notifications",sub:"Get a phone alert like WhatsApp when a customer orders or messages you, even when Sama Biz is closed. The alert never shows customer details.",enable:"🔔 Turn on notifications",enabled:"✓ Notifications are ON on this device",disable:"Turn off on this device",test:"Send me a test alert",signIn:"Sign in first, then turn on notifications on this device.",denied:"Notifications are blocked for Sama Biz in your phone settings. Allow them there, then come back.",iosInstall:"On iPhone, first add Sama Biz to your Home Screen (Share → Add to Home Screen), open it from that icon, then turn on notifications here. Needs iOS 16.4 or newer.",unsupported:"This browser cannot receive Sama Biz alerts. Use Chrome on Android, or the Home Screen app on iPhone.",working:"Working…",onToast:"🔔 Notifications ON — sending a test alert…",offToast:"Notifications off on this device",testSent:"Test alert sent — check your phone notifications",testNone:"No device subscription found yet — turn notifications on first",failed:"Could not turn on notifications: {msg}",setupPending:"Notifications are not fully set up on the server yet. Your merchant badge still works when the app is open."},
+ fr:{title:"Notifications",sub:"Reçois une alerte sur ton téléphone, comme WhatsApp, quand un client commande ou t'écrit, même si Sama Biz est fermé. L'alerte ne montre jamais les infos du client.",enable:"🔔 Activer les notifications",enabled:"✓ Les notifications sont ACTIVÉES sur cet appareil",disable:"Désactiver sur cet appareil",test:"M'envoyer une alerte test",signIn:"Connecte-toi d'abord, puis active les notifications sur cet appareil.",denied:"Les notifications sont bloquées pour Sama Biz dans les réglages de ton téléphone. Autorise-les là-bas, puis reviens ici.",iosInstall:"Sur iPhone, ajoute d'abord Sama Biz à l'écran d'accueil (Partager → Sur l'écran d'accueil), ouvre-le depuis cette icône, puis active les notifications ici. iOS 16.4 ou plus récent.",unsupported:"Ce navigateur ne peut pas recevoir les alertes Sama Biz. Utilise Chrome sur Android, ou l'app de l'écran d'accueil sur iPhone.",working:"En cours…",onToast:"🔔 Notifications ACTIVÉES — envoi d'une alerte test…",offToast:"Notifications désactivées sur cet appareil",testSent:"Alerte test envoyée — regarde les notifications de ton téléphone",testNone:"Aucun appareil abonné pour le moment — active d'abord les notifications",failed:"Impossible d'activer les notifications : {msg}",setupPending:"Les notifications ne sont pas encore entièrement configurées côté serveur. Le badge dans l'app marche toujours quand elle est ouverte."},
+ wo:{title:"Notifications",sub:"Jot alerte ci sa telefon, ni WhatsApp, bu client commande walla bind la, même bu Sama Biz tëju. Alerte bi du won mukk infos client bi.",enable:"🔔 Activer notifications yi",enabled:"✓ Notifications yi ACTIVÉ nañu ci appareil bii",disable:"Désactiver ci appareil bii",test:"Yónnee ma alerte test",signIn:"Dugg bu jëkk, ginnaaw bi activer notifications yi ci appareil bii.",denied:"Notifications yi bloqué nañu ngir Sama Biz ci réglages sa telefon. Autoriser leen fa, ginnaaw bi dellu fii.",iosInstall:"Ci iPhone, yokk bu jëkk Sama Biz ci écran d'accueil bi (Partager → Sur l'écran d'accueil), ubbi ko ci icône boobu, ginnaaw bi activer notifications yi fii. iOS 16.4 walla lu gën a bees.",unsupported:"Navigateur bii mënul jot alertes Sama Biz. Jëfandikoo Chrome ci Android, walla app écran d'accueil bi ci iPhone.",working:"Mu ngi liggéey…",onToast:"🔔 Notifications ACTIVÉ — yónnee alerte test…",offToast:"Notifications désactivé nañu ci appareil bii",testSent:"Alerte test yónnee nañu ko — xool notifications sa telefon",testNone:"Amul appareil bu abonné léegi — activer bu jëkk notifications yi",failed:"Mënunu activer notifications yi : {msg}",setupPending:"Notifications yi pareeguñu lépp côté serveur. Badge bi ci app bi mu ngi liggéey bu app bi ubbeeku."}
+};
+function pushT(k){ var d=PUSH_I18N[state.lang]||PUSH_I18N.en; return d[k]||PUSH_I18N.en[k]||k; }
+function pushSupported(){
+  return ("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window);
+}
+function pushSettingsHtml(){
+  setTimeout(pushRefreshUi,0);
+  return '<div class="card mt"><h2>🔔 '+esc(pushT("title"))+'</h2>'+
+    '<p class="small">'+esc(pushT("sub"))+'</p>'+
+    '<div id="push_box"><p class="small">'+esc(pushT("working"))+'</p></div></div>';
+}
+function pushBoxHtml(inner){ var b=$("push_box"); if(b) b.innerHTML=inner; }
+function pushRefreshUi(){
+  var box=$("push_box"); if(!box) return;
+  if(!sbSession()){
+    pushBoxHtml('<p class="notice amber" style="margin:0">'+esc(pushT("signIn"))+'</p>'+
+      '<button class="btn primary block mt8" onclick="openAuth(\'signup\')">'+esc(sbT("signIn"))+'</button>');
+    return;
+  }
+  if(!pushSupported()){
+    var ios=(typeof a2hsPlatform==="function"&&a2hsPlatform()==="ios"&&!a2hsStandalone());
+    pushBoxHtml('<p class="notice amber" style="margin:0">'+esc(pushT(ios?"iosInstall":"unsupported"))+'</p>');
+    return;
+  }
+  if(Notification.permission==="denied"){
+    pushBoxHtml('<p class="notice amber" style="margin:0">'+esc(pushT("denied"))+'</p>');
+    return;
+  }
+  navigator.serviceWorker.getRegistration("/").then(function(reg){
+    return reg?reg.pushManager.getSubscription():null;
+  }).then(function(sub){
+    if(sub&&Notification.permission==="granted"){
+      pushSaveSubscription(sub).catch(function(){}); /* keep account binding fresh */
+      pushBoxHtml('<p class="notice green" style="margin:0">'+esc(pushT("enabled"))+'</p>'+
+        '<button class="btn primary block mt8" onclick="pushTest()">'+esc(pushT("test"))+'</button>'+
+        '<button class="btn block mt8" onclick="pushDisable()">'+esc(pushT("disable"))+'</button>');
+    }else{
+      pushBoxHtml('<button class="btn primary block" style="min-height:54px;font-size:17px" onclick="pushEnable()">'+
+        esc(pushT("enable"))+'</button>');
+    }
+  }).catch(function(){
+    pushBoxHtml('<button class="btn primary block" style="min-height:54px;font-size:17px" onclick="pushEnable()">'+
+      esc(pushT("enable"))+'</button>');
+  });
+}
+function pushB64ToBytes(b64){
+  var pad="=".repeat((4-b64.length%4)%4);
+  var raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));
+  var out=new Uint8Array(raw.length);
+  for(var i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i);
+  return out;
+}
+function pushSaveSubscription(sub){
+  var j=sub.toJSON(), keys=j.keys||{};
+  return sbEnsureSession().then(function(sess){
+    return sbFetch("/rest/v1/rpc/save_push_subscription",{method:"POST",
+      token:sess.access_token,
+      body:{p_endpoint:j.endpoint,p_p256dh:keys.p256dh,p_auth:keys.auth,
+        p_lang:state.lang,p_user_agent:(navigator.userAgent||"").slice(0,300)}});
+  });
+}
+function pushEnable(){
+  if(!pushSupported()){ toast(pushT("unsupported")); return; }
+  pushBoxHtml('<p class="small">'+esc(pushT("working"))+'</p>');
+  sbEnsureSession().then(function(sess){
+    return Notification.requestPermission().then(function(perm){
+      if(perm!=="granted") throw new Error(pushT("denied"));
+      return navigator.serviceWorker.register("/sw.js?v=63")
+        .then(function(){ return navigator.serviceWorker.ready; })
+        .then(function(reg){
+          return sbFetch("/functions/v1/send-push",{method:"POST",
+            token:sess.access_token,body:{action:"public_key"}})
+          .then(function(r){
+            if(!r||!r.public_key) throw new Error(pushT("setupPending"));
+            return reg.pushManager.subscribe({userVisibleOnly:true,
+              applicationServerKey:pushB64ToBytes(r.public_key)});
+          });
+        });
+    });
+  }).then(function(sub){
+    return pushSaveSubscription(sub);
+  }).then(function(){
+    toast(pushT("onToast")); pushRefreshUi();
+    setTimeout(pushTest,600);
+  }).catch(function(e){
+    var m=String(e&&e.message||e);
+    if(/404|function|relation|does not exist|setupPending/i.test(m)) m=pushT("setupPending");
+    toast(pushT("failed").replace("{msg}",m.slice(0,160)));
+    pushRefreshUi();
+  });
+}
+function pushDisable(){
+  navigator.serviceWorker.getRegistration("/").then(function(reg){
+    return reg?reg.pushManager.getSubscription():null;
+  }).then(function(sub){
+    if(!sub) return null;
+    var endpoint=sub.endpoint;
+    return sub.unsubscribe().then(function(){
+      return sbEnsureSession().then(function(sess){
+        return sbFetch("/rest/v1/rpc/delete_push_subscription",{method:"POST",
+          token:sess.access_token,body:{p_endpoint:endpoint}});
+      }).catch(function(){});
+    });
+  }).then(function(){ toast(pushT("offToast")); pushRefreshUi(); })
+  .catch(function(){ pushRefreshUi(); });
+}
+function pushTest(){
+  sbEnsureSession().then(function(sess){
+    return sbFetch("/functions/v1/send-push",{method:"POST",
+      token:sess.access_token,body:{action:"test"}});
+  }).then(function(r){
+    if(r&&r.result==="sent") toast(pushT("testSent"));
+    else if(r&&r.result==="no_subscription") toast(pushT("testNone"));
+    else toast(pushT("setupPending"));
+  }).catch(function(e){
+    toast(pushT("failed").replace("{msg}",String(e&&e.message||e).slice(0,160)));
+  });
+}
+
 /* ---- settings / business profile ---- */
 var _bsCountry="";
 function viewSettings(){
@@ -10285,7 +10417,7 @@ function viewSettings(){
     '<button class="btn grow'+(state.lang==="fr"?" primary":"")+'" onclick="setLang(\'fr\')">Français</button>'+
     '<button class="btn grow'+(state.lang==="wo"?" primary":"")+'" onclick="setLang(\'wo\')">Wolof</button></div>'+
     '<p class="small mt8">'+t("langNote")+'</p></div>'+
-    a2hsSettingsHtml()+
+    a2hsSettingsHtml()+pushSettingsHtml()+
     '<div class="card mt"><h2>'+t("backupData")+'</h2>'+
     '<p class="small">Your business data is saved on this phone. Export a backup regularly — if you change phones, import it there, sign in, and publish again to update your marketplace shop.</p>'+
     '<div class="grid" style="grid-template-columns:1fr 1fr">'+
@@ -14970,6 +15102,9 @@ function fdDvSetStatus(reqId,from,to){
 if(location.hash==="#admin"||location.hash==="#founder"){
   ui.view="founder"; ui.shop=null; ui.landing=null; ui.market=null;
 }
+if(location.hash==="#orders"||location.hash==="#messages"||location.hash==="#settings"){
+  ui.view=location.hash.slice(1); ui.shop=null; ui.landing=null; ui.market=null; ui.track=null; ui.verify=null;
+}
 fdForecastState();
 
 
@@ -15454,6 +15589,6 @@ render();
 if(sbSession()){ sbSyncPull(); soLoad(true); msgLoad(true); }
 fastStart();
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload61')){sessionStorage.setItem('sbSwReload61','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=61').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload63')){sessionStorage.setItem('sbSwReload61','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=63').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
