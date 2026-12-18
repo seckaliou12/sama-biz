@@ -3318,7 +3318,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v64";
+var SB_VERSION="v65";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -11973,7 +11973,7 @@ var _fd={tab:"overview",loading:false,loaded:false,error:"",isAdmin:false,
   expenses:[],expensesMissing:false,expLocal:false,reps:[],repsMissing:false,
   commissions:[],commissionsMissing:false,planConfig:null,planMissing:false,
   targets:null,targetsMissing:false,bizQ:"",expMonth:"",forecast:null,scenario:"realistic",
-  dvProviders:[],dvRequests:[],dvMissing:false};
+  dvProviders:[],dvRequests:[],dvMissing:false,accountCounts:null};
 var FD_I18N={
  en:{founder:"Founder",founderSub:"Company dashboard — businesses, revenue, expenses, forecast",
   title:"👑 Founder Dashboard",sub:"Sama Biz company view · real Supabase data · times in Europe/Rome (Italy)",
@@ -12229,7 +12229,7 @@ function fdLoad(){
     var tk=sess.access_token;
     return Promise.all([
       fdReq(tk,"/rest/v1/businesses?select=*&order=created_at.desc&limit=1000"),
-      fdReq(tk,"/rest/v1/profiles?select=id,email,full_name,phone,is_admin,created_at&limit=1000"),
+      fdReq(tk,"/rest/v1/profiles?select=id,email,full_name,phone,is_admin,created_at&order=created_at.desc&limit=1000"),
       fdReq(tk,"/rest/v1/subscriptions?select=*&order=created_at.desc&limit=1000"),
       fdReq(tk,"/rest/v1/subscription_payments?select=*&order=paid_at.desc&limit=1000"),
       fdReq(tk,"/rest/v1/company_expenses?select=*&order=expense_date.desc&limit=1000"),
@@ -12243,7 +12243,13 @@ function fdLoad(){
       fdReq(tk,"/rest/v1/referral_config?select=*&id=eq.1"),
       fdReq(tk,"/rest/v1/delivery_providers?select=*&order=created_at.desc&limit=500"),
       fdReq(tk,"/rest/v1/delivery_requests?select=*&order=created_at.desc&limit=500"),
-      fdReq(tk,"/rest/v1/products?select=business_id&limit=5000")
+      fdReq(tk,"/rest/v1/products?select=business_id&limit=5000"),
+      /* v65: true account total from auth.users (admin-only RPC,
+         sama-biz-founder-account-counts.sql). Missing until Aliou
+         runs that SQL: then profiles.length is shown, labelled. */
+      sbFetch("/rest/v1/rpc/founder_account_counts",{method:"POST",token:tk,body:{}})
+        .then(function(d){ return {ok:true,data:d||null}; })
+        .catch(function(){ return {ok:false,data:null}; })
     ]);
   }).then(function(r){
     _fd.businesses=r[0].data; _fd.profiles=r[1].data; _fd.subs=r[2].data;
@@ -12264,6 +12270,7 @@ function fdLoad(){
     (r[15]&&r[15].ok?r[15].data:[]).forEach(function(pr){
       _fd.prodCounts[pr.business_id]=(_fd.prodCounts[pr.business_id]||0)+1; });
     _fd.dvMissing=r[13].missing||r[14].missing;
+    _fd.accountCounts=(r[16]&&r[16].ok&&r[16].data)?r[16].data:null;
     _fd.loaded=true; _fd.loading=false; _fd.lastLoaded=Date.now();
     render();
   }).catch(function(e){
@@ -12441,8 +12448,15 @@ function fdMoneyLines(map,emptyCode){
 }
 function fdOverviewHtml(){
   var st=fdStats();
+  var ac=_fd.accountCounts;
+  var acctTotal=(ac&&typeof ac.auth_users==="number")?ac.auth_users:(_fd.profiles||[]).length;
+  var acctSub=(ac&&typeof ac.auth_users==="number")
+    ? ((_fd.profiles||[]).length+" with profile")
+    : "profiles — run account-counts SQL for auth total";
   var h='<div class="grid stats">'+
-    stat(fdT("registered"),st.total,fdT("activeBiz")+" "+st.active+" · "+fdT("suspended")+" "+st.suspended,"")+
+    stat("Accounts registered",acctTotal,acctSub,"good")+
+    stat(fdT("registered"),st.total,fdT("activeBiz")+" "+st.active+" · "+fdT("suspended")+" "+st.suspended+
+      " · "+_fd.businesses.length+" rows"+(fdDupHiddenCount()?" · +"+fdDupHiddenCount()+" duplicates hidden":""),"")+
     stat(fdT("publicShops"),st.publicShops,"🌐","")+
     stat(fdT("payingBiz"),st.paying,fdT("freeBiz")+" "+st.free+" · "+fdT("trialing")+" "+st.trialing,"good")+
     stat(fdT("conversion"),st.conversion+"%",fdT("cancelledExpired")+": "+st.cancelledExpired,"")+
@@ -14301,12 +14315,13 @@ function grAnalyticsHtml(){
   var selling7=act.filter(function(a){return (a.sales_7d||0)>0;}).length;
   var selling30=act.filter(function(a){return (a.sales_30d||0)>0;}).length;
   var actByOwner={}; act.forEach(function(a){ actByOwner[a.owner_id]=a; });
-  var eligible=(_fd.businesses||[]).filter(function(b){
+  var dedupedBiz=(typeof fdDedupedBusinesses==="function")?fdDedupedBusinesses():(_fd.businesses||[]);
+  var eligible=dedupedBiz.filter(function(b){
     return b.created_at&&Date.parse(b.created_at)<=now-30*day; });
   var retained=eligible.filter(function(b){ var a=actByOwner[b.owner_id];
     return a&&a.last_seen_at&&Date.parse(a.last_seen_at)>=now-30*day; }).length;
-  var sn=(_fd.businesses||[]).filter(function(b){return b.currency_code==="XOF";}).length;
-  var gm=(_fd.businesses||[]).length-sn;
+  var sn=dedupedBiz.filter(function(b){return b.currency_code==="XOF";}).length;
+  var gm=dedupedBiz.length-sn;
   var refActivated=refs.filter(function(r){return r.status==="activated"||r.status==="rewarded";}).length;
   var refRewarded=refs.filter(function(r){return r.status==="rewarded";}).length;
   var byRef={}; refs.forEach(function(r){ if(r.status!=="rejected") byRef[r.code]=(byRef[r.code]||0)+1; });
@@ -14316,7 +14331,7 @@ function grAnalyticsHtml(){
   if(_fd.activityMissing||_fd.refMissing||_fd.payReqMissing)
     h+='<p class="notice amber">⚠️ Run <b>sama-biz-growth.sql</b> in Supabase SQL Editor, then Refresh. Registration/country numbers below are already real; activity, referral and payment-request numbers start after that.</p>';
   h+='<div class="grid stats">'+
-    stat("Registrations (accounts)",profs.length,"+7d: "+regSince(7)+" · +30d: "+regSince(30),"")+
+    stat("Accounts registered",(_fd.accountCounts&&typeof _fd.accountCounts.auth_users==="number")?_fd.accountCounts.auth_users:profs.length,profs.length+" with profile · +7d: "+regSince(7)+" · +30d: "+regSince(30),"")+
     stat("Active merchants 7d",seenSince(7),"30d: "+seenSince(30),"good")+
     stat("Recording sales 7d",selling7,"30d: "+selling30,"good")+
     stat("Retention 30d",eligible.length?Math.round(retained/eligible.length*100)+"%":"—",
