@@ -3226,7 +3226,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v60";
+var SB_VERSION="v61";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -5545,10 +5545,31 @@ function sbSession(){
 }
 function sbSaveSession(data){
   if(!data||!data.access_token) return null;
-  var sess={access_token:data.access_token,refresh_token:data.refresh_token||"",
-    expires_at:Date.now()+((data.expires_in||3600)*1000),
-    user:{id:(data.user&&data.user.id)||"",email:(data.user&&data.user.email)||""}};
-  try{ localStorage.setItem(SB_LS,JSON.stringify(sess)); }catch(e){}
+  var prev=sbSession();
+  var uid=(data.user&&data.user.id)||"";
+  var sess={access_token:data.access_token,
+    /* v61: never drop the refresh token. Some responses omit it;
+       losing it meant the next expiry forced a fresh login. */
+    refresh_token:data.refresh_token||
+      ((prev&&prev.user.id===uid)?prev.refresh_token:"")||"",
+    expires_at:data.expires_at?(data.expires_at*1000)
+      :Date.now()+((data.expires_in||3600)*1000),
+    user:{id:uid,email:(data.user&&data.user.email)||
+      ((prev&&prev.user.id===uid)?prev.user.email:"")||""}};
+  try{ localStorage.setItem(SB_LS,JSON.stringify(sess)); }
+  catch(e){
+    /* v61: a phone full of product photos can fill localStorage and
+       the session silently never saved -> login asked every visit.
+       Drop rebuildable caches (never shop/account data) and retry. */
+    try{ localStorage.removeItem("samaBiz.market.v1"); }catch(e2){}
+    try{ Object.keys(localStorage).forEach(function(k){
+      if(k.indexOf("samaBiz.fast.")===0) localStorage.removeItem(k); }); }catch(e3){}
+    try{ localStorage.setItem(SB_LS,JSON.stringify(sess)); }catch(e4){}
+  }
+  if(typeof sbScheduleRefresh==="function") sbScheduleRefresh();
+  /* Ask the browser not to evict our storage (iOS Safari can). */
+  try{ if(navigator.storage&&navigator.storage.persist)
+    navigator.storage.persist().catch(function(){}); }catch(e5){}
   return sess;
 }
 function sbClearSession(){ try{ localStorage.removeItem(SB_LS); }catch(e){} }
@@ -5639,16 +5660,101 @@ function sbFetch(path,opts){
       });
     },function(e){ if(timer)clearTimeout(timer); throw new Error(sbT("offline")); });
 }
+/* v61 session refresh. Root cause of "the app disconnects often":
+   access tokens live ~1h and refresh tokens ROTATE (single use).
+   Messages/orders/shop pollers all called sbEnsureSession() at the
+   same moment after expiry, each POSTing the same refresh token;
+   the first won, the rest got "already used" and the old code
+   cleared the session and unbound the account on ANY failure
+   (offline included). Fix: one shared in-flight refresh, a
+   cross-tab lock where available, re-read before/after, and only
+   a definitive server rejection of the exact token we sent may
+   sign the user out. Transient failures keep the session. */
+var _sbRefreshP=null,_sbRefreshTimer=null;
+function sbScheduleRefresh(){
+  if(_sbRefreshTimer){ clearTimeout(_sbRefreshTimer); _sbRefreshTimer=null; }
+  var sess=sbSession(); if(!sess||!sess.refresh_token) return;
+  var wait=(sess.expires_at||0)-Date.now()-120000;
+  if(wait<5000) wait=5000;
+  if(wait>2147483647) return;
+  _sbRefreshTimer=setTimeout(function(){
+    if(document.visibilityState==="hidden"){ sbScheduleRefresh(); return; }
+    sbEnsureSession().catch(function(){});
+  },wait);
+}
+function sbRefreshOnce(){
+  var sess=sbSession();
+  if(!sess) return Promise.reject(new Error(sbT("signInFirst")));
+  if(sess.expires_at-Date.now()>90000) return Promise.resolve(sess);
+  if(!sess.refresh_token){
+    sbClearSession(); sbUnbindAccount();
+    return Promise.reject(new Error(sbT("sessionExpired")));
+  }
+  var sentToken=sess.refresh_token,sentUser=sess.user.id;
+  return sbFetch("/auth/v1/token?grant_type=refresh_token",
+      {method:"POST",body:{refresh_token:sentToken}})
+    .then(function(data){
+      var s2=sbSaveSession(data);
+      if(!s2) throw new Error(sbT("sessionExpired"));
+      return s2;
+    },function(e){
+      /* Another tab/call may have refreshed first and rotated the
+         token: if storage now holds a different, valid session for
+         the same user, use it instead of signing out. */
+      var cur=sbSession();
+      if(cur&&cur.user.id===sentUser&&cur.refresh_token!==sentToken&&
+         cur.expires_at>Date.now()) return cur;
+      var msg=String((e&&e.data&&(e.data.msg||e.data.message||
+        e.data.error_description||e.data.error))||(e&&e.message)||"")
+        .toLowerCase();
+      var definitive=(e&&(e.status===400||e.status===401))&&
+        (msg.indexOf("refresh")>=0||msg.indexOf("invalid_grant")>=0||
+         msg.indexOf("not found")>=0||msg.indexOf("already used")>=0);
+      if(definitive&&cur&&cur.refresh_token===sentToken){
+        sbClearSession(); sbUnbindAccount();
+        throw new Error(sbT("sessionExpired"));
+      }
+      /* Offline / timeout / 429 / 5xx: keep the session, retry later. */
+      if(_sbRefreshTimer) clearTimeout(_sbRefreshTimer);
+      _sbRefreshTimer=setTimeout(function(){
+        sbEnsureSession().catch(function(){}); },60000);
+      throw e;
+    });
+}
 function sbEnsureSession(){
   var sess=sbSession();
   if(!sess) return Promise.reject(new Error(sbT("signInFirst")));
   if(sess.expires_at-Date.now()>90000) return Promise.resolve(sess);
-  if(!sess.refresh_token){ sbClearSession(); sbUnbindAccount(); return Promise.reject(new Error(sbT("sessionExpired"))); }
-  return sbFetch("/auth/v1/token?grant_type=refresh_token",
-    {method:"POST",body:{refresh_token:sess.refresh_token}})
-    .then(function(data){ var s2=sbSaveSession(data); if(!s2)throw new Error(sbT("sessionExpired")); return s2; },
-          function(e){ sbClearSession(); sbUnbindAccount(); throw new Error(sbT("sessionExpired")); });
+  if(_sbRefreshP) return _sbRefreshP;
+  var run=function(){ return sbRefreshOnce(); };
+  var p;
+  try{
+    if(navigator.locks&&navigator.locks.request)
+      p=navigator.locks.request("samaBiz.authRefresh",run);
+    else p=run();
+  }catch(e){ p=run(); }
+  _sbRefreshP=Promise.resolve(p).then(function(s){
+    _sbRefreshP=null; return s;
+  },function(e){ _sbRefreshP=null; throw e; });
+  return _sbRefreshP;
 }
+/* v61: follow sign-in/out and token rotation from other tabs of
+   the same browser instead of fighting them. */
+try{
+  window.addEventListener("storage",function(ev){
+    if(ev.key!==SB_LS) return;
+    var sess=sbSession();
+    if(sess){
+      if(_activeOwnerId!==sess.user.id){
+        sbBindAccount(sess); render();
+        if(typeof fastStart==="function") fastStart();
+      }
+      sbScheduleRefresh();
+    }else if(_activeOwnerId){
+      sbUnbindAccount(); render();
+    }
+  });
+}catch(e){}
 /* Activated-plan refresh for a published shop. The founder activates
    paid plans in Supabase after verifying payment; this only reads
    that subscription back so limits/footer follow the real plan.
@@ -5967,10 +6073,25 @@ function sbPublish(){
       .then(function(rows){
         var want=String(state.biz.name||"").trim().toLowerCase();
         var cur=(state.biz.currency==="XOF"?"XOF":"GMD");
-        var hit=(rows||[]).filter(function(r){
+        var cands=(rows||[]).filter(function(r){
           return String(r.name||"").trim().toLowerCase()===want&&
-            (r.currency_code||cur)===cur; })[0];
-        return hit?patchBiz(hit.id):createBiz(0);
+            (r.currency_code||cur)===cur; });
+        if(!cands.length) return createBiz(0);
+        if(cands.length===1) return patchBiz(cands[0].id);
+        /* v61: several same-name rows (old empty duplicates): reuse
+           the one that actually has products, not just the newest,
+           so orders/messages keep pointing at the real shop. */
+        return sbFetch("/rest/v1/products?business_id=in.("+
+            cands.map(function(r){return r.id;}).join(",")+
+            ")&select=business_id&limit=5000",{token:sess.access_token})
+          .then(function(prows){
+            var counts={};
+            (prows||[]).forEach(function(pr){
+              counts[pr.business_id]=(counts[pr.business_id]||0)+1; });
+            cands.sort(function(a,b){
+              return (counts[b.id]||0)-(counts[a.id]||0); });
+            return patchBiz(cands[0].id);
+          },function(){ return patchBiz(cands[0].id); });
       })
       .catch(function(){ return createBiz(0); });
   })
@@ -11686,6 +11807,7 @@ var FD_I18N={
   applyPlan:"Apply plan change",applyTrial:"Grant trial",
   confirmPlan:"Change plan?",confirmPlanMsg:"{name} moves to {plan}. The previous active subscription is cancelled and a new one starts today. This is logged.",
   confirmTrial:"Grant 30-day trial?",confirmTrialMsg:"{name} gets {plan} as trialing for 30 days. The previous active subscription is cancelled. This is logged.",
+  dupHidden:"empty duplicate(s) hidden",
   noBusinesses:"No businesses in Supabase yet. When a merchant publishes a shop, it appears here.",
   noSubs:"No subscriptions yet.",noPayments:"No payments recorded yet.",noExpenses:"No expenses for this period.",
   noReps:"No representatives yet. Add your first local representative.",noCommissions:"No commissions yet.",
@@ -11750,6 +11872,7 @@ var FD_I18N={
   applyPlan:"Appliquer le changement",applyTrial:"Offrir l'essai",
   confirmPlan:"Changer de formule ?",confirmPlanMsg:"{name} passe à {plan}. L'abonnement actif précédent est annulé et un nouveau commence aujourd'hui. C'est journalisé.",
   confirmTrial:"Offrir 30 jours d'essai ?",confirmTrialMsg:"{name} reçoit {plan} en essai pendant 30 jours. L'abonnement actif précédent est annulé. C'est journalisé.",
+  dupHidden:"doublon(s) vide(s) masqué(s)",
   noBusinesses:"Aucun commerce dans Supabase pour l'instant. Quand un commerçant publie sa boutique, elle apparaît ici.",
   noSubs:"Aucun abonnement pour l'instant.",noPayments:"Aucun paiement enregistré pour l'instant.",noExpenses:"Aucune dépense pour cette période.",
   noReps:"Aucun représentant pour l'instant. Ajoutez votre premier représentant local.",noCommissions:"Aucune commission pour l'instant.",
@@ -11895,7 +12018,8 @@ function fdLoad(){
       fdReq(tk,"/rest/v1/subscription_payment_requests?select=*&order=created_at.desc&limit=500"),
       fdReq(tk,"/rest/v1/referral_config?select=*&id=eq.1"),
       fdReq(tk,"/rest/v1/delivery_providers?select=*&order=created_at.desc&limit=500"),
-      fdReq(tk,"/rest/v1/delivery_requests?select=*&order=created_at.desc&limit=500")
+      fdReq(tk,"/rest/v1/delivery_requests?select=*&order=created_at.desc&limit=500"),
+      fdReq(tk,"/rest/v1/products?select=business_id&limit=5000")
     ]);
   }).then(function(r){
     _fd.businesses=r[0].data; _fd.profiles=r[1].data; _fd.subs=r[2].data;
@@ -11912,6 +12036,9 @@ function fdLoad(){
     _fd.payReqs=r[11].data; _fd.payReqMissing=r[11].missing;
     _fd.refConfig=(r[12].ok&&r[12].data[0])?r[12].data[0]:null;
     _fd.dvProviders=r[13].data; _fd.dvRequests=r[14].data;
+    _fd.prodCounts={};
+    (r[15]&&r[15].ok?r[15].data:[]).forEach(function(pr){
+      _fd.prodCounts[pr.business_id]=(_fd.prodCounts[pr.business_id]||0)+1; });
     _fd.dvMissing=r[13].missing||r[14].missing;
     _fd.loaded=true; _fd.loading=false; _fd.lastLoaded=Date.now();
     render();
@@ -11921,6 +12048,44 @@ function fdLoad(){
   });
 }
 function fdBizById(id){ return _fd.businesses.filter(function(b){return b.id===id;})[0]||null; }
+/* v61: old publish retries left empty duplicate business rows
+   (same owner + same name). Founder shows ONE card per shop: the
+   row with products (then a live subscription, then public, then
+   newest) and counts the hidden duplicates on that card. Nothing
+   is deleted here; cleanup SQL is separate and founder-approved. */
+function fdBizKey(b){
+  return String(b.owner_id||"")+"|"+
+    String(b.name||"").trim().toLowerCase().replace(/\s+/g," ")+"|"+
+    (b.currency_code||"");
+}
+function fdBizRank(b){
+  var sub=fdCurrentSub(b.id);
+  var liveSub=(sub&&["active","trialing","past_due"].indexOf(sub.status)>=0)?1:0;
+  return [(_fd.prodCounts&&_fd.prodCounts[b.id])||0,liveSub,
+    b.is_public?1:0,Date.parse(b.updated_at||b.created_at||0)||0];
+}
+function fdDedupedBusinesses(){
+  var groups={},order=[];
+  _fd.businesses.forEach(function(b){
+    var k=fdBizKey(b);
+    if(!groups[k]){ groups[k]=[]; order.push(k); }
+    groups[k].push(b);
+  });
+  return order.map(function(k){
+    var list=groups[k].slice().sort(function(a,b){
+      var ra=fdBizRank(a),rb=fdBizRank(b);
+      for(var i=0;i<ra.length;i++){ if(rb[i]!==ra[i]) return rb[i]-ra[i]; }
+      return 0;
+    });
+    var keep=Object.assign({},list[0]);
+    keep._dupCount=list.length-1;
+    keep._prodCount=(_fd.prodCounts&&_fd.prodCounts[keep.id])||0;
+    return keep;
+  });
+}
+function fdDupHiddenCount(){
+  return _fd.businesses.length-fdDedupedBusinesses().length;
+}
 function fdProfileById(id){ return _fd.profiles.filter(function(p){return p.id===id;})[0]||null; }
 function fdCurrentSub(bizId){
   var list=_fd.subs.filter(function(s){return s.business_id===bizId;})
@@ -11944,10 +12109,11 @@ function fdPlanLabel(plan){
 function fdStats(){
   var now=new Date(), mk=fdMonthKey(now);
   var last=new Date(now.getFullYear(),now.getMonth()-1,1), lmk=fdMonthKey(last);
-  var st={total:_fd.businesses.length,active:0,suspended:0,publicShops:0,free:0,paying:0,
+  var bizList=fdDedupedBusinesses();
+  var st={total:bizList.length,active:0,suspended:0,publicShops:0,free:0,paying:0,
     trialing:0,cancelledExpired:0,mrr:{GMD:0,XOF:0},planDist:{free:0,starter:0,business:0,premium:0},
     collected:{},collectedMonth:{},expensesMonth:{},newThis:0,newLast:0,last6:[]};
-  _fd.businesses.forEach(function(b){
+  bizList.forEach(function(b){
     if(b.status==="suspended") st.suspended++; else st.active++;
     if(b.is_public) st.publicShops++;
     var sub=fdCurrentSub(b.id);
@@ -11983,7 +12149,7 @@ function fdStats(){
     var d=new Date(now.getFullYear(),now.getMonth()-i,1), key=fdMonthKey(d);
     st.last6.push({key:key,
       label:d.toLocaleDateString(state.lang==="fr"?"fr-FR":"en-GB",{month:"short"}),
-      n:_fd.businesses.filter(function(b){
+      n:bizList.filter(function(b){
         return b.created_at&&fdMonthKey(new Date(b.created_at))===key; }).length});
   }
   st.conversion=st.total?Math.round(st.paying/st.total*1000)/10:0;
@@ -12089,7 +12255,7 @@ function fdOverviewHtml(){
 }
 function fdBizFiltered(){
   var q=(_fd.bizQ||"").toLowerCase();
-  return _fd.businesses.filter(function(b){
+  return fdDedupedBusinesses().filter(function(b){
     if(!q) return true;
     var owner=fdProfileById(b.owner_id)||{};
     var hay=[b.name,b.category,b.phone,b.whatsapp,b.address,b.currency_code,
@@ -12117,6 +12283,9 @@ function fdBizListHtml(){
         :'<span class="pill grey">'+fdT("notPublic")+"</span> ")+
       '<span class="pill">'+esc(fdPlanLabel(sub?sub.plan:"free"))+
       (sub?" · "+esc(sub.status):"")+"</span> "+
+      '<span class="pill">📦 '+(b._prodCount||0)+"</span> "+
+      (b._dupCount?'<span class="pill amber">+'+b._dupCount+" "+
+        fdT("dupHidden")+"</span> ":"")+
       (sub&&sub.amount_minor?esc(fdFmt(sub.amount_minor,sub.currency_code||cur))+" · ":"")+
       esc(b.category||"")+" · "+cur+"</p>"+
       '<p class="fdmeta" style="margin:5px 0 0">'+fdT("owner")+": "+
@@ -12141,7 +12310,8 @@ function fdBusinessesHtml(){
     '<input type="text" placeholder="'+esc(fdT("searchBiz"))+'" value="'+esc(_fd.bizQ)+
     '" oninput="_fd.bizQ=this.value;var e=document.getElementById(\'fdbizlist\');if(e)e.innerHTML=fdBizListHtml()"></div>'+
     '<button class="btn" onclick="fdExportBusinesses()">'+fdT("exportCsv")+" "+fdT("businesses")+"</button></div>"+
-    '<p class="small mt8">'+_fd.businesses.length+" "+fdT("businesses").toLowerCase()+"</p>"+
+    '<p class="small mt8">'+fdDedupedBusinesses().length+" "+fdT("businesses").toLowerCase()+
+    (fdDupHiddenCount()?" · "+fdDupHiddenCount()+" "+fdT("dupHidden"):"")+"</p>"+
     '<div id="fdbizlist" class="mt8">'+fdBizListHtml()+"</div>";
 }
 function fdExportBusinesses(){
@@ -15183,7 +15353,10 @@ function fastStart(){
   fastCacheLoad();
   setInterval(fastTick,1000);
   document.addEventListener("visibilitychange",function(){
-    if(fastVisible()){ fastWsConnect(); fastRefreshAll(true); }
+    if(fastVisible()){
+      if(sbSession()) sbEnsureSession().catch(function(){});
+      fastWsConnect(); fastRefreshAll(true);
+    }
   });
   window.addEventListener("online",function(){
     fastWsConnect(); fastRefreshAll(true);
@@ -15223,11 +15396,12 @@ function fastMarketCacheLoad(){
 }
 
 sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
+sbScheduleRefresh(); /* v61: refresh before expiry, not after a failed poll */
 fastCacheLoad(); /* instant badges/inbox/orders from per-owner cache */
 render();
 if(sbSession()){ sbSyncPull(); soLoad(true); msgLoad(true); }
 fastStart();
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload59')){sessionStorage.setItem('sbSwReload59','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=59').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload61')){sessionStorage.setItem('sbSwReload61','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=61').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
