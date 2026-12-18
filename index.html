@@ -992,6 +992,27 @@ body.tour-open{padding-bottom:430px}
   .welStickySpacer{height:84px}
 }
 .sb-ver-tiny{font-size:11.5px;color:var(--muted);text-align:center;margin-top:4px}
+
+/* v62 professional account + always-visible Marché/Livraison */
+.topauth.avatar{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,var(--blue),var(--blue2));color:#fff;font-size:14px;font-weight:900;letter-spacing:.02em;box-shadow:0 4px 14px rgba(21,87,176,.28);border:2px solid var(--card);outline:1.5px solid var(--line)}
+.topauth.avatar:focus-visible,.quicknav button:focus-visible,.side .primarynav:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.quicknav{position:sticky;top:64px;z-index:39;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.quicknavin{max-width:1120px;margin:0 auto;padding:8px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quicknav button{min-height:52px;border-radius:15px;border:1.5px solid var(--line);background:var(--card);color:var(--navy);display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;text-align:left;box-shadow:var(--shadow)}
+.quicknav button svg{width:24px;height:24px;flex:none;color:var(--blue)}
+.quicknav button b{display:block;font-size:16px;line-height:1.15}
+.quicknav button small{display:block;font-size:12px;color:var(--muted);font-weight:650;line-height:1.2}
+.quicknav button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.quicknav button.on svg,.quicknav button.on small{color:#fff}
+.side .primarygrid{display:grid;gap:8px;margin-bottom:4px}
+.primarynav{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--navy);padding:9px 12px;text-align:left}
+.primarynav svg{width:23px;height:23px;color:var(--blue);flex:none}
+.primarynav b{display:block;line-height:1.15}.primarynav small{display:block;color:var(--muted);font-size:11.5px;font-weight:650}
+.primarynav.on{background:var(--blue);border-color:var(--blue);color:#fff}.primarynav.on svg,.primarynav.on small{color:#fff}
+nav.bottom{grid-template-columns:1fr 1fr 64px 1fr 1fr 1fr}
+@media(max-width:639px){.quicknav{top:62px}.quicknavin{padding:7px 10px;gap:8px}.quicknav button{min-height:50px;padding:7px 9px;gap:8px}.quicknav button b{font-size:15px}.quicknav button small{font-size:11px}.logotag{display:none}.topauth.avatar{width:42px;height:42px;min-height:42px}}
+@media(max-width:380px){nav.bottom{grid-template-columns:1fr 1fr 58px 1fr 1fr 1fr}nav.bottom a,nav.bottom button{font-size:10.5px;padding-inline:1px}nav.bottom .fab{width:54px;height:54px;min-height:54px}}
+@media print{.quicknav{display:none!important}}
 </style>
 </head>
 <body>
@@ -1013,6 +1034,7 @@ body.tour-open{padding-bottom:430px}
     </div>
   </div>
 </header>
+<nav class="quicknav" id="quicknav" aria-label="Marketplace and delivery"></nav>
 <div class="shell">
   <nav class="side" id="sidenav"></nav>
   <main id="view" aria-live="polite"></main>
@@ -2913,15 +2935,39 @@ function a2hsSettingsHtml(){
 var NAV_SECTIONS=[
   ["navBusiness",[["home","home"],["products","box"],["customers","users"],["orders","cart"],["messages","chat"]]],
   ["navFinancial",[["collect","qr"],["debts","book"],["closing","moon"],["receipts","receipt"],["reports","chart"]]],
-  ["navGrowth",[["catalogue","grid"],["marketplace","cart"],["delivery","moto"],["referral","gift"]]],
+  ["navGrowth",[["catalogue","grid"],["referral","gift"]]],
   ["navSettingsSec",[["warranties","shield"],["plans","crown"],["settings","gear"],["account","users"]]]
 ];
+
+function primaryNavLabels(){
+ var L={en:{market:"Marketplace",marketSub:"Buy products",delivery:"Delivery",deliverySub:"Request or deliver"},
+ fr:{market:"Marché",marketSub:"Acheter des produits",delivery:"Livraison",deliverySub:"Demander ou livrer"},
+ wo:{market:"Marché bi",marketSub:"Jënd produits",delivery:"Livraison",deliverySub:"Laaj walla livre"}};
+ return L[state.lang]||L.en;
+}
+function primaryNavHtml(cls){
+ var L=primaryNavLabels();
+ return '<button type="button" class="'+cls+(ui.market?" on":"")+'" aria-current="'+(ui.market?"page":"false")+'" onclick="openMarket()">'+icon("bag")+'<span><b>'+esc(L.market)+'</b><small>'+esc(L.marketSub)+'</small></span></button>'+
+ '<button type="button" class="'+cls+(ui.view==="delivery"&&!ui.market?" on":"")+'" aria-current="'+(ui.view==="delivery"&&!ui.market?"page":"false")+'" onclick="go(\'delivery\')">'+icon("moto")+'<span><b>'+esc(L.delivery)+'</b><small>'+esc(L.deliverySub)+'</small></span></button>';
+}
+function renderQuickNav(){
+ var q=$("quicknav"); if(!q) return;
+ var hide=!!(ui.shop||ui.landing||ui.track||ui.verify);
+ q.style.display=hide?"none":"";
+ q.setAttribute("aria-label",primaryNavLabels().market+" · "+primaryNavLabels().delivery);
+ q.innerHTML=hide?"":'<div class="quicknavin">'+primaryNavHtml("")+"</div>";
+}
+function accountInitials(sess){
+ var u=(sess&&sess.user)||{},m=u.user_metadata||{};
+ var name=m.full_name||m.name||(state.biz&&state.biz.name)||String(u.email||"").split("@")[0].replace(/[._-]+/g," ");
+ return initials(name||"?");
+}
 function navLabel(view){
   if(view==="home") return t("dashboard");
   if(view==="collect") return payT("collect");
   if(view==="marketplace") return mkT("marketplace");
   if(view==="account") return sbSession()?sbT("account"):sbT("signUp");
-  if(view==="delivery") return dvT("title");
+  if(view==="delivery") return primaryNavLabels().delivery;
   if(view==="messages") return msgT("messages");
   if(view==="debts"||view==="closing"||view==="referral") return stkT(view);
   return t(view);
@@ -2947,9 +2993,12 @@ function render(){
   $("langEn").className = curLang==="en"?"on":"";
   $("langFr").className = curLang==="fr"?"on":"";
   $("langWo").className = curLang==="wo"?"on":"";
+  renderQuickNav();
   var _ta=$("topAuth");
   if(_ta&&typeof sbSession==="function"){ var _sess=sbSession();
-    _ta.textContent=_sess?("👤 "+sbT("account")):sbT("topSignIn");
+    _ta.className="topauth"+(_sess?" avatar":"");
+    _ta.textContent=_sess?accountInitials(_sess):sbT("topSignIn");
+    _ta.title=_sess?sbT("account"):"";
     _ta.setAttribute("aria-label",_sess?sbT("account"):sbT("signIn")); }
   document.documentElement.lang = state.lang==="fr"?"fr":state.lang==="wo"?"wo":"en";
   var chip=$("bizchip");
@@ -2959,6 +3008,7 @@ function render(){
     warmLogoPdf();
   } else chip.innerHTML="";
   $("sidenav").innerHTML =
+    '<div class="primarygrid">'+primaryNavHtml("primarynav")+"</div>"+
     '<button class="btn primary newbtn" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button>"+
     NAV_SECTIONS.map(function(sec){
       return '<div class="navsec">'+esc(uxT(sec[0]))+"</div>"+
@@ -2993,6 +3043,7 @@ function render(){
     bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" aria-label="'+esc(t(n[0]))+'"'+(ui.view===n[0]?' aria-current="page"':"")+' onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+"<span>"+esc(t(n[0]))+"</span></a>";}).join("")+
     '<button type="button" class="fab" onclick="newOrder()" aria-label="'+esc(t("newSale"))+'">'+icon("plus")+"<span>"+esc(t("newSale"))+"</span></button>"+
     '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" aria-label="'+esc(t("orders"))+'"'+(ui.view==="orders"?' aria-current="page"':"")+' onclick="go(\'orders\');return false">'+icon("cart")+"<span>"+esc(t("orders"))+(typeof soBadgeHtml==="function"?soBadgeHtml():"")+"</span></a>"+
+    '<a href="#" class="'+(ui.market?"on":"")+'" aria-label="'+esc(primaryNavLabels().market)+'" onclick="openMarket();return false">'+icon("bag")+"<span>"+esc(primaryNavLabels().market)+"</span></a>"+
     '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","closing","referral","delivery","founder","messages"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+(typeof msgBadgeHtml==="function"?msgBadgeHtml():"")+"</span></button>";
   var v=$("view");
   if(ui.shop){
@@ -3053,6 +3104,7 @@ function moreSheet(){
   var h='<button class="item" onclick="openAuth(\'signup\')"><span class="thumbini">👤</span><span class="grow"><span class="t">'+
       (_sess?esc(sbT("signedInAs")+" "+(_sess.user.email||"")):esc(sbT("signUp")))+'</span><br><span class="s">'+
       (_sess?esc(sbT("account")):esc(sbT("signIn")+" · Google · "+sbT("magicShort")))+"</span></span></button>";
+  h+='<div class="grid mt8" style="grid-template-columns:1fr 1fr">'+primaryNavHtml("primarynav")+"</div>";
   if(state.biz){
     h+='<div style="height:9px"></div><button class="item" onclick="startTour()"><span class="thumbini">❓</span>'+
       '<span class="grow"><span class="t">'+esc(tourT("guide"))+'</span><br>'+
@@ -3226,7 +3278,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v61";
+var SB_VERSION="v62";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
