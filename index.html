@@ -43,7 +43,8 @@
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;padding-bottom:calc(98px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+:root{--vv-gap:0px}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;padding-bottom:calc(112px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--blue)}
@@ -93,7 +94,7 @@ span.bizavatar{display:grid;place-items:center;background:var(--blue);color:#fff
 .shell{display:flex;gap:24px;max-width:1120px;margin:0 auto;padding:20px 16px 8px;align-items:flex-start}
 nav.side{display:none}
 main{flex:1;min-width:0}
-@media(min-width:900px){
+@media(min-width:900px) and (min-height:560px){
   body{padding-bottom:40px}
   nav.side{display:block;width:216px;flex:none;position:sticky;top:84px}
   nav.bottom{display:none!important}
@@ -104,8 +105,8 @@ main{flex:1;min-width:0}
 .side a.on svg{color:var(--blue)}
 .side .newbtn{width:100%;margin:12px 0}
 /* bottom nav */
-nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(11,36,71,.08);display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;gap:2px;align-items:end;padding:8px max(8px,env(safe-area-inset-left,0px)) calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) max(8px,env(safe-area-inset-right,0px))}
-nav.bottom>*{min-width:0}nav.bottom a,nav.bottom button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--muted);text-decoration:none;font-size:12px;line-height:1.15;font-weight:700;min-height:56px;min-width:44px;border-radius:12px;padding:4px 2px;text-align:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+nav.bottom{position:fixed;left:0;right:0;bottom:var(--vv-gap,0px);z-index:60;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(11,36,71,.08);display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;gap:2px;align-items:end;padding:8px max(6px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-right,0px))}
+nav.bottom>*{min-width:0}nav.bottom a span,nav.bottom button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.kb-open nav.bottom{transform:translateY(120%);pointer-events:none}@media(max-width:899px),(max-height:559px){body.has-bnav .shopbar,body.has-bnav .welSticky{bottom:calc(var(--vv-gap,0px) + 78px + env(safe-area-inset-bottom,0px))}body.has-bnav{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px))}}nav.bottom{transition:transform .18s ease}nav.bottom a,nav.bottom button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--muted);text-decoration:none;font-size:11px;min-width:0;overflow:hidden;line-height:1.15;font-weight:700;min-height:56px;min-width:44px;border-radius:12px;padding:4px 2px;text-align:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 nav.bottom a:active,nav.bottom button:active{background:var(--light)}
 nav.bottom a:focus-visible,nav.bottom button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
 nav.bottom svg{width:23px;height:23px;flex:none}
@@ -211,12 +212,12 @@ button.item{font:inherit;color:inherit}
 .stepflag{font-size:22px;vertical-align:-3px}
 /* modal sheet */
 .overlay{position:fixed;inset:0;background:rgba(6,20,40,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom,0px))}
 @media(min-width:700px){.overlay{align-items:center;padding:20px}.sheet{border-radius:22px}}
 .sheethead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 .sheethead h2{margin:0}
 .xbtn{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:19px;flex:none;display:grid;place-items:center}
-#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--navy);color:#fff;padding:12px 20px;border-radius:20px;line-height:1.4;font-weight:750;z-index:90;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,.3)}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(118px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px));background:var(--navy);color:#fff;padding:12px 20px;border-radius:20px;line-height:1.4;font-weight:750;z-index:90;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,.3)}
 @media(prefers-color-scheme:dark){#toast{background:#EAF2FF;color:#0B2447}}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* receipt paper */
@@ -376,7 +377,7 @@ button.item{font:inherit;color:inherit}
 .stepper button{width:42px;height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:11px;font-size:20px;font-weight:800;color:var(--blue)}
 .stepper b{font-size:17px;color:var(--navy);min-width:30px;text-align:center}
 .prodcard.outcard img{filter:grayscale(.65);opacity:.72}
-.shopbar{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(11,36,71,.12);padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.shopbar{position:fixed;left:0;right:0;bottom:var(--vv-gap,0px);z-index:61;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(11,36,71,.12);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
 .shopbar .in{max-width:1120px;margin:0 auto;display:flex;gap:12px;align-items:center}
 .shopbar .tot{font-weight:900;color:var(--navy);font-size:18px;white-space:nowrap}
 .shopbar .btn{flex:1}
@@ -712,7 +713,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 body.tour-open{padding-bottom:430px}
 .tourwrap{position:fixed;inset:0;z-index:65;background:rgba(6,20,40,.45);display:flex;align-items:flex-end;justify-content:center}
 .tourcard{background:var(--card);width:100%;max-width:580px;max-height:78dvh;overflow-y:auto;border-radius:26px 26px 0 0;
-  padding:20px 20px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));
   box-shadow:0 -10px 44px rgba(6,20,40,.35)}
 @media(min-width:700px){.tourwrap{align-items:center;padding:20px}.tourcard{border-radius:26px}}
 .tourtop{display:flex;align-items:center;gap:12px}
@@ -987,7 +988,7 @@ body.tour-open{padding-bottom:430px}
 .popBadge{position:absolute;top:-11px;right:12px;background:var(--blue);color:#fff;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:900;letter-spacing:.03em}
 .welSticky{display:none}
 @media(max-width:820px){
-  .welSticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(11,36,71,.14);padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .welSticky{display:block;position:fixed;left:0;right:0;bottom:var(--vv-gap,0px);z-index:61;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(11,36,71,.14);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
   .welSticky .btn{width:100%;min-height:54px;font-size:16.5px;border-radius:14px}
   .welStickySpacer{height:84px}
 }
@@ -2930,6 +2931,33 @@ function a2hsSettingsHtml(){
       '<span data-a2hs-label>'+esc(a2hsT(_a2hsPrompt?"install":"addBtn"))+"</span></button></div>";
 }
 
+/* v64: keep fixed bottom bars above browser chrome. In Safari and
+   in-app browsers (WhatsApp/Facebook) the layout viewport extends
+   under the bottom URL/tool bar, so bottom:0 hides the menu behind
+   it. visualViewport reports the actually-visible area; the gap
+   between layout and visual bottom is how far to raise the bars.
+   A very large gap means the keyboard is open: hide the menu
+   instead of floating it over the form. */
+function fitBottomBars(){
+  var vv=window.visualViewport, gap=0;
+  if(vv){ gap=Math.round(window.innerHeight - vv.height - vv.offsetTop); }
+  if(gap<0) gap=0;
+  var kb=gap>170;
+  if(kb) gap=0; else if(gap>150) gap=150;
+  document.documentElement.style.setProperty("--vv-gap",gap+"px");
+  document.body.classList.toggle("kb-open",kb);
+}
+(function(){
+  fitBottomBars();
+  var vv=window.visualViewport;
+  if(vv){ vv.addEventListener("resize",fitBottomBars); vv.addEventListener("scroll",fitBottomBars); }
+  window.addEventListener("resize",fitBottomBars);
+  window.addEventListener("orientationchange",function(){ setTimeout(fitBottomBars,120); setTimeout(fitBottomBars,450); });
+  window.addEventListener("pageshow",fitBottomBars);
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) fitBottomBars(); });
+  setTimeout(fitBottomBars,300); setTimeout(fitBottomBars,1200);
+})();
+
 /* ---- navigation / shell ---- */
 /* Navigation in logical sections; every existing feature stays. */
 var NAV_SECTIONS=[
@@ -3031,44 +3059,56 @@ function render(){
   var _tp=$("topPricing"),_ts=$("topStart");
   if(_tp){ _tp.hidden=!_landing; _tp.textContent=welT("pricing"); }
   if(_ts){ _ts.hidden=!_landing||!!(typeof sbSession==="function"&&sbSession()); _ts.textContent=welT("startFree"); }
-  if(_landing){
-    $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
-    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
-    var _v0=$("view"); _v0.innerHTML=viewOnboarding(); return;
-  }
-  $("sidenav").style.display=""; $("bottomnav").style.display="";
+  /* v64: the bottom menu belongs to every signed-in state — including
+     signed-in with no business yet (landing/onboarding), marketplace,
+     shared shop, tracking and receipt verification. Only anonymous
+     visitors on public pages get no menu. A merchant with a local
+     business keeps it even signed out. */
+  var _signedIn=!!(typeof sbSession==="function"&&sbSession());
+  var _showBnav=_signedIn||!!state.biz;
+  document.body.classList.toggle("has-bnav",_showBnav);
+  if(!_showBnav){ $("bottomnav").innerHTML=""; $("bottomnav").style.display="none"; }
+  else $("bottomnav").style.display="";
   var bn=[["home","home"],["products","box"],["orders","cart"]];
   $("bottomnav").setAttribute("aria-label",t("mainNav"));
   $("bottomnav").innerHTML =
     bn.slice(0,2).map(function(n){return '<a href="#" class="'+(ui.view===n[0]?"on":"")+'" aria-label="'+esc(t(n[0]))+'"'+(ui.view===n[0]?' aria-current="page"':"")+' onclick="go(\''+n[0]+'\');return false">'+icon(n[1])+"<span>"+esc(t(n[0]))+"</span></a>";}).join("")+
-    '<button type="button" class="fab" onclick="newOrder()" aria-label="'+esc(t("newSale"))+'">'+icon("plus")+"<span>"+esc(t("newSale"))+"</span></button>"+
+    '<button type="button" class="fab" onclick="'+(state.biz?"newOrder()":"go('home')")+'" aria-label="'+esc(t("newSale"))+'">'+icon("plus")+"<span>"+esc(t("newSale"))+"</span></button>"+
     '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" aria-label="'+esc(t("orders"))+'"'+(ui.view==="orders"?' aria-current="page"':"")+' onclick="go(\'orders\');return false">'+icon("cart")+"<span>"+esc(t("orders"))+(typeof soBadgeHtml==="function"?soBadgeHtml():"")+"</span></a>"+
     '<a href="#" class="'+(ui.market?"on":"")+'" aria-label="'+esc(primaryNavLabels().market)+'" onclick="openMarket();return false">'+icon("bag")+"<span>"+esc(primaryNavLabels().market)+"</span></a>"+
     '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","closing","referral","delivery","founder","messages"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+(typeof msgBadgeHtml==="function"?msgBadgeHtml():"")+"</span></button>";
+  if(_landing){
+    if(!_signedIn) $("sidenav").innerHTML="";
+    $("sidenav").style.display=_signedIn?"":"none";
+    var _v0=$("view"); _v0.innerHTML=viewOnboarding(); fitBottomBars(); return;
+  }
+  $("sidenav").style.display="";
   var v=$("view");
   if(ui.shop){
-    $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
-    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
+    $("sidenav").innerHTML="";
+    $("sidenav").style.display="none";
     v.innerHTML=viewShop();
     return;
   }
   if(ui.landing){
-    $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
-    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
+    $("sidenav").innerHTML="";
+    $("sidenav").style.display="none";
     v.innerHTML=viewProductLanding(ui.landing);
     return;
   }
   if(ui.market){
-    $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
-    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
+    /* v64: keep the bottom menu visible on the marketplace too —
+       hiding it left buyers/merchants with no way back. */
+    $("sidenav").innerHTML=""; $("sidenav").style.display="none";
     v.innerHTML=viewMarket();
+    fitBottomBars();
     return;
   }
-  if(ui.track){ $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
-    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
+  if(ui.track){ $("sidenav").innerHTML="";
+    $("sidenav").style.display="none";
     v.innerHTML=viewTrack(); return; }
-  if(ui.verify){ $("sidenav").innerHTML=""; $("bottomnav").innerHTML="";
-    $("sidenav").style.display="none"; $("bottomnav").style.display="none";
+  if(ui.verify){ $("sidenav").innerHTML="";
+    $("sidenav").style.display="none";
     v.innerHTML=viewReceiptVerify(); return; }
   if(ui.view==="founder"){ v.innerHTML=viewFounder(); return; }
   if(ui.view==="delivery"){ v.innerHTML=viewDelivery(); return; }
@@ -3278,7 +3318,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v63";
+var SB_VERSION="v64";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -10314,7 +10354,7 @@ function pushEnable(){
   sbEnsureSession().then(function(sess){
     return Notification.requestPermission().then(function(perm){
       if(perm!=="granted") throw new Error(pushT("denied"));
-      return navigator.serviceWorker.register("/sw.js?v=63")
+      return navigator.serviceWorker.register("/sw.js?v=64")
         .then(function(){ return navigator.serviceWorker.ready; })
         .then(function(reg){
           return sbFetch("/functions/v1/send-push",{method:"POST",
@@ -15589,6 +15629,6 @@ render();
 if(sbSession()){ sbSyncPull(); soLoad(true); msgLoad(true); }
 fastStart();
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload63')){sessionStorage.setItem('sbSwReload61','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=63').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload64')){sessionStorage.setItem('sbSwReload64','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=64').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>
