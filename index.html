@@ -3226,7 +3226,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v59";
+var SB_VERSION="v60";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -3703,6 +3703,7 @@ function viewProducts(){
     ' · '+t("stockValue")+' '+
     fmt(state.products.filter(function(p){return !p.archived;}).reduce(function(s,p){return s+p.price*(p.stock||0);},0))+'</p></div>'+
     '<button class="btn primary" data-tour="add-product" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button></div>"+
+    publishBannerHtml()+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+t("search")+' name, SKU, serial…" value="'+esc(ui.prodQ)+'" oninput="ui.prodQ=this.value;refreshList()"></div></div>'+
     '<div class="chips mt8">'+[["all",t("all")],["low","⚠️ "+t("lowStock")],["archived",t("archived")]].map(function(c){
@@ -5408,6 +5409,7 @@ var CLOUD_I18N={
   live:"🌐 Your shop is LIVE on the marketplace",notLive:"Your shop is not published yet.",
   liveSub:"{n} product(s) published · last sync {when}. Tap Update after changing products, prices or stock.",
   notLiveSub:"Publishing shows your shop name, town and non-archived products (name, price, stock, photo) to every customer. You can hide it anytime.",
+  prodNotLive:"⚠️ These products are NOT on the marketplace yet — customers cannot find your shop until you publish it. Adding products alone does not publish them.",prodLiveSub:"Customers can find these products on the marketplace. After adding or changing a product, tap Update so the marketplace shows the latest.",
   publishedOk:"🎉 Shop published! Customers can now see {n} product(s) on the marketplace.",
   unpublishedOk:"Shop hidden from the marketplace. Your data stays on this phone.",
   demoBlock:"⚠️ This is the DEMO shop — demo data cannot be published. Remove the demo in Settings, set up your real business, then publish.",
@@ -5455,6 +5457,7 @@ var CLOUD_I18N={
   live:"🌐 Votre boutique est EN LIGNE sur le marché",notLive:"Votre boutique n'est pas encore publiée.",
   liveSub:"{n} produit(s) publié(s) · dernière synchro {when}. Touchez Mettre à jour après avoir changé produits, prix ou stock.",
   notLiveSub:"La publication montre le nom de votre boutique, votre ville et vos produits non archivés (nom, prix, stock, photo) à tous les clients. Vous pouvez la masquer à tout moment.",
+  prodNotLive:"⚠️ Ces produits ne sont PAS encore sur le marché — les clients ne peuvent pas trouver votre boutique tant que vous ne la publiez pas. Ajouter des produits ne les publie pas automatiquement.",prodLiveSub:"Les clients peuvent trouver ces produits sur le marché. Après avoir ajouté ou modifié un produit, touchez Mettre à jour pour afficher la dernière version sur le marché.",
   publishedOk:"🎉 Boutique publiée ! Les clients voient maintenant {n} produit(s) sur le marché.",
   unpublishedOk:"Boutique masquée du marché. Vos données restent sur ce téléphone.",
   demoBlock:"⚠️ C'est la boutique DÉMO — les données démo ne peuvent pas être publiées. Supprimez la démo dans les Réglages, configurez votre vrai commerce, puis publiez.",
@@ -5502,6 +5505,7 @@ var CLOUD_I18N={
   live:"🌐 Sa boutique nekk na ci marché bi",notLive:"Sa boutique publieragul.",
   liveSub:"{n} produit(s) publier nañu · synchro bu mujj {when}. Tëral Yeesal ginnaaw soppi produits, prix walla stock.",
   notLiveSub:"Publier dina won turu sa boutique, sa dëkk ak sa produits yu archivul (tur, prix, stock, photo) clients yépp. Mën nga nëbb ko saa su nekk.",
+  prodNotLive:"⚠️ Produits yii nekkagul ci marché bi — clients yi mënunu gis sa boutique ba nga publier ko. Yokk produits rekk publieru leen.",prodLiveSub:"Clients yi mën nañu gis produits yii ci marché bi. Ginnaaw yokk walla soppi produit, tëral Yeesal ngir marché bi won bu mujj bi.",
   publishedOk:"🎉 Boutique bi publier na ! Clients yi gis nañu léegi {n} produit(s) ci marché bi.",
   unpublishedOk:"Boutique bi nëbb nañu ko ci marché bi. Sa données des nañu ci telefon bii.",
   demoBlock:"⚠️ Boutique DÉMO la — données démo mënunu publier. Faral démo bi ci Réglages, tegal sa biz bu dëgg, ginnaaw bi publier.",
@@ -5943,19 +5947,44 @@ function sbPublish(){
           throw e;
         });
     }
-    if(cloud.businessId){
-      return sbFetch("/rest/v1/businesses?id=eq."+encodeURIComponent(cloud.businessId),
+    function patchBiz(id){
+      return sbFetch("/rest/v1/businesses?id=eq."+encodeURIComponent(id),
           {method:"PATCH",token:sess.access_token,prefer:"return=representation",body:payload})
         .then(function(rows){
           if(rows&&rows[0]) return rows[0];
-          map={}; return createBiz(0); /* deleted, or owned by another account */
+          map={}; return createBiz(0);
         });
     }
-    return createBiz(0);
+    if(cloud.businessId) return patchBiz(cloud.businessId);
+    /* v60: a previous publish attempt may have created the business
+       row before a later step failed (or on another device) while
+       this phone never saved its id. Reuse the owner's existing
+       shop with the same name instead of creating another empty
+       duplicate on every retry. */
+    return sbFetch("/rest/v1/businesses?owner_id=eq."+encodeURIComponent(sess.user.id)+
+        "&select=id,name,slug,currency_code,updated_at&order=updated_at.desc&limit=50",
+        {token:sess.access_token})
+      .then(function(rows){
+        var want=String(state.biz.name||"").trim().toLowerCase();
+        var cur=(state.biz.currency==="XOF"?"XOF":"GMD");
+        var hit=(rows||[]).filter(function(r){
+          return String(r.name||"").trim().toLowerCase()===want&&
+            (r.currency_code||cur)===cur; })[0];
+        return hit?patchBiz(hit.id):createBiz(0);
+      })
+      .catch(function(){ return createBiz(0); });
   })
   .then(function(biz){
     if(!biz||!biz.id) throw new Error("business");
     bizId=biz.id; slug=biz.slug||slug;
+    /* v60: remember the business id NOW. If a product upload then
+       fails, retrying updates this same shop instead of creating
+       a new empty duplicate each time. */
+    state.cloud={businessId:bizId,slug:slug,published:true,
+      lastSync:(state.cloud&&state.cloud.lastSync)||0,
+      productIds:map,ownerId:sess.user.id,
+      publishedCount:(state.cloud&&state.cloud.publishedCount)||0};
+    save();
     if(typeof msgSaveContactSettings==="function") msgSaveContactSettings(bizId);
     return sbFetch("/rest/v1/business_members?on_conflict=business_id,user_id",
       {method:"POST",token:sess.access_token,
@@ -6463,6 +6492,25 @@ function cloudCardHtml(){
   }
   h+='<p class="small sbstatus" id="sb_status" role="status"></p></div>';
   return h;
+}
+function publishBannerHtml(){
+  /* v60: publish status where merchants actually add products.
+     Adding products is local/account data only; marketplace
+     visibility needs the explicit Publish step. */
+  if(!state.biz||state.biz.demo) return "";
+  var sess=sbSession(),cloud=state.cloud||{},live=!!(cloud.published&&cloud.businessId);
+  if(live){
+    return '<div class="card mt" style="border:1px solid var(--green,#1a9e54)"><h3 style="margin:0">'+sbT("live")+'</h3>'+
+      '<p class="small" style="margin:4px 0 0">'+esc(sbT("prodLiveSub"))+'</p>'+
+      '<div class="row mt8 wrapflex"><button class="btn primary sbbtn" onclick="sbPublish()">'+sbT("update")+'</button>'+
+      '<button class="btn sbbtn" onclick="openMarket()">'+sbT("viewMarket")+'</button></div></div>';
+  }
+  return '<div class="card authbanner mt"><h3 style="margin:0">🌐 '+esc(sbT("notLive"))+'</h3>'+
+    '<p class="small" style="margin:4px 0 0">'+esc(sbT("prodNotLive"))+
+    (sess?"":"<br>"+esc(sbT("publishBannerSub")))+'</p>'+
+    '<div class="row mt8 wrapflex"><button class="btn primary big sbbtn" onclick="sbPublish()">'+sbT("publish")+'</button>'+
+    (sess?"":'<button class="btn big" onclick="openAuth(\'signin\')">'+sbT("signIn")+'</button>')+
+    '</div></div>';
 }
 function cloudDashCardHtml(){
   if(!state.biz) return "";
