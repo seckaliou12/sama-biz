@@ -398,7 +398,7 @@ button.item{font:inherit;color:inherit}
 .rolebtn .rs{display:block;font-size:13.5px;color:var(--muted);margin-top:3px;line-height:1.4}
 .rolebtn.customer{border-color:var(--blue);background:var(--light)}
 .rolebtn .go{margin-left:auto;font-size:22px;font-weight:900;color:var(--blue);flex:none}
-.mkthumb{width:100%;aspect-ratio:1;display:grid;place-items:center;position:relative}
+.mkthumb{width:100%;aspect-ratio:4/3;display:grid;place-items:center;position:relative}
 .mkthumb .em{color:#fff;line-height:0;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
 .mkthumb .em svg{width:64px;height:64px}
 .mkthumb .ini2{position:absolute;bottom:10px;right:12px;color:rgba(255,255,255,.92);font-weight:900;font-size:15px;letter-spacing:.04em;text-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -418,6 +418,17 @@ button.item{font:inherit;color:inherit}
 .realbadge{position:absolute;top:10px;left:10px;background:var(--green);color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:900;letter-spacing:.06em;z-index:2}
 .mkthumb img.mkphoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mkshopcard img.bizavatar{object-fit:cover}
+/* v72 demo imagery: generated generic illustrations, no downloads */
+.mkthumb .demoart{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mkthumb .demoart svg{width:100%;height:100%;display:block}
+.examplebadge{position:absolute;bottom:10px;left:10px;background:rgba(11,36,71,.82);color:#fff;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;z-index:2}
+.mkshopcard .mkshopcover{width:calc(100% + 28px);margin:-14px -14px 2px;height:104px;position:relative;overflow:hidden;border-radius:var(--radius) var(--radius) 0 0;flex:none;background:var(--light)}
+.mkshopcard .mkshopcover .demoart{position:absolute;inset:0}
+.mkshopcard .mkshopcover svg{width:100%;height:100%;display:block}
+.mkshopcard .mkshopcover .demobadge{top:9px;left:9px}
+.thumbart{width:52px;height:52px;border-radius:12px;overflow:hidden;flex:none;display:block}
+.thumbart svg{width:100%;height:100%;display:block}
+.prodcard{content-visibility:auto;contain-intrinsic-size:auto 340px}
 .cloudcard{border:2px solid var(--blue)}
 .sbstatus{font-weight:750;color:var(--blue)}
 /* signup visibility: big account CTAs + auth sheet */
@@ -3559,7 +3570,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v71";
+var SB_VERSION="v72";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -8187,7 +8198,7 @@ var MARKET_I18N={
    viaReal:"via Sama Biz Marketplace",
    realCheckoutNote:"Your order goes directly to the shop on WhatsApp. Confirm availability, payment and delivery with the shop — no payment inside this page.",
    searchPh:"Search rice, milk, phones, wax, a shop, a town…",all:"All",allCountries:"🇬🇲🇸🇳 Both countries",
-   demoShops:"Demo shops",productsN:"{n} product(s)",demo:"DEMO",
+   demoShops:"Demo shops",productsN:"{n} product(s)",demo:"DEMO",exampleImage:"Example image",
    inStock:"In stock",onlyLeft:"Only {n} left",outOfStock:"Out of stock",
    warranty:"Warranty {n} months",add:"Add to cart",added:"Added to cart ✓",viewCart:"View cart",
    yourCart:"Your cart",emptyCart:"Your cart is empty",emptyCartSub:"Browse the marketplace and add products to order.",
@@ -8218,7 +8229,7 @@ var MARKET_I18N={
    viaReal:"via le Marché Sama Biz",
    realCheckoutNote:"Votre commande va directement à la boutique sur WhatsApp. Confirmez disponibilité, paiement et livraison avec la boutique — aucun paiement sur cette page.",
    searchPh:"Rechercher riz, lait, téléphones, wax, une boutique…",all:"Tout",allCountries:"🇬🇲🇸🇳 Les deux pays",
-   demoShops:"Boutiques démo",productsN:"{n} produit(s)",demo:"DÉMO",
+   demoShops:"Boutiques démo",productsN:"{n} produit(s)",demo:"DÉMO",exampleImage:"Image d'exemple",
    inStock:"En stock",onlyLeft:"Plus que {n}",outOfStock:"Rupture de stock",
    warranty:"Garantie {n} mois",add:"Ajouter au panier",added:"Ajouté au panier ✓",viewCart:"Voir le panier",
    yourCart:"Votre panier",emptyCart:"Votre panier est vide",emptyCartSub:"Parcourez le marché et ajoutez des produits pour commander.",
@@ -8249,7 +8260,7 @@ var MARKET_I18N={
    viaReal:"ci Marché Sama Biz",
    realCheckoutNote:"Sa commande dem na directement ci boutique bi ci WhatsApp. Confirmer disponibilité, paiement ak livraison ak boutique bi — amul paiement ci page bi.",
    searchPh:"Seet téléphones, wax, beauté, boutique, dëkk…",all:"Yépp",allCountries:"🇬🇲🇸🇳 Réew yépp",
-   demoShops:"Boutiques démo",productsN:"{n} produit(s)",demo:"DÉMO",
+   demoShops:"Boutiques démo",productsN:"{n} produit(s)",demo:"DÉMO",exampleImage:"Nataal misaal",
    inStock:"Am na stock",onlyLeft:"{n} rekk des na",outOfStock:"Jeex na",
    warranty:"Garantie {n} weer",add:"Yokk ci panier bi",added:"Yokk nañu ko ci panier bi ✓",viewCart:"Xool panier bi",
    yourCart:"Sa panier",emptyCart:"Sa panier amul dara",emptyCartSub:"Xool marché bi te yokk produits ngir commande.",
@@ -8393,6 +8404,105 @@ function mkCartQtyFor(base){
   return mkCartLines().reduce(function(sum,l){return sum+(l.base===base?l.qty:0);},0);
 }
 function mkDesc(it){ return (it.d&&(it.d[state.lang]||it.d.fr||it.d.en))||""; }
+
+/* ---- v72 demo imagery ----
+   Generated generic illustrations drawn in code: no stock photos,
+   no licence/attribution risk, no extra downloads on cheap phones.
+   Only DEMO items get them, always under the amber DÉMO badge plus
+   an "example image" pill, so nobody mistakes them for a real
+   merchant's product photo. Real shops keep their own photos. */
+function demoArtKind(it){
+  var n=mkNorm(it.n||"");
+  if(/galaxy|tecno|infinix|iphone|phone|smartphone/.test(n)) return "phone";
+  if(/ecouteur|earbud|airpod/.test(n)) return "earbuds";
+  if(/power bank/.test(n)) return "powerbank";
+  if(/chargeur|charger|cable/.test(n)) return "charger";
+  if(/montre|watch/.test(n)) return "watch";
+  if(/speaker|enceinte/.test(n)) return "speaker";
+  if(/boubou|bazin/.test(n)) return "boubou";
+  if(/robe|dress/.test(n)) return "dress";
+  if(/sneaker|chaussure|shoe/.test(n)) return "sneakers";
+  if(/sac|handbag|bag/.test(n)) return "handbag";
+  if(/t-shirt|tshirt/.test(n)) return "tshirt";
+  if(/casquette|cap/.test(n)) return "cap";
+  if(/riz|rice/.test(n)) return "rice";
+  if(/sucre|sugar/.test(n)) return "sugar";
+  if(/lait|milk/.test(n)) return "milk";
+  if(/bissap|jus|juice/.test(n)) return "bissap";
+  if(/mangue|mango/.test(n)) return "mango";
+  if(/oignon|onion/.test(n)) return "onion";
+  if(/huile vegetale|vegetable oil/.test(n)) return "oil";
+  if(/œuf|oeuf|egg/.test(n)) return "eggs";
+  if(/karite|shea|creme|cream/.test(n)) return "cream";
+  if(/savon|soap/.test(n)) return "soap";
+  if(/argan|hair oil|huile capillaire/.test(n)) return "hairoil";
+  if(/parfum|perfume/.test(n)) return "perfume";
+  if(/makeup|maquillage/.test(n)) return "makeup";
+  if(/wig|perruque/.test(n)) return "wig";
+  return {electronics:"phone",accessories:"earbuds",clothing:"boubou",
+    beauty:"cream",food:"rice",drinks:"bissap",fruits:"mango",
+    vegetables:"onion",rice:"rice",dairy:"milk",grocery:"sugar",
+    meat:"eggs"}[it.cat]||"bag";
+}
+var DEMO_ART_BG={phone:["#1557B0","#0B2447"],earbuds:["#5B2A86","#1557B0"],
+ powerbank:["#0E7A8A","#1557B0"],charger:["#C75109","#B8860B"],
+ watch:["#123B7A","#5B2A86"],speaker:["#B3261E","#5B2A86"],
+ boubou:["#C75109","#8A2E6B"],dress:["#E67E22","#C1272D"],
+ sneakers:["#1557B0","#1E8E5A"],handbag:["#8A2E6B","#C75109"],
+ tshirt:["#1E8E5A","#1557B0"],cap:["#B8860B","#C75109"],
+ cream:["#B8860B","#8A5A00"],soap:["#0E7A4F","#1E8E5A"],
+ hairoil:["#8A5A00","#5B2A86"],perfume:["#8A2E6B","#E87AA1"],
+ makeup:["#C1272D","#8A2E6B"],wig:["#3B2A20","#8A2E6B"],
+ rice:["#B8860B","#8A5A00"],sugar:["#6EC1E4","#1557B0"],
+ milk:["#1557B0","#6EC1E4"],bissap:["#8A1030","#C1272D"],
+ mango:["#E67E22","#C1272D"],onion:["#5B2A86","#8A2E6B"],
+ oil:["#B8860B","#1E8E5A"],eggs:["#C75109","#B8860B"],
+ bag:["#1557B0","#0E7A8A"]};
+function demoArtSvg(kind,uid){
+  var bg=DEMO_ART_BG[kind]||DEMO_ART_BG.bag;
+  var g="da"+uid;
+  var body="";
+  var W="#FFFFFF",D="#0B2447",A="#FFC53D",R="#C1272D",G="#1E8E5A",O="#E67E22",P="#E87AA1";
+  switch(kind){
+   case "phone": body='<rect x="158" y="34" width="84" height="168" rx="14" fill="'+D+'"/><rect x="166" y="46" width="68" height="132" rx="8" fill="#7FC4F0"/><circle cx="200" cy="190" r="5" fill="'+W+'"/><rect x="178" y="66" width="44" height="8" rx="4" fill="'+W+'" opacity=".85"/><rect x="178" y="84" width="32" height="8" rx="4" fill="'+W+'" opacity=".6"/><circle cx="216" cy="140" r="13" fill="'+A+'"/>'; break;
+   case "earbuds": body='<rect x="140" y="118" width="120" height="76" rx="24" fill="'+W+'"/><rect x="140" y="150" width="120" height="6" fill="#DCE6F2"/><path d="M168 118v-34a16 16 0 1 1 16 16" fill="none" stroke="'+W+'" stroke-width="15" stroke-linecap="round"/><path d="M232 118v-34a16 16 0 1 0-16 16" fill="none" stroke="'+W+'" stroke-width="15" stroke-linecap="round"/><circle cx="200" cy="172" r="6" fill="'+G+'"/>'; break;
+   case "powerbank": body='<rect x="118" y="82" width="164" height="82" rx="18" fill="'+D+'"/><rect x="134" y="104" width="86" height="16" rx="8" fill="'+G+'"/><rect x="134" y="132" width="54" height="10" rx="5" fill="'+W+'" opacity=".55"/><circle cx="256" cy="112" r="10" fill="'+A+'"/><path d="M282 96q34 26 0 54" fill="none" stroke="'+W+'" stroke-width="7" stroke-linecap="round"/>'; break;
+   case "charger": body='<rect x="160" y="58" width="80" height="76" rx="16" fill="'+W+'"/><rect x="180" y="34" width="10" height="30" rx="5" fill="'+D+'"/><rect x="210" y="34" width="10" height="30" rx="5" fill="'+D+'"/><path d="M200 134v28q0 34 44 34h34" fill="none" stroke="'+W+'" stroke-width="11" stroke-linecap="round"/><rect x="276" y="186" width="34" height="20" rx="6" fill="'+D+'"/><path d="M204 76l-14 24h12l-8 20 24-28h-13l10-16z" fill="'+A+'"/>'; break;
+   case "watch": body='<rect x="176" y="26" width="48" height="58" rx="12" fill="'+D+'"/><rect x="176" y="156" width="48" height="58" rx="12" fill="'+D+'"/><rect x="146" y="72" width="108" height="96" rx="28" fill="'+W+'"/><circle cx="200" cy="120" r="34" fill="#DCE6F2"/><path d="M200 120V98M200 120l16 10" stroke="'+D+'" stroke-width="7" stroke-linecap="round"/>'; break;
+   case "speaker": body='<rect x="132" y="66" width="136" height="118" rx="24" fill="'+D+'"/><circle cx="200" cy="140" r="34" fill="#22385E"/><circle cx="200" cy="140" r="16" fill="'+A+'"/><circle cx="200" cy="92" r="11" fill="#22385E"/><path d="M292 92q26 33 0 66M312 76q38 49 0 98" fill="none" stroke="'+W+'" stroke-width="8" stroke-linecap="round"/>'; break;
+   case "boubou": body='<path d="M200 36l52 34 34 74-40 10v62H154v-62l-40-10 34-74z" fill="'+O+'"/><path d="M200 36l52 34-18 22h-68l-18-22z" fill="'+R+'"/><circle cx="200" cy="128" r="26" fill="'+A+'"/><circle cx="200" cy="128" r="13" fill="'+R+'"/><path d="M154 196h92" stroke="'+A+'" stroke-width="10"/>'; break;
+   case "dress": body='<path d="M176 38h48l-8 52 34 118H150l34-118z" fill="'+R+'"/><path d="M168 92h64l8 28h-80z" fill="'+A+'"/><circle cx="184" cy="160" r="13" fill="'+O+'"/><circle cx="222" cy="182" r="11" fill="'+P+'"/><circle cx="206" cy="132" r="8" fill="'+W+'"/>'; break;
+   case "sneakers": body='<path d="M74 168l58-8 44-44q10-10 24-2l52 34q48 4 66 20v20H74z" fill="'+W+'"/><path d="M74 188h244v18H74z" fill="'+R+'"/><path d="M176 116l34 22M158 134l34 22" stroke="'+D+'" stroke-width="8" stroke-linecap="round"/><path d="M74 168l58-8 10 28H74z" fill="'+A+'"/>'; break;
+   case "handbag": body='<path d="M158 104a42 42 0 0 1 84 0" fill="none" stroke="'+A+'" stroke-width="13"/><path d="M116 104h168l-14 112H130z" fill="'+R+'"/><rect x="116" y="104" width="168" height="20" fill="#8A1030"/><circle cx="200" cy="150" r="15" fill="'+A+'"/>'; break;
+   case "tshirt": body='<path d="M162 48l-62 38 26 42 28-14v102h92V114l28 14 26-42-62-38a38 38 0 0 1-76 0z" fill="'+W+'"/><circle cx="200" cy="140" r="28" fill="'+G+'"/><path d="M186 140h28M200 126v28" stroke="'+W+'" stroke-width="8" stroke-linecap="round"/>'; break;
+   case "cap": body='<path d="M118 150a82 62 0 0 1 164 0z" fill="'+R+'"/><path d="M96 150h226q14 0 12 12t-16 10H110q-18-2-14-22z" fill="'+D+'"/><circle cx="200" cy="92" r="10" fill="'+A+'"/><path d="M200 92v58M152 104q14 22 16 46M248 104q-14 22-16 46" stroke="#8A1030" stroke-width="6" fill="none"/>'; break;
+   case "cream": body='<rect x="132" y="104" width="136" height="96" rx="20" fill="'+W+'"/><rect x="124" y="76" width="152" height="36" rx="14" fill="'+A+'"/><circle cx="200" cy="152" r="27" fill="#F3D9A4"/><path d="M200 132q18 14 0 34q-18-20 0-34z" fill="'+G+'"/>'; break;
+   case "soap": body='<rect x="108" y="104" width="184" height="82" rx="26" fill="#A8D8B9"/><rect x="108" y="104" width="184" height="26" rx="13" fill="'+W+'" opacity=".55"/><circle cx="164" cy="148" r="15" fill="'+W+'" opacity=".8"/><circle cx="206" cy="162" r="10" fill="'+W+'" opacity=".7"/><circle cx="238" cy="140" r="8" fill="'+W+'" opacity=".8"/><circle cx="128" cy="76" r="13" fill="'+W+'" opacity=".75"/><circle cx="272" cy="66" r="17" fill="'+W+'" opacity=".6"/>'; break;
+   case "hairoil": body='<rect x="172" y="92" width="56" height="118" rx="16" fill="#F3C969"/><rect x="184" y="58" width="32" height="38" rx="8" fill="'+D+'"/><rect x="180" y="128" width="40" height="48" rx="8" fill="'+W+'"/><path d="M200 140q12 12 0 24q-12-12 0-24z" fill="'+G+'"/>'; break;
+   case "perfume": body='<rect x="156" y="108" width="88" height="102" rx="18" fill="#F6C6DA"/><rect x="176" y="72" width="48" height="38" rx="8" fill="'+A+'"/><rect x="186" y="48" width="28" height="26" rx="6" fill="'+D+'"/><circle cx="200" cy="158" r="20" fill="'+W+'" opacity=".85"/><path d="M262 84q22-14 40-4M268 112q24-6 38 6" stroke="'+W+'" stroke-width="7" fill="none" stroke-linecap="round"/>'; break;
+   case "makeup": body='<rect x="118" y="118" width="150" height="88" rx="16" fill="'+D+'"/><circle cx="156" cy="150" r="19" fill="'+P+'"/><circle cx="204" cy="150" r="19" fill="'+A+'"/><circle cx="156" cy="188" r="15" fill="#B5651D"/><circle cx="204" cy="188" r="15" fill="'+R+'"/><rect x="276" y="92" width="26" height="70" rx="8" fill="'+D+'"/><path d="M276 92l26-34v34z" fill="'+R+'"/>'; break;
+   case "wig": body='<path d="M200 34q78 0 78 92l10 84q-34 12-44-18V104H156v88q-10 30-44 18l10-84q0-92 78-92z" fill="#2A1B12"/><ellipse cx="200" cy="132" rx="42" ry="52" fill="#C68863"/><path d="M156 104q44-34 88 0v-18q-44-30-88 0z" fill="#2A1B12"/>'; break;
+   case "rice": body='<path d="M138 84h124l14 132H124z" fill="#E8D9B0"/><path d="M138 84q62-30 124 0l4 34H134z" fill="'+W+'"/><ellipse cx="200" cy="92" rx="52" ry="18" fill="#FFF7E0"/><circle cx="200" cy="158" r="30" fill="'+G+'"/><path d="M200 138v40M186 150q14 8 28 0" stroke="'+W+'" stroke-width="7" fill="none" stroke-linecap="round"/>'; break;
+   case "sugar": body='<path d="M140 92h120l12 124H128z" fill="'+W+'"/><path d="M140 92q60-28 120 0l4 30H136z" fill="#EAF4FF"/><rect x="164" y="140" width="34" height="34" rx="7" fill="#DCE6F2"/><rect x="204" y="140" width="34" height="34" rx="7" fill="#BFD9F2"/><rect x="184" y="176" width="34" height="34" rx="7" fill="#DCE6F2"/>'; break;
+   case "milk": body='<path d="M164 84l36-34 36 34v126H164z" fill="'+W+'"/><path d="M164 84h72l-36-34z" fill="#BFD9F2"/><rect x="164" y="132" width="72" height="48" fill="#7FC4F0"/><circle cx="200" cy="156" r="15" fill="'+W+'"/>'; break;
+   case "bissap": body='<path d="M158 62h84l-10 148h-64z" fill="#7A0C28"/><path d="M162 104h76l-6 106h-64z" fill="#A8123A"/><rect x="196" y="22" width="10" height="62" rx="5" transform="rotate(14 201 53)" fill="'+A+'"/><circle cx="186" cy="150" r="9" fill="'+W+'" opacity=".55"/><circle cx="214" cy="178" r="7" fill="'+W+'" opacity=".5"/><path d="M246 74q30-22 48-8q-16 28-48 22z" fill="'+G+'"/>'; break;
+   case "mango": body='<path d="M200 62q76 6 70 74q-6 76-82 76q-66 0-66-70q0-76 78-80z" fill="'+O+'"/><path d="M200 62q-34 26-30 84q2 42 34 62q-52-6-70-52q-16-70 66-94z" fill="'+A+'" opacity=".75"/><path d="M204 60q6-26 34-34q2 30-24 42z" fill="'+G+'"/>'; break;
+   case "onion": body='<path d="M200 76q66 34 60 86q-6 58-60 58t-60-58q-6-52 60-86z" fill="#D9B8E6"/><path d="M200 76q34 52 30 144M200 76q-34 52-30 144M200 76v144" stroke="#8A4FA3" stroke-width="6" fill="none"/><path d="M200 76q-4-30 14-48M200 76q-22-22-44-20" stroke="'+G+'" stroke-width="9" fill="none" stroke-linecap="round"/>'; break;
+   case "oil": body='<rect x="168" y="92" width="64" height="122" rx="18" fill="#F3C969"/><path d="M182 92l8-34h20l8 34z" fill="#E8A93D"/><rect x="186" y="34" width="28" height="26" rx="6" fill="'+G+'"/><rect x="176" y="132" width="48" height="52" rx="9" fill="'+W+'"/><ellipse cx="200" cy="158" rx="12" ry="17" fill="'+G+'"/>'; break;
+   case "eggs": body='<path d="M104 168h192l-14 44H118z" fill="#B5651D"/><ellipse cx="142" cy="150" rx="30" ry="40" fill="#FFF3E0"/><ellipse cx="200" cy="140" rx="32" ry="44" fill="#FFE7C4"/><ellipse cx="258" cy="150" rx="30" ry="40" fill="#FFF3E0"/>'; break;
+   default: body='<path d="M126 104h148l-12 112H138z" fill="'+W+'"/><path d="M162 104a38 38 0 0 1 76 0" fill="none" stroke="'+A+'" stroke-width="13"/><circle cx="200" cy="158" r="24" fill="'+G+'"/>';
+  }
+  return '<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'+
+   '<defs><linearGradient id="'+g+'" x1="0" y1="0" x2="1" y2="1">'+
+   '<stop offset="0" stop-color="'+bg[0]+'"/><stop offset="1" stop-color="'+bg[1]+'"/></linearGradient></defs>'+
+   '<rect width="400" height="240" fill="url(#'+g+')"/>'+
+   '<circle cx="338" cy="34" r="58" fill="#FFFFFF" opacity=".14"/>'+
+   '<circle cx="46" cy="216" r="66" fill="#FFFFFF" opacity=".12"/>'+
+   '<ellipse cx="200" cy="222" rx="104" ry="13" fill="#0B2447" opacity=".22"/>'+body+"</svg>";
+}
+function demoArtHtml(it,uid){
+  return '<span class="demoart" aria-hidden="true">'+demoArtSvg(demoArtKind(it),uid)+"</span>";
+}
 function mkThumbHtml(x){
   var grads=MK_GRADS[x.item.cat]||MK_GRADS.electronics;
   var seed=0; for(var i=0;i<x.key.length;i++) seed+=x.key.charCodeAt(i);
@@ -8401,7 +8511,10 @@ function mkThumbHtml(x){
     : '<span class="demobadge">'+mkT("demo")+"</span>";
   if(x.item.photo)
     return '<span class="mkthumb">'+badge+
-      '<img class="mkphoto" src="'+esc(x.item.photo)+'" alt="'+esc(x.item.n)+'" loading="lazy"></span>';
+      '<img class="mkphoto" src="'+esc(x.item.photo)+'" alt="'+esc(x.item.n)+'" loading="lazy" decoding="async" fetchpriority="low"></span>';
+  if(!x.shop.real)
+    return '<span class="mkthumb">'+demoArtHtml(x.item,"t"+seed)+badge+
+      '<span class="examplebadge">'+mkT("exampleImage")+"</span></span>";
   return '<span class="mkthumb" style="background:'+grads[seed%grads.length]+'">'+badge+
     '<span class="em" aria-hidden="true">'+icon(x.item.ic||SB_CAT_ICON[x.item.cat]||"bag")+'</span>'+
     '<span class="ini2" aria-hidden="true">'+esc(initials(x.item.n))+"</span></span>";
@@ -8653,7 +8766,9 @@ function mkCartHtml(){
       '<b style="color:var(--navy)">'+fmtCur(g.subtotal,s.cur)+"</b></div>"+
       '<div class="list">'+g.lines.map(function(l){
         return '<div class="oline">'+(l.item.photo
-          ? '<img class="thumb" src="'+esc(l.item.photo)+'" alt="">'
+          ? '<img class="thumb" src="'+esc(l.item.photo)+'" alt="" loading="lazy" decoding="async">'
+          : !l.shop.real
+          ? '<span class="thumbart" aria-hidden="true">'+demoArtSvg(demoArtKind(l.item),"c"+l.base.replace(/[^a-z0-9]/gi,""))+'</span>'
           : '<span class="thumbini" aria-hidden="true">'+icon(l.item.ic||SB_CAT_ICON[l.item.cat]||"bag")+'</span>')+
           '<span class="grow"><b style="color:var(--navy)">'+esc(l.item.n)+"</b>"+
           "<br>"+condBadgeHtml(l.item,state.lang)+
@@ -8738,6 +8853,9 @@ function mkCopyOrder(shopId){
 function mkShopCardsHtml(shops){
   return '<div class="mkshopgrid">'+shops.map(function(s){
     return '<button type="button" class="mkshopcard'+(_mk.shopId===s.id?" on":"")+'" onclick="mkSetShop(\''+s.id+'\')" aria-pressed="'+(_mk.shopId===s.id)+'">'+
+      (s.real?"":'<span class="mkshopcover">'+demoArtHtml(s.items[0]||{n:s.name,cat:"food"},"s"+s.id)+
+        '<span class="demobadge">'+mkT("demo")+"</span>"+
+        '<span class="examplebadge">'+mkT("exampleImage")+"</span></span>")+
       mkShopAvatar(s)+
       '<span class="sn">'+esc(s.name)+"</span>"+
       '<span class="small">📍 '+esc(s.town||s.address)+" "+countryCfg(s.country).flag+" · "+
