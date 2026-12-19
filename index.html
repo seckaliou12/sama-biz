@@ -1380,7 +1380,7 @@ var I18N = {
 };
 function t(k){ var d=I18N[state.lang]||I18N.en; return d[k]||I18N.en[k]||k; }
 function setLang(l){
-  if(ui.shop&&ui.shop.ok){ ui.shop.data.lang=l; render(); return; } /* customer shop: switch shop language only */
+  if(ui.shop&&ui.shop.ok&&ui.shop.data){ ui.shop.data.lang=l; render(); return; } /* customer shop: switch shop language only */
   if(typeof captureObDraft==="function") captureObDraft();
   state.lang=l; save(); render();
   if(typeof _tourStep!=="undefined"&&_tourStep>=0&&typeof showTourStep==="function") showTourStep();
@@ -3192,7 +3192,7 @@ function render(){
   if(typeof fdMaybeCheckAdmin==="function") fdMaybeCheckAdmin();
   if(typeof sbMaybeSyncPlan==="function") sbMaybeSyncPlan();
   $("tagline").textContent=ui.market?mkT("tagline"):t("tagline");
-  var curLang=(ui.shop&&ui.shop.ok)?ui.shop.data.lang:state.lang;
+  var curLang=(ui.shop&&ui.shop.ok&&ui.shop.data)?ui.shop.data.lang:state.lang;
   $("langEn").className = curLang==="en"?"on":"";
   $("langFr").className = curLang==="fr"?"on":"";
   $("langWo").className = curLang==="wo"?"on":"";
@@ -3493,7 +3493,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v69";
+var SB_VERSION="v70";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -4733,21 +4733,64 @@ function bizTown(){
   if(a.indexOf(",")>=0) return a.split(",").pop().trim();
   return (a.length<=30&&!/\d/.test(a))?a:"";
 }
+/* v70 short share links: a published product/shop shares as
+   getsamabiz.com/#p=<server product id> / #s=<server shop id> and the
+   receiver loads the public row. Before, the whole product + photo
+   travelled inside the link (thousands of characters in WhatsApp).
+   Unpublished items have no server id, so sharing prompts to publish
+   first instead of emitting a giant link. Legacy long #p=/#s= links
+   still open (parseProductHash/parseShopHash unchanged for them).
+   Only already-public fields are ever fetched/shown: no purchase
+   price, supplier, SKU, serial, customers, leb or profit. */
+function shareUuid(x){
+  return typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+}
+function sharePublishedBizId(){
+  var c=state.cloud||{};
+  return (c.published&&shareUuid(c.businessId))?c.businessId:"";
+}
+function sharePublishedProductId(localId){
+  var c=state.cloud||{};
+  if(!sharePublishedBizId()) return "";
+  var id=c.productIds&&c.productIds[localId];
+  return shareUuid(id)?id:"";
+}
+var SHARE_T={
+ en:{atShop:"At {biz}",seeOrder:"See it and order 👉",
+   publishTitle:"Publish first to get a short link",
+   publishProduct:"This product is not on the marketplace yet, so it has no short link. Publish (or update) your shop, then share again — the link will be short and customers will see the live price and stock.",
+   publishShop:"Your shop is not published yet, so it has no short link. Publish it, then share again — the link will be short and customers will always see your latest products.",
+   publishBtn:"🌐 Publish my shop",
+   shortNote:"🔗 Short link — easy to share on WhatsApp. Customers see the live product.",
+   loadingProduct:"Loading this product…",loadingShop:"Loading this shop…"},
+ fr:{atShop:"Chez {biz}",seeOrder:"Voir et commander 👉",
+   publishTitle:"Publiez d'abord pour obtenir un lien court",
+   publishProduct:"Ce produit n'est pas encore sur le marché, il n'a donc pas de lien court. Publiez (ou mettez à jour) votre boutique, puis partagez à nouveau — le lien sera court et les clients verront le prix et le stock en direct.",
+   publishShop:"Votre boutique n'est pas encore publiée, elle n'a donc pas de lien court. Publiez-la, puis partagez à nouveau — le lien sera court et les clients verront toujours vos derniers produits.",
+   publishBtn:"🌐 Publier ma boutique",
+   shortNote:"🔗 Lien court — facile à partager sur WhatsApp. Les clients voient le produit en direct.",
+   loadingProduct:"Chargement du produit…",loadingShop:"Chargement de la boutique…"},
+ wo:{atShop:"Ci {biz}",seeOrder:"Xool te commande 👉",
+   publishTitle:"Publier d'abord ngir am lien bu gàtt",
+   publishProduct:"Produit bi nekkagul ci marché bi, amagul lien bu gàtt. Publier (walla yeesal) sa boutique, gannaaw loolu partaaje waat — lien bi dina gàtt te clients yi dinañu gis prix ak stock bi en direct.",
+   publishShop:"Sa boutique publieragul, amagul lien bu gàtt. Publier ko, gannaaw loolu partaaje waat — lien bi dina gàtt te clients yi dinañu gis sa produits yu mujj yi.",
+   publishBtn:"🌐 Publier sama boutique",
+   shortNote:"🔗 Lien bu gàtt — yomb na partaaje ci WhatsApp.",
+   loadingProduct:"Ñu ngi charge produit bi…",loadingShop:"Ñu ngi charge boutique bi…"}};
+function shareT(k){
+  var d=SHARE_T[state.lang]||SHARE_T.en;
+  return d[k]||SHARE_T.en[k]||k;
+}
 function sharePayload(){
   var b=state.biz;
   if(_share.kind==="product"&&b){
     var p=productById(_share.productId);
-    if(p) return {title:"Share product",
-      url:_share.url||SHARE_URL, displayUrl:"getsamabiz.com/#p=…",
+    if(p) return {title:t("shareBtn"),
+      url:_share.url||SHARE_URL,
+      displayUrl:(_share.url||SHARE_URL).replace("https://",""),
       body:"🛍️ "+p.name+" — "+fmt(p.price)+
-        "\n♻️ "+condText(p)+
-        (isUsed(p)&&normCondition(p).note?"\n📝 "+normCondition(p).note:"")+
-        (p.category?"\n🏷️ "+p.category:"")+
-        (hasVariants(p)?"\n🎨 "+[variantsOf(p).colours.map(function(c){return colourName(c);}).join(", "),
-          variantsOf(p).sizes.join(", ")].filter(Boolean).join(" · "):"")+
-        (p.description?"\n"+p.description:"")+
-        "\nAvailable at "+b.name+(bizTown()?" ("+bizTown()+")":"")+
-        ". Tap the link to see it and order on WhatsApp:"};
+        "\n"+shareT("atShop").replace("{biz}",b.name+(bizTown()?" ("+bizTown()+")":""))+
+        ". "+shareT("seeOrder")};
   }
   if(_share.kind==="shop"&&b){
     var meta=[catLabel(b.category),bizTown()].filter(Boolean).join(", ");
@@ -4755,49 +4798,56 @@ function sharePayload(){
       en:"🛍️ Shop at "+b.name+(meta?" ("+meta+")":"")+" — browse products, add to cart and order on WhatsApp:",
       fr:"🛍️ Boutique "+b.name+(meta?" ("+meta+")":"")+" — parcourez les produits, ajoutez au panier et commandez sur WhatsApp :",
       wo:"🛍️ "+b.name+(meta?" ("+meta+")":"")+" — xool produits yi, yokk ci panier bi te commande ci WhatsApp :"};
-    return {title:t("shareShop"), url:_share.url||SHARE_URL, displayUrl:"getsamabiz.com/#s=…",
+    return {title:t("shareShop"), url:_share.url||SHARE_URL,
+      displayUrl:(_share.url||SHARE_URL).replace("https://",""),
       body:shopBody[state.lang]||shopBody.en};
   }
-  return {title:t("shareFriend"), url:SHARE_URL, displayUrl:SHARE_URL,
-    body:"Sama Biz — organise your business: products, orders, receipts & warranties. Try free:"};
+  var appBody={
+    en:"Sama Biz — organise your business: products, sales, leb, receipts. Try free:",
+    fr:"Sama Biz — organise ton commerce : produits, ventes, leb, reçus. Essaie gratuitement :",
+    wo:"Sama Biz — organise sa commerce : produits, ventes, leb, reçus. Jéema gratuit :"};
+  return {title:t("shareFriend"), url:SHARE_URL, displayUrl:SHARE_URL.replace("https://",""),
+    body:appBody[state.lang]||appBody.en};
 }
 function shareFullText(){ var pl=sharePayload(); return pl.body+" "+pl.url; }
-var _shareToken=0;
 function startShopBuild(){
-  var token=++_shareToken;
-  _share.ready=false;
-  buildShopLink(function(res){
-    if(token!==_shareToken||_share.kind!=="shop") return;
-    _share.url=res.url; _share.shopMeta=res.meta; _share.shopStats=res.stats; _share.ready=true;
-    if($("shareModal").innerHTML) renderShareSheet();
-  });
+  var bid=sharePublishedBizId();
+  if(!bid){ _share.blocked=true; _share.ready=false; _share.url=null; return; }
+  var all=state.products.filter(function(p){return !p.archived;});
+  _share.blocked=false;
+  _share.url=SHARE_URL+"/#s="+bid;
+  _share.shopMeta=null; /* preview builds its meta on demand */
+  _share.shopStats={total:all.length,included:all.length,
+    photos:all.filter(function(p){return !!p.photo;}).length,
+    photosDropped:0,bytes:_share.url.length,short:true};
+  _share.ready=true;
 }
 function openShare(kind,productId){
-  _share={kind:kind||(state.biz?"shop":"app"),productId:productId||null,url:null,ready:true,shopMeta:null,shopStats:null};
-  renderShareSheet();
-  if(_share.kind==="shop"&&state.biz){ startShopBuild(); renderShareSheet(); }
+  _share={kind:kind||(state.biz?"shop":"app"),productId:productId||null,url:null,ready:true,blocked:false,shopMeta:null,shopStats:null};
+  if(_share.kind==="shop"&&state.biz) startShopBuild();
   if(_share.kind==="product"){
-    var p=productById(productId), token=++_shareToken;
-    if(p){
-      _share.ready=false; renderShareSheet();
-      buildProductLink(p,function(link){
-        if(token!==_shareToken||_share.kind!=="product"||_share.productId!==productId) return;
-        _share.url=link; _share.ready=true;
-        if($("shareModal").innerHTML) renderShareSheet();
-      });
-    }
+    var pid=sharePublishedProductId(productId);
+    if(pid){ _share.url=SHARE_URL+"/#p="+pid; _share.ready=true; }
+    else { _share.blocked=true; _share.ready=false; }
   }
+  renderShareSheet();
 }
 function closeShare(){ $("shareModal").innerHTML=""; }
 function setShareKind(k){
   _share.kind=k;
-  if(k==="shop"&&state.biz&&!_share.url) startShopBuild();
+  if(k==="shop"&&state.biz) startShopBuild();
+  else _share.blocked=false;
   renderShareSheet();
+}
+function sharePublishFirst(){
+  closeShare();
+  if(typeof sbSession==="function"&&sbSession()) sbPublish();
+  else openAuth("signup");
 }
 document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeShare(); });
 function renderShareSheet(){
   var pl=sharePayload(), full=pl.body+" "+pl.url;
-  var preparing=(_share.kind==="product"||_share.kind==="shop")&&!_share.ready;
+  var preparing=!_share.blocked&&(_share.kind==="product"||_share.kind==="shop")&&!_share.ready;
   var u=encodeURIComponent(pl.url), body=encodeURIComponent(pl.body);
   var opts=[
     {label:"WhatsApp",cls:"sd-wa",icon:"wa",href:"https://wa.me/?text="+encodeURIComponent(full)},
@@ -4819,12 +4869,17 @@ function renderShareSheet(){
     '<div class="sheethead"><h2>'+esc(pl.title)+'</h2><button class="xbtn" onclick="closeShare()" aria-label="Close">✕</button></div>'+
     toggle+
     '<p class="small" style="margin-bottom:8px">Ready message — just pick where to send it:</p>'+
-    '<div class="sharepreview">'+(preparing?("⏳ "+(_share.kind==="shop"?t("preparingShop"):"Preparing your product link…")):esc(pl.body+" "+pl.displayUrl))+"</div>"+
-    (_share.kind==="product"&&!preparing?'<p class="small mt8">🔗 Whoever opens the link sees this exact product'+(bizLogo()?" with your shop logo":"")+', with a button to order from you on WhatsApp.</p>':"")+
-    (_share.kind==="shop"&&!preparing?shopShareNotes():"")+
+    (_share.blocked
+      ? '<div class="notice amber">⚠️ <b>'+esc(shareT("publishTitle"))+'</b><br>'+
+        esc(shareT(_share.kind==="product"?"publishProduct":"publishShop"))+"</div>"+
+        '<button type="button" class="btn primary block mt8" onclick="sharePublishFirst()">'+esc(shareT("publishBtn"))+"</button>"
+      : '<div class="sharepreview">'+(preparing?("⏳ "+(_share.kind==="shop"?t("preparingShop"):"Preparing your product link…")):esc(pl.body+" "+pl.displayUrl))+"</div>")+
+    (_share.kind==="product"&&!preparing&&!_share.blocked?'<p class="small mt8">'+esc(shareT("shortNote"))+'</p>':"")+
+    (false?'<p class="small mt8">🔗 Whoever opens the link sees this exact product'+(bizLogo()?" with your shop logo":"")+', with a button to order from you on WhatsApp.</p>':"")+
+    (_share.kind==="shop"&&!preparing&&!_share.blocked?shopShareNotes():"")+
     '<div class="sharegrid">'+opts.map(function(o){
       var inner='<span class="sharedisc '+o.cls+'">'+brandIcon(o.icon)+"</span>"+o.label;
-      if(preparing) return '<button type="button" class="shareopt" disabled style="opacity:.45" aria-label="'+o.label+'">'+inner+"</button>";
+      if(preparing||_share.blocked) return '<button type="button" class="shareopt" disabled style="opacity:.45" aria-label="'+o.label+'">'+inner+"</button>";
       return o.href
         ? '<a class="shareopt" target="_blank" rel="noopener" href="'+o.href+'" aria-label="Share on '+o.label+'">'+inner+"</a>"
         : '<button type="button" class="shareopt" onclick="'+o.fn+'" aria-label="'+o.label+'">'+inner+"</button>";
@@ -4938,10 +4993,103 @@ function buildProductLink(p,cb){
     });
   })();
 }
+/* v70: load a short #p=<id> / #s=<id> link from the published rows.
+   Anonymous read of public fields only (same queries the marketplace
+   uses); contact switches honoured when present. */
+function sbPublicBiz(id){
+  var base="/rest/v1/businesses?id=eq."+encodeURIComponent(id)+
+    "&is_public=eq.true&status=eq.active&select=id,name,category,phone,whatsapp,address,description,logo_url,currency_code,locale";
+  return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address")
+    .catch(function(){ return sbFetch(base); })
+    .then(function(rows){ return (rows&&rows[0])||null; });
+}
+function sbPublicProducts(filter){
+  var base="/rest/v1/products?"+filter+
+    "&is_public=eq.true&is_archived=eq.false&select=id,business_id,name,description,category,price_minor,currency_code,stock_quantity,image_url,updated_at";
+  return sbFetch(base+",variants,condition,condition_grade,condition_note")
+    .catch(function(){ return sbFetch(base+",variants"); })
+    .catch(function(){ return sbFetch(base); });
+}
+function sbPublicWa(b){
+  if(!b||b.contact_whatsapp===false) return "";
+  var wa=String(b.whatsapp||b.phone||"").replace(/[^0-9]/g,"");
+  return wa.length>=7?wa:"";
+}
+function loadServerLanding(id){
+  sbPublicProducts("id=eq."+encodeURIComponent(id)).then(function(rows){
+    var p=rows&&rows[0];
+    if(!p) throw new Error("notfound");
+    return sbPublicBiz(p.business_id).then(function(b){
+      if(!b) throw new Error("notfound");
+      return {p:p,b:b};
+    });
+  }).then(function(r){
+    if(!ui.landing||ui.landing.serverId!==id) return;
+    var p=r.p,b=r.b;
+    ui.landing={ok:true,serverId:id,data:{
+      name:String(p.name||"").slice(0,160),
+      price:Math.max(0,Math.round(p.price_minor||0)),
+      cur:p.currency_code==="XOF"?"XOF":"GMD",
+      desc:String(p.description||"").slice(0,400),
+      cat:String(p.category||"").slice(0,60),
+      variants:normVariants(p.variants),
+      condition:p.condition==="used"?"used":"new",
+      conditionGrade:String(p.condition_grade||"").slice(0,20),
+      conditionNote:String(p.condition_note||"").slice(0,300),
+      stock:p.stock_quantity==null?null:(p.stock_quantity>0?1:0),
+      biz:String(b.name||"Sama Biz seller").slice(0,100),
+      town:sbTownFrom(b.address),wa:sbPublicWa(b),
+      photo:sbSafeImg(p.image_url),logo:sbSafeImg(b.logo_url),bid:b.id}};
+    render(); window.scrollTo(0,0);
+  }).catch(function(){
+    if(!ui.landing||ui.landing.serverId!==id) return;
+    ui.landing={ok:false}; render();
+  });
+}
+function loadServerShop(id){
+  Promise.all([sbPublicBiz(id),
+    sbPublicProducts("business_id=eq."+encodeURIComponent(id)+"&order=updated_at.desc&limit=500")
+  ]).then(function(res){
+    if(!ui.shop||ui.shop.serverId!==id) return;
+    var b=res[0],rows=res[1]||[];
+    if(!b){ ui.shop={ok:false}; render(); return; }
+    var catMap={electronics:"electronics",clothing_fashion:"clothing",
+      beauty_cosmetics:"beauty",other:"other"};
+    ui.shop={ok:true,preview:false,serverId:id,data:{
+      biz:String(b.name||"Sama Biz seller").slice(0,100),
+      town:sbTownFrom(b.address),addr:String(b.address||"").slice(0,140),
+      cat:catLabel(catMap[b.category]||"other"),
+      desc:String(b.description||"").slice(0,220),
+      wa:sbPublicWa(b),cur:b.currency_code==="XOF"?"XOF":"GMD",
+      lang:["en","fr","wo"].indexOf(b.locale)>=0?b.locale:state.lang,
+      country:b.currency_code==="XOF"?"SN":"GM",
+      logo:sbSafeImg(b.logo_url),bid:b.id,
+      ci:b.contact_inapp===false?0:1,cw:b.contact_whatsapp===false?0:1,
+      ce:(b.contact_email&&b.contact_email_address)?String(b.contact_email_address).slice(0,120):"",
+      items:rows.filter(function(p){return p.name;}).map(function(p){
+        return {name:String(p.name).slice(0,140),
+          price:Math.max(0,Math.round(p.price_minor||0)),
+          desc:String(p.description||"").slice(0,300),
+          cat:String(p.category||"").slice(0,50),
+          variants:normVariants(p.variants),
+          condition:p.condition==="used"?"used":"new",
+          conditionGrade:String(p.condition_grade||"").slice(0,20),
+          conditionNote:String(p.condition_note||"").slice(0,300),
+          stock:p.stock_quantity==null?null:(p.stock_quantity>0?1:0),
+          stockQty:p.stock_quantity==null?null:Math.max(0,Math.floor(p.stock_quantity)),
+          warranty:0,photo:sbSafeImg(p.image_url)};
+      })}};
+    resetShopState(); render(); window.scrollTo(0,0);
+  }).catch(function(){
+    if(!ui.shop||ui.shop.serverId!==id) return;
+    ui.shop={ok:false}; render();
+  });
+}
 function parseProductHash(){
   var h=location.hash||"";
   if(h.indexOf("#p=")!==0) return null;
   var raw=h.slice(3);
+  if(shareUuid(raw)) return {ok:true,loading:true,serverId:raw.toLowerCase(),data:null};
   if(!raw||raw.length>60000) return {ok:false};
   var parts=raw.split(".");
   if(parts[0].length>4000||!/^[A-Za-z0-9_-]+$/.test(parts[0])) return {ok:false};
@@ -5012,6 +5160,10 @@ function viewProductLanding(landing){
       "<h3>This product link is broken or old</h3>"+
       "<p>The link may have been cut short when it was forwarded. Ask the seller to share the product again.</p>"+
       '<button class="btn primary" onclick="exitLanding()">Open Sama Biz</button></div></div>';
+  }
+  if(landing.loading){
+    return '<div class="landing"><div class="card empty" style="margin-top:24px"><div class="big">🛍️</div>'+
+      "<h3>"+esc(shareT("loadingProduct"))+"</h3></div></div>";
   }
   var d=landing.data, price=fmtCur(d.price,d.cur);
   if(!_landingSel||_landingSel.forName!==d.name||_landingSel.forBiz!==d.biz)
@@ -5133,7 +5285,7 @@ var SHOP_I18N={
    openingWa:"Ubbi WhatsApp…",back:"Dellu",qty:"Lim"}
 };
 function shopT(k){
-  var lang=(ui.shop&&ui.shop.ok)?ui.shop.data.lang:"en";
+  var lang=(ui.shop&&ui.shop.ok&&ui.shop.data)?ui.shop.data.lang:"en";
   var d=SHOP_I18N[lang]||SHOP_I18N.en;
   return d[k]||SHOP_I18N.en[k]||k;
 }
@@ -5233,8 +5385,10 @@ function shopShareNotes(){
   var st=_share.shopStats;
   if(!st) return "";
   var h='<p class="small mt8">🛍️ '+t("shopLinkNote")+"</p>"+
-    '<p class="small">📦 '+t("shopStats").replace("{n}",st.included).replace("{p}",st.photos)
-      .replace("{kb}",Math.max(1,Math.round(st.bytes/1024)))+"</p>";
+    (st.short
+      ? '<p class="small">'+esc(shareT("shortNote"))+"</p>"
+      : '<p class="small">📦 '+t("shopStats").replace("{n}",st.included).replace("{p}",st.photos)
+        .replace("{kb}",Math.max(1,Math.round(st.bytes/1024)))+"</p>");
   if(!st.included) h+='<p class="notice amber mt8">'+t("shopEmpty")+"</p>";
   if(st.total>st.included) h+='<p class="notice amber mt8">'+t("shopTrunc").replace("{total}",st.total)+"</p>";
   if(st.photosDropped) h+='<p class="notice amber mt8">'+t("shopPhotosDropped").replace("{n}",st.photosDropped)+"</p>";
@@ -5280,6 +5434,7 @@ function parseShopHash(){
   var h=location.hash||"";
   if(h.indexOf("#s=")!==0) return null;
   var raw=h.slice(3);
+  if(shareUuid(raw)) return {ok:true,loading:true,serverId:raw.toLowerCase(),preview:false,data:null};
   if(!raw||raw.length>240000||!/^[A-Za-z0-9_-]+$/.test(raw)) return {ok:false};
   var m;
   try{ m=JSON.parse(b64urlDecodeStr(raw)); }catch(e){ return {ok:false}; }
@@ -5294,7 +5449,7 @@ function openShopPreview(meta){
   if(ui.shop&&ui.shop.ok) ui.shop.preview=true;
   resetShopState(); closeShare(); closeModal(); render(); window.scrollTo(0,0);
 }
-function previewShop(){ if(_share.shopMeta) openShopPreview(_share.shopMeta); }
+function previewShop(){ if(_share.shopMeta){ openShopPreview(_share.shopMeta); return; } toast(t("preparingShop")); buildShopLink(function(res){ openShopPreview(res.meta); }); }
 function previewMyShop(){
   toast(t("preparingShop"));
   buildShopLink(function(res){ openShopPreview(res.meta); });
@@ -5314,7 +5469,7 @@ function shopCats(){
   });
   return out;
 }
-function shopLang(){ return (ui.shop&&ui.shop.ok)?ui.shop.data.lang:state.lang; }
+function shopLang(){ return (ui.shop&&ui.shop.ok&&ui.shop.data)?ui.shop.data.lang:state.lang; }
 function shopCartKey(i,sel){
   var sk=selKey(sel);
   return sk?i+"|"+sk:String(i);
@@ -5614,6 +5769,10 @@ function shopCopyOrder(){
   }
 }
 function viewShop(){
+  if(ui.shop.loading){
+    return '<div class="landing"><div class="card empty" style="margin-top:24px"><div class="big">🏪</div>'+
+      "<h3>"+esc(shareT("loadingShop"))+"</h3></div></div>";
+  }
   if(!ui.shop.ok){
     return '<div class="landing"><div class="card empty" style="margin-top:24px"><div class="big">🔗</div>'+
       "<h3>"+(SHOP_I18N[state.lang]||SHOP_I18N.en).brokenTitle+"</h3><p>"+(SHOP_I18N[state.lang]||SHOP_I18N.en).brokenSub+"</p>"+
@@ -8561,6 +8720,8 @@ ui.track=(!ui.shop&&!ui.landing&&!ui.market&&typeof dvParseTrackHash==="function
 ui.verify=(!ui.shop&&!ui.landing&&!ui.market&&!ui.track)?parseReceiptHash():null;
 if(ui.track&&typeof _dv!=="undefined") _dv.track.token=ui.track;
 if(ui.shop) resetShopState();
+if(ui.landing&&ui.landing.loading) loadServerLanding(ui.landing.serverId);
+if(ui.shop&&ui.shop.loading) loadServerShop(ui.shop.serverId);
 window.addEventListener("hashchange",function(){
   ui.shop=parseShopHash();
   ui.landing=ui.shop?null:parseProductHash();
@@ -8578,6 +8739,8 @@ window.addEventListener("hashchange",function(){
     ui.view="home";
   }
   if(ui.shop) resetShopState();
+  if(ui.landing&&ui.landing.loading) loadServerLanding(ui.landing.serverId);
+  if(ui.shop&&ui.shop.loading) loadServerShop(ui.shop.serverId);
   closeShare(); closeModal(); render(); window.scrollTo(0,0);
 });
 
@@ -10511,6 +10674,13 @@ function warrantyText(w){
 /* ---- public catalogue ---- */
 function catalogueText(){
   var b=state.biz;
+  var bid=sharePublishedBizId();
+  if(bid){
+    var link=SHARE_URL+"/#s="+bid;
+    if(state.lang==="fr") return "🛍️ *"+b.name+"*\nVoir les produits et commander 👉 "+link;
+    if(state.lang==="wo") return "🛍️ *"+b.name+"*\nXool produits yi te commande 👉 "+link;
+    return "🛍️ *"+b.name+"*\nSee the products and order 👉 "+link;
+  }
   var items=state.products.filter(function(p){return !p.archived;});
   return "🛍️ *"+b.name+"*"+(b.description?"\n"+b.description:"")+
     (b.publicAddress&&b.address?"\n📍 "+b.address:"")+
