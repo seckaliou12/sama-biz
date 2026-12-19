@@ -3493,7 +3493,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v68";
+var SB_VERSION="v69";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -4695,16 +4695,19 @@ function saveProduct(){
     pfPushMove({productId:prod.id,type:"adjust",qtyDelta:prod.stock-oldStock,
       unitCost:pfCostOf(prod),refId:null});
   save(); closeModal(); render(); toast(qT("productSaved"));
+  if(typeof sbAutoPublishSoon==="function") sbAutoPublishSoon();
 }
 function toggleArchive(id){
   var p=productById(id); if(!p)return;
   if(p.archived&&!guardProductLimit())return; /* unarchiving adds an active product */
   p.archived=!p.archived; save(); closeModal(); render();
   toast(p.archived?qT("archived"):qT("backCatalogue"));
+  if(typeof sbAutoPublishSoon==="function") sbAutoPublishSoon();
 }
 function deleteProduct(id){
   confirmSheet(qT("deleteProduct"),qT("deleteProductSub"),t("delete"),function(){
     state.products=state.products.filter(function(p){return p.id!==id;}); save(); render(); toast("Deleted");
+    if(typeof sbAutoPublishSoon==="function") sbAutoPublishSoon();
   });
 }
 /* ---- share sheet: app / my shop / product, to social apps ----
@@ -5706,7 +5709,7 @@ var CLOUD_I18N={
   liveSub:"{n} product(s) published · last sync {when}. Tap Update after changing products, prices or stock.",
   notLiveSub:"Publishing shows your shop name, town and non-archived products (name, price, stock, photo) to every customer. You can hide it anytime.",
   prodNotLive:"⚠️ These products are NOT on the marketplace yet — customers cannot find your shop until you publish it. Adding products alone does not publish them.",prodLiveSub:"Customers can find these products on the marketplace. After adding or changing a product, tap Update so the marketplace shows the latest.",
-  publishedOk:"🎉 Shop published! Customers can now see {n} product(s) on the marketplace.",
+  publishedOk:"🎉 Shop published! Customers can now see {n} product(s) on the marketplace.",publishVerifyFail:"⚠️ Products uploaded but not visible to customers yet ({n} visible). Tap Update again; if it stays, send a screenshot of this message.",publishMemberFail:"⚠️ Your shop account link could not be repaired, so nothing new was created. Tap Update again; if it stays, send a screenshot of this message.",autoUpdated:"🌐 Marketplace updated — customers can see your products.",pendingUpdate:"⚠️ {n} product(s) on this phone are not on the marketplace yet — tap Update.",
   unpublishedOk:"Shop hidden from the marketplace. Your data stays on this phone.",
   demoBlock:"⚠️ This is the DEMO shop — demo data cannot be published. Remove the demo in Settings, set up your real business, then publish.",
   noWaWarn:"⚠️ No public WhatsApp number: customers will see your products but cannot send you their order. Add WhatsApp in Settings and keep “Show phone/WhatsApp” on.",
@@ -5754,7 +5757,7 @@ var CLOUD_I18N={
   liveSub:"{n} produit(s) publié(s) · dernière synchro {when}. Touchez Mettre à jour après avoir changé produits, prix ou stock.",
   notLiveSub:"La publication montre le nom de votre boutique, votre ville et vos produits non archivés (nom, prix, stock, photo) à tous les clients. Vous pouvez la masquer à tout moment.",
   prodNotLive:"⚠️ Ces produits ne sont PAS encore sur le marché — les clients ne peuvent pas trouver votre boutique tant que vous ne la publiez pas. Ajouter des produits ne les publie pas automatiquement.",prodLiveSub:"Les clients peuvent trouver ces produits sur le marché. Après avoir ajouté ou modifié un produit, touchez Mettre à jour pour afficher la dernière version sur le marché.",
-  publishedOk:"🎉 Boutique publiée ! Les clients voient maintenant {n} produit(s) sur le marché.",
+  publishedOk:"🎉 Boutique publiée ! Les clients voient maintenant {n} produit(s) sur le marché.",publishVerifyFail:"⚠️ Produits envoyés mais pas encore visibles par les clients ({n} visible(s)). Touchez Mettre à jour ; si ça reste, envoyez une capture de ce message.",publishMemberFail:"⚠️ Le lien entre votre compte et votre boutique n'a pas pu être réparé, rien de nouveau n'a été créé. Touchez Mettre à jour ; si ça reste, envoyez une capture de ce message.",autoUpdated:"🌐 Marché mis à jour — les clients voient vos produits.",pendingUpdate:"⚠️ {n} produit(s) sur ce téléphone ne sont pas encore sur le marché — touchez Mettre à jour.",
   unpublishedOk:"Boutique masquée du marché. Vos données restent sur ce téléphone.",
   demoBlock:"⚠️ C'est la boutique DÉMO — les données démo ne peuvent pas être publiées. Supprimez la démo dans les Réglages, configurez votre vrai commerce, puis publiez.",
   noWaWarn:"⚠️ Aucun numéro WhatsApp public : les clients verront vos produits mais ne pourront pas vous envoyer leur commande. Ajoutez WhatsApp dans les Réglages et gardez « Afficher téléphone/WhatsApp » activé.",
@@ -5802,7 +5805,7 @@ var CLOUD_I18N={
   liveSub:"{n} produit(s) publier nañu · synchro bu mujj {when}. Tëral Yeesal ginnaaw soppi produits, prix walla stock.",
   notLiveSub:"Publier dina won turu sa boutique, sa dëkk ak sa produits yu archivul (tur, prix, stock, photo) clients yépp. Mën nga nëbb ko saa su nekk.",
   prodNotLive:"⚠️ Produits yii nekkagul ci marché bi — clients yi mënunu gis sa boutique ba nga publier ko. Yokk produits rekk publieru leen.",prodLiveSub:"Clients yi mën nañu gis produits yii ci marché bi. Ginnaaw yokk walla soppi produit, tëral Yeesal ngir marché bi won bu mujj bi.",
-  publishedOk:"🎉 Boutique bi publier na ! Clients yi gis nañu léegi {n} produit(s) ci marché bi.",
+  publishedOk:"🎉 Boutique bi publier na ! Clients yi gis nañu léegi {n} produit(s) ci marché bi.",publishVerifyFail:"⚠️ Produits yi yónnee nañu waaye clients yi gisagul leen ({n} visible). Tëral Yeesal ; su desee, yónnee capture message bii.",publishMemberFail:"⚠️ Lien compte ak boutique bi répareruwul, dara bees créeruwul. Tëral Yeesal ; su desee, yónnee capture message bii.",autoUpdated:"🌐 Marché bi yeesal na — clients yi gis nañu sa produits.",pendingUpdate:"⚠️ {n} produit(s) ci telefon bii nekkagul ci marché bi — tëral Yeesal.",
   unpublishedOk:"Boutique bi nëbb nañu ko ci marché bi. Sa données des nañu ci telefon bii.",
   demoBlock:"⚠️ Boutique DÉMO la — données démo mënunu publier. Faral démo bi ci Réglages, tegal sa biz bu dëgg, ginnaaw bi publier.",
   noWaWarn:"⚠️ Amul numéro WhatsApp public : clients yi dinañu gis sa produits waaye mënunu la yónnee seen commande. Yokkal WhatsApp ci Réglages te bàyyi « Afficher téléphone/WhatsApp » mu ubbeeku.",
@@ -6326,7 +6329,52 @@ function sbProductPayload(p,bizId,photoThumb){
     condition_note:normCondition(p).condition==="used"?(normCondition(p).note||null):null,
     image_url:photoThumb||null,is_public:true,is_archived:false};
 }
-function sbPublish(){
+/* v69: publish kept creating empty duplicate shops and products
+   never landed for some merchants. Cause chain: businesses UPDATE
+   and products INSERT require a business_members row; when that
+   row is missing, patch returns 0 rows and the old code created a
+   NEW shop on every tap, then product inserts were rejected.
+   Fix: ensure+verify membership, repair before patching, and
+   NEVER create a new shop when an existing one could not update. */
+function sbEnsureMembership(bizId,sess){
+  var q="/rest/v1/business_members?business_id=eq."+encodeURIComponent(bizId)+
+    "&user_id=eq."+encodeURIComponent(sess.user.id)+"&select=role";
+  function check(){ return sbFetch(q,{token:sess.access_token})
+    .then(function(rows){ return !!(rows&&rows.length); })
+    .catch(function(){ return false; }); }
+  return check().then(function(ok){
+    if(ok) return true;
+    return sbFetch("/rest/v1/business_members?on_conflict=business_id,user_id",
+      {method:"POST",token:sess.access_token,
+       prefer:"resolution=ignore-duplicates,return=minimal",
+       body:{business_id:bizId,user_id:sess.user.id,role:"owner"}})
+      .catch(function(){ return null; })
+      .then(check)
+      .then(function(ok2){
+        if(ok2) return true;
+        return sbFetch("/rest/v1/business_members",
+          {method:"POST",token:sess.access_token,prefer:"return=minimal",
+           body:{business_id:bizId,user_id:sess.user.id,role:"owner"}})
+          .catch(function(){ return null; }).then(check);
+      });
+  });
+}
+var _sbAutoPubTimer=null;
+function sbAutoPublishSoon(){
+  /* v69: a live shop adding/changing a product updates the
+     marketplace automatically — "I posted it but nobody finds it"
+     was often just a missing manual Update tap. */
+  var cloud=state.cloud||{};
+  if(!cloud.published||!cloud.businessId||!state.biz||state.biz.demo) return;
+  if(typeof sbSession!=="function"||!sbSession()) return;
+  clearTimeout(_sbAutoPubTimer);
+  _sbAutoPubTimer=setTimeout(function(){
+    if(_sbBusy){ sbAutoPublishSoon(); return; }
+    sbPublish({silent:true});
+  },1500);
+}
+function sbPublish(opts){
+  var silent=!!(opts&&opts.silent);
   if(_sbBusy)return;
   if(!state.biz||state.biz.demo){ toast(sbT("demoBlock")); return; }
   var _ps=sbSession();
@@ -6355,12 +6403,19 @@ function sbPublish(){
           throw e;
         });
     }
-    function patchBiz(id){
+    function patchBiz(id,retried){
       return sbFetch("/rest/v1/businesses?id=eq."+encodeURIComponent(id),
           {method:"PATCH",token:sess.access_token,prefer:"return=representation",body:payload})
         .then(function(rows){
           if(rows&&rows[0]) return rows[0];
-          map={}; return createBiz(0);
+          /* v69: 0 rows = RLS could not update (missing membership),
+             NOT "shop gone". Repair membership and retry once;
+             creating another shop here made empty duplicates. */
+          if(retried) throw new Error(sbT("publishMemberFail"));
+          return sbEnsureMembership(id,sess).then(function(ok){
+            if(!ok) throw new Error(sbT("publishMemberFail"));
+            return patchBiz(id,true);
+          });
         });
     }
     if(cloud.businessId) return patchBiz(cloud.businessId);
@@ -6395,7 +6450,12 @@ function sbPublish(){
             return patchBiz(cands[0].id);
           },function(){ return patchBiz(cands[0].id); });
       })
-      .catch(function(){ return createBiz(0); });
+      .catch(function(e){
+        /* v69: if we cannot check for an existing shop, creating
+           one risks another empty duplicate. Fail visibly instead. */
+        if(e&&e.message===sbT("publishMemberFail")) throw e;
+        throw new Error(sbT("failed").replace("{msg}",(e&&e.message)||"network"));
+      });
   })
   .then(function(biz){
     if(!biz||!biz.id) throw new Error("business");
@@ -6409,11 +6469,10 @@ function sbPublish(){
       publishedCount:(state.cloud&&state.cloud.publishedCount)||0};
     save();
     if(typeof msgSaveContactSettings==="function") msgSaveContactSettings(bizId);
-    return sbFetch("/rest/v1/business_members?on_conflict=business_id,user_id",
-      {method:"POST",token:sess.access_token,
-       prefer:"resolution=ignore-duplicates,return=minimal",
-       body:{business_id:bizId,user_id:sess.user.id,role:"owner"}})
-      .catch(function(){ return null; }); /* already a member */
+    return sbEnsureMembership(bizId,sess).then(function(ok){
+      if(!ok) throw new Error(sbT("publishMemberFail"));
+      return null;
+    });
   })
   .then(function(){
     var publishedIds={},i=0;
@@ -6493,12 +6552,27 @@ function sbPublish(){
       }).catch(function(){ return null; });
   })
   .then(function(){
+    /* v69: verify the way a customer sees it — anonymous query,
+       no account. Only claim success for products really visible. */
+    return sbFetch("/rest/v1/products?business_id=eq."+encodeURIComponent(bizId)+
+        "&is_public=eq.true&is_archived=eq.false&select=id&limit=500")
+      .then(function(rows){ return (rows||[]).length; })
+      .catch(function(){ return -1; });
+  })
+  .then(function(visible){
+    var count=visible>=0?visible:items.length;
     state.cloud={businessId:bizId,slug:slug,published:true,lastSync:Date.now(),
-      productIds:map,ownerId:sess.user.id,publishedCount:items.length};
-    save(); sbSetBusy(false); closeModal(); render();
-    toast(sbT("publishedOk").replace("{n}",items.length)+
-      (variantsDropped?"\n"+sbT("variantsSqlNote"):"")+
-      (conditionDropped?"\n"+sbT("conditionSqlNote"):""));
+      productIds:map,ownerId:sess.user.id,publishedCount:count};
+    save(); sbSetBusy(false); if(!silent) closeModal(); render();
+    if(visible===0){
+      toast(sbT("publishVerifyFail").replace("{n}",0));
+    }else if(silent){
+      toast(sbT("autoUpdated"));
+    }else{
+      toast(sbT("publishedOk").replace("{n}",count)+
+        (variantsDropped?"\n"+sbT("variantsSqlNote"):"")+
+        (conditionDropped?"\n"+sbT("conditionSqlNote"):""));
+    }
     sbMaybeSyncPlan(true);
     sbLoadMarket(true);
   })
@@ -6923,8 +6997,11 @@ function publishBannerHtml(){
   if(!state.biz||state.biz.demo) return "";
   var sess=sbSession(),cloud=state.cloud||{},live=!!(cloud.published&&cloud.businessId);
   if(live){
+    var localN=state.products.filter(function(p){return !p.archived;}).length;
+    var pending=Math.max(0,localN-(cloud.publishedCount||0));
     return '<div class="card mt" style="border:1px solid var(--green,#1a9e54)"><h3 style="margin:0">'+sbT("live")+'</h3>'+
-      '<p class="small" style="margin:4px 0 0">'+esc(sbT("prodLiveSub"))+'</p>'+
+      '<p class="small" style="margin:4px 0 0">'+esc(sbT("prodLiveSub"))+
+      (pending?'<br><b>'+esc(sbT("pendingUpdate").replace("{n}",pending))+'</b>':"")+'</p>'+
       '<div class="row mt8 wrapflex"><button class="btn primary sbbtn" onclick="sbPublish()">'+sbT("update")+'</button>'+
       '<button class="btn sbbtn" onclick="openMarket()">'+sbT("viewMarket")+'</button></div></div>';
   }
@@ -8084,19 +8161,25 @@ function mkStockPill(it){
   if(it.stock<=5) return '<span class="pill amber">'+mkT("onlyLeft").replace("{n}",it.stock)+"</span>";
   return '<span class="pill green">✓ '+mkT("inStock")+" · "+it.stock+"</span>";
 }
+function mkNorm(t){ return String(t||"").normalize("NFD")
+  .replace(/[\u0300-\u036f]/g,"").toLowerCase(); }
 function mkFiltered(){
-  var q=(_mk.q||"").toLowerCase();
+  var q=mkNorm(_mk.q||"");
   return mkAllItems().filter(function(x){
     if(_mk.country!=="all"&&x.shop.country!==_mk.country) return false;
     if(_mk.shopId&&x.shop.id!==_mk.shopId) return false;
     if(_mk.cat&&x.item.cat!==_mk.cat) return false;
     if(_mk.cond&&normCondition(x.item).condition!==_mk.cond) return false;
     if(q){
-      var hay=(x.item.n+" "+x.shop.name+" "+x.shop.town+" "+(x.item.catLabel||"")+" "+variantSearchText(x.item)+" "+condSearchText(x.item)+" "+mkT("cat_"+x.item.cat)+" "+
-        MARKET_I18N.en["cat_"+x.item.cat]+" "+MARKET_I18N.fr["cat_"+x.item.cat]+" "+mkDesc(x.item)).toLowerCase();
+      var hay=mkNorm(x.item.n+" "+x.shop.name+" "+x.shop.town+" "+(x.item.catLabel||"")+" "+variantSearchText(x.item)+" "+condSearchText(x.item)+" "+mkT("cat_"+x.item.cat)+" "+
+        MARKET_I18N.en["cat_"+x.item.cat]+" "+MARKET_I18N.fr["cat_"+x.item.cat]+" "+mkDesc(x.item));
       if(hay.indexOf(q)<0) return false;
     }
     return true;
+  }).sort(function(a,b){
+    /* v69: real merchant products first, DEMO examples after —
+       4 real products were buried under 28 demo items. */
+    return (b.shop.real?1:0)-(a.shop.real?1:0);
   });
 }
 function mkStepperHtml(key){
