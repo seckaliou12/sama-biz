@@ -3493,7 +3493,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v67";
+var SB_VERSION="v68";
 var SB_SCHEMA=2; /* profit data schema; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -5863,6 +5863,9 @@ function sbSaveSession(data){
     try{ localStorage.setItem(SB_LS,JSON.stringify(sess)); }catch(e4){}
   }
   if(typeof sbScheduleRefresh==="function") sbScheduleRefresh();
+  /* v68: realtime joined with the old JWT stops delivering after
+     ~1h expiry while the socket stays open; push the fresh token. */
+  try{ if(typeof fastWsAuthUpdate==="function") fastWsAuthUpdate(sess); }catch(e6){}
   /* Ask the browser not to evict our storage (iOS Safari can). */
   try{ if(navigator.storage&&navigator.storage.persist)
     navigator.storage.persist().catch(function(){}); }catch(e5){}
@@ -5946,7 +5949,7 @@ function sbFetch(path,opts){
   if(window.AbortController){ ctrl=new AbortController(); timer=setTimeout(function(){ctrl.abort();},20000); }
   return fetch(SB_URL+path,{method:opts.method||"GET",headers:headers,
       body:opts.body!=null?JSON.stringify(opts.body):undefined,
-      signal:ctrl?ctrl.signal:undefined})
+      cache:"no-store",signal:ctrl?ctrl.signal:undefined})
     .then(function(r){
       if(timer)clearTimeout(timer);
       return r.text().then(function(txt){
@@ -7444,7 +7447,10 @@ function msgErr(e){
 }
 function msgLoad(force){
   var sess=sbSession();
-  if(!sess||_msg.busy) return Promise.resolve(false);
+  if(!sess) return Promise.resolve(false);
+  /* v68 watchdog: a hung fetch must not block inbox sync forever */
+  if(_msg.busy&&Date.now()-(_msg.busyAt||0)<25000) return Promise.resolve(false);
+  _msg.busyAt=Date.now();
   if(!force&&Date.now()-_msg.fetchedAt<3000) return Promise.resolve(false);
   _msg.busy=true;
   var uid=sess.user.id;
@@ -7528,8 +7534,11 @@ function msgScrollBottom(){
   },60);
 }
 function msgLoadThread(id,silent){
-  var sess=sbSession(); if(!sess||_msg.threadBusy[id]) return Promise.resolve(false);
+  var sess=sbSession(); if(!sess) return Promise.resolve(false);
+  if(_msg.threadBusy[id]&&Date.now()-((_msg.threadBusyAt||{})[id]||0)<25000)
+    return Promise.resolve(false);
   _msg.threadBusy[id]=true;
+  (_msg.threadBusyAt=_msg.threadBusyAt||{})[id]=Date.now();
   var have=(_msg.msgs[id]||[]).filter(function(m){
     return String(m.id).indexOf("tmp-")!==0; });
   var lastAt=have.length?have[have.length-1].created_at:null;
@@ -15677,7 +15686,7 @@ document.addEventListener("click",function(ev){
    - Badge-only DOM updates instead of full renders off-screen. */
 var _fast={started:false,ws:null,wsUid:"",wsRef:0,joined:{},hb:null,
   retry:0,retryTimer:null,last:{thread:0,inbox:0,orders:0,shop:0},
-  debounce:{},rtOk:false};
+  debounce:{},rtOk:false,topics:[],wsToken:"",lastWsMsg:0};
 function fastVisible(){ return document.visibilityState==="visible"; }
 function fastCacheKey(uid){ return "samaBiz.fast.v1."+uid; }
 function fastCacheSave(){
@@ -15757,12 +15766,22 @@ function fastOnNavigate(view){
 }
 function fastTick(){
   if(!fastVisible()||!sbSession()) return;
-  var now=Date.now(),rt=_fast.rtOk;
-  if(_msg.openId&&ui.view==="messages"&&now-_fast.last.thread>=(rt?15000:3000)){
+  var now=Date.now();
+  /* v68: half-open socket (mobile network switch) looks connected
+     but delivers nothing and heartbeat acks stop: force reconnect. */
+  if(_fast.ws&&_fast.ws.readyState===1&&_fast.lastWsMsg&&
+     now-_fast.lastWsMsg>70000){ try{ _fast.ws.close(); }catch(e){} }
+  /* v68: slow polling only for the channel that actually joined.
+     Before, ANY channel joining set rtOk and slowed message polling
+     to 15-30s even when the messages channel had failed. */
+  var rtThread=!!_fast.joined.messages,
+      rtInbox=!!(_fast.joined.convs||_fast.joined.messages),
+      rtOrders=!!_fast.joined.orders;
+  if(_msg.openId&&ui.view==="messages"&&now-_fast.last.thread>=(rtThread?10000:3000)){
     _fast.last.thread=now; msgLoadThread(_msg.openId,true);
   }
-  if(now-_fast.last.inbox>=(rt?30000:5000)){ _fast.last.inbox=now; msgLoad(false); }
-  if(now-_fast.last.orders>=(rt?30000:8000)){ _fast.last.orders=now; soLoad(false); }
+  if(now-_fast.last.inbox>=(rtInbox?15000:5000)){ _fast.last.inbox=now; msgLoad(false); }
+  if(now-_fast.last.orders>=(rtOrders?20000:8000)){ _fast.last.orders=now; soLoad(false); }
   if(now-_fast.last.shop>=8000){ _fast.last.shop=now;
     if(typeof sbSyncCheck==="function") sbSyncCheck(); }
 }
@@ -15771,6 +15790,16 @@ function fastWsClose(){
   if(_fast.retryTimer){ clearTimeout(_fast.retryTimer); _fast.retryTimer=null; }
   if(_fast.ws){ try{ _fast.ws.onclose=null; _fast.ws.close(); }catch(e){} }
   _fast.ws=null; _fast.wsUid=""; _fast.joined={}; _fast.rtOk=false;
+  _fast.topics=[]; _fast.wsToken=""; _fast.lastWsMsg=0;
+}
+function fastWsAuthUpdate(sess){
+  if(!sess||!_fast.ws||_fast.ws.readyState!==1) return;
+  if(_fast.wsUid!==sess.user.id||_fast.wsToken===sess.access_token) return;
+  _fast.wsToken=sess.access_token;
+  _fast.topics.forEach(function(topic){
+    fastWsSend({topic:topic,event:"access_token",
+      payload:{access_token:sess.access_token},ref:String(++_fast.wsRef)});
+  });
 }
 function fastWsSend(obj){
   if(_fast.ws&&_fast.ws.readyState===1){
@@ -15831,7 +15860,8 @@ function fastRtConversation(rec){
 function fastWsConnect(){
   var sess=sbSession();
   if(!sess||!window.WebSocket) return;
-  if(_fast.ws&&_fast.wsUid===sess.user.id&&_fast.ws.readyState<=1) return;
+  if(_fast.ws&&_fast.wsUid===sess.user.id&&_fast.ws.readyState<=1){
+    fastWsAuthUpdate(sess); return; }
   fastWsClose();
   sbEnsureSession().then(function(s){
     if(_activeOwnerId!==s.user.id) return;
@@ -15840,7 +15870,9 @@ function fastWsConnect(){
       "/realtime/v1/websocket?apikey="+encodeURIComponent(SB_KEY)+"&vsn=1.0.0";
     var ws;
     try{ ws=new WebSocket(url); }catch(e){ return; }
-    _fast.ws=ws; _fast.wsUid=uid;
+    _fast.ws=ws; _fast.wsUid=uid; _fast.wsToken=s.access_token;
+    _fast.topics=["messages","orders","convs"].map(function(n){
+      return "realtime:sb-"+n+"-"+uid.slice(0,8); });
     var channels=[
       ["messages",[{event:"INSERT",schema:"public",table:"messages"}]],
       ["orders",[{event:"*",schema:"public",table:"shop_orders",
@@ -15849,7 +15881,7 @@ function fastWsConnect(){
     ];
     ws.onopen=function(){
       if(_fast.ws!==ws) return;
-      _fast.retry=0;
+      _fast.retry=0; _fast.lastWsMsg=Date.now();
       channels.forEach(function(ch){
         var ref=String(++_fast.wsRef);
         fastWsSend({topic:"realtime:sb-"+ch[0]+"-"+uid.slice(0,8),
@@ -15866,11 +15898,19 @@ function fastWsConnect(){
       fastRefreshAll(true);
     };
     ws.onmessage=function(ev){
+      _fast.lastWsMsg=Date.now();
       var m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
       if(!m||_fast.wsUid!==msgMe()) return;
-      if(m.event==="phx_reply"&&m.payload&&m.payload.status==="ok"&&
-         String(m.topic).indexOf("realtime:sb-")===0){
-        _fast.joined[m.topic]=true; _fast.rtOk=true; return;
+      if(String(m.topic).indexOf("realtime:sb-")===0){
+        var chName=String(m.topic).split("-")[1];
+        if(m.event==="phx_reply"&&m.payload){
+          _fast.joined[chName]=(m.payload.status==="ok");
+          _fast.rtOk=!!_fast.joined.messages; return;
+        }
+        if(m.event==="phx_error"||m.event==="phx_close"){
+          _fast.joined[chName]=false; _fast.rtOk=!!_fast.joined.messages;
+          return;
+        }
       }
       if(m.event!=="postgres_changes"||!m.payload||!m.payload.data) return;
       var d=m.payload.data,rec=d.record||d.new||null;
@@ -15946,6 +15986,6 @@ render();
 if(sbSession()){ sbSyncPull(); soLoad(true); msgLoad(true); }
 fastStart();
 </script>
-<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload67')){sessionStorage.setItem('sbSwReload67','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=67').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var _sbHadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(_sbHadCtl&&!sessionStorage.getItem('sbSwReload68')){sessionStorage.setItem('sbSwReload68','1');location.reload()}}catch(e){}});window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js?v=68').then(function(r){if(r&&r.update)r.update()}).catch(function(){})})}</script>
 </body>
 </html>

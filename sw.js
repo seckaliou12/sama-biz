@@ -1,4 +1,4 @@
-const CACHE = 'sama-biz-v67';
+const CACHE = 'sama-biz-v68';
 const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/og-image.jpg', '/gambia/', '/senegal/', '/pricing/', '/faq/', '/about/', '/contact/', '/privacy/', '/terms/'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}));
@@ -11,6 +11,15 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
+  /* v68 ROOT-CAUSE FIX: never intercept cross-origin requests.
+     Before, every non-page GET was cache-first, including Supabase
+     REST polls (conversations/messages/orders). The cache key is the
+     URL only, ignoring Authorization, so the first inbox/thread
+     response was served forever: incoming messages never appeared
+     until a version bump, and a cached response could cross
+     accounts on a shared phone. API traffic goes straight to
+     network now; only our own static assets are cached. */
+  if (url.origin !== self.location.origin) return;
   /* v37: network-first for pages so returning phones get the new
      version on the next open instead of stale cache-first HTML
      (a cause of 'no animation yet'). Cache is offline fallback. */
