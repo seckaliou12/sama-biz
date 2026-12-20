@@ -981,6 +981,9 @@ body.tour-open{padding-bottom:430px}
 }
 
 .msgthread{display:flex;flex-direction:column;gap:8px}
+.quickchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.quickchip{flex:1 1 44%;min-height:52px;padding:10px 12px;border-radius:14px;border:2px solid var(--blue);background:var(--light);color:var(--navy);font-size:16px;font-weight:700;cursor:pointer;text-align:center}
+.quickchip:active{background:var(--blue);color:#fff}
 .msgrow{display:flex}.msgrow.mine{justify-content:flex-end}
 .msgbub{max-width:82%;padding:10px 13px;border-radius:16px;background:var(--light);
   color:var(--navy);white-space:pre-wrap;overflow-wrap:break-word}
@@ -3570,7 +3573,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v73";
+var SB_VERSION="v74";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -5077,7 +5080,8 @@ function buildProductLink(p,cb){
 function sbPublicBiz(id){
   var base="/rest/v1/businesses?id=eq."+encodeURIComponent(id)+
     "&is_public=eq.true&status=eq.active&select=id,name,category,phone,whatsapp,address,description,logo_url,currency_code,locale";
-  return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address")
+  return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call")
+    .catch(function(){ return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address"); })
     .catch(function(){ return sbFetch(base); })
     .then(function(rows){ return (rows&&rows[0])||null; });
 }
@@ -5092,6 +5096,13 @@ function sbPublicWa(b){
   if(!b||b.contact_whatsapp===false) return "";
   var wa=String(b.whatsapp||b.phone||"").replace(/[^0-9]/g,"");
   return wa.length>=7?wa:"";
+}
+/* v74: call number only when the merchant switched calls ON
+   (contact_call true). Missing column / not enabled = no call. */
+function sbPublicCall(b){
+  if(!b||b.contact_call!==true) return "";
+  var n=String(b.whatsapp||b.phone||"").replace(/[^0-9]/g,"");
+  return n.length>=7?n:"";
 }
 function loadServerLanding(id){
   sbPublicProducts("id=eq."+encodeURIComponent(id)).then(function(rows){
@@ -5117,7 +5128,7 @@ function loadServerLanding(id){
       stock:p.stock_quantity==null?null:(p.stock_quantity>0?1:0),
       unit:normUnit(p.variants&&p.variants.u),
       biz:String(b.name||"Sama Biz seller").slice(0,100),
-      town:sbTownFrom(b.address),wa:sbPublicWa(b),
+      town:sbTownFrom(b.address),wa:sbPublicWa(b),call:sbPublicCall(b),
       photo:sbSafeImg(p.image_url),logo:sbSafeImg(b.logo_url),bid:b.id}};
     render(); window.scrollTo(0,0);
   }).catch(function(){
@@ -5143,7 +5154,7 @@ function loadServerShop(id){
       lang:["en","fr","wo"].indexOf(b.locale)>=0?b.locale:state.lang,
       country:b.currency_code==="XOF"?"SN":"GM",
       logo:sbSafeImg(b.logo_url),bid:b.id,
-      ci:b.contact_inapp===false?0:1,cw:b.contact_whatsapp===false?0:1,
+      ci:b.contact_inapp===false?0:1,cw:b.contact_whatsapp===false?0:1,cc:b.contact_call===true?1:0,call:sbPublicCall(b),
       ce:(b.contact_email&&b.contact_email_address)?String(b.contact_email_address).slice(0,120):"",
       items:rows.filter(function(p){return p.name;}).map(function(p){
         return {name:String(p.name).slice(0,140),
@@ -5193,7 +5204,7 @@ function parseProductHash(){
     condition:m.cn==="used"?"used":"new",
     conditionGrade:str(m.cg,20),conditionNote:str(m.ct,300),
     stock:m.st===0?0:(m.st===1?1:null),unit:normUnit(m.u),biz:str(m.biz,100)||"Sama Biz seller",
-    town:str(m.tw,60),wa:wa,photo:photo,logo:logo}};
+    town:str(m.tw,60),wa:wa,call:(m.cc&&m.call)?String(m.call).replace(/[^0-9]/g,""):"",photo:photo,logo:logo}};
 }
 var _landingSel=null;
 function landingVarHtml(d){
@@ -5273,6 +5284,7 @@ function viewProductLanding(landing){
         (d.stock===0?"Ask the seller on WhatsApp":"Order on WhatsApp")+"</button>"+
         '<p class="small mt8" style="text-align:center">You chat directly with the seller. Ask for your Sama Biz receipt &amp; warranty.</p>'
       : '<p class="notice">The seller did not include a WhatsApp number in this link.</p>')+
+    (d.call?'<a class="btn block mt" href="tel:+'+String(d.call).replace(/[^0-9]/g,"")+'">📞 '+esc(msgT("callShop"))+"</a>":"")+
     "</div></div>"+
     '<div class="card mt" style="text-align:center"><h3>🏪 Sell with Sama Biz</h3>'+
     "<p class=\"small\">Organise your products, orders, receipts &amp; warranties — and share products like this one. Free to start.</p>"+
@@ -5378,6 +5390,15 @@ function shopWaIntl(){
   if(p.length===cfg.localLen) p=cfg.dialDigits+p;
   return p.length>=7?p:"";
 }
+function shopCallIntl(){
+  var b=state.biz;
+  if(!b||!b.contactCall) return "";
+  var p=String(b.whatsapp||b.phone||"").replace(/[^0-9]/g,"");
+  if(p.indexOf("00")===0) p=p.slice(2);
+  var cfg=countryCfg(bizCountryCode());
+  if(p.length===cfg.localLen) p=cfg.dialDigits+p;
+  return p.length>=7?p:"";
+}
 function shopMetaBase(items){
   var b=state.biz;
   return {v:1,biz:String(b.name||"").slice(0,80),tw:bizTown(),
@@ -5385,7 +5406,7 @@ function shopMetaBase(items){
     cat:catLabel(b.category),desc:String(b.description||"").slice(0,160),
     wa:shopWaIntl(),cur:cur(),lang:state.lang,country:bizCountryCode(),
     bid:(state.cloud&&state.cloud.published&&state.cloud.businessId)?state.cloud.businessId:"",
-    ci:b.contactInApp!==false?1:0,cw:b.contactWhatsApp!==false?1:0,
+    ci:b.contactInApp!==false?1:0,cw:b.contactWhatsApp!==false?1:0,cc:b.contactCall?1:0,call:b.contactCall?shopCallIntl():"",
     ce:(b.contactEmail&&b.contactEmailAddress)?String(b.contactEmailAddress).slice(0,120):"",
     items:items.map(function(p){
       var it={n:String(p.name||"").slice(0,100),pr:Math.max(0,Math.round(p.price||0))};
@@ -7331,14 +7352,16 @@ function sbLoadMarket(force){
   var bizTail="&is_public=eq.true&status=eq.active&order=updated_at.desc&limit=100";
   /* contact switches exist after sama-biz-messaging.sql; fall back
      to the plain query before that so the marketplace never breaks. */
-  var bizQ=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address"+bizTail;
+  var bizQ=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call"+bizTail;
+  var bizQ2=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address"+bizTail;
   function prodQ(mode){ /* 2 = variants+condition, 1 = variants, 0 = plain */
     return "/rest/v1/products?select=id,business_id,name,description,category,price_minor,currency_code,stock_quantity,image_url,updated_at"+
       (mode>=1?",variants":"")+
       (mode>=2?",condition,condition_grade,condition_note":"")+
       "&is_public=eq.true&is_archived=eq.false&order=updated_at.desc&limit=500";
   }
-  Promise.all([sbFetch(bizQ).catch(function(){ return sbFetch(bizBase+bizTail); }),
+  Promise.all([sbFetch(bizQ).catch(function(){ return sbFetch(bizQ2); })
+    .catch(function(){ return sbFetch(bizBase+bizTail); }),
     sbFetch(prodQ(2)).catch(function(){ return sbFetch(prodQ(1)); })
       .catch(function(){ return sbFetch(prodQ(0)); })
   ]).then(function(res){
@@ -7356,7 +7379,7 @@ function sbLoadMarket(force){
           country:country,cur:(b.currency_code==="XOF"?"XOF":"GMD"),
           wa:b.whatsapp||b.phone||"",desc:String(b.description||"").slice(0,300),
           contact:{known:b.contact_inapp!==undefined,inapp:b.contact_inapp!==false,
-            whatsapp:b.contact_whatsapp!==false,
+            whatsapp:b.contact_whatsapp!==false,call:sbPublicCall(b),
             email:(b.contact_email&&b.contact_email_address)?String(b.contact_email_address).slice(0,120):""},
           logo:sbSafeImg(b.logo_url),
           items:(byBiz[b.id]||[]).map(function(p){
@@ -7687,7 +7710,7 @@ var MSG_I18N={
   cWhats:"Show my WhatsApp number",cEmail:"Show my business email",
   cEmailAddr:"Business email customers will see",cEmailHint:"Only shown if the email switch is on. Use a business email, not a private one.",
   cEmailBad:"Please enter a valid business email, or switch email off.",
-  product:"Product",refresh:"↻ Refresh"},
+  cCall:"Allow customers to call me (shows a Call button with my number)", cCallNoNum:"Please add your phone or WhatsApp number first, or switch calls off.", callShop:"Call the shop", qAvail:"Is this still available?",qOrder:"I want to order this", qDelivery:"What is the delivery price?",qWhere:"Where is your shop?", qPrice:"Can you reduce the price?", rAvail:"Yes, it is available ✅",rOut:"Sorry, it is out of stock", rLoc:"Please send your location for delivery",rThanks:"Thank you! 🙏", product:"Product",refresh:"↻ Refresh"},
  fr:{messages:"Messages",inboxSub:"Discutez avec les boutiques et les clients dans Sama Biz. Votre numéro et votre email ne sont jamais affichés ici.",
   messageShop:"Écrire dans Sama Biz",askEmail:"Écrire un email à la boutique",signInToMessage:"Connectez-vous pour écrire à cette boutique — votre numéro reste privé.",
   yourName:"Votre nom (visible par la boutique)",firstMsg:"Votre message",firstMsgPh:"Bonjour ! Ce produit est-il disponible ?",
@@ -7714,7 +7737,7 @@ var MSG_I18N={
   cWhats:"Afficher mon numéro WhatsApp",cEmail:"Afficher mon email professionnel",
   cEmailAddr:"Email professionnel visible par les clients",cEmailHint:"Affiché seulement si l'interrupteur email est activé. Utilisez un email professionnel, pas privé.",
   cEmailBad:"Entrez un email professionnel valide, ou désactivez l'email.",
-  product:"Produit",refresh:"↻ Actualiser"},
+  cCall:"Autoriser les clients à m'appeler (affiche un bouton Appeler avec mon numéro)", cCallNoNum:"Ajoutez d'abord votre numéro de téléphone ou WhatsApp, ou désactivez les appels.", callShop:"Appeler la boutique", qAvail:"Ce produit est-il encore disponible ?",qOrder:"Je veux commander ceci", qDelivery:"Quel est le prix de la livraison ?",qWhere:"Où se trouve votre boutique ?", qPrice:"Pouvez-vous réduire le prix ?", rAvail:"Oui, c'est disponible ✅",rOut:"Désolé, c'est en rupture de stock", rLoc:"Envoyez votre localisation pour la livraison, s'il vous plaît",rThanks:"Merci ! 🙏", product:"Produit",refresh:"↻ Actualiser"},
  wo:{messages:"Bataaxal yi",inboxSub:"Waxtaan ak butig yi ak kiliyaan yi ci Sama Biz. Sa nimero ak sa email duñu feeñ fii.",
   messageShop:"Bind ci Sama Biz",askEmail:"Yónnee email butig bi",signInToMessage:"Duggal ngir bind butig bi — sa nimero dina nekk ci sutura.",
   yourName:"Sa tur (butig bi dina ko gis)",firstMsg:"Sa bataaxal",firstMsgPh:"Salaam! Produit bi am na?",
@@ -7741,7 +7764,7 @@ var MSG_I18N={
   cWhats:"Won sama nimero WhatsApp",cEmail:"Won sama email professionnel",
   cEmailAddr:"Email professionnel bu kiliyaan yi gis",cEmailHint:"Day feeñ rekk su interrupteur email bi ubbee. Jëfandikoo email professionnel, du bu privé.",
   cEmailBad:"Duggal email professionnel bu baax, walla téye email bi.",
-  product:"Produit",refresh:"↻ Yeesal"}
+  cCall:"May kiliyaan yi woo ma (bouton Woo ak sama nimero dina feeñ)", cCallNoNum:"Duggal sa nimero telefon walla WhatsApp bu njëkk, walla téye woo yi.", callShop:"Woo butig bi", qAvail:"Produit bi am na ba léegi?",qOrder:"Dama bëgg commande lii", qDelivery:"Livraison bi ñaata la?",qWhere:"Fan la sa butig nekk?", qPrice:"Man nga wàññi prix bi?", rAvail:"Waaw, am na ✅",rOut:"Baaxul, jeex na", rLoc:"Yónnee sa localisation ngir livraison bi",rThanks:"Jërëjëf! 🙏", product:"Produit",refresh:"↻ Yeesal"}
 };
 function msgT(k){ var d=MSG_I18N[state.lang]||MSG_I18N.en;
   return d[k]!=null?d[k]:(MSG_I18N.en[k]||k); }
@@ -7924,6 +7947,11 @@ function msgContactHtml(o){
     h+='<a class="btn wa block mt" target="_blank" rel="noopener" href="'+
        waLink(o.wa,o.waText||"")+'">'+icon("wa")+esc(uxT("contactWa"))+"</a>";
   }
+  if(o.call){
+    var tel=String(o.call).replace(/[^0-9]/g,"");
+    if(tel.length>=7)
+      h+='<a class="btn block mt" href="tel:+'+tel+'">📞 '+esc(msgT("callShop"))+"</a>";
+  }
   if(o.email){
     h+='<a class="btn block mt" href="mailto:'+esc(o.email)+
        "?subject="+encodeURIComponent("Sama Biz — "+(o.productName||o.shopName||""))+
@@ -7942,6 +7970,9 @@ function msgAsk(){
     (p.productName?" · "+esc(p.productName):"")+"</p>"+
     '<label class="f"><span>'+esc(msgT("yourName"))+' *</span>'+
     '<input type="text" id="msg_name" maxlength="60" value="'+esc(saved)+'"></label>'+
+    '<div class="quickchips" style="margin:0 0 10px">'+MSG_QUICK_CUST.map(function(q){
+      return '<button type="button" class="quickchip" onclick="msgQuickFill(\''+q[1]+'\')">'+
+        q[0]+" "+esc(msgT(q[1]))+"</button>"; }).join("")+"</div>"+
     '<label class="f"><span>'+esc(msgT("firstMsg"))+' *</span>'+
     '<textarea id="msg_body" maxlength="1000" rows="4" placeholder="'+
     esc(msgT("firstMsgPh"))+'"></textarea></label>'+
@@ -8014,6 +8045,38 @@ function viewMessages(){
   }).join("");
   return h;
 }
+/* v74 quick messages: one tap, no typing (low-literacy friendly).
+   Customer chips ask about the product; merchant chips reply. */
+var MSG_QUICK_CUST=[["❓","qAvail"],["🛒","qOrder"],["🛵","qDelivery"],["📍","qWhere"],["💰","qPrice"]];
+var MSG_QUICK_MERCH=[["✅","rAvail"],["🚫","rOut"],["📍","rLoc"],["🙏","rThanks"]];
+function msgQuickText(key,c){
+  var txt=msgT(key);
+  if(c&&c.product_name&&(key==="qAvail"||key==="qOrder"))
+    txt+=" ("+c.product_name+
+      (c.product_price_minor!=null&&c.currency_code?" · "+fmtCur(c.product_price_minor,c.currency_code):"")+")";
+  return txt;
+}
+function msgQuickChipsHtml(c){
+  var me=msgMe();
+  var list=(c&&c.customer_id===me)?MSG_QUICK_CUST:MSG_QUICK_MERCH;
+  return '<div class="quickchips">'+list.map(function(q){
+    return '<button type="button" class="quickchip" onclick="msgQuick(\''+q[1]+'\')">'+
+      q[0]+" "+esc(msgT(q[1]))+"</button>";
+  }).join("")+"</div>";
+}
+function msgQuick(key){
+  var c=_msg.convs.filter(function(x){return x.id===_msg.openId;})[0];
+  if(!c||_msg.sending) return;
+  var draft=val("msg_reply");
+  msgSendText(msgQuickText(key,c),draft);
+}
+function msgQuickFill(key){
+  var p=_msg.pending, ta=$("msg_body");
+  if(!ta) return;
+  var txt=msgT(key);
+  if(p&&p.productName&&(key==="qAvail"||key==="qOrder")) txt+=" ("+p.productName+")";
+  ta.value=txt; ta.focus();
+}
 function msgThreadHtml(c){
   var me=msgMe(), other=msgOtherId(c), blocked=!!_msg.blocks[other];
   var msgs=_msg.msgs[c.id]||[];
@@ -8037,7 +8100,8 @@ function msgThreadHtml(c){
     h+='<p class="notice mt">'+esc(msgT("blocked"))+"</p>"+
       '<button type="button" class="btn mt" onclick="msgUnblock()">'+esc(msgT("unblock"))+"</button>";
   }else{
-    h+='<label class="f mt"><textarea id="msg_reply" maxlength="1000" rows="3" '+
+    h+=msgQuickChipsHtml(c)+
+      '<label class="f mt"><textarea id="msg_reply" maxlength="1000" rows="3" '+
       'placeholder="'+esc(msgT("writePh"))+'"></textarea></label>'+
       '<button type="button" class="btn primary big block" id="msg_replybtn" '+
       'onclick="msgSend()">'+esc(msgT("send"))+"</button>";
@@ -8050,8 +8114,12 @@ function msgThreadHtml(c){
   return h;
 }
 function msgSend(){
-  var id=_msg.openId; if(!id||_msg.sending) return;
   var body=val("msg_reply").trim();
+  if(!body||body.length>1000){ toast(msgT("invalid")); return; }
+  msgSendText(body,"");
+}
+function msgSendText(body,keepDraft){
+  var id=_msg.openId; if(!id||_msg.sending) return;
   if(!body||body.length>1000){ toast(msgT("invalid")); return; }
   _msg.sending=true;
   var tmpId="tmp-"+Date.now()+"-"+Math.floor(Math.random()*1e6);
@@ -8063,7 +8131,8 @@ function msgSend(){
     if(conv.customer_id===msgMe()) conv.customer_read_at=mine.created_at;
     else conv.owner_read_at=mine.created_at; }
   if(typeof fastCacheSave==="function") fastCacheSave();
-  render(); msgScrollBottom(); /* own reply visible instantly, compose cleared */
+  render(); msgScrollBottom(); /* own reply visible instantly */
+  if(keepDraft){ var ta0=$("msg_reply"); if(ta0) ta0.value=keepDraft; }
   sbEnsureSession().then(function(s){
     return sbFetch("/rest/v1/rpc/send_message",{method:"POST",token:s.access_token,
       body:{p_conversation_id:id,p_body:body}});
@@ -8149,12 +8218,17 @@ function msgSaveContactSettings(bizId){
   bizId=bizId||(state.cloud&&state.cloud.businessId);
   if(!b||b.demo||!sess||!bizId) return Promise.resolve(false);
   return sbEnsureSession().then(function(s){
-    return sbFetch("/rest/v1/businesses?id=eq."+encodeURIComponent(bizId),
-      {method:"PATCH",token:s.access_token,prefer:"return=minimal",
-       body:{contact_inapp:b.contactInApp!==false,
+    var base={contact_inapp:b.contactInApp!==false,
              contact_whatsapp:b.contactWhatsApp!==false,
              contact_email:!!b.contactEmail,
-             contact_email_address:b.contactEmail?(b.contactEmailAddress||null):null}});
+             contact_email_address:b.contactEmail?(b.contactEmailAddress||null):null};
+    var withCall=Object.assign({contact_call:!!b.contactCall},base);
+    return sbFetch("/rest/v1/businesses?id=eq."+encodeURIComponent(bizId),
+      {method:"PATCH",token:s.access_token,prefer:"return=minimal",body:withCall})
+    .catch(function(){ /* contact_call column not added yet: save the rest */
+      return sbFetch("/rest/v1/businesses?id=eq."+encodeURIComponent(bizId),
+        {method:"PATCH",token:s.access_token,prefer:"return=minimal",body:base});
+    });
   }).then(function(){ return true; }).catch(function(){ return false; });
 }
 
@@ -8163,6 +8237,7 @@ function msgMarketContactHtml(s,it){
   var c=s.contact||{known:false,inapp:false,whatsapp:true,email:""};
   _msg.pending={bizId:s.bizId,productId:it.rid||null,shopName:s.name,productName:it.n};
   return msgContactHtml({bizId:s.bizId,inapp:!!(c.known&&c.inapp),
+    call:c.call||"",
     wa:(c.whatsapp&&s.wa)?s.wa:"",
     waText:uxT("contactMsg").replace("{shop}",s.name).replace("{product}",it.n),
     email:c.email||"",shopName:s.name,productName:it.n});
@@ -8171,6 +8246,7 @@ function msgShopContactHtml(it){
   var d=ui.shop&&ui.shop.data; if(!d) return "";
   _msg.pending={bizId:d.bid||null,productId:null,shopName:d.biz,productName:it.name};
   return msgContactHtml({bizId:d.bid||null,inapp:!!(d.bid&&d.ci!==0),
+    call:(d.cc&&d.call)?d.call:"",
     wa:"",email:d.ce||"",shopName:d.biz,productName:it.name});
 }
 
@@ -11233,6 +11309,7 @@ function viewSettings(){
     '<p class="small" style="margin:0 0 6px">'+esc(msgT("contactSub"))+'</p>'+
     '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_ci" '+(b.contactInApp!==false?"checked":"")+' style="width:22px;height:22px"> '+esc(msgT("cInapp"))+'</label>'+
     '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_cw" '+(b.contactWhatsApp!==false?"checked":"")+' style="width:22px;height:22px"> '+esc(msgT("cWhats"))+'</label>'+
+    '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_ccall" '+(b.contactCall?"checked":"")+' style="width:22px;height:22px"> 📞 '+esc(msgT("cCall"))+'</label>'+
     '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_ce" '+(b.contactEmail?"checked":"")+' style="width:22px;height:22px"> '+esc(msgT("cEmail"))+'</label>'+
     '<label class="f"><span>'+esc(msgT("cEmailAddr"))+'</span><input type="email" id="bs_cemail" value="'+esc(b.contactEmailAddress||"")+'" placeholder="boutique@exemple.com"><span class="hint">'+esc(msgT("cEmailHint"))+'</span></label></div>'+
     '<button class="btn primary block mt8" onclick="saveBiz()">'+t("saveProfile")+"</button></div>"+
@@ -11290,6 +11367,9 @@ function saveBiz(){
     var pv=normalizePhone(val(pfid),code);
     if(pv) payNumbers[cfg.topProviders[pi]]=pv; else delete payNumbers[cfg.topProviders[pi]];
   }
+  if($("bs_ccall")&&$("bs_ccall").checked&&
+     !normalizePhone(val("bs_wa"),code)&&!normalizePhone(val("bs_phone"),code)){
+    toast(msgT("cCallNoNum")); return; }
   if($("bs_ce")&&$("bs_ce").checked&&
      !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val("bs_cemail").trim())){
     toast(msgT("cEmailBad")); return; }
@@ -11305,6 +11385,7 @@ function saveBiz(){
     logo:_photo,publicPhone:$("bs_pubphone").checked,publicAddress:$("bs_pubaddr").checked,
     contactInApp:$("bs_ci")?$("bs_ci").checked:true,
     contactWhatsApp:$("bs_cw")?$("bs_cw").checked:true,
+    contactCall:$("bs_ccall")?$("bs_ccall").checked:false,
     contactEmail:$("bs_ce")?$("bs_ce").checked:false,
     contactEmailAddress:$("bs_cemail")?val("bs_cemail").trim():""});
   if(countryChanged) state.lang=cfg.lang;
