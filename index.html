@@ -1803,7 +1803,7 @@ function variantMissing(x,sel){
   if(v.sizes.length&&!(sel&&sel.size)) return "size";
   return "";
 }
-function keyPart(s){ return encodeURIComponent(String(s||"")).replace(/'/g,"%27"); }
+function keyPart(s){ return encodeURIComponent(String(s||"")).replace(/'/g,"%27").replace(/~/g,"%7E"); }
 function selKey(sel){
   if(!sel||(!sel.colour&&!sel.size)) return "";
   return keyPart(sel.colour?(sel.colour.id||sel.colour.name):"")+"~"+keyPart(sel.size||"");
@@ -3600,7 +3600,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v76";
+var SB_VERSION="v77";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -3985,8 +3985,6 @@ function viewDashboard(){
     '<div class="row wrapflex"><button class="btn" onclick="startTour()">❓ '+esc(tourT("guide"))+"</button>"+
     (isNew?"":'<button class="btn primary" onclick="newOrder()">'+icon("plus")+t("newSale")+"</button>")+
     "</div></div>";
-  h+=sbAnimDashHtml();
-  h+=a2hsProminentHtml(); /* v45: always visible until installed */
   if(typeof soDashAlertHtml==="function") h+=soDashAlertHtml();
 
   if(isNew){
@@ -4006,6 +4004,7 @@ function viewDashboard(){
         '<span><span class="bt">3. '+esc(tourT("publishShort"))+'</span>'+
         '<span class="bs">'+esc(tourT("s4s"))+"</span></span></button>"+
       "</div>";
+    h+=a2hsProminentHtml();
     h+=appFooterHtml();
     return h;
   }
@@ -4013,10 +4012,13 @@ function viewDashboard(){
   /* Install button is the prominent one above (v45); the old
      snoozed dashboard card is gone so it never duplicates. */
 
-  /* Guided setup first for a new shop; resumable, never blocking. */
-  h+=setupCardHtml();
-
+  /* v77: 3 core actions first; setup/install/status secondary. */
   /* Quick actions */
+  h+='<div class="grid stats mt">'+
+    stat(uxT("todaySales"),fmt(todaySales),todayOrds.length+" "+uxT("ordersWord"),"")+
+    stat(state.lang==="fr"?"✓ Encaissé":state.lang==="wo"?"✓ Lu dugg":"✓ Collected",fmt(todayCollected),uxT("collectedToday"),"good")+
+    stat(state.lang==="fr"?"Crédit à récupérer":state.lang==="wo"?"Bor bu des":"Credit to collect",fmt(outstanding),state.lang==="fr"?"tous les bor":state.lang==="wo"?"bor yépp":"all open bor",outstanding>0?"warn":"")+
+    "</div>";
   h+='<div class="secttl"><h2>'+uxT("quickActions")+'</h2></div><div class="quickgrid">'+
     '<button class="quickbtn primary" onclick="newOrder()">'+icon("cart")+
       '<span class="qt">'+uxT("recordSale")+'</span><span class="qs">'+uxT("recordSaleSub")+"</span></button>"+
@@ -4033,6 +4035,8 @@ function viewDashboard(){
       '<span class="qt">🌙 '+stkT("closing")+'</span><span class="qs">'+stkT("salesOfDay")+": "+fmt(todaySales)+"</span></button>"+
     "</div>";
 
+  h+=setupCardHtml();
+  h+=a2hsProminentHtml();
   h+=cloudDashCardHtml();
 
   /* Today + totals — all from real records on this phone. */
@@ -6703,7 +6707,7 @@ function sbProductPayload(p,bizId,photoThumb){
     category:(p.category||"").slice(0,60)||null,
     price_minor:Math.max(0,Math.round(p.price||0)),
     currency_code:(state.biz.currency==="XOF"?"XOF":"GMD"),
-    sku:(p.sku||"").trim()||null,serial_number:null,
+    sku:null,serial_number:null,
     stock_quantity:(p.stock==null?null:Math.max(0,Math.floor(p.stock))),
     variants:Object.assign(normVariants(p.variants),
       {u:unitOf(p),sq:(p.stock==null?null:Math.round(p.stock*1000)/1000)}),
@@ -7039,6 +7043,35 @@ function sbSyncIsTableMissing(e){
   var m=String(e&&e.message||"").toLowerCase();
   return e&&(e.status===404||m.indexOf("merchant_sync")>=0||m.indexOf("schema cache")>=0||m.indexOf("pgrst205")>=0);
 }
+function sbMergeStates(local,cloud){
+  /* v77: union merge so offline sale on A + repayment on B both survive.
+     Local wins same-id fields, except amountPaid takes the max and
+     payment/repayment events union. Deletions may resurrect — safer
+     than losing a sale or resurrecting a settled bor. */
+  if(!cloud||!cloud.biz) return local;
+  var out=JSON.parse(JSON.stringify(cloud));
+  ["products","customers","orders","warranties","debts","payments","expenses"].forEach(function(k){
+    var map={};
+    (cloud[k]||[]).forEach(function(x){ if(x&&x.id) map[x.id]=x; });
+    (local[k]||[]).forEach(function(x){
+      if(!x||!x.id) return;
+      var c=map[x.id];
+      if(c&&k==="orders") x.amountPaid=Math.max(x.amountPaid||0,c.amountPaid||0);
+      if(c&&k==="debts"&&Array.isArray(c.repayments)){
+        var seen={}; x.repayments=(x.repayments||[]).concat(c.repayments).filter(function(r){
+          var key=(r.at||r.date||"")+":"+(r.amt||r.amount||""); if(seen[key])return false; seen[key]=1; return true; });
+      }
+      map[x.id]=x;
+    });
+    out[k]=Object.keys(map).map(function(id){return map[id];})
+      .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+  });
+  out.biz=local.biz||cloud.biz; out.lang=local.lang||cloud.lang;
+  out.cloud=local.cloud||cloud.cloud; out._ownerId=local._ownerId;
+  out.schemaVersion=Math.max(sbSchemaOf(local),sbSchemaOf(cloud));
+  out._syncAt=Date.now();
+  return out;
+}
 function sbSyncPush(force){
   if(sbSchemaBlocked()){ sbSchemaNotice(); return Promise.resolve(false); }
   var sess=sbSyncEligible();
@@ -7051,7 +7084,23 @@ function sbSyncPush(force){
   return sbEnsureSession().then(function(s){
     if(s.user.id!==sess.user.id||_activeOwnerId!==s.user.id)
       throw new Error(sbT("sessionExpired"));
-    return sbSyncShrink(sbSyncClone()).then(function(data){
+    return sbFetch("/rest/v1/merchant_sync?select=data,updated_at&owner_id=eq."+
+      encodeURIComponent(s.user.id)+"&limit=1",{token:s.access_token})
+    .catch(function(){ return []; })
+    .then(function(rows){
+      var row=rows&&rows[0];
+      if(row&&row.data){
+        if(sbSchemaOf(row.data)>SB_SCHEMA){ sbSchemaNotice(); throw new Error("schema"); }
+        var cloudAt=row.data._syncAt||Date.parse(row.updated_at)||0;
+        var base=(sbSyncMeta().baseSyncAt||0);
+        if(cloudAt>base&&cloudAt!==snapshotAt){
+          var merged=sbMergeStates(state,row.data);
+          _syncApplying=true; state=merged; ensureStickyState(); sbPersistActive(); _syncApplying=false;
+          snapshotAt=state._syncAt;
+        }
+      }
+      return sbSyncShrink(sbSyncClone());
+    }).then(function(data){
       data._syncAt=snapshotAt;
       return sbFetch("/rest/v1/merchant_sync?on_conflict=owner_id",
         {method:"POST",token:s.access_token,
@@ -7060,7 +7109,7 @@ function sbSyncPush(force){
     });
   }).then(function(){
     _sync.tableMissing=false; _sync.lastError="";
-    var m2=sbSyncMeta(); m2.ownerId=sess.user.id; m2.lastSyncAt=Date.now();
+    var m2=sbSyncMeta(); m2.ownerId=sess.user.id; m2.lastSyncAt=Date.now(); m2.baseSyncAt=snapshotAt;
     if((state._syncAt||0)<=snapshotAt) m2.dirty=false;
     sbSyncMetaSave(m2); _sync.busy=false;
     if(m2.dirty) sbQueueSync();
@@ -7132,10 +7181,18 @@ function sbSyncPull(manual,background){
       if(manual) toast(sbT("syncConflict"));
       if(!background) render(); return false;
     }
+    if(localReal&&meta.dirty&&cloudAt>localAt){
+      var merged2=sbMergeStates(state,row.data);
+      if(sbSyncApply(merged2)){
+        var mm2=sbSyncMeta(); mm2.ownerId=sess.user.id; mm2.dirty=true; mm2.baseSyncAt=cloudAt; sbSyncMetaSave(mm2);
+        render(); return sbSyncPush(true);
+      }
+      return false;
+    }
     if(!localReal||cloudAt>localAt||(firstLink&&!(state.orders||[]).length)){
       if(sbSyncApply(row.data)){
         var m2=sbSyncMeta(); m2.ownerId=sess.user.id; m2.dirty=false;
-        m2.lastSyncAt=Date.now(); sbSyncMetaSave(m2);
+        m2.lastSyncAt=Date.now(); m2.baseSyncAt=cloudAt; sbSyncMetaSave(m2);
         if(!background){ ui.view="home"; toast(sbT("syncLoaded")); }
         render();
         if(typeof sbMaybeSyncPlan==="function") sbMaybeSyncPlan(true);
@@ -7497,7 +7554,7 @@ function sbLoadMarket(force){
         return {id:"real-"+b.id,real:true,bizId:b.id,name:String(b.name||"Shop").slice(0,80),
           town:sbTownFrom(b.address),address:String(b.address||"").slice(0,120),
           country:country,cur:(b.currency_code==="XOF"?"XOF":"GMD"),
-          wa:b.whatsapp||b.phone||"",desc:String(b.description||"").slice(0,300),
+          wa:(b.contact_whatsapp===false?"":(b.whatsapp||b.phone||"")),desc:String(b.description||"").slice(0,300),
           contact:{known:b.contact_inapp!==undefined,inapp:b.contact_inapp!==false,
             whatsapp:b.contact_whatsapp!==false,call:sbPublicCall(b),
             email:(b.contact_email&&b.contact_email_address)?String(b.contact_email_address).slice(0,120):""},
@@ -7547,7 +7604,7 @@ var SO_I18N={
  en:{saved:"✅ Order saved — the shop will see it. Opening WhatsApp…",
    notSaved:"Opening WhatsApp — please press Send so the shop receives your order.",
    newOrders:"🔔 {n} new customer order(s) — tap to view",
-   title:"🛎️ Customer orders (online)",sub:"Orders placed from your shop link or the marketplace. They appear here even if the customer did not send the WhatsApp message. Confirm availability and payment with the customer — payment goes directly to you.",
+   title:"🛎️ Customer orders (online)",sub:"Orders placed from your shop link or the marketplace. They appear here even if the customer did not send the WhatsApp message. Confirm availability and payment with the customer — payment goes directly to you. Stock is not reserved until you confirm.",
    setupNote:"⚠️ Online orders need one small database update by the Sama Biz team (sama-biz-server-orders.sql). Until then, orders arrive on WhatsApp only — ask customers to press Send.",
    publishNote:"Publish your shop to the marketplace (Account) and share a fresh shop link so customer orders are saved here, even if WhatsApp is not sent.",
    signInNote:"Sign in with your merchant account to see online customer orders here.",
@@ -7559,7 +7616,7 @@ var SO_I18N={
  fr:{saved:"✅ Commande enregistrée — la boutique la verra. Ouverture de WhatsApp…",
    notSaved:"Ouverture de WhatsApp — appuyez sur Envoyer pour que la boutique reçoive votre commande.",
    newOrders:"🔔 {n} nouvelle(s) commande(s) client — touchez pour voir",
-   title:"🛎️ Commandes clients (en ligne)",sub:"Commandes passées depuis votre lien boutique ou le Marché. Elles apparaissent ici même si le client n'a pas envoyé le message WhatsApp. Confirmez disponibilité et paiement avec le client — le paiement va directement à vous.",
+   title:"🛎️ Commandes clients (en ligne)",sub:"Commandes passées depuis votre lien boutique ou le Marché. Elles apparaissent ici même si le client n'a pas envoyé le message WhatsApp. Confirmez disponibilité et paiement avec le client — le paiement va directement à vous. Le stock n\u2019est pas réservé avant votre confirmation.",
    setupNote:"⚠️ Les commandes en ligne demandent une petite mise à jour de la base par l'équipe Sama Biz (sama-biz-server-orders.sql). En attendant, les commandes arrivent sur WhatsApp uniquement — demandez aux clients d'appuyer sur Envoyer.",
    publishNote:"Publiez votre boutique sur le Marché (Compte) et partagez un nouveau lien boutique pour que les commandes clients soient enregistrées ici, même sans envoi WhatsApp.",
    signInNote:"Connectez-vous avec votre compte commerçant pour voir ici les commandes clients en ligne.",
@@ -7584,6 +7641,8 @@ var SO_I18N={
 function soT(k){ var d=SO_I18N[state.lang]||SO_I18N.en; return d[k]||SO_I18N.en[k]||k; }
 var _so={status:"idle",orders:[],fetchedAt:0,busy:false,tableMissing:false,knownIds:null};
 var _soTokens={};
+try{ _soTokens=JSON.parse(sessionStorage.getItem("samaBiz.soTokens")||"{}")||{}; }catch(e){}
+function soHash(str){ var h=5381; for(var i=0;i<str.length;i++) h=((h<<5)+h+str.charCodeAt(i))>>>0; return h.toString(36); }
 function soToken(key){
   var cur=_soTokens[key];
   if(!cur||Date.now()-cur.at>600000){
@@ -7591,11 +7650,15 @@ function soToken(key){
       :"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){
         var r=Math.random()*16|0,v=c==="x"?r:(r&0x3|0x8); return v.toString(16);})};
     _soTokens[key]=cur;
+    try{ sessionStorage.setItem("samaBiz.soTokens",JSON.stringify(_soTokens)); }catch(e){}
   }
   return cur.token;
 }
 function soOrderBody(p){
-  var key=(p.businessId||p.shopWhatsapp||"")+":"+p.source;
+  /* v77: token keyed by payload hash — same order dedupes (double-tap,
+     copy-then-WhatsApp, refresh), a different order gets a new token. */
+  var key=(p.businessId||p.shopWhatsapp||"")+":"+p.source+":"+
+    soHash(JSON.stringify([p.name||"",p.phone||"",p.items||[],p.currency||""]));
   return {key:key,body:{p_business_id:p.businessId||null,p_shop_whatsapp:p.shopWhatsapp||null,
     p_source:p.source,p_customer_name:p.name,p_customer_phone:p.phone,
     p_address_note:p.addr||null,p_currency_code:p.currency,
@@ -7666,7 +7729,7 @@ function soSendWithSave(payload,waUrl){
       win.document.write(soSavingPageHtml(ob.body,waUrl));
       win.document.close(); }
   }catch(e){ win=null; }
-  toast(soT("saved").replace("✅ ","⏳ "));
+  toast(state.lang==="fr"?"⏳ Enregistrement de la commande… appuyez ensuite sur Envoyer dans WhatsApp":state.lang==="wo"?"⏳ Commande bi enregistrer… bësal Envoyer ci WhatsApp":"⏳ Saving your order… then press Send in WhatsApp");
   if(!win){
     /* Popup blocked: save here in the foreground, then hand off. */
     soPlaceOrder(payload).then(function(){
@@ -7807,7 +7870,7 @@ var MSG_I18N={
  en:{messages:"Messages",inboxSub:"Chat with shops and customers inside Sama Biz. Your phone number and email are never shown here.",
   messageShop:"Message in Sama Biz",askEmail:"Email the shop",signInToMessage:"Sign in to message this shop — your number stays private.",
   yourName:"Your name (shown to the shop)",firstMsg:"Your message",firstMsgPh:"Hello! Is this product available?",
-  send:"Send",sending:"Sending…",sent:"Message sent ✓ The shop sees it in Sama Biz.",
+  send:"Send",sending:"Sending…",sent:"Message saved ✓ The shop will see it in Messages.",
   empty:"No messages yet. Open a shop in the marketplace and tap “Message in Sama Biz”.",
   signInNote:"Sign in with your Sama Biz account to see your messages. Login keeps spam away and your number private.",
   setupNote:"⚠️ In-app messages need one small database update by the Sama Biz team (sama-biz-messaging.sql). Until then, use WhatsApp or email if the shop shows them.",
@@ -7834,7 +7897,7 @@ var MSG_I18N={
  fr:{messages:"Messages",inboxSub:"Discutez avec les boutiques et les clients dans Sama Biz. Votre numéro et votre email ne sont jamais affichés ici.",
   messageShop:"Écrire dans Sama Biz",askEmail:"Écrire un email à la boutique",signInToMessage:"Connectez-vous pour écrire à cette boutique — votre numéro reste privé.",
   yourName:"Votre nom (visible par la boutique)",firstMsg:"Votre message",firstMsgPh:"Bonjour ! Ce produit est-il disponible ?",
-  send:"Envoyer",sending:"Envoi…",sent:"Message envoyé ✓ La boutique le voit dans Sama Biz.",
+  send:"Envoyer",sending:"Envoi…",sent:"Message enregistré ✓ La boutique le verra dans Messages.",
   empty:"Aucun message pour le moment. Ouvrez une boutique dans le Marché et touchez « Écrire dans Sama Biz ».",
   signInNote:"Connectez-vous avec votre compte Sama Biz pour voir vos messages. La connexion évite le spam et garde votre numéro privé.",
   setupNote:"⚠️ Les messages dans l'app demandent une petite mise à jour de la base par l'équipe Sama Biz (sama-biz-messaging.sql). En attendant, utilisez WhatsApp ou l'email si la boutique les affiche.",
@@ -8725,6 +8788,7 @@ function mkShopAvatar(s){
     : '<span class="bizavatar sm" aria-hidden="true">'+esc(initials(s.name))+"</span>";
 }
 function mkStockPill(it){
+  if(it.stock==null) return ""; /* v77: untracked stock never claims in-stock */
   if(it.stock!=null&&it.stock<=0) return '<span class="pill red">'+mkT("outOfStock")+"</span>";
   if(it.stock==null) return '<span class="pill green">✓ '+mkT("inStock")+"</span>";
   if(it.stock<=5) return '<span class="pill amber">'+mkT("onlyLeft").replace("{n}",qtyUnitText(it.stock,it.unit))+"</span>";
@@ -9667,7 +9731,8 @@ function saveOrder(){
      full form keeps opening the receipt as before. */
   if(ui.quickSale&&!ui.quickReceipt){ ui.quickSale=false; closeModal(); render(); }
   else { ui.quickSale=false; receiptDetail(o.id,true); }
-  toast(qT("saleSaved")+" · "+o.receiptNo+" ✓");
+  var _ov=(o.stockMoves||[]).some(function(m){return m.oversell;});
+  toast(qT("saleSaved")+" · "+o.receiptNo+" ✓"+(_ov?(state.lang==="fr"?"\n⚠️ Stock insuffisant pour un article — stock mis à 0, vérifie.":state.lang==="wo"?"\n⚠️ Stock bi doyul — stock bi 0 la, xoolal.":"\n⚠️ Not enough stock for an item — stock set to 0, please check."):""));
 }
 function orderDetail(id){
   var o=orderById(id); if(!o)return;
@@ -10385,7 +10450,7 @@ function parseReceiptHash(){
   function num(x){ x=Math.round(Number(x)||0); return isFinite(x)?Math.max(-1e15,Math.min(1e15,x)):0; }
   var items=[];
   if(Array.isArray(m.it)) items=m.it.slice(0,10).map(function(i){
-    return Array.isArray(i)?[str(i[0],90),Math.max(0,num(i[1])),num(i[2])]:["",0,0];
+    return Array.isArray(i)?[str(i[0],90),Math.max(0,Math.round((Number(i[1])||0)*1000)/1000),num(i[2])]:["",0,0];
   }).filter(function(i){ return i[0]; });
   var core={v:1,t:m.t==="i"?"i":"r",no:str(m.no,32),biz:str(m.biz,60),
     dt:num(m.dt),cu:str(m.cu,60),it:items,tot:num(m.tot),paid:num(m.paid),
@@ -10396,13 +10461,13 @@ function parseReceiptHash(){
 }
 var RV_I18N={
   en:{title:"Receipt verification",invoice:"Invoice verification",
-    ok:"✓ Proof code matches this receipt",bad:"⚠️ Proof code does not match — ask the merchant for a new receipt",
+    ok:"✓ Details are consistent — compare with the merchant receipt",bad:"⚠️ Proof code does not match — ask the merchant for a new receipt",
     biz:"Business",no:"Receipt N°",date:"Issued",cust:"Customer",due:"Due date",
     total:"Total",paid:"Paid",bal:"Balance due",proof:"Proof code",
     note:"These details travel inside the QR code itself. Compare them with your paper or PDF receipt. Sama Biz does not publish customer receipts online.",
     open:"Open Sama Biz",invalid:"This receipt link is not valid. Ask the merchant to share the receipt again."},
   fr:{title:"Vérification du reçu",invoice:"Vérification de la facture",
-    ok:"✓ Le code de preuve correspond à ce reçu",bad:"⚠️ Le code de preuve ne correspond pas — demandez un nouveau reçu au commerçant",
+    ok:"✓ Détails cohérents — comparez avec le reçu du commerçant",bad:"⚠️ Le code de preuve ne correspond pas — demandez un nouveau reçu au commerçant",
     biz:"Commerce",no:"Reçu N°",date:"Émis le",cust:"Client",due:"Échéance",
     total:"Total",paid:"Payé",bal:"Solde dû",proof:"Code de preuve",
     note:"Ces informations voyagent dans le QR code lui-même. Comparez-les avec votre reçu papier ou PDF. Sama Biz ne publie pas les reçus des clients en ligne.",
@@ -11268,18 +11333,28 @@ function copyPlanRequest(id){
    function is not deployed yet, enabling fails honestly with a
    message — no fake "on" state. iPhone: Home Screen app only. */
 var PUSH_I18N={
- en:{title:"Notifications",sub:"Get a phone alert like WhatsApp when a customer orders or messages you, even when Sama Biz is closed. The alert never shows customer details.",enable:"🔔 Turn on notifications",enabled:"✓ Notifications are ON on this device",disable:"Turn off on this device",test:"Send me a test alert",signIn:"Sign in first, then turn on notifications on this device.",denied:"Notifications are blocked for Sama Biz in your phone settings. Allow them there, then come back.",iosInstall:"On iPhone, first add Sama Biz to your Home Screen (Share → Add to Home Screen), open it from that icon, then turn on notifications here. Needs iOS 16.4 or newer.",unsupported:"This browser cannot receive Sama Biz alerts. Use Chrome on Android, or the Home Screen app on iPhone.",working:"Working…",onToast:"🔔 Notifications ON — sending a test alert…",offToast:"Notifications off on this device",testSent:"Test alert sent — check your phone notifications",testNone:"No device subscription found yet — turn notifications on first",failed:"Could not turn on notifications: {msg}",setupPending:"Notifications are not fully set up on the server yet. Your merchant badge still works when the app is open."},
- fr:{title:"Notifications",sub:"Reçois une alerte sur ton téléphone, comme WhatsApp, quand un client commande ou t'écrit, même si Sama Biz est fermé. L'alerte ne montre jamais les infos du client.",enable:"🔔 Activer les notifications",enabled:"✓ Les notifications sont ACTIVÉES sur cet appareil",disable:"Désactiver sur cet appareil",test:"M'envoyer une alerte test",signIn:"Connecte-toi d'abord, puis active les notifications sur cet appareil.",denied:"Les notifications sont bloquées pour Sama Biz dans les réglages de ton téléphone. Autorise-les là-bas, puis reviens ici.",iosInstall:"Sur iPhone, ajoute d'abord Sama Biz à l'écran d'accueil (Partager → Sur l'écran d'accueil), ouvre-le depuis cette icône, puis active les notifications ici. iOS 16.4 ou plus récent.",unsupported:"Ce navigateur ne peut pas recevoir les alertes Sama Biz. Utilise Chrome sur Android, ou l'app de l'écran d'accueil sur iPhone.",working:"En cours…",onToast:"🔔 Notifications ACTIVÉES — envoi d'une alerte test…",offToast:"Notifications désactivées sur cet appareil",testSent:"Alerte test envoyée — regarde les notifications de ton téléphone",testNone:"Aucun appareil abonné pour le moment — active d'abord les notifications",failed:"Impossible d'activer les notifications : {msg}",setupPending:"Les notifications ne sont pas encore entièrement configurées côté serveur. Le badge dans l'app marche toujours quand elle est ouverte."},
+ en:{title:"Notifications",sub:"Alerts can reach your phone when a customer orders or messages you, even when Sama Biz is closed. The alert never shows customer details.",enable:"🔔 Turn on notifications",enabled:"✓ Notifications are ON on this device",disable:"Turn off on this device",test:"Send me a test alert",signIn:"Sign in first, then turn on notifications on this device.",denied:"Notifications are blocked for Sama Biz in your phone settings. Allow them there, then come back.",iosInstall:"On iPhone, first add Sama Biz to your Home Screen (Share → Add to Home Screen), open it from that icon, then turn on notifications here. Needs iOS 16.4 or newer.",unsupported:"This browser cannot receive Sama Biz alerts. Use Chrome on Android, or the Home Screen app on iPhone.",working:"Working…",onToast:"🔔 Notifications ON — sending a test alert…",offToast:"Notifications off on this device",testSent:"Test sent — if you don't see it, check Orders and WhatsApp",testNone:"No device subscription found yet — turn notifications on first",failed:"Could not turn on notifications: {msg}",setupPending:"Notifications are not fully set up on the server yet. Your merchant badge still works when the app is open."},
+ fr:{title:"Notifications",sub:"Les alertes peuvent arriver sur ton téléphone quand un client commande ou t'écrit, même si Sama Biz est fermé. L'alerte ne montre jamais les infos du client.",enable:"🔔 Activer les notifications",enabled:"✓ Les notifications sont ACTIVÉES sur cet appareil",disable:"Désactiver sur cet appareil",test:"M'envoyer une alerte test",signIn:"Connecte-toi d'abord, puis active les notifications sur cet appareil.",denied:"Les notifications sont bloquées pour Sama Biz dans les réglages de ton téléphone. Autorise-les là-bas, puis reviens ici.",iosInstall:"Sur iPhone, ajoute d'abord Sama Biz à l'écran d'accueil (Partager → Sur l'écran d'accueil), ouvre-le depuis cette icône, puis active les notifications ici. iOS 16.4 ou plus récent.",unsupported:"Ce navigateur ne peut pas recevoir les alertes Sama Biz. Utilise Chrome sur Android, ou l'app de l'écran d'accueil sur iPhone.",working:"En cours…",onToast:"🔔 Notifications ACTIVÉES — envoi d'une alerte test…",offToast:"Notifications désactivées sur cet appareil",testSent:"Test envoyé — si tu ne le vois pas, vérifie Commandes et WhatsApp",testNone:"Aucun appareil abonné pour le moment — active d'abord les notifications",failed:"Impossible d'activer les notifications : {msg}",setupPending:"Les notifications ne sont pas encore entièrement configurées côté serveur. Le badge dans l'app marche toujours quand elle est ouverte."},
  wo:{title:"Notifications",sub:"Jot alerte ci sa telefon, ni WhatsApp, bu client commande walla bind la, même bu Sama Biz tëju. Alerte bi du won mukk infos client bi.",enable:"🔔 Activer notifications yi",enabled:"✓ Notifications yi ACTIVÉ nañu ci appareil bii",disable:"Désactiver ci appareil bii",test:"Yónnee ma alerte test",signIn:"Dugg bu jëkk, ginnaaw bi activer notifications yi ci appareil bii.",denied:"Notifications yi bloqué nañu ngir Sama Biz ci réglages sa telefon. Autoriser leen fa, ginnaaw bi dellu fii.",iosInstall:"Ci iPhone, yokk bu jëkk Sama Biz ci écran d'accueil bi (Partager → Sur l'écran d'accueil), ubbi ko ci icône boobu, ginnaaw bi activer notifications yi fii. iOS 16.4 walla lu gën a bees.",unsupported:"Navigateur bii mënul jot alertes Sama Biz. Jëfandikoo Chrome ci Android, walla app écran d'accueil bi ci iPhone.",working:"Mu ngi liggéey…",onToast:"🔔 Notifications ACTIVÉ — yónnee alerte test…",offToast:"Notifications désactivé nañu ci appareil bii",testSent:"Alerte test yónnee nañu ko — xool notifications sa telefon",testNone:"Amul appareil bu abonné léegi — activer bu jëkk notifications yi",failed:"Mënunu activer notifications yi : {msg}",setupPending:"Notifications yi pareeguñu lépp côté serveur. Badge bi ci app bi mu ngi liggéey bu app bi ubbeeku."}
 };
 function pushT(k){ var d=PUSH_I18N[state.lang]||PUSH_I18N.en; return d[k]||PUSH_I18N.en[k]||k; }
 function pushSupported(){
   return ("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window);
 }
+function pushProcessMine(){
+  /* v77: revive pending push alerts (retry path was dead code). */
+  if(!sbSession()) return;
+  sbEnsureSession().then(function(sess){
+    return sbFetch("/functions/v1/send-push",{method:"POST",token:sess.access_token,
+      body:{action:"process_mine"}});
+  }).catch(function(){});
+}
 function pushSettingsHtml(){
   setTimeout(pushRefreshUi,0);
+  pushProcessMine();
   return '<div class="card mt"><h2>🔔 '+esc(pushT("title"))+'</h2>'+
     '<p class="small">'+esc(pushT("sub"))+'</p>'+
+    '<p class="small">ℹ️ '+esc(state.lang==="fr"?"Si les notifications sont désactivées ou n'arrivent pas, vérifie Commandes dans Sama Biz et ton WhatsApp — une commande ou un message enregistré reste là même sans alerte.":state.lang==="wo"?"Su notifications yi tëju nañu walla ñëwul, xoolal Commandes ci Sama Biz ak sa WhatsApp — commande walla message bu enregistrer des na fa sax amul alerte.":"If notifications are off or don't arrive, check Orders in Sama Biz and your WhatsApp — a saved order or message is still there even without an alert.")+'</p>'+
     '<div id="push_box"><p class="small">'+esc(pushT("working"))+'</p></div></div>';
 }
 function pushBoxHtml(inner){ var b=$("push_box"); if(b) b.innerHTML=inner; }
@@ -11338,7 +11413,7 @@ function pushEnable(){
   sbEnsureSession().then(function(sess){
     return Notification.requestPermission().then(function(perm){
       if(perm!=="granted") throw new Error(pushT("denied"));
-      return navigator.serviceWorker.register("/sw.js?v=67")
+      return navigator.serviceWorker.register("/sw.js?v=77")
         .then(function(){ return navigator.serviceWorker.ready; })
         .then(function(reg){
           return sbFetch("/functions/v1/send-push",{method:"POST",
