@@ -1060,6 +1060,17 @@ details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-he
 @media(min-width:860px){.shotStrip{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}.shot{flex:none}}
 .proofGrid{display:grid;gap:16px}@media(min-width:760px){.proofGrid{grid-template-columns:320px 1fr;align-items:center}}
 .proofGrid img{width:100%;height:auto;border-radius:16px;border:1px solid var(--line,#DCE6F2)}
+.v76steps{display:grid;gap:12px}@media(min-width:760px){.v76steps{grid-template-columns:repeat(3,1fr)}}
+.v76step{background:var(--card,#fff);border:1px solid var(--line,#DCE6F2);border-radius:16px;padding:16px}
+.v76step .n{display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--blue,#1557B0);color:#fff;font-weight:900;align-items:center;justify-content:center;font-size:17px}
+.v76step h3{margin:10px 0 4px}.v76step p{margin:0}
+.v76video{max-width:360px;margin:0 auto;text-align:center}
+.v76play{position:relative;display:block;width:100%;padding:0;border:3px solid var(--navy,#0B2447);border-radius:20px;overflow:hidden;background:#0B2447;cursor:pointer}
+.v76play img{width:100%;height:auto;display:block}
+.v76play .playBtn{position:absolute;inset:auto 12px 12px 12px;background:var(--blue,#1557B0);color:#fff;font-weight:900;font-size:17px;border-radius:999px;padding:13px 16px}
+.v76video video{width:100%;height:auto;border-radius:20px;border:3px solid var(--navy,#0B2447);background:#000}
+.v76split{display:grid;gap:12px}@media(min-width:760px){.v76split{grid-template-columns:1fr 1fr}}
+.v76split .v76step h3{margin-top:0}
 .v75table{width:100%;border-collapse:collapse;font-size:14.5px}.v75table th,.v75table td{border:1px solid var(--line,#DCE6F2);padding:8px;text-align:left;vertical-align:top}
 @media(prefers-reduced-motion:reduce){.shotStrip{scroll-behavior:auto}}
 </style>
@@ -1104,6 +1115,10 @@ details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-he
 <p lang="wo">Sama Biz application gratuit la ci telefon ngir commerçants Sénégal ak Gambia. Saytu sa biz, topp jaay bu nekk te xam sa bénéfice : produits ak stock, jaay, bor, reçus WhatsApp, dépenses, rapports ak boutique en ligne. <strong>Sutura bu jëkk :</strong> sa jaay, sa bor ak sa bénéfice duñu public mukk ; boutique bi nga tànn publier rekk moo public.</p>
 <div class="exampleBox" lang="wo"><span class="exTag">MISAAL</span>
 <p>Jaay tey : 25 000 FCFA · Lu dugg : 18 500 FCFA · Bor bu des : 6 500 FCFA. Misaal rekk la.</p></div>
+<h2>Start in 3 simple steps</h2>
+<ol><li><strong>Add your product</strong> — photo, price and stock.</li><li><strong>Make a sale</strong> — Cash, Wave or Leb.</li><li><strong>Send the receipt</strong> — professional WhatsApp receipt with warranty.</li></ol>
+<p><strong>A real sale, a real receipt:</strong> on 21 December 2026 in Mbour, Senegambia électrique sold 2 iPhone XR for 190,000 FCFA, paid in full by Wave, and created the receipt with Sama Biz (shared with permission, customer and numbers hidden; Wave payment went directly to the merchant).</p>
+<p><strong>For merchants:</strong> publish your shop, receive saved orders, keep sales/leb/profit private. <strong>For customers:</strong> browse real shops, see prices, order and message without showing your number.</p>
 <h2>What Sama Biz does</h2>
 <ul>
 <li><strong>Customer credit (leb):</strong> every debt recorded with the customer's name, amount and repayments — know exactly who owes you, even weeks later.</li>
@@ -3585,7 +3600,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v75";
+var SB_VERSION="v76";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -3639,14 +3654,65 @@ function v75ShotsHtml(){
 function v75BlocksHtml(){
   var h='<div class="card mt"><h2>💬 '+esc(v75T("msgTitle"))+'</h2><p>'+esc(v75T("msgBody"))+"</p></div>";
   h+='<div class="card mt"><h2>🛵 '+esc(v75T("delTitle"))+'</h2><p>'+esc(v75T("delBody"))+"</p></div>";
-  h+='<div class="card mt"><h2>✅ '+esc(v75T("proofTitle"))+'</h2><div class="proofGrid"><img src="/img/djibel-receipt.svg" srcset="/img/djibel-receipt-320.svg 320w, /img/djibel-receipt.svg 640w" sizes="(min-width:760px) 320px, 90vw" width="640" height="656" loading="lazy" decoding="async" alt="'+esc(v75T("proofAlt"))+'"><p>'+esc(v75T("proofBody"))+"</p></div></div>";
   return h;
+}
+
+/* v76: video + 3-step onboarding + proof higher + marketplace split.
+   Landing only; no app-logic or free-limit change. Video files are
+   compressed (540x960) base64 text fetched only on tap, so the
+   landing stays light on low-end phones; no autoplay/preload. */
+var V76_I18N={
+ en:{stepsTitle:"Start in 3 simple steps",steps:[["Add your product","Photo, price and stock — in about a minute."],["Make a sale","Tap the product, take Cash, Wave or Leb."],["Send the receipt","A professional receipt on WhatsApp, with warranty."]],
+  videoTitle:"Watch how it works (90 seconds)",videoBody:"Create your account, your shop and your first product, step by step — real Sama Biz screens, example data.",play:"▶ Watch the video",loading:"Loading video…",videoErr:"The video could not load. Check your connection and tap again.",posterAlt:"Sama Biz how-to video poster, example data",
+  marketTitle:"The marketplace: merchants and customers",merchTitle:"🏪 For merchants",merchBody:"Publish your shop and products. Customers see your prices, order in the app or on WhatsApp, and every order is saved in your Commandes. Your sales, credit (leb) and profit stay private.",custTitle:"🛍️ For customers",custBody:"Browse real shops in Senegal and The Gambia, see prices, add to cart and order. Message the shop without showing your number, and keep your receipt with warranty."},
+ fr:{stepsTitle:"Commencez en 3 étapes simples",steps:[["Ajoutez votre produit","Photo, prix et stock — en environ une minute."],["Faites une vente","Touchez le produit, encaissez Espèces, Wave ou Leb."],["Envoyez le reçu","Un reçu professionnel sur WhatsApp, avec garantie."]],
+  videoTitle:"Voyez comment ça marche (90 secondes)",videoBody:"Créez votre compte, votre boutique et votre premier produit, pas à pas — de vrais écrans Sama Biz, données d'exemple.",play:"▶ Regarder la vidéo",loading:"Chargement de la vidéo…",videoErr:"La vidéo n'a pas pu se charger. Vérifiez votre connexion et touchez à nouveau.",posterAlt:"Affiche de la vidéo Sama Biz, données d'exemple",
+  marketTitle:"Le marché : commerçants et clients",merchTitle:"🏪 Pour les commerçants",merchBody:"Publiez votre boutique et vos produits. Les clients voient vos prix, commandent dans l'app ou sur WhatsApp, et chaque commande est enregistrée dans vos Commandes. Vos ventes, votre leb et votre bénéfice restent privés.",custTitle:"🛍️ Pour les clients",custBody:"Parcourez de vraies boutiques au Sénégal et en Gambie, voyez les prix, ajoutez au panier et commandez. Écrivez à la boutique sans montrer votre numéro, et gardez votre reçu avec garantie."},
+ wo:{stepsTitle:"Tambali ci 3 yoon yu yomb",steps:[["Yokk sa produit","Photo, prix ak stock — ci 1 minute."],["Def sa jaay","Tànn produit bi, jël Espèces, Wave walla Leb."],["Yónnee reçu bi","Reçu bu rafet ci WhatsApp, ak garantie."]],
+  videoTitle:"Xool naka lay doxe (90 secondes)",videoBody:"Sos sa compte, sa boutique ak sa produit bu jëkk, pas à pas — écrans Sama Biz yu dëgg, données misaal.",play:"▶ Xool vidéo bi",loading:"Vidéo bi ñëw na…",videoErr:"Vidéo bi mënul dugg. Xool sa connexion te bësaat.",posterAlt:"Affiche vidéo Sama Biz, misaal",
+  marketTitle:"Marché bi : commerçants ak clients",merchTitle:"🏪 Ngir commerçants",merchBody:"Publier sa boutique ak sa produits. Clients yi gis nañu sa prix, commande ci app bi walla WhatsApp, te commande bu nekk bindu na ci sa Commandes. Sa jaay, sa bor ak sa bénéfice duñu public.",custTitle:"🛍️ Ngir clients",custBody:"Xool boutiques yu dëgg ci Sénégal ak Gambia, gis prix yi, yokk ci panier te commande. Bindal boutique bi te wonul sa numéro, te aar sa reçu ak garantie."}
+};
+function v76T(k){ var d=V76_I18N[state.lang]||V76_I18N.en; return d[k]!=null?d[k]:V76_I18N.en[k]; }
+function v76StepsHtml(){
+  return '<div class="card mt"><h2>'+esc(v76T("stepsTitle"))+'</h2><div class="v76steps">'+
+   v76T("steps").map(function(st,i){return '<div class="v76step"><span class="n">'+(i+1)+'</span><h3>'+esc(st[0])+'</h3><p>'+esc(st[1])+'</p></div>';}).join("")+
+   '</div><p class="mt8"><button type="button" class="btn primary big" onclick="startFreeFlow()">'+esc(welT("startFree"))+'</button></p></div>';
+}
+function v76VideoHtml(){
+  var lang=state.lang==="en"?"en":"fr";
+  return '<div class="card mt"><h2>🎬 '+esc(v76T("videoTitle"))+'</h2><p>'+esc(v76T("videoBody"))+'</p><div class="v76video" id="v76videoBox">'+
+   '<button type="button" class="v76play" onclick="v76Play(this,\''+lang+'\')" aria-label="'+esc(v76T("play"))+'">'+
+   '<img src="/img/howto-'+lang+'-poster.svg" width="360" height="640" loading="lazy" decoding="async" alt="'+esc(v76T("posterAlt"))+'">'+
+   '<span class="playBtn">'+esc(v76T("play"))+'</span></button></div></div>';
+}
+function v76Play(btn,lang){
+  var box=document.getElementById("v76videoBox"); if(!box||btn.disabled) return;
+  btn.disabled=true; var lbl=btn.querySelector(".playBtn"); if(lbl) lbl.textContent=v76T("loading");
+  fetch("/video/howto-"+lang+".txt").then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
+  .then(function(b64){
+    var bin=atob(b64.trim()), bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    var url=URL.createObjectURL(new Blob([bytes],{type:"video/mp4"}));
+    box.innerHTML='<video controls autoplay playsinline preload="metadata" poster="/img/howto-'+lang+'-poster.svg" src="'+url+'"></video>';
+    var v=box.querySelector("video"); if(v&&v.play) v.play().catch(function(){});
+  }).catch(function(){ btn.disabled=false; if(lbl) lbl.textContent=v76T("videoErr"); });
+}
+function v76ProofHtml(){
+  return '<div class="card mt"><h2>✅ '+esc(v75T("proofTitle"))+'</h2><div class="proofGrid"><img src="/img/djibel-receipt.svg" srcset="/img/djibel-receipt-320.svg 320w, /img/djibel-receipt.svg 640w" sizes="(min-width:760px) 320px, 90vw" width="640" height="656" loading="lazy" decoding="async" alt="'+esc(v75T("proofAlt"))+'"><p>'+esc(v75T("proofBody"))+"</p></div></div>";
+}
+function v76MarketHtml(){
+  return '<div class="card mt"><h2>'+esc(v76T("marketTitle"))+'</h2><div class="v76split">'+
+   '<div class="v76step"><h3>'+esc(v76T("merchTitle"))+'</h3><p>'+esc(v76T("merchBody"))+'</p></div>'+
+   '<div class="v76step"><h3>'+esc(v76T("custTitle"))+'</h3><p>'+esc(v76T("custBody"))+'</p></div></div></div>';
 }
 
 function welcomeSectionsHtml(){
   var _cc=(typeof _ob!=="undefined"&&_ob.country)?_ob.country:"";
   var _amt=_cc==="SN"?["25 000 FCFA","18 500 FCFA","6 500 FCFA"]:_cc==="GM"?["D 2,500","D 1,850","D 650"]:[welT("pmSalesAmt"),welT("pmCollectedAmt"),welT("pmCreditAmt")];
   var h=v75ShotsHtml();
+  h+=v76StepsHtml();
+  h+=v76VideoHtml();
+  h+=v76ProofHtml();
   h+='<div class="card mt"><h2>'+esc(welT("whoTitle"))+'</h2><div class="whoChips">'+
     welT("who").map(function(w){return "<span>"+icon(w[0])+esc(w[1])+"</span>";}).join("")+"</div></div>";
   /* v67: duplicate EXAMPLE dashboard preview removed — the hero
@@ -3655,9 +3721,7 @@ function welcomeSectionsHtml(){
     welT("feats").map(function(f){return '<div class="feat"><span class="fic" aria-hidden="true">'+icon(f[0])+
       "</span><h3>"+esc(f[1])+"</h3><p>"+esc(f[2])+"</p></div>";}).join("")+"</div></div>";
   h+=grHomeMocksHtml();
-  h+='<div class="card mt"><h2>'+esc(welT("stepsTitle"))+'</h2><div class="stepList">'+
-    welT("steps").map(function(st,i){return '<div class="stepBox"><span class="n">'+(i+1)+"</span><p>"+esc(st)+"</p></div>";}).join("")+
-    '</div><p class="small mt8">'+esc(welT("stepsNote"))+"</p></div>";
+  h+=v76MarketHtml();
   h+=v75BlocksHtml();
   return h;
 }

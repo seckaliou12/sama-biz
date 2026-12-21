@@ -78,14 +78,35 @@ footer{margin-top:40px;padding:20px 0 calc(24px + env(safe-area-inset-bottom));b
 <a class="cta" href="https://getsamabiz.com/">Start free on Sama Biz</a>
 <p>Also available for <a href="/senegal/">businesses in Senegal</a> (en français). Questions? Read the <a href="/faq/">FAQ</a>.</p>
 
+<style>.v76steps{display:grid;gap:12px}@media(min-width:760px){.v76steps{grid-template-columns:repeat(3,1fr)}}.v76step{background:#fff;border:1px solid #DCE6F2;border-radius:16px;padding:16px}.v76step .n{display:inline-flex;width:34px;height:34px;border-radius:50%;background:#1557B0;color:#fff;font-weight:900;align-items:center;justify-content:center}.v76play{position:relative;display:block;width:100%;max-width:360px;margin:0 auto;padding:0;border:3px solid #0B2447;border-radius:20px;overflow:hidden;background:#0B2447;cursor:pointer}.v76play img{width:100%;height:auto;display:block}.v76play .playBtn{position:absolute;left:12px;right:12px;bottom:12px;background:#1557B0;color:#fff;font-weight:900;border-radius:999px;padding:13px}</style><h2>Start in 3 simple steps</h2><div class="v76steps">
+<div class="v76step"><span class="n">1</span><h3>Add your product</h3><p>Photo, price and stock — in about a minute.</p></div>
+<div class="v76step"><span class="n">2</span><h3>Make a sale</h3><p>Tap the product, take Cash, Wave or Leb.</p></div>
+<div class="v76step"><span class="n">3</span><h3>Send the receipt</h3><p>A professional receipt on WhatsApp, with warranty.</p></div></div>
+<p><a class="cta" href="https://getsamabiz.com/">Start free</a></p>
+<h2>Watch how it works (90 seconds)</h2><p>Create your account, your shop and your first product, step by step — real Sama Biz screens, example data. The video loads only when you tap.</p>
+<button type="button" class="v76play" onclick="sbPlayVideo(this,'en','Loading video…','The video could not load. Check your connection and tap again.')"><img src="/img/howto-en-poster.svg" width="360" height="640" loading="lazy" alt="Sama Biz how-to video poster, example data"><span class="playBtn">▶ Watch the video</span></button>
+<h2>The marketplace: merchants and customers</h2><div class="v76steps" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+<div class="v76step"><h3>🏪 For merchants</h3><p>Publish your shop and products. Customers see your prices, order in the app or on WhatsApp, and every order is saved. Your sales, leb and profit stay private.</p></div>
+<div class="v76step"><h3>🛍️ For customers</h3><p>Browse real shops, see prices, add to cart and order. Message the shop without showing your number, and keep your receipt with warranty.</p></div></div>
 <style>.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.shots figure{margin:0}.shots img{width:100%;height:auto;border-radius:16px;border:3px solid #0B2447}.shots figcaption{font-weight:700;font-size:14px;margin-top:6px}.proof img{max-width:420px;width:100%;height:auto;border-radius:14px}</style><h2>See the real app</h2><p>Real Sama Biz screens, example data.</p><div class="shots">
 <figure><img src="/img/dash-en.svg" srcset="/img/dash-en-320.svg 320w, /img/dash-en.svg 640w" sizes="220px" width="640" height="1065" loading="lazy" alt="Sama Biz dashboard, example data"><figcaption>Dashboard (example)</figcaption></figure>
 <figure><img src="/img/prod-en.svg" srcset="/img/prod-en-320.svg 320w, /img/prod-en.svg 640w" sizes="220px" width="640" height="1065" loading="lazy" alt="Sama Biz products and stock, example data"><figcaption>Products &amp; stock (example)</figcaption></figure>
 <figure><img src="/img/credit-fr.svg" srcset="/img/credit-fr-320.svg 320w, /img/credit-fr.svg 640w" sizes="220px" width="640" height="1113" loading="lazy" alt="Sama Biz customer credit screen, example data"><figcaption>Customer credit (example)</figcaption></figure></div>
+<h2>A real sale, a real receipt</h2><div class="proof"><img src="/img/djibel-receipt.svg" width="640" height="656" loading="lazy" alt="Redacted Sama Biz receipt: 2 iPhone XR, 190,000 FCFA paid by Wave"><p>On 21 December 2026 in Mbour, Senegal, Senegambia électrique sold 2 iPhone XR for 190,000 FCFA, paid in full by Wave, and created the receipt with Sama Biz. Shared with permission, customer and numbers hidden. The Wave payment went directly to the merchant.</p></div>
 <h2>Messages &amp; calls</h2><p>Customers can message the shop without showing their number, using one-tap ready messages. The merchant chooses which channels customers see: in-app messages, WhatsApp, phone call (off by default) or email. Conversations are never public and are not end-to-end encrypted.</p>
 <h2>Sama Biz Delivery — early testing</h2><p>A merchant can request delivery in the app; Sama Biz manually assigns an approved deliverer in The Gambia. No automatic matching, live GPS or guaranteed times yet. Availability depends on verified deliverers in your area.</p>
-<h2>A real sale, a real receipt</h2><div class="proof"><img src="/img/djibel-receipt.svg" width="640" height="656" loading="lazy" alt="Redacted Sama Biz receipt: 2 iPhone XR, 190,000 FCFA paid by Wave"><p>On 21 December 2026 in Mbour, Senegal, Senegambia électrique sold 2 iPhone XR for 190,000 FCFA, paid in full by Wave, and created the receipt with Sama Biz. Shared with permission, customer and numbers hidden. The Wave payment went directly to the merchant.</p></div>
 </main>
 <footer><div class="wrap"><nav class="footlinks" aria-label="Footer"><a href="/">Open the app</a><a href="/gambia/">Sama Biz Gambia</a><a href="/senegal/">Sama Biz Sénégal</a><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/pricing/">Pricing</a><a href="/faq/">FAQ</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms</a></nav><p>Sama Biz — Your business, organised.</p></div></footer>
+
+<script>
+function sbPlayVideo(btn,lang,loading,err){
+ if(btn.disabled)return; btn.disabled=true; var l=btn.querySelector('.playBtn'); if(l)l.textContent=loading;
+ fetch('/video/howto-'+lang+'.txt').then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(b){
+  var bin=atob(b.trim()),u=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  var url=URL.createObjectURL(new Blob([u],{type:'video/mp4'}));
+  btn.outerHTML='<video controls autoplay playsinline style="width:100%;max-width:360px;height:auto;border-radius:20px;border:3px solid #0B2447;background:#000" poster="/img/howto-'+lang+'-poster.svg" src="'+url+'"></video>';
+ }).catch(function(){btn.disabled=false; if(l)l.textContent=err;});
+}
+</script>
 </body>
 </html>
