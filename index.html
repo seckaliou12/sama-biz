@@ -1050,6 +1050,18 @@ details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-he
 .qreceipt input{width:22px;height:22px;flex:none}
 .setupOnly{max-width:640px;margin:0 auto}
 @media print{.quicknav{display:none!important}}
+
+/* v75 landing proof */
+.shotStrip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;-webkit-overflow-scrolling:touch}
+.shot{flex:0 0 220px;scroll-snap-align:start;margin:0}
+.shot img{width:100%;height:auto;border-radius:18px;border:3px solid var(--navy,#0B2447);display:block;background:#fff}
+.shot figcaption{font-size:14px;font-weight:700;margin-top:8px}
+.shot .demoBadge{display:inline-block;background:#FFB020;color:#0B2447;font-size:11px;font-weight:900;border-radius:999px;padding:2px 8px;margin-bottom:6px}
+@media(min-width:860px){.shotStrip{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}.shot{flex:none}}
+.proofGrid{display:grid;gap:16px}@media(min-width:760px){.proofGrid{grid-template-columns:320px 1fr;align-items:center}}
+.proofGrid img{width:100%;height:auto;border-radius:16px;border:1px solid var(--line,#DCE6F2)}
+.v75table{width:100%;border-collapse:collapse;font-size:14.5px}.v75table th,.v75table td{border:1px solid var(--line,#DCE6F2);padding:8px;text-align:left;vertical-align:top}
+@media(prefers-reduced-motion:reduce){.shotStrip{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -3487,8 +3499,8 @@ var WELCOME_I18N={
   pricingTitle:"Simple pricing",plan:"Plan",price:"Price",
   free:"Free",freeDesc:"Unlimited sales & receipts · up to 30 products · up to 25 credit customers",
   starterDesc:"Unlimited products & credit customers · receipts without the Sama Biz footer",
-  businessDesc:"Everything in Starter · warranties & reports · Encaisser mobile-money QR",
-  premiumDesc:"Everything in Business · featured marketplace shop",
+  businessDesc:"Same features as Starter today · higher price supports development",
+  premiumDesc:"Same features as Starter today · strongest support for the project",
   perMonth:"/month",
   manualNote:"No bank card required. Pay by Wave, Orange Money, Afrimoney or QMoney, send us your payment reference, and we verify and activate your plan. Zero auto-charges, ever.",
   seePricing:"See full pricing →",
@@ -3523,8 +3535,8 @@ var WELCOME_I18N={
   pricingTitle:"Tarifs simples",plan:"Formule",price:"Prix",
   free:"Gratuit",freeDesc:"Ventes & reçus illimités · jusqu'à 30 produits · jusqu'à 25 clients en crédit",
   starterDesc:"Produits & clients en crédit illimités · reçus sans le pied Sama Biz",
-  businessDesc:"Tout Starter · garanties & rapports · Encaisser par QR mobile money",
-  premiumDesc:"Tout Business · boutique mise en avant sur le marché",
+  businessDesc:"Mêmes fonctions que Starter aujourd'hui · le prix plus élevé soutient le développement",
+  premiumDesc:"Mêmes fonctions que Starter aujourd'hui · soutien le plus fort au projet",
   perMonth:"/mois",
   manualNote:"Aucune carte bancaire requise. Payez par Wave, Orange Money, Afrimoney ou QMoney, envoyez-nous votre référence de paiement, nous vérifions et activons votre formule. Zéro prélèvement automatique, jamais.",
   seePricing:"Voir tous les tarifs →",
@@ -3559,8 +3571,8 @@ var WELCOME_I18N={
   pricingTitle:"Tarifs yu yomb",plan:"Formule",price:"Prix",
   free:"Gratuit",freeDesc:"Jaay ak reçus amul limite · ba 30 produits · ba 25 clients yu am bor",
   starterDesc:"Produits ak clients yu am bor amul limite · reçus amul pied Sama Biz",
-  businessDesc:"Lépp ci Starter · garanties ak rapports · Encaisser ci QR mobile money",
-  premiumDesc:"Lépp ci Business · boutique bu ñu gëna won ci marché bi",
+  businessDesc:"Fonctions yu mel ni Starter tey · prix bu ëpp dina dimbali développement bi",
+  premiumDesc:"Fonctions yu mel ni Starter tey · dimbali bu gëna mag ngir projet bi",
   perMonth:"/weer",
   manualNote:"Amul carte bancaire bu ñu soxla. Fey ci Wave, Orange Money, Afrimoney walla QMoney, yónnee référence bi, dinañu xool te activer sa formule. Amul prélèvement automatique mukk.",
   seePricing:"Xool tarifs yépp →",
@@ -3573,7 +3585,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v74";
+var SB_VERSION="v75";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -3589,10 +3601,53 @@ function appFooterHtml(){
     '<a href="https://getsamabiz.com/senegal/" target="_blank" rel="noopener">🇸🇳 Sama Biz Sénégal</a>'+
     "</nav><div>"+esc(welT("footerNote"))+"</div></footer>";
 }
+
+/* v75 landing proof: real demo screens, messaging/delivery honesty,
+   Djibel redacted-receipt proof (permission 21 Dec 2026). */
+var V75_I18N={
+ en:{shotsTitle:"See the real app",shotsSub:"Real Sama Biz screens with example data — nothing here is a real customer.",
+  badge:"EXAMPLE DATA",caps:["Your shop dashboard","Your products & stock","Quick sale: Cash, Wave or Leb","Customer credit — who owes you","Receipt ready for WhatsApp"],
+  alts:["Sama Biz dashboard screen with example data","Sama Biz products and stock screen with example data","Sama Biz quick sale screen with Cash, Wave and Leb buttons, example data","Sama Biz customer credit screen showing who owes money, example data","Sama Biz receipt screen ready to send on WhatsApp, example data"],
+  msgTitle:"Message the shop without showing your number",msgBody:"Customers can message the shop in Sama Biz without showing their phone number or email. One-tap ready messages — “Is this still available?”, “I want to order this” — help people who find typing hard. The merchant chooses which channels customers see: in-app messages, WhatsApp, phone call (off by default) or email. Conversations are never public. They are not end-to-end encrypted.",
+  delTitle:"Sama Biz Delivery — early testing",delBody:"Available today: a merchant can request delivery in the app, deliverers register and wait for verification, and Sama Biz assigns an approved deliverer manually in the same country (Senegal or The Gambia, no cross-border delivery). You follow the status with a tracking link, and the deliverer is paid directly. Not available yet: automatic matching, live GPS, delivery prices in the app or guaranteed times. Availability depends on verified deliverers in your area.",
+  proofTitle:"A real sale, a real receipt",proofBody:"On 21 December 2026 in Mbour, Senegambia électrique sold 2 iPhone XR for 190,000 FCFA, paid in full by Wave — and created the receipt with Sama Biz. The merchant allowed us to share this receipt with the customer and numbers hidden. Sama Biz made the receipt and record; the Wave payment went directly to the merchant.",
+  proofAlt:"Redacted Sama Biz receipt: 2 iPhone XR, 190,000 FCFA, paid in full by Wave, customer and numbers hidden"},
+ fr:{shotsTitle:"Voyez la vraie application",shotsSub:"De vrais écrans Sama Biz avec des données d'exemple — aucun vrai client ici.",
+  badge:"DONNÉES D'EXEMPLE",caps:["Le tableau de bord de votre boutique","Vos produits & stock","Vente rapide : Espèces, Wave ou Leb","Crédits clients — qui vous doit combien","Reçu prêt pour WhatsApp"],
+  alts:["Écran tableau de bord Sama Biz, données d'exemple","Écran produits et stock Sama Biz, données d'exemple","Écran vente rapide Sama Biz avec boutons Espèces, Wave et Leb, données d'exemple","Écran crédits clients Sama Biz montrant qui doit de l'argent, données d'exemple","Écran reçu Sama Biz prêt à envoyer sur WhatsApp, données d'exemple"],
+  msgTitle:"Écrivez à la boutique, sans montrer votre numéro",msgBody:"Dans Sama Biz, le client peut envoyer un message à la boutique sans afficher son téléphone ni son email. Des boutons prêts à toucher — « Ce produit est-il encore disponible ? », « Je veux commander ceci » — permettent d'écrire sans taper. C'est le commerçant qui choisit les canaux visibles : messages dans l'app, WhatsApp, appel téléphonique (désactivé par défaut) ou email. Les conversations ne sont jamais publiques. Elles ne sont pas chiffrées de bout en bout.",
+  delTitle:"Sama Biz Delivery — premiers tests",delBody:"Disponible aujourd'hui : le commerçant peut demander une livraison dans l'app, les livreurs s'inscrivent et attendent la vérification, et Sama Biz attribue manuellement un livreur approuvé dans le même pays (Sénégal ou Gambie, pas de livraison transfrontalière). Vous suivez le statut avec un lien, et le livreur est payé directement. Pas encore disponible : attribution automatique, GPS en direct, prix de livraison dans l'app ou délais garantis. La disponibilité dépend des livreurs vérifiés dans votre zone.",
+  proofTitle:"Une vraie vente, un vrai reçu",proofBody:"Le 21 décembre 2026 à Mbour, Senegambia électrique a vendu 2 iPhone XR pour 190 000 FCFA, payés intégralement par Wave — et a créé le reçu avec Sama Biz. Le commerçant nous a autorisés à partager ce reçu, client et numéros masqués. Sama Biz a fait le reçu et l'enregistrement ; le paiement Wave est allé directement au commerçant.",
+  proofAlt:"Reçu Sama Biz masqué : 2 iPhone XR, 190 000 FCFA, payés intégralement par Wave, client et numéros cachés"},
+ wo:{shotsTitle:"Gis application bu dëgg bi",shotsSub:"Écrans Sama Biz yu dëgg ak données misaal — amul client bu dëgg fii.",
+  badge:"MISAAL",caps:["Tableau de bord sa boutique","Sa produits ak stock","Jaay bu gaaw : Espèces, Wave walla Leb","Bor clients yi — ku la yorél bor","Reçu bu pare ngir WhatsApp"],
+  alts:["Écran tableau de bord Sama Biz, misaal","Écran produits ak stock Sama Biz, misaal","Écran jaay bu gaaw Sama Biz ak boutons Espèces, Wave ak Leb, misaal","Écran bor clients Sama Biz, misaal","Écran reçu Sama Biz bu pare ngir WhatsApp, misaal"],
+  msgTitle:"Bindal boutique bi, te wonul sa numéro",msgBody:"Ci Sama Biz, client bi mën na yónnee message boutique bi te wonul sa telefon walla email. Boutons yu ñu bës rekk — « Produit bi am na ba léegi ? », « Dama bëgg commande lii » — dinañu jàppale ñi am jafe-jafe ci bind. Commerçant bi moo tànn canaux yi : messages ci app bi, WhatsApp, woo (téye nañu ko bu jëkk) walla email. Conversations yi duñu public mukk. Chiffrées de bout en bout lañuul.",
+  delTitle:"Sama Biz Delivery — tests yu jëkk",delBody:"Li am tey : commerçant bi mën na laaj livraison ci app bi, livreurs yi bindu te xaar vérification, te Sama Biz dina tànn ci loxo livreur bu ñu approuver ci réew mu nekk (Sénégal walla Gambia, amul livraison diggante réew yi). Danga topp statut bi ak lien, te livreur bi ñu fey ko directement. Li amagul : attribution automatique, GPS, prix livraison ci app bi walla délais yu ñu garanti. Disponibilité bi aju na ci livreurs yu ñu vérifier ci sa zone.",
+  proofTitle:"Jaay bu dëgg, reçu bu dëgg",proofBody:"Le 21 décembre 2026 ci Mbour, Senegambia électrique jaay na 2 iPhone XR ngir 190 000 FCFA, ñu fey ko lépp ci Wave — te sos na reçu bi ak Sama Biz. Commerçant bi may nañu nu partager reçu bii, client ak numéros yi nëbb nañu leen. Sama Biz def na reçu bi ak enregistrement bi ; paiement Wave bi dem na directement ci commerçant bi.",
+  proofAlt:"Reçu Sama Biz bu ñu nëbb : 2 iPhone XR, 190 000 FCFA, ñu fey ko lépp ci Wave"}
+};
+function v75T(k){ var d=V75_I18N[state.lang]||V75_I18N.en; return d[k]!=null?d[k]:V75_I18N.en[k]; }
+function v75ShotsHtml(){
+  var fr=state.lang!=="en";
+  var files=[fr?"dash-fr":"dash-en",fr?"prod-fr":"prod-en","sale-fr","credit-fr","receipt-fr"];
+  var caps=v75T("caps"),alts=v75T("alts");
+  return '<div class="card mt"><h2>'+esc(v75T("shotsTitle"))+'</h2><p class="small">'+esc(v75T("shotsSub"))+'</p><div class="shotStrip" tabindex="0">'+
+   files.map(function(f,i){return '<figure class="shot"><span class="demoBadge">'+esc(v75T("badge"))+'</span><img src="/img/'+f+'.svg" srcset="/img/'+f+'-320.svg 320w, /img/'+f+'.svg 640w" sizes="220px" width="640" height="1065" loading="lazy" decoding="async" alt="'+esc(alts[i])+'"><figcaption>'+esc(caps[i])+'</figcaption></figure>';}).join("")+
+   "</div></div>";
+}
+function v75BlocksHtml(){
+  var h='<div class="card mt"><h2>💬 '+esc(v75T("msgTitle"))+'</h2><p>'+esc(v75T("msgBody"))+"</p></div>";
+  h+='<div class="card mt"><h2>🛵 '+esc(v75T("delTitle"))+'</h2><p>'+esc(v75T("delBody"))+"</p></div>";
+  h+='<div class="card mt"><h2>✅ '+esc(v75T("proofTitle"))+'</h2><div class="proofGrid"><img src="/img/djibel-receipt.svg" srcset="/img/djibel-receipt-320.svg 320w, /img/djibel-receipt.svg 640w" sizes="(min-width:760px) 320px, 90vw" width="640" height="656" loading="lazy" decoding="async" alt="'+esc(v75T("proofAlt"))+'"><p>'+esc(v75T("proofBody"))+"</p></div></div>";
+  return h;
+}
+
 function welcomeSectionsHtml(){
   var _cc=(typeof _ob!=="undefined"&&_ob.country)?_ob.country:"";
   var _amt=_cc==="SN"?["25 000 FCFA","18 500 FCFA","6 500 FCFA"]:_cc==="GM"?["D 2,500","D 1,850","D 650"]:[welT("pmSalesAmt"),welT("pmCollectedAmt"),welT("pmCreditAmt")];
-  var h='<div class="card mt"><h2>'+esc(welT("whoTitle"))+'</h2><div class="whoChips">'+
+  var h=v75ShotsHtml();
+  h+='<div class="card mt"><h2>'+esc(welT("whoTitle"))+'</h2><div class="whoChips">'+
     welT("who").map(function(w){return "<span>"+icon(w[0])+esc(w[1])+"</span>";}).join("")+"</div></div>";
   /* v67: duplicate EXAMPLE dashboard preview removed — the hero
      phone mock already shows it; receipt/shop mocks below stay. */
@@ -3603,6 +3658,7 @@ function welcomeSectionsHtml(){
   h+='<div class="card mt"><h2>'+esc(welT("stepsTitle"))+'</h2><div class="stepList">'+
     welT("steps").map(function(st,i){return '<div class="stepBox"><span class="n">'+(i+1)+"</span><p>"+esc(st)+"</p></div>";}).join("")+
     '</div><p class="small mt8">'+esc(welT("stepsNote"))+"</p></div>";
+  h+=v75BlocksHtml();
   return h;
 }
 function welcomePricingTrustHtml(){
