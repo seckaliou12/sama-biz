@@ -1103,7 +1103,7 @@ details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-he
 <h1>Sama Biz — Stop the credit notebook. Know exactly who owes you what.</h1>
 <p class="lead">Sama Biz is a free phone app for shop owners and sellers in Senegal and The Gambia. Run your business, track every sale and know your profit: products and stock, sales, customer credit (leb), WhatsApp receipts and invoices, expenses, reports and an online shop customers can order from — no computer, no paper notebook.</p>
 <p><strong>Private by default:</strong> your sales, leb (customer credit), customers, receipts and profit are never public. Only a shop you choose to publish — its products and the contact channels you choose — is public. Sama Biz never holds your money and never asks for your PIN; customers pay you directly.</p>
-<p><strong>Free to start</strong> — no bank card required. Paid plans start at 500 FCFA/month in Senegal and D100/month in The Gambia. <a href="/pricing/">See pricing</a> · <a href="/senegal/">Sama Biz Sénégal (français)</a> · <a href="/gambia/">Sama Biz Gambia (English)</a> · <a href="/faq/">FAQ</a></p>
+<p><strong>Free to start</strong> — no bank card required. Paid plans start at 500 FCFA/month in Senegal and D50/month in The Gambia. <a href="/pricing/">See pricing</a> · <a href="/senegal/">Sama Biz Sénégal (français)</a> · <a href="/gambia/">Sama Biz Gambia (English)</a> · <a href="/faq/">FAQ</a></p>
 <div class="exampleBox"><span class="exTag">EXAMPLE</span>
 <h2>See your business clearly — example preview</h2>
 <p>Sales today: 25,000 FCFA · Collected: 18,500 FCFA · Credit (leb) to collect: 6,500 FCFA. Credit — 3 customers owe you money. Receipt sent on WhatsApp. End-of-day closing ready. These are sample numbers only; your own numbers appear once you record your sales.</p></div>
@@ -2098,14 +2098,14 @@ function fmtCur(minor,code){
 }
 function fmt(minor){ return fmtCur(minor,cur()); }
 /* ---- plan pricing by country / currency (minor units, per month) ----
-   The Gambia: Starter D100, Business D200, Premium D350.
+   The Gambia: Starter D50, Business D100, Premium D200.
    Senegal (country SN or currency FCFA/XOF): Starter 500,
    Business 1,000, Premium 2,000 FCFA. */
 var PLAN_PRICES={
   free:{GMD:0,XOF:0},
-  starter:{GMD:10000,XOF:50000},
-  business:{GMD:20000,XOF:100000},
-  premium:{GMD:35000,XOF:200000}
+  starter:{GMD:5000,XOF:50000},
+  business:{GMD:10000,XOF:100000},
+  premium:{GMD:20000,XOF:200000}
 };
 function planCurrency(){
   return (activeCountry().code==="SN" || cur()==="XOF") ? "XOF" : "GMD";
@@ -3600,7 +3600,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v77";
+var SB_VERSION="v78";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -3738,9 +3738,9 @@ function welcomePricingTrustHtml(){
   var h='<div class="card mt" id="wel_pricing"><h2><span class="hic" aria-hidden="true">'+icon("crown")+'</span>'+esc(welT("pricingTitle"))+'</h2>'+
     '<div class="priceCards">'+
     card(welT("free"),amt("D0","0 FCFA"),welT("freeDesc"),false)+
-    card("Starter",amt("D100","500 FCFA")+pm,welT("starterDesc"),false)+
-    card("Business",amt("D200","1 000 FCFA")+pm,welT("businessDesc"),true)+
-    card("Premium",amt("D350","2 000 FCFA")+pm,welT("premiumDesc"),false)+
+    card("Starter",amt("D50","500 FCFA")+pm,welT("starterDesc"),false)+
+    card("Business",amt("D100","1 000 FCFA")+pm,welT("businessDesc"),true)+
+    card("Premium",amt("D200","2 000 FCFA")+pm,welT("premiumDesc"),false)+
     "</div>"+
     '<p class="notice mt8"><span class="nic" aria-hidden="true">'+icon("card")+'</span>'+esc(welT("manualNote"))+'</p>'+
     '<p class="mt8" style="margin-bottom:0"><a href="https://getsamabiz.com/pricing/" target="_blank" rel="noopener"><b>'+
@@ -11222,7 +11222,7 @@ function downloadCataloguePdf(){
 }
 
 /* ---- plans / Formules: subscription centre ----
-   Prices live in PLAN_PRICES (Gambia D100/D200/D350, Senegal
+   Prices live in PLAN_PRICES (Gambia D50/D100/D200, Senegal
    500/1 000/2 000 FCFA per month). Paid plans are NEVER activated
    in the app: the merchant pays by mobile money, sends the
    reference, and the Sama Biz team activates manually after
@@ -13061,7 +13061,7 @@ var FD_I18N={
   confirmSuspend:"Suspend this business?",confirmSuspendMsg:"{name} will be marked suspended and hidden from the public marketplace (status). You can reactivate it anytime. This is logged.",
   confirmReactivate:"Reactivate this business?",confirmReactivateMsg:"{name} will be marked active again. This is logged.",
   plan:"Plan",status:"Status",amount:"Amount",periodEnd:"Period ends",expiringSoon:"⏰ Expiring within 7 days",overdue:"🔴 Overdue",
-  planPrices:"Plan prices (monthly)",planPricesSub:"Defaults: Gambia D0 / D100 / D200 / D350 · Senegal 0 / 500 / 1 000 / 2 000 FCFA. Edit writes to plan_config and is logged.",
+  planPrices:"Plan prices (monthly)",planPricesSub:"Defaults: Gambia D0 / D50 / D100 / D200 · Senegal 0 / 500 / 1 000 / 2 000 FCFA. Edit writes to plan_config and is logged.",
   editPrice:"Edit",save:"Save",cancel:"Cancel",delete:"Delete",edit:"Edit",add:"Add",
   recordPayment:"Record a subscription payment",paymentHistory:"Payment history",
   business:"Business",currency:"Currency",method:"Method",reference:"Reference",date:"Date",notes:"Notes",
@@ -13126,7 +13126,7 @@ var FD_I18N={
   confirmSuspend:"Suspendre ce commerce ?",confirmSuspendMsg:"{name} sera marqué suspendu et masqué du marché public (statut). Vous pourrez le réactiver à tout moment. C'est journalisé.",
   confirmReactivate:"Réactiver ce commerce ?",confirmReactivateMsg:"{name} sera marqué actif à nouveau. C'est journalisé.",
   plan:"Formule",status:"Statut",amount:"Montant",periodEnd:"Fin de période",expiringSoon:"⏰ Expire sous 7 jours",overdue:"🔴 En retard",
-  planPrices:"Prix des formules (mensuel)",planPricesSub:"Défauts : Gambie D0 / D100 / D200 / D350 · Sénégal 0 / 500 / 1 000 / 2 000 FCFA. La modification écrit dans plan_config et est journalisée.",
+  planPrices:"Prix des formules (mensuel)",planPricesSub:"Défauts : Gambie D0 / D50 / D100 / D200 · Sénégal 0 / 500 / 1 000 / 2 000 FCFA. La modification écrit dans plan_config et est journalisée.",
   editPrice:"Modifier",save:"Enregistrer",cancel:"Annuler",delete:"Supprimer",edit:"Modifier",add:"Ajouter",
   recordPayment:"Enregistrer un paiement d'abonnement",paymentHistory:"Historique des paiements",
   business:"Commerce",currency:"Devise",method:"Méthode",reference:"Référence",date:"Date",notes:"Notes",
@@ -14154,7 +14154,7 @@ function fdMarkCommissionPaid(id){
 
 /* ---- forecast & targets (estimates, saved on this device) ---- */
 function fdDefaultForecast(){
-  var prices={priceGmdStarter:100,priceGmdBusiness:200,priceGmdPremium:350,
+  var prices={priceGmdStarter:50,priceGmdBusiness:100,priceGmdPremium:200,
     priceXofStarter:500,priceXofBusiness:1000,priceXofPremium:2000};
   function sc(o){ return Object.assign({},prices,o); }
   return {currency:"GMD",scenarios:{
@@ -14279,7 +14279,7 @@ function fdTargetsHtml(){
   var regTarget=t.registered_businesses||100;
   var payTarget=t.paying_businesses||50;
   var activeTarget=t.monthly_active_businesses||50;
-  var mrrTargetMinor=t.mrr_amount_minor||775000;
+  var mrrTargetMinor=t.mrr_amount_minor||400000; /* 50 paying, 60/30/10 mix at D50/D100/D200 = D4,000 */
   return '<div class="card mt fdcard"><h3>'+fdT("targets")+"</h3>"+
     (_fd.targetsMissing?fdSqlNoticeHtml():"")+
     fdBarHtml(fdT("targetRegistered"),st.total,regTarget,st.total+" / "+regTarget,"")+
