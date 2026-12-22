@@ -1,0 +1,18 @@
+Third-party notice — HEIC photo conversion (Sama Biz v81, 22 December 2026)
+
+When a merchant picks a HEIC/HEIF photo and the browser cannot read it
+itself, Sama Biz loads /js/heic-to.js on the phone and converts the
+photo to JPEG on the device. The photo is not sent anywhere to be
+converted.
+
+/js/heic-to.js is the unmodified file dist/csp/heic-to.js from the npm
+package heic-to 1.6.7 (https://github.com/hoppergee/heic-to). It
+contains heic-to, libheif 1.23.7 (https://github.com/strukturag/libheif)
+and libde265, compiled to JavaScript/WebAssembly with Emscripten.
+
+heic-to, libheif and libde265 are free software under the GNU Lesser
+General Public License, version 3 or (at your option) any later version
+(LGPL-3.0-or-later). The licence text is in heic-to-LICENSE.txt in this
+folder. The library is kept as its own separate file, loaded only when
+a HEIC/HEIF photo is picked; you may replace it with your own build of
+heic-to/libheif/libde265 that exports heicTo({blob,type,quality}).

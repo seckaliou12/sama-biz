@@ -2364,10 +2364,10 @@ function waLink(phone,text){
   else if(p && p.length===9 && "73".indexOf(p.charAt(0))>=0) p = "221" + p; /* Senegalese local number */
   return "https://wa.me/" + p + "?text=" + encodeURIComponent(text);
 }
-function toast(msg){
+function toast(msg,ms){
   if(typeof qToastText==="function") msg=qToastText(msg);
   var el=$("toast"); el.textContent=msg; el.classList.add("show");
-  clearTimeout(toast._t); toast._t=setTimeout(function(){el.classList.remove("show");},2600);
+  clearTimeout(toast._t); toast._t=setTimeout(function(){el.classList.remove("show");},ms||2600);
 }
 /* v67 quick-mode + leak-fix strings (EN/FR/Wolof) */
 var Q_I18N={
@@ -2470,6 +2470,7 @@ var Q_TOAST_FR={"Deleted":"Supprimé","Customer saved ✓":"Client enregistré �
 "Could not read that photo — try another one":"Impossible de lire cette photo — essayez-en une autre",
 "Enhance failed — your original photo is kept":"Amélioration échouée — votre photo originale est gardée",
 "Storage full — export a backup in Settings":"Stockage plein — exportez une sauvegarde dans Réglages",
+"Converting photo…":"Conversion de la photo…",
 "HEIC photo not supported — set camera to JPEG or save a copy of the photo":"Photo HEIC non prise en charge — réglez l'appareil photo sur JPEG ou enregistrez une copie de la photo",
 "That photo is too large for this phone — try a smaller one":"Cette photo est trop grande pour ce téléphone — essayez-en une plus petite",
 "Copy not available — use WhatsApp share":"Copie non disponible — utilisez le partage WhatsApp",
@@ -2481,6 +2482,7 @@ var Q_TOAST_WO={"Deleted":"Far na","Customer saved ✓":"Client bi enregistrer n
 "Backup imported ✓":"Sauvegarde bi importé na ✓","All data deleted":"Données yépp far nañu",
 "Storage full — export a backup in Settings":"Stockage bi fees na — exporter sauvegarde ci Réglages",
 "Could not read that photo — try another one":"Mënul jàng photo bii — jéemal beneen",
+"Converting photo…":"Photo bi dañu koy soppi…",
 "HEIC photo not supported — set camera to JPEG or save a copy of the photo":"Photo HEIC bi mënul ubbi fii — soppi caméra bi JPEG walla aar copie bu bees",
 "That photo is too large for this phone — try a smaller one":"Photo bii mag na lool ngir telefon bii — jéemal bu ndaw"};
 function qToastText(msg){
@@ -3614,7 +3616,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v80";
+var SB_VERSION="v81";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -4244,9 +4246,9 @@ var _photo="", _photoOriginal="", _photoEnhanced="", _photoChoice="original",
 function photoPickButtons(small){
   var cls=small?"btn sm":"btn";
   return '<label class="'+cls+'" style="cursor:pointer">📷 <span id="photoCamLabel">'+qT("takePhoto")+'</span>'+
-    '<input type="file" id="photoCamFile" accept="image/*" capture="environment" style="display:none" onchange="pickPhoto(this)"></label>'+
+    '<input type="file" id="photoCamFile" accept="image/*,.heic,.heif,image/heic,image/heif" capture="environment" style="display:none" onchange="pickPhoto(this)"></label>'+
     '<label class="'+cls+'" style="cursor:pointer">🖼 <span id="photoChooseLabel">'+qT("galleryPhoto")+'</span>'+
-    '<input type="file" id="photoFile" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>';
+    '<input type="file" id="photoFile" accept="image/*,.heic,.heif,image/heic,image/heif" style="display:none" onchange="pickPhoto(this)"></label>';
 }
 function photoField(current,label,mode){
   _photoToken++;
@@ -4708,6 +4710,57 @@ function sbIsHeicFile(f){
   var t=String(f.type||"").toLowerCase(), n=String(f.name||"").toLowerCase();
   return t==="image/heic"||t==="image/heif"||/\.(heic|heif)$/.test(n);
 }
+/* v81: accept HEIC/HEIF photos (Samsung/iPhone "high efficiency").
+   Conversion happens ON THE PHONE: the decoder (/js/heic-to.js,
+   heic-to 1.6.7 + libheif, LGPL, see /licenses/) is lazy-loaded only
+   when a HEIC file is actually picked, so normal photos and first
+   load pay nothing. The photo is never uploaded to convert it.
+   Safari decodes HEIC natively, so try that first and skip the
+   download entirely there. */
+var _sbHeicMod=null;
+function sbSniffHeic(f,done){
+  if(sbIsHeicFile(f)){ done(true); return; }
+  /* type/extension can lie or be empty: check the ftyp brand */
+  try{
+    f.slice(0,16).arrayBuffer().then(function(buf){
+      var b=new Uint8Array(buf), brand="";
+      if(b.length>=12&&String.fromCharCode(b[4],b[5],b[6],b[7])==="ftyp"){
+        brand=String.fromCharCode(b[8],b[9],b[10],b[11]).toLowerCase();
+      }
+      done(["heic","heix","hevc","hevx","heim","heis","hevm","hevs","mif1","mif2","msf1","heif"].indexOf(brand)>=0);
+    }).catch(function(){ done(false); });
+  }catch(e){ done(false); }
+}
+function sbConvertHeic(f,convertingMsg,done){
+  /* done(file) on success (original if native, JPEG if converted),
+     done(null) on failure/timeout so callers show honest guidance */
+  var iv=setInterval(function(){ toast(convertingMsg,2400); },2400);
+  toast(convertingMsg,2400);
+  function finish(file){ clearInterval(iv); done(file); }
+  function convert(){
+    if(!_sbHeicMod) _sbHeicMod=import("/js/heic-to.js");
+    var timeout=new Promise(function(_,rej){ setTimeout(function(){ rej(new Error("heic-timeout")); },90000); });
+    Promise.race([_sbHeicMod.then(function(mod){
+      return mod.heicTo({blob:f,type:"image/jpeg",quality:0.92});
+    }),timeout]).then(function(blob){
+      if(!blob||!blob.size) throw new Error("heic-empty");
+      var name=String(f.name||"photo").replace(/\.(heic|heif)$/i,"")+".jpg";
+      finish(new File([blob],name,{type:"image/jpeg"}));
+    }).catch(function(){ _sbHeicMod=null; finish(null); });
+  }
+  if(window.createImageBitmap){
+    createImageBitmap(f).then(function(bmp){
+      if(bmp&&bmp.close) bmp.close();
+      finish(f); /* browser reads HEIC itself: no download needed */
+    }).catch(convert);
+  } else convert();
+}
+function sbEnsureDecodable(f,convertingMsg,done){
+  sbSniffHeic(f,function(isHeic){
+    if(!isHeic){ done(f); return; }
+    sbConvertHeic(f,convertingMsg,done);
+  });
+}
 function sbCanvasBudget(cv,maxChars,qualities,minLongEdge){
   var best="";
   for(var i=0;i<qualities.length;i++){
@@ -4736,7 +4789,12 @@ function pickPhoto(input){
   var f=input.files&&input.files[0];
   input.value="";
   if(!f)return;
-  if(sbIsHeicFile(f)){ toast("HEIC photo not supported — set camera to JPEG or save a copy of the photo"); return; }
+  sbEnsureDecodable(f,"Converting photo…",function(file){
+    if(!file){ toast("HEIC photo not supported — set camera to JPEG or save a copy of the photo"); return; }
+    pickPhotoFile(file);
+  });
+}
+function pickPhotoFile(f){
   var token=++_photoToken;
   function fail(){ if(token===_photoToken) toast("Could not read that photo — try another one"); }
   function handle(img,w,h){
@@ -11876,7 +11934,7 @@ var PAY_I18N={
     qrCropHint:"Optional but recommended: drag the <b>sides or corners</b> so only the <b>black-and-white QR</b> is inside the frame, with a little white margin. Exclude the coloured border, « Ma carte » and other text, your name and buttons. ⚠️ This must be the merchant receive QR from {b}, not the personal « Ma carte » — if it is « Ma carte », cancel and use manual payment to your number instead. A white border is added automatically and the QR is saved in high resolution — no blur, no sharpening.",
     qrSkipCrop:"Use full image — no crop",
     qrScanTip:"Scan not working, or {p} rejects the code? It may be the personal « Ma carte » instead of the {b} merchant QR — pay manually to the number below. Merchant: remove that QR; only re-add a merchant QR from {b}, or keep manual payment. Otherwise: brightness to maximum, phone steady about 15–20 cm away.",
-    qrApply:"✓ Save QR (high quality)",qrUploadFail:"Could not read that photo — try another one",qrHeicFail:"HEIC photo not supported — set camera to JPEG or save a copy of the photo",qrStorageFail:"Storage full — export a backup in Settings",
+    qrApply:"✓ Save QR (high quality)",qrUploadFail:"Could not read that photo — try another one",qrConverting:"Converting photo…",qrHeicFail:"HEIC photo not supported — set camera to JPEG or save a copy of the photo",qrStorageFail:"Storage full — export a backup in Settings",
     samaRefLabel:"Sama Biz reference (for your records)",
     samaRefNote:"⚠️ This small code is NOT a {p} QR code. Do not scan it in {p} — pay manually to the number above.",
     typeAmount:"Type this amount in {p}:",payToNumber:"Pay to this {p} number:"},
@@ -11935,7 +11993,7 @@ var PAY_I18N={
     qrCropHint:"Optionnel mais recommandé : faites glisser les <b>côtés ou les coins</b> pour ne garder que le <b>QR noir et blanc</b> dans le cadre, avec une petite marge blanche. Excluez la bordure colorée, « Ma carte » et les autres textes, votre nom et les boutons. ⚠️ Ce doit être le QR marchand pour recevoir de {b}, pas le « Ma carte » personnel — si c'est « Ma carte », annulez et utilisez le paiement manuel sur votre numéro. Une bordure blanche est ajoutée automatiquement et le QR est enregistré en haute résolution — sans flou ni accentuation.",
     qrSkipCrop:"Utiliser l'image entière — sans recadrer",
     qrScanTip:"Le scan ne marche pas, ou {p} refuse le code ? C'est peut-être le « Ma carte » personnel au lieu du QR marchand {b} — payez manuellement sur le numéro ci-dessous. Commerçant : retirez ce QR ; rajoutez seulement un QR marchand de {b}, ou gardez le paiement manuel. Sinon : luminosité au maximum, téléphone stable à environ 15–20 cm.",
-    qrApply:"✓ Enregistrer le QR (haute qualité)",qrUploadFail:"Impossible de lire cette photo — essayez-en une autre",qrHeicFail:"Photo HEIC non prise en charge — réglez l'appareil photo sur JPEG ou enregistrez une copie de la photo",qrStorageFail:"Stockage plein — exportez une sauvegarde dans Réglages",
+    qrApply:"✓ Enregistrer le QR (haute qualité)",qrUploadFail:"Impossible de lire cette photo — essayez-en une autre",qrConverting:"Conversion de la photo…",qrHeicFail:"Photo HEIC non prise en charge — réglez l'appareil photo sur JPEG ou enregistrez une copie de la photo",qrStorageFail:"Stockage plein — exportez une sauvegarde dans Réglages",
     samaRefLabel:"Référence Sama Biz (pour vos dossiers)",
     samaRefNote:"⚠️ Ce petit code n'est PAS un QR code {p}. Ne le scannez pas dans {p} — payez manuellement sur le numéro ci-dessus.",
     typeAmount:"Tapez ce montant dans {p} :",payToNumber:"Payez sur ce numéro {p} :"},
@@ -11994,7 +12052,7 @@ var PAY_I18N={
     qrCropHint:"Optionnel waaye ñu ngi la ko digal : yëngal <b>côtés yi walla coins yi</b> ngir <b>QR bu ñuul ak bu weex bi</b> rekk nekk ci cadre bi, ak marge bu weex bu ndaw. Dindi bordure bu am couleur, « Ma carte » ak textes yi, sa tur ak boutons yi. ⚠️ QR marchand bi ngir jot xaalis bu joge ci {b} la wara doon, du « Ma carte » personnel bi — su « Ma carte » la, annuler te jëfandikoo fey ci sa numéro ci loxo. Bordure bu weex dina yokku boppam te QR bi dina aaru ci haute résolution — amul flou, amul accentuation.",
     qrSkipCrop:"Jëfandikoo image bi yépp — sans recadrer",
     qrScanTip:"Scan bi du dox, walla {p} bañ na code bi ? Mën na doon « Ma carte » personnel bi ci bérab QR marchand {b} bi — fey ci sa loxo ci numéro bi ci suuf. Commerçant : dindi QR boobu ; yokk waat QR marchand bu joge ci {b} rekk, walla wéyal fey ci loxo. Su ñaareelu : luminosité bi ci maximum, telefon bi nekk stable lu tollu 15–20 cm.",
-    qrApply:"✓ Aar QR bi (haute qualité)",qrUploadFail:"Mënul jàng photo bii — jéemal beneen",qrHeicFail:"Photo HEIC bi mënul ubbi fii — soppi caméra bi JPEG walla aar copie bu bees",qrStorageFail:"Stockage bi fees na — exporter sauvegarde ci Réglages",
+    qrApply:"✓ Aar QR bi (haute qualité)",qrUploadFail:"Mënul jàng photo bii — jéemal beneen",qrConverting:"Photo bi dañu koy soppi…",qrHeicFail:"Photo HEIC bi mënul ubbi fii — soppi caméra bi JPEG walla aar copie bu bees",qrStorageFail:"Stockage bi fees na — exporter sauvegarde ci Réglages",
     samaRefLabel:"Référence Sama Biz (ngir sa dossiers)",
     samaRefNote:"⚠️ Code bu ndaw bii QR {p} lañuul. Bul ko scanner ci {p} — fey ci sa loxo ci numéro bi ci kaw.",
     typeAmount:"Bindal xaalis bii ci {p} :",payToNumber:"Feyal ci numéro {p} bii :"}
@@ -12065,7 +12123,7 @@ function payQrSave(p,data,meta,keepOld){
 function payQrUploadBtn(p,ctx,cls){
   var label=payFill(payT(payQrImageFor(p)?"changeQrBtn":"addQrBtn"),{p:p,b:payBizName(p)});
   return '<label class="btn '+(cls||"")+'" style="cursor:pointer">'+esc(label)+
-    '<input type="file" accept="image/*" style="display:none" onchange="pickPayQrPhoto(this,\''+p+'\',\''+ctx+'\')"></label>';
+    '<input type="file" accept="image/*,.heic,.heif,image/heic,image/heif" style="display:none" onchange="pickPayQrPhoto(this,\''+p+'\',\''+ctx+'\')"></label>';
 }
 function payQrStatusHtml(p,ctx){
   var img=payQrImageFor(p), old=payQrIsOld(p), meta=payQrMetaFor(p)||{};
@@ -12111,7 +12169,12 @@ function pickPayQrPhoto(input,p,ctx){
   var f=input.files&&input.files[0];
   input.value="";
   if(!f)return;
-  if(sbIsHeicFile(f)){ toast(payT("qrHeicFail")); return; }
+  sbEnsureDecodable(f,payT("qrConverting"),function(file){
+    if(!file){ toast(payT("qrHeicFail")); return; }
+    pickPayQrFile(file,p,ctx);
+  });
+}
+function pickPayQrFile(f,p,ctx){
   if(ctx==="collect"&&_pay&&_pay.step==="form")payCapture(); /* keep typed amount/items */
   /* Pass the ORIGINAL file bytes to the crop editor untouched: the old
      pipeline re-encoded to JPEG 0.92 and downscaled here, then again
