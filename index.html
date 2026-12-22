@@ -2094,6 +2094,155 @@ function checkPhoneField(id,code){
   return false;
 }
 
+/* ---- v84 diaspora seller pilot (controlled) ----
+   Local Senegal/Gambia merchants remain the priority: diaspora
+   shops are labelled honestly (seller country -> target market),
+   ranked after local shops, and sell in the target currency.
+   Phone/WhatsApp may be any international number (Germany +49,
+   Italy +39, France +33, USA +1, ...). Peer-to-peer only. */
+/*DIASPORA-PURE-START*/
+var DIAL_COUNTRIES=[
+ ["SN","🇸🇳","Senegal","Sénégal","221"],["GM","🇬🇲","The Gambia","Gambie","220"],
+ ["DE","🇩🇪","Germany","Allemagne","49"],["IT","🇮🇹","Italy","Italie","39"],
+ ["FR","🇫🇷","France","France","33"],["US","🇺🇸","USA","États-Unis","1"],
+ ["GB","🇬🇧","United Kingdom","Royaume-Uni","44"],["ES","🇪🇸","Spain","Espagne","34"],
+ ["BE","🇧🇪","Belgium","Belgique","32"],["NL","🇳🇱","Netherlands","Pays-Bas","31"],
+ ["CH","🇨🇭","Switzerland","Suisse","41"],["CA","🇨🇦","Canada","Canada","1"],
+ ["PT","🇵🇹","Portugal","Portugal","351"],["SE","🇸🇪","Sweden","Suède","46"],
+ ["NO","🇳🇴","Norway","Norvège","47"],["DK","🇩🇰","Denmark","Danemark","45"],
+ ["AT","🇦🇹","Austria","Autriche","43"],["IE","🇮🇪","Ireland","Irlande","353"],
+ ["LU","🇱🇺","Luxembourg","Luxembourg","352"],["MA","🇲🇦","Morocco","Maroc","212"],
+ ["MR","🇲🇷","Mauritania","Mauritanie","222"],["ML","🇲🇱","Mali","Mali","223"],
+ ["GN","🇬🇳","Guinea","Guinée","224"],["CI","🇨🇮","Côte d'Ivoire","Côte d'Ivoire","225"],
+ ["BF","🇧🇫","Burkina Faso","Burkina Faso","226"],["NE","🇳🇪","Niger","Niger","227"],
+ ["NG","🇳🇬","Nigeria","Nigéria","234"],["GH","🇬🇭","Ghana","Ghana","233"],
+ ["AE","🇦🇪","UAE","Émirats arabes unis","971"],["SA","🇸🇦","Saudi Arabia","Arabie saoudite","966"],
+ ["TR","🇹🇷","Türkiye","Turquie","90"],["CN","🇨🇳","China","Chine","86"]];
+function dialCountry(code){
+  for(var i=0;i<DIAL_COUNTRIES.length;i++)
+    if(DIAL_COUNTRIES[i][0]===code) return DIAL_COUNTRIES[i];
+  return null;
+}
+function sellerCountryName(code,lang){
+  var c=dialCountry(code); if(!c) return String(code||"");
+  return c[1]+" "+(lang==="fr"?c[3]:c[2]);
+}
+function targetCountryName(code,lang){
+  if(code==="SN") return lang==="fr"?"🇸🇳 Sénégal":"🇸🇳 Senegal";
+  return lang==="fr"?"🇬🇲 Gambie":"🇬🇲 The Gambia";
+}
+/* Split a stored number into {dial, local} for the selector UI. */
+function splitDial(value,fallbackDial){
+  var raw=String(value||"").trim();
+  var digits=raw.replace(/[^0-9]/g,"");
+  if(digits.indexOf("00")===0) digits=digits.slice(2);
+  var best=null;
+  DIAL_COUNTRIES.forEach(function(c){
+    if(digits.indexOf(c[4])===0&&(!best||c[4].length>best.length)) best=c[4];
+  });
+  if(best&&digits.length>best.length+5)
+    return {dial:best,local:digits.slice(best.length)};
+  return {dial:String(fallbackDial||"221"),local:raw.replace(/^\+/,"")};
+}
+/* Combine selector dial code + typed number into +<dial><local>.
+   A full international number typed with + or 00 wins as-is;
+   a leading trunk 0 (e.g. German 0171…) is dropped. */
+function combineDial(dial,input){
+  var raw=String(input||"").trim(); if(!raw) return "";
+  var cleaned=raw.replace(/[\s\-().]/g,"");
+  if(cleaned.indexOf("00")===0) cleaned="+"+cleaned.slice(2);
+  var digits=cleaned.replace(/[^0-9]/g,"");
+  if(cleaned.charAt(0)==="+") return "+"+digits;
+  var d=String(dial||"").replace(/[^0-9]/g,"");
+  if(d&&digits.indexOf(d)===0&&digits.length>=d.length+6) return "+"+digits;
+  if(digits.charAt(0)==="0") digits=digits.replace(/^0+/,"");
+  return d?("+"+d+digits):("+"+digits);
+}
+function intlPhoneOk(value){
+  var raw=String(value||"").trim(); if(!raw) return true;
+  var digits=raw.replace(/[^0-9]/g,"");
+  if(digits.indexOf("00")===0) digits=digits.slice(2);
+  if(digits.indexOf("221")===0) return digits.length===12;
+  if(digits.indexOf("220")===0) return digits.length===10;
+  return digits.length>=8&&digits.length<=15;
+}
+function isDiasporaShop(shop){
+  return !!(shop&&(shop.sellerType==="diaspora"||shop.seller_type==="diaspora"));
+}
+function diasporaBadgeText(shop,lang){
+  if(!isDiasporaShop(shop)) return "";
+  var from=shop.sellerCountry||shop.seller_country||"";
+  var to=shop.targetCountry||shop.target_country||shop.country||"SN";
+  return "🌍 Diaspora · "+sellerCountryName(from,lang)+" → "+
+    targetCountryName(to,lang);
+}
+/* Local shops before diaspora shops (stable within each group). */
+function sellerRank(shop){ return isDiasporaShop(shop)?1:0; }
+function localFirstSort(a,b){ return sellerRank(a)-sellerRank(b); }
+/*DIASPORA-PURE-END*/
+var DIASPORA_I18N={
+ en:{sellerType:"Seller type",local:"🏪 Local merchant (in Senegal / The Gambia)",
+   diaspora:"🌍 Diaspora seller (abroad, selling to Senegal / The Gambia)",
+   sellerCountry:"Country you live in",targetNote:"Country above = where your customers are (target market). Prices stay in FCFA (Senegal) or Dalasi (The Gambia).",
+   shipping:"Delivery / shipping note (shown publicly)",
+   shippingPh:"e.g. Items shipped from Germany, 2–4 weeks. Shipping included / not included. Customs: …",
+   shippingHint:"Be honest: delivery time, whether shipping and customs are included, and where items are collected. You arrange shipping and payment directly with the customer — Sama Biz never holds money.",
+   dialHint:"Choose your number's country code — German, Italian, French, US… numbers work for phone and WhatsApp.",
+   chooseSellerCountry:"Choose the country you live in (not the target market)",
+   badPhone:"Check the phone/WhatsApp number and its country code",
+   filterAll:"All sellers",filterLocal:"🏪 Local",filterDiaspora:"🌍 Diaspora",
+   sqlNote:"🌍 Diaspora badge needs one small database update by the Sama Biz team (sama-biz-diaspora.sql). Your shop published without the badge — after the update, tap Update again."},
+ fr:{sellerType:"Type de vendeur",local:"🏪 Commerçant local (au Sénégal / en Gambie)",
+   diaspora:"🌍 Vendeur diaspora (à l'étranger, vend vers le Sénégal / la Gambie)",
+   sellerCountry:"Pays où vous vivez",targetNote:"Le pays ci-dessus = là où sont vos clients (marché cible). Les prix restent en FCFA (Sénégal) ou en Dalasi (Gambie).",
+   shipping:"Note livraison / expédition (publique)",
+   shippingPh:"ex. Articles expédiés d'Allemagne, 2–4 semaines. Expédition incluse / non incluse. Douane : …",
+   shippingHint:"Soyez honnête : délai de livraison, expédition et douane incluses ou non, lieu de retrait. Vous organisez l'expédition et le paiement directement avec le client — Sama Biz ne garde jamais l'argent.",
+   dialHint:"Choisissez l'indicatif de votre numéro — les numéros allemands, italiens, français, américains… fonctionnent pour le téléphone et WhatsApp.",
+   chooseSellerCountry:"Choisissez le pays où vous vivez (pas le marché cible)",
+   badPhone:"Vérifiez le numéro de téléphone/WhatsApp et son indicatif",
+   filterAll:"Tous les vendeurs",filterLocal:"🏪 Locaux",filterDiaspora:"🌍 Diaspora",
+   sqlNote:"🌍 Le badge diaspora demande une petite mise à jour de base de données par l'équipe Sama Biz (sama-biz-diaspora.sql). Votre boutique est publiée sans le badge — après la mise à jour, appuyez à nouveau sur Mettre à jour."},
+ wo:{sellerType:"Type vendeur",local:"🏪 Commerçant local (Sénégal / Gambie)",
+   diaspora:"🌍 Vendeur diaspora (bitim réew, jaay Sénégal / Gambie)",
+   sellerCountry:"Réew mi nga dëkk",targetNote:"Réew mi ci kaw = fu sa clients yi nekk. Prix yi FCFA (Sénégal) walla Dalasi (Gambie) lañu.",
+   shipping:"Note livraison / expédition (public)",
+   shippingPh:"Misaal: articles yi jóge Allemagne, 2–4 semaines…",
+   shippingHint:"Wax dëgg: délai livraison, expédition ak douane inclus walla déet. Yaw ak client bi ngeen organiser — Sama Biz du jàpp xaalis mukk.",
+   dialHint:"Tànnal indicatif sa numéro — Allemagne, Italie, France, USA… lépp baax na ngir telefon ak WhatsApp.",
+   chooseSellerCountry:"Tànnal réew mi nga dëkk",
+   badPhone:"Xoolal numéro bi ak indicatif bi",
+   filterAll:"Vendeurs yépp",filterLocal:"🏪 Locaux",filterDiaspora:"🌍 Diaspora",
+   sqlNote:"🌍 Badge diaspora bi soxla na mise à jour bu ndaw (sama-biz-diaspora.sql). Boutique bi publier na te amul badge — ginnaaw mise à jour bi, bësal Mettre à jour waat."}};
+function diaT(k,lang){
+  var d=DIASPORA_I18N[lang||state.lang]||DIASPORA_I18N.en;
+  return d[k]||DIASPORA_I18N.en[k]||k;
+}
+function dialSelectHtml(id,selectedDial){
+  var seen={};
+  return '<select id="'+id+'" aria-label="Country code" style="max-width:150px">'+
+    DIAL_COUNTRIES.filter(function(c){
+      if(seen[c[4]]) return false; seen[c[4]]=1; return true;
+    }).map(function(c){
+      return '<option value="'+c[4]+'"'+(String(selectedDial)===c[4]?" selected":"")+'>'+
+        c[1]+" +"+c[4]+" "+esc(state.lang==="fr"?c[3]:c[2])+"</option>";
+    }).join("")+"</select>";
+}
+function sellerCountrySelectHtml(id,selected){
+  return '<select id="'+id+'">'+DIAL_COUNTRIES.map(function(c){
+    return '<option value="'+c[0]+'"'+(selected===c[0]?" selected":"")+'>'+
+      c[1]+" "+esc(state.lang==="fr"?c[3]:c[2])+" (+"+c[4]+")</option>";
+  }).join("")+"</select>";
+}
+function diasporaBadgeHtml(shop,lang){
+  var txt=diasporaBadgeText(shop,lang||state.lang);
+  return txt?' <span class="pill" style="background:#EAF2FF;color:var(--navy)">'+esc(txt)+"</span>":"";
+}
+function shippingNoteHtml(note,lang){
+  if(!note) return "";
+  return '<p class="notice mt">🚚 '+esc(String(note).slice(0,300))+"</p>";
+}
+
 /* ---- money: integer minor units (bututs / centimes) ---- */
 function cur(){ return (state.biz && state.biz.currency) || "GMD"; }
 function fmtCur(minor,code){
@@ -3493,7 +3642,9 @@ var _ob={country:"",cat:"electronics",name:"",phone:"",wa:"",addr:"",currency:""
 function resetOb(){ _ob={country:"",cat:"electronics",name:"",phone:"",wa:"",addr:"",currency:""}; }
 function captureObDraft(){
   if(state.biz || !$("ob_name")) return;
-  _ob.name=val("ob_name"); _ob.phone=val("ob_phone"); _ob.wa=val("ob_wa");
+  _ob.name=val("ob_name");
+  _ob.phone=combineDial(val("ob_phone_cc"),val("ob_phone"));
+  _ob.wa=combineDial(val("ob_wa_cc"),val("ob_wa"));
   _ob.addr=val("ob_addr"); _ob.currency=val("ob_cur")||_ob.currency;
 }
 function pickCountry(code){
@@ -3617,7 +3768,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v83";
+var SB_VERSION="v84";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -3828,10 +3979,15 @@ function obDetailsHtml(cfg){
     '<p class="small">'+esc(qT("optionalLater"))+'</p>'+
     '<label class="f"><span>'+t("bizType")+'</span></label><div class="catgrid mb" id="ob_cats">'+
     CATS.map(function(c){return '<button type="button" class="cat'+(c[0]===_ob.cat?" on":"")+'" data-cat="'+c[0]+'" onclick="pickCat(this)"><span class="ic" aria-hidden="true">'+icon(c[1])+"</span>"+t("cat_"+c[0])+"</button>";}).join("")+"</div>"+
-    '<div class="f2"><label class="f"><span>'+t("phone")+' ('+cfg.dial+')</span><input type="tel" id="ob_phone" value="'+esc(_ob.phone)+
-      '" placeholder="'+cfg.phoneExample+'" autocomplete="tel"></label>'+
-    '<label class="f"><span>WhatsApp ('+cfg.dial+')</span><input type="tel" id="ob_wa" value="'+esc(_ob.wa)+
-      '" placeholder="'+cfg.phoneExample+'" autocomplete="tel"></label></div>'+
+    '<p class="small">'+esc(diaT("dialHint"))+'</p>'+
+    '<div class="f2"><label class="f"><span>'+t("phone")+'</span><span class="row" style="gap:6px">'+
+      dialSelectHtml("ob_phone_cc",splitDial(_ob.phone,cfg.dialDigits).dial)+
+      '<input type="tel" id="ob_phone" value="'+esc(splitDial(_ob.phone,cfg.dialDigits).local)+
+      '" placeholder="'+cfg.phoneExample+'" autocomplete="tel" style="flex:1"></span></label>'+
+    '<label class="f"><span>WhatsApp</span><span class="row" style="gap:6px">'+
+      dialSelectHtml("ob_wa_cc",splitDial(_ob.wa,cfg.dialDigits).dial)+
+      '<input type="tel" id="ob_wa" value="'+esc(splitDial(_ob.wa,cfg.dialDigits).local)+
+      '" placeholder="'+cfg.phoneExample+'" autocomplete="tel" style="flex:1"></span></label></div>'+
     '<label class="f"><span>'+t("address")+'</span><input type="text" id="ob_addr" value="'+esc(_ob.addr)+
       '" placeholder="'+esc(exPrefix()+cfg.addrExample)+'"></label>'+
     '<label class="f"><span>'+t("currency")+'</span><select id="ob_cur">'+
@@ -3928,11 +4084,11 @@ function createBiz(){
   var cfg=countryCfg(_ob.country);
   var name=val("ob_name");
   if(!name){ toast(state.lang==="fr"?"Entrez le nom de votre commerce":"Enter your business name"); $("ob_name").focus(); return; }
-  if(!checkPhoneField("ob_phone",_ob.country)) return;
-  if(!checkPhoneField("ob_wa",_ob.country)) return;
-  var phone=normalizePhone(val("ob_phone"),_ob.country);
+  var phone=combineDial(val("ob_phone_cc"),val("ob_phone"));
+  var waNum=combineDial(val("ob_wa_cc"),val("ob_wa"));
+  if(!intlPhoneOk(phone)||!intlPhoneOk(waNum)){ toast(diaT("badPhone")); return; }
   state.biz={name:name,category:_ob.cat,country:_ob.country,phone:phone,
-    whatsapp:normalizePhone(val("ob_wa"),_ob.country)||phone,
+    whatsapp:waNum||phone,sellerType:"local",sellerCountry:_ob.country,shippingNote:"",
     address:val("ob_addr"),description:"",currency:val("ob_cur")||cfg.currency,footer:t("thankYou"),
     logo:"",social:"",publicPhone:true,publicAddress:true,createdAt:Date.now()};
   save(); ui.view="home"; render();
@@ -5344,7 +5500,8 @@ function buildProductLink(p,cb){
 function sbPublicBiz(id){
   var base="/rest/v1/businesses?id=eq."+encodeURIComponent(id)+
     "&is_public=eq.true&status=eq.active&select=id,name,category,phone,whatsapp,address,description,logo_url,currency_code,locale";
-  return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call,pay_qr_public,pay_qr_images")
+  return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call,pay_qr_public,pay_qr_images,seller_type,seller_country,target_country,shipping_note")
+    .catch(function(){ return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call,pay_qr_public,pay_qr_images"); })
     .catch(function(){ return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call"); })
     .catch(function(){ return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address"); })
     .catch(function(){ return sbFetch(base); })
@@ -5437,6 +5594,9 @@ function loadServerLanding(id){
       unit:normUnit(p.variants&&p.variants.u),
       biz:String(b.name||"Sama Biz seller").slice(0,100),
       town:sbTownFrom(b.address),wa:sbPublicWa(b),call:sbPublicCall(b),
+      sellerType:b.seller_type==="diaspora"?"diaspora":"local",
+      sellerCountry:b.seller_country||"",targetCountry:b.target_country||(b.currency_code==="XOF"?"SN":"GM"),
+      shippingNote:String(b.shipping_note||"").slice(0,300),
       photo:sbSafeImg(p.image_url),logo:sbSafeImg(b.logo_url),bid:b.id,payQrs:sbPublicPayQrs(b)}};
     render(); window.scrollTo(0,0);
   }).catch(function(){
@@ -5460,7 +5620,10 @@ function loadServerShop(id){
       desc:String(b.description||"").slice(0,220),
       wa:sbPublicWa(b),cur:b.currency_code==="XOF"?"XOF":"GMD",
       lang:["en","fr","wo"].indexOf(b.locale)>=0?b.locale:state.lang,
-      country:b.currency_code==="XOF"?"SN":"GM",
+      country:b.target_country==="SN"||b.target_country==="GM"?b.target_country:(b.currency_code==="XOF"?"SN":"GM"),
+      sellerType:b.seller_type==="diaspora"?"diaspora":"local",
+      sellerCountry:b.seller_country||"",targetCountry:b.target_country||(b.currency_code==="XOF"?"SN":"GM"),
+      shippingNote:String(b.shipping_note||"").slice(0,300),
       logo:sbSafeImg(b.logo_url),bid:b.id,
       ci:b.contact_inapp===false?0:1,cw:b.contact_whatsapp===false?0:1,cc:b.contact_call===true?1:0,call:sbPublicCall(b),
       ce:(b.contact_email&&b.contact_email_address)?String(b.contact_email_address).slice(0,120):"",payQrs:sbPublicPayQrs(b),
@@ -5714,6 +5877,9 @@ function shopMetaBase(items){
     addr:(b.publicAddress&&b.address)?String(b.address).slice(0,120):"",
     cat:catLabel(b.category),desc:String(b.description||"").slice(0,160),
     wa:shopWaIntl(),cur:cur(),lang:state.lang,country:bizCountryCode(),
+    st:b.sellerType==="diaspora"?"diaspora":"local",
+    sc:b.sellerType==="diaspora"?(b.sellerCountry||""):bizCountryCode(),
+    tc:bizCountryCode(),ship:String(b.shippingNote||"").slice(0,300),
     bid:(state.cloud&&state.cloud.published&&state.cloud.businessId)?state.cloud.businessId:"",
     ci:b.contactInApp!==false?1:0,cw:b.contactWhatsApp!==false?1:0,cc:b.contactCall?1:0,call:b.contactCall?shopCallIntl():"",
     ce:(b.contactEmail&&b.contactEmailAddress)?String(b.contactEmailAddress).slice(0,120):"",
@@ -5836,6 +6002,9 @@ function normalizeShop(m){
     wa:wa,cur:m.cur==="XOF"?"XOF":"GMD",
     lang:["en","fr","wo"].indexOf(m.lang)>=0?m.lang:"en",
     country:m.country==="SN"?"SN":"GM",logo:photoOf(m.logo,12000),
+    sellerType:m.st==="diaspora"?"diaspora":"local",
+    sellerCountry:str(m.sc,3),targetCountry:m.tc==="SN"?"SN":(m.country==="SN"?"SN":"GM"),
+    shippingNote:str(m.ship,300),
     bid:(typeof m.bid==="string"&&/^[0-9a-f-]{36}$/i.test(m.bid))?m.bid:"",
     ci:m.ci===0?0:1,cw:m.cw===0?0:1,
     ce:(typeof m.ce==="string"&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.ce))?m.ce.slice(0,120):"",payQrs:[],items:items}};
@@ -6206,6 +6375,7 @@ function viewShop(){
     (d.logo?'<img class="bizavatar lg" src="'+esc(d.logo)+'" alt="'+esc(d.biz)+' logo">'
            :'<span class="bizavatar lg" aria-hidden="true">'+esc(initials(d.biz))+"</span>")+
     '<div class="grow"><h1 style="font-size:26px;margin:0;overflow-wrap:break-word">'+esc(d.biz)+"</h1>"+
+    diasporaBadgeHtml(d,shopLang())+shippingNoteHtml(d.sellerType==="diaspora"?d.shippingNote:"",shopLang())+
     (d.desc?"<p style='margin:3px 0 0'>"+esc(d.desc)+"</p>":"")+
     "<p style='margin:3px 0 0'>"+
       ([d.cat,(d.addr||d.town)?"📍 "+(d.addr||d.town):""].filter(Boolean).map(esc).join(" · "))+
@@ -6888,6 +7058,10 @@ function sbBizPayload(isPublic,logoThumb){
     address:b.publicAddress?(b.address||null):null,
     description:b.description||null,logo_url:logoThumb||null,
     currency_code:(b.currency==="XOF"?"XOF":"GMD"),locale:state.lang,
+    seller_type:b.sellerType==="diaspora"?"diaspora":"local",
+    seller_country:b.sellerType==="diaspora"?(b.sellerCountry||null):bizCountryCode(),
+    target_country:bizCountryCode(),
+    shipping_note:b.sellerType==="diaspora"?(String(b.shippingNote||"").slice(0,300)||null):null,
     receipt_footer:b.footer||null,
     social_links:b.social?{social:b.social}:{},is_public:!!isPublic};
 }
@@ -6961,7 +7135,7 @@ function sbPublish(opts){
   if(!items.length){ toast(sbT("noProducts")); return; }
   if(!sbSession()){ openAuth("signup"); toast(sbT("signInFirst")); return; }
   sbSetBusy(true);
-  var sess=null,bizId=null,slug=null,map={},variantsDropped=false,conditionDropped=false;
+  var sess=null,bizId=null,slug=null,map={},variantsDropped=false,conditionDropped=false,diasporaDropped=false;
   sbEnsureSession().then(function(s){ sess=s; return sbUpsertProfile(sess); })
   .then(function(){ return sbThumbData(bizLogo(),256,0.8); })
   .then(function(logoThumb){
@@ -6975,6 +7149,13 @@ function sbPublish(opts){
           prefer:"return=representation",body:body})
         .then(function(rows){ return rows&&rows[0]; })
         .catch(function(e){
+          var m=String(e&&e.message||"").toLowerCase();
+          if(payload.seller_type&&(m.indexOf("seller_")>=0||m.indexOf("target_country")>=0||
+             m.indexOf("shipping_note")>=0||m.indexOf("schema cache")>=0||m.indexOf("pgrst204")>=0)){
+            delete payload.seller_type; delete payload.seller_country;
+            delete payload.target_country; delete payload.shipping_note;
+            diasporaDropped=true; return createBiz(attempt);
+          }
           if(e.status===409&&attempt<3) return createBiz(attempt+1);
           throw e;
         });
@@ -6982,6 +7163,16 @@ function sbPublish(opts){
     function patchBiz(id,retried){
       return sbFetch("/rest/v1/businesses?id=eq."+encodeURIComponent(id),
           {method:"PATCH",token:sess.access_token,prefer:"return=representation",body:payload})
+        .catch(function(e){
+          var m=String(e&&e.message||"").toLowerCase();
+          if(payload.seller_type&&(m.indexOf("seller_")>=0||m.indexOf("target_country")>=0||
+             m.indexOf("shipping_note")>=0||m.indexOf("schema cache")>=0||m.indexOf("pgrst204")>=0)){
+            delete payload.seller_type; delete payload.seller_country;
+            delete payload.target_country; delete payload.shipping_note;
+            diasporaDropped=true; return patchBiz(id,retried);
+          }
+          throw e;
+        })
         .then(function(rows){
           if(rows&&rows[0]) return rows[0];
           /* v69: 0 rows = RLS could not update (missing membership),
@@ -7147,7 +7338,8 @@ function sbPublish(opts){
     }else{
       toast(sbT("publishedOk").replace("{n}",count)+
         (variantsDropped?"\n"+sbT("variantsSqlNote"):"")+
-        (conditionDropped?"\n"+sbT("conditionSqlNote"):""));
+        (conditionDropped?"\n"+sbT("conditionSqlNote"):"")+
+        (diasporaDropped?"\n"+diaT("sqlNote"):""));
     }
     sbMaybeSyncPlan(true);
     sbLoadMarket(true);
@@ -7718,6 +7910,7 @@ function sbLoadMarket(force){
   var bizTail="&is_public=eq.true&status=eq.active&order=updated_at.desc&limit=100";
   /* contact switches exist after sama-biz-messaging.sql; fall back
      to the plain query before that so the marketplace never breaks. */
+  var bizQd=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call,pay_qr_public,seller_type,seller_country,target_country,shipping_note"+bizTail;
   var bizQ=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call,pay_qr_public"+bizTail;
   var bizQ15=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call"+bizTail;
   var bizQ2=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address"+bizTail;
@@ -7727,7 +7920,7 @@ function sbLoadMarket(force){
       (mode>=2?",condition,condition_grade,condition_note":"")+
       "&is_public=eq.true&is_archived=eq.false&order=updated_at.desc&limit=500";
   }
-  Promise.all([sbFetch(bizQ).catch(function(){ return sbFetch(bizQ15); }).catch(function(){ return sbFetch(bizQ2); })
+  Promise.all([sbFetch(bizQd).catch(function(){ return sbFetch(bizQ); }).catch(function(){ return sbFetch(bizQ15); }).catch(function(){ return sbFetch(bizQ2); })
     .catch(function(){ return sbFetch(bizBase+bizTail); }),
     sbFetch(prodQ(2)).catch(function(){ return sbFetch(prodQ(1)); })
       .catch(function(){ return sbFetch(prodQ(0)); })
@@ -7738,9 +7931,10 @@ function sbLoadMarket(force){
     products.forEach(function(p){ (byBiz[p.business_id]=byBiz[p.business_id]||[]).push(p); });
     _mkReal.shops=businesses.filter(function(b){return (byBiz[b.id]||[]).length>0;})
       .map(function(b){
-        var wa=String(b.whatsapp||b.phone||"").replace(/[^0-9]/g,"");
-        var country=wa.indexOf("221")===0?"SN":wa.indexOf("220")===0?"GM":
-          (b.currency_code==="XOF"?"SN":"GM");
+        /* v84: country = target market, never the seller's phone
+           prefix (a diaspora seller may use +49/+39/+33/+1). */
+        var country=(b.target_country==="SN"||b.target_country==="GM")
+          ?b.target_country:(b.currency_code==="XOF"?"SN":"GM");
         return {id:"real-"+b.id,real:true,bizId:b.id,name:String(b.name||"Shop").slice(0,80),
           town:sbTownFrom(b.address),address:String(b.address||"").slice(0,120),
           country:country,cur:(b.currency_code==="XOF"?"XOF":"GMD"),
@@ -7749,6 +7943,9 @@ function sbLoadMarket(force){
             whatsapp:b.contact_whatsapp!==false,call:sbPublicCall(b),
             email:(b.contact_email&&b.contact_email_address)?String(b.contact_email_address).slice(0,120):""},
           logo:sbSafeImg(b.logo_url),payQrPublic:b.pay_qr_public===true,payQrs:undefined,
+          sellerType:b.seller_type==="diaspora"?"diaspora":"local",
+          sellerCountry:b.seller_country||"",targetCountry:country,
+          shippingNote:String(b.shipping_note||"").slice(0,300),
           items:(byBiz[b.id]||[]).map(function(p){
             var cat=sbCatOf(p,b);
             return {rid:p.id,n:String(p.name||"").slice(0,120),
@@ -7764,7 +7961,8 @@ function sbLoadMarket(force){
               war:0,photo:sbSafeImg(p.image_url),
               d:{en:String(p.description||"").slice(0,400),fr:String(p.description||"").slice(0,400)}};
           }).filter(function(it){return it.n;})};
-      }).filter(function(s){return s.items.length>0;});
+      }).filter(function(s){return s.items.length>0;})
+      .sort(localFirstSort); /* v84: local merchants first */
     var sig=_mkReal.shops.map(function(sh){return sh.bizId+":"+
       sh.items.map(function(it){return it.rid+it.pr+"/"+it.stock;}).join(",");}).join("|");
     var changed=sig!==_mkReal.sig; _mkReal.sig=sig;
@@ -8803,7 +9001,7 @@ var MK_SHOPS=[
    {n:"Œufs",pr:2500*100,cat:"grocery",em:"🥚",stock:20,unit:"douzaine",war:0,d:{en:"Eggs by the dozen.",fr:"Œufs à la douzaine."}}
  ]}
 ];
-var _mk={screen:"home",q:"",cat:"",cond:"",country:"all",shopId:"",cart:{},form:{name:"",phone:"",addr:""}};
+var _mk={screen:"home",q:"",cat:"",cond:"",country:"all",seller:"",shopId:"",cart:{},form:{name:"",phone:"",addr:""}};
 var _mkDetail={key:"",qty:1,colour:null,size:"",missing:""};
 function scrollSetup(focusName){
   var el=$("ob_setup");
@@ -8979,8 +9177,9 @@ function mkThumbHtml(x){
     '<span class="ini2" aria-hidden="true">'+esc(initials(x.item.n))+"</span></span>";
 }
 function mkShopBadge(s){
-  return s.real?'<span class="pill real">✓ '+mkT("real")+"</span>"
-               :'<span class="pill demo">'+mkT("demo")+"</span>";
+  return (s.real?'<span class="pill real">✓ '+mkT("real")+"</span>"
+               :'<span class="pill demo">'+mkT("demo")+"</span>")+
+    diasporaBadgeHtml(s,state.lang);
 }
 function mkShopAvatar(s){
   return (s.real&&s.logo)
@@ -9000,6 +9199,8 @@ function mkFiltered(){
   var q=mkNorm(_mk.q||"");
   return mkAllItems().filter(function(x){
     if(_mk.country!=="all"&&x.shop.country!==_mk.country) return false;
+    if(_mk.seller==="local"&&isDiasporaShop(x.shop)) return false;
+    if(_mk.seller==="diaspora"&&!isDiasporaShop(x.shop)) return false;
     if(_mk.shopId&&x.shop.id!==_mk.shopId) return false;
     if(_mk.cat&&x.item.cat!==_mk.cat) return false;
     if(_mk.cond&&normCondition(x.item).condition!==_mk.cond) return false;
@@ -9010,9 +9211,11 @@ function mkFiltered(){
     }
     return true;
   }).sort(function(a,b){
-    /* v69: real merchant products first, DEMO examples after —
-       4 real products were buried under 28 demo items. */
-    return (b.shop.real?1:0)-(a.shop.real?1:0);
+    /* v69: real merchant products first, DEMO examples after.
+       v84: within real shops, local merchants before diaspora. */
+    var r=(b.shop.real?1:0)-(a.shop.real?1:0);
+    if(r) return r;
+    return sellerRank(a.shop)-sellerRank(b.shop);
   });
 }
 function mkStepperHtml(key){
@@ -9099,8 +9302,9 @@ function mkAdd(key,delta){
 function mkSetCountry(c){ _mk.country=c; render(); }
 function mkSetCat(c){ _mk.cat=c; render(); }
 function mkSetCond(c){ _mk.cond=c; render(); }
+function mkSetSeller(c){ _mk.seller=c; render(); }
 function mkSetShop(id){ _mk.shopId=(_mk.shopId===id?"":id); render(); }
-function mkClearFilters(){ _mk.q=""; _mk.cat=""; _mk.cond=""; _mk.country="all"; _mk.shopId=""; render(); }
+function mkClearFilters(){ _mk.q=""; _mk.cat=""; _mk.cond=""; _mk.country="all"; _mk.seller=""; _mk.shopId=""; render(); }
 function mkGoCart(){ _mk.screen="cart"; render(); window.scrollTo(0,0); }
 function mkGoHome(){ _mk.screen="home"; render(); window.scrollTo(0,0); }
 function mkDetail(key){
@@ -9142,6 +9346,7 @@ function mkDetailHtml(){
       '<span class="grow"><b style="color:var(--navy)">'+esc(s.name)+"</b> "+mkShopBadge(s)+
       '<br><span class="small">📍 '+esc(s.address||s.town)+" "+countryCfg(s.country).flag+"</span>"+
       (s.desc?'<br><span class="small">'+esc(s.desc)+"</span>":"")+"</span></div>"+
+      shippingNoteHtml(isDiasporaShop(s)?s.shippingNote:"",state.lang)+
       (s.real?msgMarketContactHtml(s,it):"")+(s.real?payShopBtnHtml(s.payQrs,s.name,state.lang):"")+"</div>"+
     (out
       ? (hasVariants(it)?variantsSummaryHtml(it,state.lang):"")+
@@ -9377,6 +9582,10 @@ function viewMarket(){
     '<div class="chips mt8" role="group" aria-label="'+esc(t("country"))+'">'+
       [["all",mkT("allCountries")],["GM","🇬🇲 The Gambia"],["SN","🇸🇳 Sénégal"]].map(function(c){
         return '<button class="chip'+(_mk.country===c[0]?" on":"")+'" onclick="mkSetCountry(\''+c[0]+'\')">'+c[1]+"</button>";
+      }).join("")+"</div>"+
+    '<div class="chips mt8" role="group" aria-label="'+esc(diaT("sellerType"))+'">'+
+      [["",diaT("filterAll")],["local",diaT("filterLocal")],["diaspora",diaT("filterDiaspora")]].map(function(c){
+        return '<button class="chip'+((_mk.seller||"")===c[0]?" on":"")+'" onclick="mkSetSeller(\''+c[0]+'\')">'+c[1]+"</button>";
       }).join("")+"</div>"+
     '<div class="chips mt8">'+
       '<button class="chip'+(!_mk.cat?" on":"")+'" onclick="mkSetCat(\'\')">'+mkT("all")+"</button>"+
@@ -11690,16 +11899,30 @@ function viewSettings(){
     '<label class="f"><span>'+t("country")+" "+cfg.flag+'</span></label>'+
     '<div id="bs_country">'+countryPickerHtml(_bsCountry,"pickSettingsCountry")+"</div>"+
     '<p class="small mt8">'+t("countrySettingsNote")+'</p>'+
+    '<p class="small">'+esc(diaT("targetNote"))+'</p>'+
+    '<div class="f2"><label class="f"><span>'+esc(diaT("sellerType"))+'</span><select id="bs_seller_type">'+
+      '<option value="local"'+(b.sellerType!=="diaspora"?" selected":"")+'>'+esc(diaT("local"))+'</option>'+
+      '<option value="diaspora"'+(b.sellerType==="diaspora"?" selected":"")+'>'+esc(diaT("diaspora"))+'</option></select></label>'+
+    '<label class="f"><span>'+esc(diaT("sellerCountry"))+'</span>'+
+      sellerCountrySelectHtml("bs_seller_country",b.sellerCountry||cfg.code)+'</label></div>'+
+    '<label class="f"><span>'+esc(diaT("shipping"))+'</span><textarea id="bs_shipping" placeholder="'+
+      esc(diaT("shippingPh"))+'">'+esc(b.shippingNote||"")+'</textarea>'+
+      '<span class="hint">'+esc(diaT("shippingHint"))+'</span></label>'+
     '<p class="small">💳 '+t("payMethodsHere")+' <b id="bs_paymethods">'+esc(cfg.topProviders.join(" · "))+"</b></p>"+
     photoField(bizLogo(),t("bizLogoLabel"),"logo")+
     '<label class="f"><span>'+t("bizName")+' *</span><input type="text" id="bs_name" value="'+esc(b.name)+
       '" placeholder="'+esc(exPrefix()+cfg.bizExample)+'"></label>'+
     '<label class="f"><span>'+t("category")+'</span><select id="bs_cat">'+
       CATS.map(function(c){return '<option value="'+c[0]+'"'+(b.category===c[0]?" selected":"")+">"+t("cat_"+c[0])+"</option>";}).join("")+"</select></label>"+
-    '<div class="f2"><label class="f"><span id="bs_phone_lab">'+t("phone")+" ("+cfg.dial+')</span><input type="tel" id="bs_phone" value="'+esc(b.phone||"")+
-      '" placeholder="'+cfg.phoneExample+'"></label>'+
-    '<label class="f"><span id="bs_wa_lab">WhatsApp ('+cfg.dial+')</span><input type="tel" id="bs_wa" value="'+esc(b.whatsapp||"")+
-      '" placeholder="'+cfg.phoneExample+'"></label></div>'+
+    '<p class="small">'+esc(diaT("dialHint"))+'</p>'+
+    '<div class="f2"><label class="f"><span id="bs_phone_lab">'+t("phone")+'</span><span class="row" style="gap:6px">'+
+      dialSelectHtml("bs_phone_cc",splitDial(b.phone,cfg.dialDigits).dial)+
+      '<input type="tel" id="bs_phone" value="'+esc(splitDial(b.phone,cfg.dialDigits).local)+
+      '" placeholder="'+cfg.phoneExample+'" style="flex:1"></span></label>'+
+    '<label class="f"><span id="bs_wa_lab">WhatsApp</span><span class="row" style="gap:6px">'+
+      dialSelectHtml("bs_wa_cc",splitDial(b.whatsapp,cfg.dialDigits).dial)+
+      '<input type="tel" id="bs_wa" value="'+esc(splitDial(b.whatsapp,cfg.dialDigits).local)+
+      '" placeholder="'+cfg.phoneExample+'" style="flex:1"></span></label></div>'+
     '<label class="f"><span>'+t("address")+'</span><input type="text" id="bs_addr" value="'+esc(b.address||"")+
       '" placeholder="'+esc(exPrefix()+cfg.addrExample)+'"></label>'+
     '<label class="f"><span>'+t("description")+'</span><textarea id="bs_desc" placeholder="What do you sell?">'+esc(b.description||"")+"</textarea></label>"+
@@ -11756,8 +11979,8 @@ function pickSettingsCountry(code){
   $("bs_cur").value=cfg.currency;
   $("bs_phone").placeholder=cfg.phoneExample;
   $("bs_wa").placeholder=cfg.phoneExample;
-  $("bs_phone_lab").textContent=t("phone")+" ("+cfg.dial+")";
-  $("bs_wa_lab").textContent="WhatsApp ("+cfg.dial+")";
+  $("bs_phone_lab").textContent=t("phone");
+  $("bs_wa_lab").textContent="WhatsApp";
   $("bs_name").placeholder=exPrefix()+cfg.bizExample;
   $("bs_addr").placeholder=exPrefix()+cfg.addrExample;
   $("bs_paymethods").textContent=cfg.topProviders.join(" · ");
@@ -11767,8 +11990,13 @@ function saveBiz(){
   var name=val("bs_name"); if(!name){toast("Business name is required");return;}
   var code=_bsCountry||bizCountryCode(), cfg=countryCfg(code);
   var countryChanged=code!==bizCountryCode();
-  if(!checkPhoneField("bs_phone",code))return;
-  if(!checkPhoneField("bs_wa",code))return;
+  var sellerType=val("bs_seller_type")==="diaspora"?"diaspora":"local";
+  var sellerCountry=sellerType==="diaspora"?val("bs_seller_country"):code;
+  if(sellerType==="diaspora"&&(!sellerCountry||sellerCountry===code)){
+    toast(diaT("chooseSellerCountry")); return; }
+  var bizPhone=combineDial(val("bs_phone_cc"),val("bs_phone"));
+  var bizWa=combineDial(val("bs_wa_cc"),val("bs_wa"));
+  if(!intlPhoneOk(bizPhone)||!intlPhoneOk(bizWa)){ toast(diaT("badPhone")); return; }
   var payNumbers=Object.assign({},state.biz.payNumbers||{});
   for(var pi=0;pi<cfg.topProviders.length;pi++){
     var pfid="bs_pay_"+pi;
@@ -11778,7 +12006,7 @@ function saveBiz(){
     if(pv) payNumbers[cfg.topProviders[pi]]=pv; else delete payNumbers[cfg.topProviders[pi]];
   }
   if($("bs_ccall")&&$("bs_ccall").checked&&
-     !normalizePhone(val("bs_wa"),code)&&!normalizePhone(val("bs_phone"),code)){
+     !bizWa&&!bizPhone){
     toast(msgT("cCallNoNum")); return; }
   if($("bs_payqrpub")&&$("bs_payqrpub").checked&&
      !cfg.topProviders.some(function(p){return payQrImageFor(p)&&!payQrIsOld(p);})){
@@ -11792,8 +12020,11 @@ function saveBiz(){
   var terms=val("bs_terms");
   var termsIsDefault=[I18N.en.defaultTerms,I18N.fr.defaultTerms,I18N.wo.defaultTerms].indexOf(terms)>=0;
   Object.assign(state.biz,{name:name,category:val("bs_cat"),country:code,
-    phone:normalizePhone(val("bs_phone"),code),whatsapp:normalizePhone(val("bs_wa"),code),
-    address:val("bs_addr"),description:val("bs_desc"),currency:val("bs_cur")||cfg.currency,social:val("bs_social"),
+    sellerType:sellerType,sellerCountry:sellerCountry,
+    shippingNote:sellerType==="diaspora"?val("bs_shipping").slice(0,300):val("bs_shipping").slice(0,300),
+    phone:bizPhone,whatsapp:bizWa,
+    address:val("bs_addr"),description:val("bs_desc"),
+    currency:sellerType==="diaspora"?cfg.currency:(val("bs_cur")||cfg.currency),social:val("bs_social"),
     footer:val("bs_footer"),invoiceTerms:termsIsDefault?undefined:terms,payNumbers:payNumbers,
     logo:_photo,publicPhone:$("bs_pubphone").checked,publicAddress:$("bs_pubaddr").checked,
     contactInApp:$("bs_ci")?$("bs_ci").checked:true,
@@ -13831,8 +14062,12 @@ function fdUsageHtml(){
     messages_received:"Customer messages received (server count)"};
   Object.keys(labels).forEach(function(k){
     h+=line(labels[k]+" · 7d / 30d",st.totals7[k]+" / "+st.totals30[k],
-      "🇸🇳 "+st.byCountry.SN[k]+" · 🇬🇲 "+st.byCountry.GM[k]+" (30d)");
+      "target market 🇸🇳 "+st.byCountry.SN[k]+" · 🇬🇲 "+st.byCountry.GM[k]+" (30d)");
   });
+  var diaShops=fdDedupedBusinesses().filter(function(b){
+    return b.seller_type==="diaspora"; }).length;
+  h+=line("Diaspora pilot shops (published rows)",diaShops,
+    "cap 5 — country split above is the target market (SN/GM), seller country is on the shop badge; diaspora activity counts under its target market");
   h+=line("Active merchant-days 30d with no assistance recorded",
         st.unassistedDays30+" days · "+st.unassistedMerchants30+" merchants",
         "assisted days marked: "+st.assistedDays30+
