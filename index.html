@@ -3617,7 +3617,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v82";
+var SB_VERSION="v83";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -5038,6 +5038,7 @@ function saveProduct(){
     toast("Storage full — export a backup in Settings");
     return;
   }
+  if(!ui.editId)usageBump("products");
   closeModal(); render(); toast(qT("productSaved"));
   if(typeof sbAutoPublishSoon==="function") sbAutoPublishSoon();
 }
@@ -9925,6 +9926,8 @@ function saveOrder(){
   state.orders.unshift(o);
   if(tt.paid>0)recordPaymentEvent({orderId:o.id,amt:Math.min(tt.paid,tt.total),
     method:o.method,provider:o.provider,kind:"sale",at:o.createdAt});
+  var _stockTracked=o.items.some(function(i){ var pp=i.productId?productById(i.productId):null;
+    return !!(pp&&pp.stock!=null); });
   applyStock(o);
   if(o.warrantyMonths>0){
     var exp=new Date(); exp.setMonth(exp.getMonth()+o.warrantyMonths);
@@ -9932,7 +9935,11 @@ function saveOrder(){
       productName:o.items[0].name,serial:o.serial||o.items[0].serial||"",start:Date.now(),expiry:exp.getTime(),
       months:o.warrantyMonths,conditions:"",claims:[],createdAt:Date.now()});
   }
-  save(); ui.orderDraft=null;
+  save();
+  if(o.status==="completed"){ usageBump("sales"); usageBump("receipts");
+    if(tt.balance>0)usageBump("bor");
+    if(_stockTracked&&o.stockApplied)usageBump("stock_auto"); }
+  ui.orderDraft=null;
   /* v67: quick sale ends immediately unless receipt was requested;
      full form keeps opening the receipt as before. */
   if(ui.quickSale&&!ui.quickReceipt){ ui.quickSale=false; closeModal(); render(); }
@@ -13272,7 +13279,7 @@ var _fd={tab:"overview",loading:false,loaded:false,error:"",isAdmin:false,
   expenses:[],expensesMissing:false,expLocal:false,reps:[],repsMissing:false,
   commissions:[],commissionsMissing:false,planConfig:null,planMissing:false,
   targets:null,targetsMissing:false,bizQ:"",expMonth:"",forecast:null,scenario:"realistic",
-  dvProviders:[],dvRequests:[],dvMissing:false,accountCounts:null};
+  dvProviders:[],dvRequests:[],dvMissing:false,accountCounts:null,usage:null,usageMissing:false};
 var FD_I18N={
  en:{founder:"Founder",founderSub:"Company dashboard — businesses, revenue, expenses, forecast",
   title:"👑 Founder Dashboard",sub:"Sama Biz company view · real Supabase data · times in Europe/Rome (Italy)",
@@ -13548,6 +13555,10 @@ function fdLoad(){
          runs that SQL: then profiles.length is shown, labelled. */
       sbFetch("/rest/v1/rpc/founder_account_counts",{method:"POST",token:tk,body:{}})
         .then(function(d){ return {ok:true,data:d||null}; })
+        .catch(function(){ return {ok:false,data:null}; }),
+      /* v83 usage evidence (counts only); missing until SQL run */
+      sbFetch("/rest/v1/rpc/founder_usage_summary",{method:"POST",token:tk,body:{p_days:90}})
+        .then(function(d){ return {ok:true,data:d||null}; })
         .catch(function(){ return {ok:false,data:null}; })
     ]);
   }).then(function(r){
@@ -13570,6 +13581,8 @@ function fdLoad(){
       _fd.prodCounts[pr.business_id]=(_fd.prodCounts[pr.business_id]||0)+1; });
     _fd.dvMissing=r[13].missing||r[14].missing;
     _fd.accountCounts=(r[16]&&r[16].ok&&r[16].data)?r[16].data:null;
+    _fd.usage=(r[17]&&r[17].ok)?r[17].data:null;
+    _fd.usageMissing=!(r[17]&&r[17].ok);
     _fd.loaded=true; _fd.loading=false; _fd.lastLoaded=Date.now();
     render();
   }).catch(function(e){
@@ -13788,8 +13801,66 @@ function fdOverviewHtml(){
     st.last6.map(function(m){ return fdBarHtml(m.label+" ("+m.key+")",m.n,max6,m.n,""); }).join("")+
     "</div>";
   h+=grAnalyticsHtml();
+  h+=fdUsageHtml();
   return h;
 }
+/* v83 Founder usage evidence card — aggregate counts only. */
+function fdUsageHtml(){
+  var h='<div class="card mt fdcard"><h3>📊 Usage evidence (counts only)</h3>';
+  if(_fd.usageMissing||!_fd.usage){
+    return h+'<p class="notice amber">⚠️ Run <b>sama-biz-usage-metrics.sql</b> in Supabase (SQL Editor), then tap Refresh. '+
+      'Merchant counts queue safely on phones until then — nothing is lost or faked.</p></div>';
+  }
+  var rows=usageMergeRows(_fd.usage);
+  var st=usageComputeStats(rows,usageDayKey(Date.now()));
+  function line(lab,v,sub){ return '<div class="kv"><span>'+esc(lab)+
+    (sub?' <span class="small muted">'+esc(sub)+'</span>':'')+
+    '</span><b>'+esc(v)+'</b></div>'; }
+  h+=line("Active merchants today / yesterday",
+        st.activeToday+" / "+st.activeYesterday,"sale, bor, repayment or product recorded");
+  h+=line("Returning next day (D1)",st.returnedD1+
+        (st.d1Rate!=null?" ("+st.d1Rate+"% of yesterday)":""));
+  h+=line("Active last 7 days",st.active7,
+        "returning from previous 7 days: "+st.returnedD7+
+        (st.d7Rate!=null?" ("+st.d7Rate+"%)":""));
+  h+=line("Active last 30 days",st.active30);
+  var labels={sales:"Sales recorded",receipts:"Receipts generated",
+    bor:"Bor recorded",repayments:"Repayments",products:"Products added",
+    stock_auto:"Stock auto-updated after sale",
+    orders_received:"Orders received (server count)",
+    messages_received:"Customer messages received (server count)"};
+  Object.keys(labels).forEach(function(k){
+    h+=line(labels[k]+" · 7d / 30d",st.totals7[k]+" / "+st.totals30[k],
+      "🇸🇳 "+st.byCountry.SN[k]+" · 🇬🇲 "+st.byCountry.GM[k]+" (30d)");
+  });
+  h+=line("Active merchant-days 30d with no assistance recorded",
+        st.unassistedDays30+" days · "+st.unassistedMerchants30+" merchants",
+        "assisted days marked: "+st.assistedDays30+
+        " — unmarked means no help was recorded, not proof none happened");
+  var biz=fdDedupedBusinesses().filter(function(b){return b.owner_id;});
+  var seen={},opts="";
+  biz.forEach(function(b){ if(seen[b.owner_id])return; seen[b.owner_id]=1;
+    opts+='<option value="'+esc(b.owner_id)+'">'+esc(b.name||"Shop")+'</option>'; });
+  h+='<p class="small mt8">Mark a day you personally helped a merchant, so unassisted use stays honest:</p>'+
+    '<div class="f2"><label class="f"><span>Merchant</span><select id="fd_usage_owner">'+opts+'</select></label>'+
+    '<label class="f"><span>Day</span><input type="date" id="fd_usage_day" value="'+usageDayKey(Date.now())+'"></label></div>'+
+    '<label class="f"><span><input type="checkbox" id="fd_usage_assisted" checked> I assisted this merchant that day</span></label>'+
+    '<button class="btn" onclick="fdMarkAssisted()">Save assisted mark</button>'+
+    '<p class="small mt8">Counts only — no customer names, products, amounts or message content are collected here.</p></div>';
+  return h;
+}
+function fdMarkAssisted(){
+  var owner=val("fd_usage_owner"),day=val("fd_usage_day");
+  var assisted=!!($("fd_usage_assisted")&&$("fd_usage_assisted").checked);
+  if(!owner||!day){ toast("Choose merchant and day"); return; }
+  sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/rpc/founder_mark_assisted",{method:"POST",
+      token:s.access_token,
+      body:{p_owner:owner,p_day:day,p_assisted:assisted}});
+  }).then(function(){ toast("Assisted mark saved ✓"); fdLoad(); })
+  .catch(function(e){ toast(e.message||"Error"); });
+}
+
 function fdBizFiltered(){
   var q=(_fd.bizQ||"").toLowerCase();
   return fdDedupedBusinesses().filter(function(b){
@@ -14994,7 +15065,7 @@ function recordDebtRepayment(kind,id){
     d.repayments.push({id:uid(),amt:amt,method:mp.method,provider:mp.provider,at:at});
     recordPaymentEvent({debtId:id,amt:amt,method:mp.method,provider:mp.provider,kind:"debt",at:at});
   }
-  save(); render();
+  save(); usageBump("repayments"); render();
   var left=debtEntryOf(kind,id);
   if(left&&left.remaining<=0){closeModal();toast(stkT("debtSettled"));}
   else{debtDetail(kind,id);toast(stkT("repaySaved"));}
@@ -15081,7 +15152,7 @@ function saveDebt(){
     recordPaymentEvent({debtId:nd.id,amt:paid,method:"cash",provider:"",kind:"debt",at:date});
   }
   state.debts.unshift(nd);
-  save(); closeModal(); ui.view="debts"; render(); toast(stkT("debtSaved"));
+  save(); usageBump("bor"); closeModal(); ui.view="debts"; render(); toast(stkT("debtSaved"));
 }
 
 /* ---------- end-of-day closing ---------- */
@@ -15487,7 +15558,7 @@ function grHomeMocksHtml(){
     mock(grT("mockShop"),grT("mockShopRows"))+"</div></div>";
 }
 function grCountry(){ return bizCountryCode()==="SN"?"SN":"GM"; }
-function grAfterAuth(){ grSyncReferral(true); grActivity(true); }
+function grAfterAuth(){ grSyncReferral(true); grActivity(true); usageFlush(); }
 function grSyncReferral(force){
   var sess=sbSession();
   if(!sess||!state.biz||state.biz.demo) return;
@@ -15569,6 +15640,173 @@ function grActivity(force){
         last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()}});
   }).catch(function(){ /* table not created yet: analytics start after SQL */ });
 }
+/* ---- v83 usage evidence: aggregate counts only ----
+   Per merchant/day/country counters: sales, receipts, bor,
+   repayments, products added, stock auto-updated. Never customer
+   names, products, amounts, phones or message content. Orders and
+   messages received are counted server-side (founder_usage_summary)
+   so two phones cannot double-count. Counts queue on the phone
+   (offline-safe) and upload in deduped batches; before the SQL is
+   run they simply stay queued — nothing fake is shown. */
+/*USAGE-PURE-START*/
+var USAGE_KINDS=["sales","receipts","bor","repayments","products","stock_auto"];
+function usageDayKey(ts){ var d=new Date(ts||Date.now());
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+
+    String(d.getDate()).padStart(2,"0"); }
+function usageQueueAdd(q,owner,day,country,kind,n){
+  if(!q[owner])q[owner]={pending:{},batches:[]};
+  var key=day+"|"+(country||"");
+  if(!q[owner].pending[key])q[owner].pending[key]={};
+  q[owner].pending[key][kind]=(q[owner].pending[key][kind]||0)+(n||1);
+  return q;
+}
+function usageQueueBatch(q,owner,makeId){
+  var slot=q[owner]; if(!slot)return q;
+  Object.keys(slot.pending).forEach(function(key){
+    var counts=slot.pending[key];
+    if(!USAGE_KINDS.some(function(k){return counts[k]>0;}))return;
+    var parts=key.split("|");
+    slot.batches.push({id:makeId(),day:parts[0],country:parts[1]||null,
+      counts:counts});
+  });
+  slot.pending={};
+  return q;
+}
+function usageMergeRows(summary){
+  var map={};
+  function row(owner,day,country){
+    var key=owner+"|"+day;
+    if(!map[key])map[key]={owner_id:owner,day:day,country:country||null,
+      sales:0,receipts:0,bor:0,repayments:0,products:0,stock_auto:0,
+      orders_received:0,messages_received:0,assisted:false};
+    if(country&&!map[key].country)map[key].country=country;
+    return map[key];
+  }
+  ((summary&&summary.usage)||[]).forEach(function(u){
+    var r=row(u.owner_id,u.day,u.country);
+    USAGE_KINDS.forEach(function(k){ r[k]+=(u[k]||0); });
+    if(u.assisted)r.assisted=true;
+  });
+  ((summary&&summary.orders_received)||[]).forEach(function(o){
+    row(o.owner_id,o.day,o.country).orders_received+=(o.n||0); });
+  ((summary&&summary.messages_received)||[]).forEach(function(m){
+    row(m.owner_id,m.day,m.country).messages_received+=(m.n||0); });
+  return Object.keys(map).map(function(k){return map[k];});
+}
+function usageIsActive(r){ /* meaningful merchant-recorded activity */
+  return (r.sales+r.bor+r.repayments+r.products)>0; }
+function usageComputeStats(rows,todayKey){
+  function shift(key,days){ var d=new Date(key+"T12:00:00");
+    d.setDate(d.getDate()+days); return usageDayKey(d.getTime()); }
+  function inWin(day,from,to){ return day>=from&&day<=to; }
+  var yKey=shift(todayKey,-1), wFrom=shift(todayKey,-6),
+      mFrom=shift(todayKey,-29), pwFrom=shift(todayKey,-13),
+      pwTo=shift(todayKey,-7);
+  var totals7={},totals30={},byCountry={SN:{},GM:{}};
+  USAGE_KINDS.concat(["orders_received","messages_received"]).forEach(function(k){
+    totals7[k]=0; totals30[k]=0; byCountry.SN[k]=0; byCountry.GM[k]=0; });
+  var activeToday={},activeYday={},active7={},activePrev7={},active30={};
+  var assistedDays30=0,unassistedDays30=0,unassistedMerchants={};
+  rows.forEach(function(r){
+    var act=usageIsActive(r);
+    if(act&&r.day===todayKey)activeToday[r.owner_id]=1;
+    if(act&&r.day===yKey)activeYday[r.owner_id]=1;
+    if(act&&inWin(r.day,wFrom,todayKey))active7[r.owner_id]=1;
+    if(act&&inWin(r.day,pwFrom,pwTo))activePrev7[r.owner_id]=1;
+    if(act&&inWin(r.day,mFrom,todayKey)){
+      active30[r.owner_id]=1;
+      if(r.assisted)assistedDays30++;
+      else{ unassistedDays30++; unassistedMerchants[r.owner_id]=1; }
+    }
+    Object.keys(totals30).forEach(function(k){
+      if(inWin(r.day,wFrom,todayKey))totals7[k]+=(r[k]||0);
+      if(inWin(r.day,mFrom,todayKey)){
+        totals30[k]+=(r[k]||0);
+        if(byCountry[r.country])byCountry[r.country][k]+=(r[k]||0);
+      }
+    });
+  });
+  function count(o){ return Object.keys(o).length; }
+  var returnedD1=Object.keys(activeToday).filter(function(id){
+    return activeYday[id]; }).length;
+  var returnedD7=Object.keys(active7).filter(function(id){
+    return activePrev7[id]; }).length;
+  return {todayKey:todayKey,activeToday:count(activeToday),
+    activeYesterday:count(activeYday),active7:count(active7),
+    active30:count(active30),returnedD1:returnedD1,
+    d1Rate:count(activeYday)?Math.round(returnedD1/count(activeYday)*100):null,
+    returnedD7:returnedD7,
+    d7Rate:count(activePrev7)?Math.round(returnedD7/count(activePrev7)*100):null,
+    totals7:totals7,totals30:totals30,byCountry:byCountry,
+    assistedDays30:assistedDays30,unassistedDays30:unassistedDays30,
+    unassistedMerchants30:count(unassistedMerchants)};
+}
+/*USAGE-PURE-END*/
+var USAGE_LS="samaBiz.usageQueue.v1";
+var _usage={timer:null,flushing:false,lastTry:0};
+function usageQueueLoad(){
+  try{ var q=JSON.parse(localStorage.getItem(USAGE_LS)||"{}");
+    return (q&&typeof q==="object")?q:{}; }catch(e){ return {}; }
+}
+function usageQueueSave(q){
+  try{ localStorage.setItem(USAGE_LS,JSON.stringify(q)); }catch(e){}
+}
+function usageUuid(){
+  try{ if(window.crypto&&crypto.randomUUID)return crypto.randomUUID(); }catch(e){}
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){
+    var r=Math.random()*16|0,v=c==="x"?r:(r&0x3|0x8); return v.toString(16); });
+}
+function usageBump(kind,n){
+  try{
+    if(USAGE_KINDS.indexOf(kind)<0)return;
+    if(!state.biz||state.biz.demo)return;
+    var sess=sbSession(); if(!sess)return; /* guest use is not attributed */
+    var owner=sess.user.id;
+    if(_activeOwnerId&&_activeOwnerId!==owner)return;
+    var q=usageQueueLoad();
+    usageQueueAdd(q,owner,usageDayKey(Date.now()),grCountry(),kind,n||1);
+    usageQueueSave(q);
+    usageScheduleFlush();
+  }catch(e){ /* metrics must never break a sale */ }
+}
+function usageScheduleFlush(){
+  if(_usage.timer)return;
+  _usage.timer=setTimeout(function(){ _usage.timer=null; usageFlush(); },4000);
+}
+function usageFlush(){
+  if(_usage.flushing)return;
+  var sess=sbSession(); if(!sess)return;
+  if(Date.now()-_usage.lastTry<30000&&_usage.lastTry)return;
+  var owner=sess.user.id;
+  var q=usageQueueLoad();
+  if(!q[owner])return;
+  usageQueueBatch(q,owner,usageUuid);
+  usageQueueSave(q);
+  if(!q[owner].batches.length)return;
+  _usage.flushing=true; _usage.lastTry=Date.now();
+  sbEnsureSession().then(function(s){
+    if(s.user.id!==owner)throw new Error("owner changed");
+    var chain=Promise.resolve();
+    q[owner].batches.slice().forEach(function(b){
+      chain=chain.then(function(){
+        return sbFetch("/rest/v1/rpc/usage_add_counts",{method:"POST",
+          token:s.access_token,
+          body:{p_batch:b.id,p_day:b.day,p_country:b.country,
+            p_counts:b.counts}}).then(function(){
+          var q2=usageQueueLoad();
+          if(q2[owner]){ q2[owner].batches=q2[owner].batches.filter(
+            function(x){return x.id!==b.id;}); usageQueueSave(q2); }
+        });
+      });
+    });
+    return chain;
+  }).then(function(){ _usage.flushing=false; })
+  .catch(function(){ _usage.flushing=false;
+    /* SQL not run yet / offline: batches stay queued, retried later */ });
+}
+try{ window.addEventListener("online",function(){
+  _usage.lastTry=0; usageScheduleFlush(); }); }catch(e){}
+
 function grPayFormHtml(plan){
   var cfg=activeCountry();
   var methods=cfg.code==="SN"?[["wave","Wave"],["orange_money","Orange Money"],["cash","Cash / Espèces"]]
