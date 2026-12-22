@@ -1047,12 +1047,12 @@ nav.bottom{grid-template-columns:1fr 1fr 64px 1fr 1fr 1fr}
 .quicknav.compact button svg{width:18px;height:18px}
 .quicknav.compact button b{font-size:13.5px;display:inline}
 .quicknav.compact button small{font-size:10.5px}
-.qpaygrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:12px}
+.qpaygrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 .qpay{min-height:64px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--navy);font-family:inherit;font-weight:900;font-size:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px}
 .qpay small{font-size:11px;font-weight:700;color:var(--muted)}
 .qpay.cash{background:#E7F6EC;border-color:#2E9E5B;color:#14632F}
 .qpay.wave{background:#E8F1FE;border-color:var(--blue);color:var(--blue)}
-.qpay.leb{background:#FFF4DE;border-color:#D9930D;color:#8A5A00}
+.qpay.leb{background:#FFF4DE;border-color:#D9930D;color:#8A5A00} .qpay.partial{background:#FFF4DE;border-color:#D9930D;color:#8A5A00} .qpartial{border:2px solid #D9930D;background:var(--amberbg,#FFF8E8);border-radius:16px;padding:14px;margin-top:10px} .payseg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:6px 0 10px} .payseg button{border:2px solid var(--line);background:var(--card);color:var(--navy);border-radius:14px;padding:11px 6px;min-height:56px;font-weight:850;font-size:14px;font-family:inherit;cursor:pointer;line-height:1.2} .payseg button.on{border-color:var(--blue);background:var(--light);box-shadow:inset 0 0 0 1.5px var(--blue)} .payseg button.on.bor{border-color:#D9930D;background:#FFF4DE;color:#8A5A00;box-shadow:inset 0 0 0 1.5px #D9930D}
 .qpay:active{transform:scale(.98)}
 .qmodebar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .qmodebar .qhint{font-size:12.5px;color:var(--muted);font-weight:700}
@@ -1270,7 +1270,7 @@ var I18N = {
     thankYou:"Thank you for your business!",cash:"Cash",mobileMoney:"Mobile money",bank:"Bank transfer",
     other:"Other",otherMobile:"Other mobile money",refunded:"Refunded",pending:"Pending",
     confirmed:"Confirmed",processing:"Processing",completed:"Completed",cancelled:"Cancelled",
-    paidInFull:"Paid in full",partlyPaid:"Partly paid",notPaidYet:"Not paid yet",amountPaid:"Amount paid",
+    paidInFull:"Paid in full",partlyPaid:"Partly paid (bor)",notPaidYet:"Not paid yet (bor)",amountPaid:"Amount paid",
     orderStatus:"Order status",paymentStatus:"Payment status",record:"Record",confirmOrder:"Confirm order",
     payReminder:"Payment reminder",addWarranty:"Add warranty",orderDetails:"Order details",
     copyText:"Copy receipt text",waReceipt:"WhatsApp receipt",shareReceipt:"Share receipt",
@@ -1354,7 +1354,7 @@ var I18N = {
     thankYou:"Merci pour votre confiance !",cash:"Espèces",mobileMoney:"Mobile money",bank:"Virement bancaire",
     other:"Autre",otherMobile:"Autre mobile money",refunded:"Remboursé",pending:"En attente",
     confirmed:"Confirmée",processing:"En cours",completed:"Terminée",cancelled:"Annulée",
-    paidInFull:"Payé intégralement",partlyPaid:"Partiellement payé",notPaidYet:"Pas encore payé",amountPaid:"Montant payé",
+    paidInFull:"Payé intégralement",partlyPaid:"Payé partiellement (bor)",notPaidYet:"Pas encore payé (bor)",amountPaid:"Montant payé",
     orderStatus:"Statut de la commande",paymentStatus:"Statut du paiement",record:"Enregistrer",confirmOrder:"Confirmer la commande",
     payReminder:"Rappel de paiement",addWarranty:"Ajouter une garantie",orderDetails:"Détails de la commande",
     copyText:"Copier le texte du reçu",waReceipt:"Reçu WhatsApp",shareReceipt:"Partager le reçu",
@@ -1423,7 +1423,7 @@ var I18N = {
     lowStock:"Stock bu néew",expiring:"Garanties yu jege jeex",welcome:"Dalal ak jàmm ci Sama Biz",
     week:"Ayubés",month:"Weer",year:"At",avgOrder:"Commande bu digg",newCustomers:"Clients yu bees",
     downloadPdf:"Yeb PDF bi",sharePdf:"Séddale PDF bi",viewAll:"Xool yépp",customer:"Client",
-    total:"Total",discount:"Wàññi",balanceDue:"Li des a fey",payment:"Fey",cash:"Espèces",
+    total:"Total",discount:"Wàññi",balanceDue:"Li des a fey",payment:"Fey",cash:"Espèces",paidInFull:"Fey na yépp",partlyPaid:"Fey na xaaj (bor)",notPaidYet:"Feyagul (bor)",amountPaid:"Xaalis bu fey",
     invoice:"Facture",docType:"Type de document",issuedOn:"Émise le",dueOn:"Date d'échéance",billedTo:"Facturé à",
     unitPrice:"Prix unitaire",unitPriceShort:"PU",invoiceTerms:"Conditions de la facture",
     invoiceTermsHint:"Affichées en bas de chaque facture. Laissez vide pour les masquer.",
@@ -2533,10 +2533,10 @@ function toast(msg,ms){
 /* v67 quick-mode + leak-fix strings (EN/FR/Wolof) */
 var Q_I18N={
 en:{moreDetails:"More details (category, colours, warranty…)",lessDetails:"Hide details",detailsSaved:"details saved",
-quickSale:"Quick sale",quickHint:"Tap a product, then Cash, Wave or Leb — done.",fullForm:"Full form →",quickForm:"⚡ Quick sale",
-cash:"Cash",cashSub:"paid now",waveSub:"paid by Wave",leb:"Leb",lebSub:"pay later",
-showReceipt:"Show receipt after saving",lebNeedName:"For leb, write the customer name first",
-customerName:"Customer name (for leb)",newCustName:"New customer name",phoneOpt:"Phone / WhatsApp (optional)",
+quickSale:"Quick sale",quickHint:"Tap a product, then Cash, Wave, Partly paid or Leb — done.",fullForm:"Full form →",quickForm:"⚡ Quick sale",
+cash:"Cash",cashSub:"paid now",waveSub:"paid by Wave",leb:"Leb",lebSub:"pay later (bor)",partial:"Partly paid",partialSub:"part now, bor later",partialAmt:"Amount paid now",partialSaveCash:"Save — cash part",partialSaveWave:"Save — Wave part",partialNeedAmt:"Type the amount paid now (more than 0, less than the total)",borRemaining:"Remaining bor",borNeedCust:"For bor, choose or write the customer name first",
+showReceipt:"Show receipt after saving",lebNeedName:"For bor, write the customer name first",
+customerName:"Customer name (for bor)",newCustName:"New customer name",phoneOpt:"Phone / WhatsApp (optional)",
 choosePhoto:"Choose photo",takePhoto:"Take a photo",galleryPhoto:"Choose from gallery",changePhoto:"Change photo",enhanced:"Enhanced",original:"Original",cropped:"Cropped",
 crop:"Crop",cropAgain:"Crop again",cropLogo:"Crop logo",enhancePhoto:"Enhance photo",enhancing:"Enhancing…",
 remove:"Remove",noPhoto:"No photo yet",changeLogo:"Change logo",uploadLogo:"Upload logo",yourBusiness:"Your business",
@@ -2561,10 +2561,10 @@ serialPh:"for warranty",electronicsPh:"electronics",namePh:"e.g. Samsung Galaxy 
 setupTitle:"Set up your business",setupSub2:"Country, shop name, create — everything else can be added later.",
 optionalLater:"Optional — add later in Settings",orShop:"Or buy / deliver:"},
 fr:{moreDetails:"Plus de détails (catégorie, couleurs, garantie…)",lessDetails:"Masquer les détails",detailsSaved:"détails enregistrés",
-quickSale:"Vente rapide",quickHint:"Touchez un produit, puis Espèces, Wave ou Leb — terminé.",fullForm:"Formulaire complet →",quickForm:"⚡ Vente rapide",
-cash:"Espèces",cashSub:"payé maintenant",waveSub:"payé par Wave",leb:"Leb",lebSub:"à payer plus tard",
-showReceipt:"Afficher le reçu après l'enregistrement",lebNeedName:"Pour le leb, écrivez d'abord le nom du client",
-customerName:"Nom du client (pour le leb)",newCustName:"Nom du nouveau client",phoneOpt:"Téléphone / WhatsApp (optionnel)",
+quickSale:"Vente rapide",quickHint:"Touchez un produit, puis Espèces, Wave, Payé partiellement ou Leb — terminé.",fullForm:"Formulaire complet →",quickForm:"⚡ Vente rapide",
+cash:"Espèces",cashSub:"payé maintenant",waveSub:"payé par Wave",leb:"Leb",lebSub:"à payer plus tard (bor)",partial:"Payé partiellement",partialSub:"une partie maintenant, bor après",partialAmt:"Montant payé maintenant",partialSaveCash:"Enregistrer — partie en espèces",partialSaveWave:"Enregistrer — partie par Wave",partialNeedAmt:"Écrivez le montant payé maintenant (plus que 0, moins que le total)",borRemaining:"Bor restant",borNeedCust:"Pour le bor, choisissez ou écrivez d'abord le nom du client",
+showReceipt:"Afficher le reçu après l'enregistrement",lebNeedName:"Pour le bor, écrivez d'abord le nom du client",
+customerName:"Nom du client (pour le bor)",newCustName:"Nom du nouveau client",phoneOpt:"Téléphone / WhatsApp (optionnel)",
 choosePhoto:"Choisir une photo",takePhoto:"Prendre une photo",galleryPhoto:"Choisir dans la galerie",changePhoto:"Changer la photo",enhanced:"Améliorée",original:"Originale",cropped:"Recadrée",
 crop:"Recadrer",cropAgain:"Recadrer encore",cropLogo:"Recadrer le logo",enhancePhoto:"Améliorer la photo",enhancing:"Amélioration…",
 remove:"Retirer",noPhoto:"Pas encore de photo",changeLogo:"Changer le logo",uploadLogo:"Ajouter un logo",yourBusiness:"Votre commerce",
@@ -2589,8 +2589,8 @@ serialPh:"pour la garantie",electronicsPh:"électronique",namePh:"ex. Samsung Ga
 setupTitle:"Configurer votre commerce",setupSub2:"Pays, nom de la boutique, créer — le reste peut être ajouté plus tard.",
 optionalLater:"Optionnel — à ajouter plus tard dans Réglages",orShop:"Ou acheter / livrer :"},
 wo:{moreDetails:"Yeneen détails (catégorie, couleurs, garantie…)",lessDetails:"Nëbb détails yi",detailsSaved:"détails aar nañu",
-quickSale:"Jaay bu gaaw",quickHint:"Bësal produit, ginnaaw Espèces, Wave walla Leb — jeex na.",fullForm:"Formulaire bu mat →",quickForm:"⚡ Jaay bu gaaw",
-cash:"Espèces",cashSub:"fey na léegi",waveSub:"fey na ci Wave",leb:"Leb",lebSub:"fey ginnaaw",
+quickSale:"Jaay bu gaaw",quickHint:"Bësal produit, ginnaaw Espèces, Wave, Fey na xaaj walla Leb — jeex na.",fullForm:"Formulaire bu mat →",quickForm:"⚡ Jaay bu gaaw",
+cash:"Espèces",cashSub:"fey na léegi",waveSub:"fey na ci Wave",leb:"Leb",lebSub:"fey ginnaaw (bor)",partial:"Fey na xaaj",partialSub:"xaaj léegi, bor ginnaaw",partialAmt:"Xaalis bu fey léegi",partialSaveCash:"Enregistrer — xaaj espèces",partialSaveWave:"Enregistrer — xaaj Wave",partialNeedAmt:"Bindal xaalis bu fey léegi (ëpp 0, néew total bi)",borRemaining:"Bor bu des",borNeedCust:"Ngir bor bi, tànnal walla bindal jëkk turu client bi",
 showReceipt:"Wone reçu bi ginnaaw enregistrer",lebNeedName:"Ngir bor bi, bindal jëkk turu client bi",
 customerName:"Turu client bi (ngir bor)",newCustName:"Turu client bu bees bi",phoneOpt:"Telefon / WhatsApp (su la neexee)",
 choosePhoto:"Tànnal photo",takePhoto:"Jëlal photo",galleryPhoto:"Tànnal ci galerie bi",changePhoto:"Soppi photo bi",enhanced:"Améliorée",original:"Originale",cropped:"Recadrée",
@@ -9944,13 +9944,21 @@ function quickOrderFormHtml(){
     '<div class="qpaygrid">'+
     '<button type="button" class="qpay cash" onclick="quickPay(\'cash\')">💵 '+esc(qT("cash"))+'<small>'+esc(qT("cashSub"))+'</small></button>'+
     '<button type="button" class="qpay wave" onclick="quickPay(\'wave\')">🌊 Wave<small>'+esc(qT("waveSub"))+'</small></button>'+
+    '<button type="button" class="qpay partial" onclick="quickPartialOpen()">◐ '+esc(qT("partial"))+' (bor)<small>'+esc(qT("partialSub"))+'</small></button>'+
     '<button type="button" class="qpay leb" onclick="quickPay(\'leb\')">📒 '+esc(qT("leb"))+'<small>'+esc(qT("lebSub"))+'</small></button>'+
     '</div>'+
+    /* v86: partial (bor) panel — amount paid now, remaining bor live */
+    '<div class="qpartial" id="qs_partial" style="display:'+(d.payChoice==="partial"?"block":"none")+'">'+
+    '<label class="f"><span>'+esc(qT("partialAmt"))+' ('+(cur()==="XOF"?"FCFA":"dalasi")+')</span>'+
+    '<input type="number" inputmode="decimal" min="0" step="any" id="of_paid" value="'+esc(d.payChoice==="partial"?d.amountPaid:"")+'" placeholder="0"></label>'+
+    '<div class="row between"><span>'+esc(qT("borRemaining"))+'</span><b id="qs_remaining" style="color:var(--amber)">—</b></div>'+
+    '<div class="grid mt8" style="grid-template-columns:1fr 1fr;gap:9px">'+
+    '<button type="button" class="btn primary" onclick="quickPay(\'partial-cash\')">💵 '+esc(qT("partialSaveCash"))+'</button>'+
+    '<button type="button" class="btn primary" onclick="quickPay(\'partial-wave\')">🌊 '+esc(qT("partialSaveWave"))+'</button></div></div>'+
     /* hidden full-form fields saveOrder()/bindOrderForm() read */
     '<input type="hidden" id="of_discount" value="'+(d.discount?d.discount/100:"")+'">'+
     '<input type="hidden" id="of_status" value="'+esc(d.status||"completed")+'">'+
     '<input type="hidden" id="of_paychoice" value="'+esc(d.payChoice||"paid")+'">'+
-    '<input type="hidden" id="of_paid" value="'+esc(d.amountPaid||"")+'">'+
     '<input type="hidden" id="of_method" value="'+esc(d.method||"cash")+'">'+
     '<span id="of_provider_wrap" style="display:none"><input type="hidden" id="of_provider" value="'+esc(d.provider||"Wave")+'"></span>'+
     '<input type="hidden" id="of_ref" value="'+esc(d.ref||"")+'">'+
@@ -9985,26 +9993,56 @@ function switchOrderMode(quick){
   openSheet(quick?qT("quickSale"):t("newSale"),quick?quickOrderFormHtml():orderFormHtml());
   bindOrderForm();
 }
+/* v86: Djibel complaint — quick sale (Nouvelle vente) had Cash/Wave/
+   Leb only, so "payé partiellement (bor)" was missing there; it only
+   existed buried in the full form. Partial is now a first-class
+   quick button opening an amount panel with live remaining bor. */
+function quickPartialOpen(){
+  var d=ui.orderDraft; if(!d)return;
+  captureOrderDraftFromDom();
+  if(!d.items.length){ toast(qT("addItemFirst")); return; }
+  d.payChoice="partial";
+  if($("of_paychoice")) $("of_paychoice").value="partial";
+  var panel=$("qs_partial"); if(panel)panel.style.display="block";
+  var inp=$("of_paid");
+  if(inp){ inp.disabled=false;
+    if(parseMoney(inp.value)<=0||parseMoney(inp.value)>=draftTotals().total)inp.value="";
+    d.amountPaid=inp.value; }
+  drawOrderLines();
+  if(panel)panel.scrollIntoView({block:"center"});
+  if(inp)inp.focus();
+}
 function quickPay(kind){
   var d=ui.orderDraft; if(!d)return;
   captureOrderDraftFromDom();
   if(!d.items.length){ toast(qT("addItemFirst")); return; }
-  /* typed name with walk-in selected = new customer (needed for leb) */
+  var isPartial=kind.indexOf("partial")===0;
+  /* typed name with walk-in selected = new customer (needed for bor) */
   if(!d.customerId&&d.newName) d.customerId="__new";
-  if(kind==="leb"&&!d.customerId){
-    toast(qT("lebNeedName"));
+  if((kind==="leb"||isPartial)&&!d.customerId){
+    toast(qT("borNeedCust"));
     var n=$("of_newname"); if(n){ n.scrollIntoView({block:"center"}); n.focus(); }
     return;
   }
-  if(kind==="cash"){ d.payChoice="paid"; d.method="cash"; d.provider=""; }
-  else if(kind==="wave"){ d.payChoice="paid"; d.method="mobile"; d.provider="Wave"; }
-  else { d.payChoice="unpaid"; d.method="cash"; d.provider=""; }
-  d.amountPaid="";
+  if(isPartial){
+    var tt=draftTotals(), paidNow=parseMoney(d.amountPaid);
+    if(paidNow<=0||paidNow>=tt.total){
+      toast(qT("partialNeedAmt"));
+      var pi=$("of_paid"); if(pi){ pi.scrollIntoView({block:"center"}); pi.focus(); }
+      return;
+    }
+    d.payChoice="partial";
+    if(kind==="partial-wave"){ d.method="mobile"; d.provider="Wave"; }
+    else { d.method="cash"; d.provider=""; }
+  }
+  else if(kind==="cash"){ d.payChoice="paid"; d.method="cash"; d.provider=""; d.amountPaid=""; }
+  else if(kind==="wave"){ d.payChoice="paid"; d.method="mobile"; d.provider="Wave"; d.amountPaid=""; }
+  else { d.payChoice="unpaid"; d.method="cash"; d.provider=""; d.amountPaid=""; }
   /* mirror into hidden fields saveOrder reads */
   if($("of_paychoice")) $("of_paychoice").value=d.payChoice;
   if($("of_method")) $("of_method").value=d.method;
   if($("of_provider")) $("of_provider").value=d.provider;
-  if($("of_paid")) $("of_paid").value="";
+  if($("of_paid")&&!isPartial) $("of_paid").value="";
   ui.quickSale=true;
   saveOrder();
 }
@@ -10035,10 +10073,16 @@ function orderFormHtml(){
     '<div id="of_due_wrap" style="display:'+(d.docType==="invoice"||d.payChoice!=="paid"?"block":"none")+'">'+
     '<label class="f"><span>'+t("dueOn")+' <span class="hint">'+t("dueHint")+'</span></span>'+
     '<input type="date" id="of_due" value="'+esc(d.dueDate||"")+'"></label></div>'+
-    '<div class="f2"><label class="f"><span>'+t("payment")+'</span><select id="of_paychoice">'+
-      [["paid",t("paidInFull")],["partial",t("partlyPaid")],["unpaid",t("notPaidYet")]].map(function(o){
-        return '<option value="'+o[0]+'"'+(d.payChoice===o[0]?" selected":"")+">"+o[1]+"</option>";}).join("")+"</select></label>"+
-    '<label class="f"><span>'+t("amountPaid")+'</span><input type="number" inputmode="decimal" min="0" step="any" id="of_paid" value="'+esc(d.amountPaid)+'" placeholder="0"></label></div>'+
+    '<label class="f" style="margin-bottom:2px"><span>'+t("payment")+'</span></label>'+
+    '<div class="payseg" role="group" aria-label="'+esc(t("payment"))+'">'+
+      [["paid","✅ "+t("paidInFull")],["partial","◐ "+t("partlyPaid")],["unpaid","📒 "+t("notPaidYet")]].map(function(o){
+        return '<button type="button" id="of_pay_'+o[0]+'" class="'+(d.payChoice===o[0]?"on":"")+(o[0]!=="paid"?" bor":"")+
+          '" onclick="setPayChoice(\''+o[0]+'\')">'+o[1]+"</button>";}).join("")+"</div>"+
+    '<input type="hidden" id="of_paychoice" value="'+esc(d.payChoice||"paid")+'">'+
+    '<div class="f2"><label class="f"><span>'+t("amountPaid")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+')</span>'+
+    '<input type="number" inputmode="decimal" min="0" step="any" id="of_paid" value="'+esc(d.amountPaid)+'" placeholder="0"></label>'+
+    '<label class="f"><span>'+esc(qT("borRemaining"))+'</span>'+
+    '<input type="text" id="qs_remaining" readonly value="—" tabindex="-1"></label></div>'+
     '<div class="f2"><label class="f"><span>'+t("paymentMethod")+'</span><select id="of_method">'+
       PAY_METHODS.map(function(m){return '<option value="'+m[0]+'"'+(d.method===m[0]?" selected":"")+">"+t(m[1])+"</option>";}).join("")+"</select></label>"+
     '<label class="f" id="of_provider_wrap" style="display:'+(d.method==="mobile"?"block":"none")+'"><span>'+t("mobileMoney")+'</span><select id="of_provider">'+
@@ -10054,7 +10098,7 @@ function bindOrderForm(){
   $("of_discount").oninput=function(){ui.orderDraft.discount=parseMoney(this.value);drawOrderLines();};
   $("of_method").onchange=function(){ui.orderDraft.method=this.value;
     $("of_provider_wrap").style.display=this.value==="mobile"?"block":"none";};
-  $("of_paychoice").onchange=function(){ui.orderDraft.payChoice=this.value;syncDueWrap();drawOrderLines();};
+  if($("of_paychoice"))$("of_paychoice").onchange=function(){ui.orderDraft.payChoice=this.value;syncDueWrap();drawOrderLines();};
   $("of_paid").oninput=function(){ui.orderDraft.amountPaid=this.value;drawOrderLines();};
   drawOrderLines();
 }
@@ -10064,6 +10108,17 @@ function bindOrderForm(){
 function syncDueWrap(){
   var w=$("of_due_wrap"); if(!w||!ui.orderDraft)return;
   w.style.display=(ui.orderDraft.docType==="invoice"||ui.orderDraft.payChoice!=="paid")?"block":"none";
+}
+function setPayChoice(v){
+  var d=ui.orderDraft; if(!d)return;
+  d.payChoice=v;
+  if($("of_paychoice"))$("of_paychoice").value=v;
+  ["paid","partial","unpaid"].forEach(function(k){
+    var b=$("of_pay_"+k); if(b)b.className=(v===k?"on":"")+(k!=="paid"?" bor":"");
+  });
+  syncDueWrap(); drawOrderLines();
+  if(v==="partial"){ var inp=$("of_paid");
+    if(inp){ inp.disabled=false; inp.focus(); } }
 }
 function setDraftDocType(type){
   if(!ui.orderDraft)return;
@@ -10145,11 +10200,14 @@ function drawOrderLines(){
     (d.discount?'<div class="row between"><span>'+t("discount")+'</span><b>− '+fmt(d.discount)+"</b></div>":"")+
     '<div class="row between grand"><span>'+t("total")+'</span><span>'+fmt(tt.total)+"</span></div>"+
     '<div class="row between"><span>'+t("paid")+'</span><b style="color:var(--green)">'+fmt(tt.paid)+"</b></div>"+
-    (tt.balance>0?'<div class="row between"><span>'+t("balanceDue")+'</span><b style="color:var(--amber)">'+fmt(tt.balance)+"</b></div>":"");
+    (tt.balance>0?'<div class="row between"><span>'+t("balanceDue")+' (bor)</span><b style="color:var(--amber)">'+fmt(tt.balance)+"</b></div>":"");
   var paidInput=$("of_paid");
   if(paidInput){ paidInput.disabled=d.payChoice!=="partial";
-    if(d.payChoice==="paid")paidInput.value=tt.total/100;
+    if(d.payChoice==="paid"&&document.activeElement!==paidInput)paidInput.value=tt.total/100;
     if(d.payChoice==="unpaid")paidInput.value="0"; }
+  var remEl=$("qs_remaining");
+  if(remEl){ var remTxt=fmt(tt.balance);
+    if(remEl.tagName==="INPUT")remEl.value=remTxt; else remEl.textContent=remTxt; }
 }
 function chgQty(i,delta){ var it=ui.orderDraft.items[i]; var st=unitStep(it.unit); it.qty=Math.max(st,Math.round((it.qty+delta*st)*1000)/1000); drawOrderLines(); }
 function setQty(i,v){ var q=parseQty(v); ui.orderDraft.items[i].qty=q>0?q:unitStep(ui.orderDraft.items[i].unit); drawOrderLines(); }
@@ -10213,7 +10271,8 @@ function pfDupGuard(kind,sig){
 }
 function saveOrder(){
   if(!ui.orderDraft)return;
-  captureDraftVariants();
+  captureOrderDraftFromDom();
+  if(!ui.orderDraft.customerId&&ui.orderDraft.newName)ui.orderDraft.customerId="__new";
   var d=ui.orderDraft, tt=draftTotals();
   if(!d.items.length){toast(qT("addItemFirst"));return;}
   for(var vi=0;vi<d.items.length;vi++){
@@ -10224,6 +10283,22 @@ function saveOrder(){
       return; }
   }
   var orderStatus=val("of_status")||"completed";
+  /* v86: partial must be a real part-payment; any remaining bor
+     needs a named customer (no anonymous bor to chase later). */
+  if(d.payChoice==="partial"&&orderStatus!=="cancelled"){
+    var _paidNow=parseMoney(d.amountPaid);
+    if(_paidNow<=0||_paidNow>=tt.total){
+      toast(qT("partialNeedAmt"));
+      var _pi=$("of_paid"); if(_pi){ _pi.disabled=false; _pi.scrollIntoView({block:"center"}); _pi.focus(); }
+      return;
+    }
+  }
+  if(tt.balance>0&&orderStatus!=="cancelled"&&!d.customerId&&!val("of_newname")){
+    toast(qT("borNeedCust"));
+    var _cn=$("of_newname")||$("of_cust");
+    if(_cn){ _cn.scrollIntoView({block:"center"}); _cn.focus(); }
+    return;
+  }
   var creditCustomerId=null, creditName="", creditPhone="";
   if(d.customerId==="__new"){
     creditName=val("of_newname"); if(!creditName){toast(qT("lebNeedName"));return;}
