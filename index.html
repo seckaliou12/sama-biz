@@ -3312,6 +3312,7 @@ function go(view){
 }
 function exitLanding(){ go("home"); }
 function render(){
+  _payShopQrs=[];
   if(typeof fdMaybeCheckAdmin==="function") fdMaybeCheckAdmin();
   if(typeof sbMaybeSyncPlan==="function") sbMaybeSyncPlan();
   $("tagline").textContent=ui.market?mkT("tagline"):t("tagline");
@@ -3616,7 +3617,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v81";
+var SB_VERSION="v82";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -5342,7 +5343,8 @@ function buildProductLink(p,cb){
 function sbPublicBiz(id){
   var base="/rest/v1/businesses?id=eq."+encodeURIComponent(id)+
     "&is_public=eq.true&status=eq.active&select=id,name,category,phone,whatsapp,address,description,logo_url,currency_code,locale";
-  return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call")
+  return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call,pay_qr_public,pay_qr_images")
+    .catch(function(){ return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call"); })
     .catch(function(){ return sbFetch(base+",contact_inapp,contact_whatsapp,contact_email,contact_email_address"); })
     .catch(function(){ return sbFetch(base); })
     .then(function(rows){ return (rows&&rows[0])||null; });
@@ -5365,6 +5367,49 @@ function sbPublicCall(b){
   if(!b||b.contact_call!==true) return "";
   var n=String(b.whatsapp||b.phone||"").replace(/[^0-9]/g,"");
   return n.length>=7?n:"";
+}
+/* v82: merchant opt-in visible payment QR (Djibel idea). Only the
+   merchant-uploaded business QR is ever shown, only when
+   pay_qr_public is true, and only after a warning sheet. Sama Biz
+   never generates a provider QR and never holds the money. */
+var SB_PAY_QR_PROVIDERS=["Wave","Orange Money","Afrimoney","QMoney"];
+function sbSafeQrImg(u){
+  if(typeof u!=="string"||u.length>450000) return "";
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)?u:"";
+}
+function sbPublicPayQrs(b){
+  if(!b||b.pay_qr_public!==true||!b.pay_qr_images||typeof b.pay_qr_images!=="object") return [];
+  return SB_PAY_QR_PROVIDERS.filter(function(p){return sbSafeQrImg(b.pay_qr_images[p]);})
+    .map(function(p){return {p:p,img:b.pay_qr_images[p]};});
+}
+var _payShopQrs=[];
+function payShopBtnHtml(qrs,shopName,lang){
+  if(!qrs||!qrs.length) return "";
+  var i=_payShopQrs.length;
+  _payShopQrs.push({qrs:qrs,shop:String(shopName||"").slice(0,100),lang:lang||state.lang});
+  return '<button type="button" class="btn block mt" style="min-height:52px;font-size:17px;font-weight:800" onclick="payShopWarn('+i+')">'+
+    esc(payT("payShopBtn",lang))+'</button>';
+}
+function payShopWarn(i){
+  var x=_payShopQrs[i]; if(!x) return;
+  openSheet(payFill(payT("payShopTitle",x.lang),{shop:x.shop}),
+    '<p style="font-size:20px;font-weight:900;color:var(--navy);margin:4px 0 10px">'+
+    esc(payT("payShopWarnTitle",x.lang))+'</p>'+
+    '<p style="font-size:18px;line-height:1.55">'+
+    esc(payFill(payT("payShopWarn",x.lang),{shop:x.shop}))+'</p>'+
+    '<button type="button" class="btn primary big block mt" style="min-height:56px;font-size:18px" onclick="payShopReveal('+i+')">'+
+    esc(payT("payShopUnderstand",x.lang))+'</button>');
+}
+function payShopReveal(i){
+  var x=_payShopQrs[i]; if(!x) return;
+  openSheet(payFill(payT("payShopTitle",x.lang),{shop:x.shop}),
+    x.qrs.map(function(q){
+      return '<div style="text-align:center;margin:10px 0"><p style="font-size:18px;font-weight:900;color:var(--navy);margin:6px 0">'+
+        esc(q.p)+'</p><img src="'+esc(q.img)+'" alt="'+esc(q.p)+' QR — '+esc(x.shop)+
+        '" style="width:min(300px,86vw);height:auto;border:1px solid var(--line);border-radius:14px;background:#fff">'+
+        '<p style="font-size:16px;line-height:1.5">'+
+        esc(payFill(payT("payShopScan",x.lang),{p:q.p}))+'</p></div>';
+    }).join(""));
 }
 function loadServerLanding(id){
   sbPublicProducts("id=eq."+encodeURIComponent(id)).then(function(rows){
@@ -5391,7 +5436,7 @@ function loadServerLanding(id){
       unit:normUnit(p.variants&&p.variants.u),
       biz:String(b.name||"Sama Biz seller").slice(0,100),
       town:sbTownFrom(b.address),wa:sbPublicWa(b),call:sbPublicCall(b),
-      photo:sbSafeImg(p.image_url),logo:sbSafeImg(b.logo_url),bid:b.id}};
+      photo:sbSafeImg(p.image_url),logo:sbSafeImg(b.logo_url),bid:b.id,payQrs:sbPublicPayQrs(b)}};
     render(); window.scrollTo(0,0);
   }).catch(function(){
     if(!ui.landing||ui.landing.serverId!==id) return;
@@ -5417,7 +5462,7 @@ function loadServerShop(id){
       country:b.currency_code==="XOF"?"SN":"GM",
       logo:sbSafeImg(b.logo_url),bid:b.id,
       ci:b.contact_inapp===false?0:1,cw:b.contact_whatsapp===false?0:1,cc:b.contact_call===true?1:0,call:sbPublicCall(b),
-      ce:(b.contact_email&&b.contact_email_address)?String(b.contact_email_address).slice(0,120):"",
+      ce:(b.contact_email&&b.contact_email_address)?String(b.contact_email_address).slice(0,120):"",payQrs:sbPublicPayQrs(b),
       items:rows.filter(function(p){return p.name;}).map(function(p){
         return {name:String(p.name).slice(0,140),
           price:Math.max(0,Math.round(p.price_minor||0)),
@@ -5547,6 +5592,7 @@ function viewProductLanding(landing){
         '<p class="small mt8" style="text-align:center">You chat directly with the seller. Ask for your Sama Biz receipt &amp; warranty.</p>'
       : '<p class="notice">The seller did not include a WhatsApp number in this link.</p>')+
     (d.call?'<a class="btn block mt" href="tel:+'+String(d.call).replace(/[^0-9]/g,"")+'">📞 '+esc(msgT("callShop"))+"</a>":"")+
+    payShopBtnHtml(d.payQrs,d.biz,state.lang)+
     "</div></div>"+
     '<div class="card mt" style="text-align:center"><h3>🏪 Sell with Sama Biz</h3>'+
     "<p class=\"small\">Organise your products, orders, receipts &amp; warranties — and share products like this one. Free to start.</p>"+
@@ -5791,7 +5837,7 @@ function normalizeShop(m){
     country:m.country==="SN"?"SN":"GM",logo:photoOf(m.logo,12000),
     bid:(typeof m.bid==="string"&&/^[0-9a-f-]{36}$/i.test(m.bid))?m.bid:"",
     ci:m.ci===0?0:1,cw:m.cw===0?0:1,
-    ce:(typeof m.ce==="string"&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.ce))?m.ce.slice(0,120):"",items:items}};
+    ce:(typeof m.ce==="string"&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.ce))?m.ce.slice(0,120):"",payQrs:[],items:items}};
 }
 function parseShopHash(){
   var h=location.hash||"";
@@ -5809,6 +5855,8 @@ function resetShopState(){
 }
 function openShopPreview(meta){
   ui.shop=normalizeShop(meta);
+  if(ui.shop&&ui.shop.ok&&state.biz&&state.biz.payQrPublic&&typeof payQrPublicList==="function")
+    ui.shop.data.payQrs=payQrPublicList();
   if(ui.shop&&ui.shop.ok) ui.shop.preview=true;
   resetShopState(); closeShare(); closeModal(); render(); window.scrollTo(0,0);
 }
@@ -5974,7 +6022,7 @@ function shopDetailHtml(){
     (it.desc?"<p>"+esc(it.desc)+"</p>":"")+
     condDetailHtml(it,shopLang())+
     (it.warranty?'<p class="notice green">🛡️ '+shopT("warranty").replace("{n}",it.warranty)+"</p>":"")+
-    msgShopContactHtml(it)+
+    msgShopContactHtml(it)+payShopBtnHtml(d.payQrs,d.biz,shopLang())+
     (out
       ? (hasVariants(it)?variantsSummaryHtml(it,shopLang()):"")+
         ((d.wa&&d.cw!==0)?'<a class="btn wa block mt" target="_blank" rel="noopener" href="'+
@@ -6148,7 +6196,7 @@ function viewShop(){
     return (ui.shop.preview?shopPreviewBanner():"")+
       '<button class="btn ghost" onclick="shopGoStore()">← '+shopT("back")+" · "+esc(d.biz)+"</button>"+
       "<h1>"+shopT("yourCart")+"</h1>"+custStepsHtml(3,shopLang())+
-      '<div id="shopcartwrap" class="mt">'+shopCartHtml()+"</div>"+
+      '<div id="shopcartwrap" class="mt">'+shopCartHtml()+"</div>"+payShopBtnHtml(d.payQrs,d.biz,shopLang())+
       '<p class="small mt" style="text-align:center">Shared via Sama Biz 🇬🇲🇸🇳 · getsamabiz.com</p>';
   }
   var cats=shopCats();
@@ -6185,6 +6233,7 @@ function viewShop(){
         '" onclick="ui.shopCond=\''+c[0]+'\';render()">'+c[1]+"</button>";
     }).join("")+"</div>";
   h+='<div id="shopgrid" class="mt">'+shopGridHtml()+"</div>"+
+    payShopBtnHtml(d.payQrs,d.biz,shopLang())+
     '<p class="notice mt">ℹ️ '+shopT("honestNote")+"</p>";
   if(!ui.shop.preview){
     h+='<div class="card mt" style="text-align:center"><h3>'+shopT("sellTitle")+"</h3>"+
@@ -7668,7 +7717,8 @@ function sbLoadMarket(force){
   var bizTail="&is_public=eq.true&status=eq.active&order=updated_at.desc&limit=100";
   /* contact switches exist after sama-biz-messaging.sql; fall back
      to the plain query before that so the marketplace never breaks. */
-  var bizQ=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call"+bizTail;
+  var bizQ=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call,pay_qr_public"+bizTail;
+  var bizQ15=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address,contact_call"+bizTail;
   var bizQ2=bizBase+",contact_inapp,contact_whatsapp,contact_email,contact_email_address"+bizTail;
   function prodQ(mode){ /* 2 = variants+condition, 1 = variants, 0 = plain */
     return "/rest/v1/products?select=id,business_id,name,description,category,price_minor,currency_code,stock_quantity,image_url,updated_at"+
@@ -7676,7 +7726,7 @@ function sbLoadMarket(force){
       (mode>=2?",condition,condition_grade,condition_note":"")+
       "&is_public=eq.true&is_archived=eq.false&order=updated_at.desc&limit=500";
   }
-  Promise.all([sbFetch(bizQ).catch(function(){ return sbFetch(bizQ2); })
+  Promise.all([sbFetch(bizQ).catch(function(){ return sbFetch(bizQ15); }).catch(function(){ return sbFetch(bizQ2); })
     .catch(function(){ return sbFetch(bizBase+bizTail); }),
     sbFetch(prodQ(2)).catch(function(){ return sbFetch(prodQ(1)); })
       .catch(function(){ return sbFetch(prodQ(0)); })
@@ -7697,7 +7747,7 @@ function sbLoadMarket(force){
           contact:{known:b.contact_inapp!==undefined,inapp:b.contact_inapp!==false,
             whatsapp:b.contact_whatsapp!==false,call:sbPublicCall(b),
             email:(b.contact_email&&b.contact_email_address)?String(b.contact_email_address).slice(0,120):""},
-          logo:sbSafeImg(b.logo_url),
+          logo:sbSafeImg(b.logo_url),payQrPublic:b.pay_qr_public===true,payQrs:undefined,
           items:(byBiz[b.id]||[]).map(function(p){
             var cat=sbCatOf(p,b);
             return {rid:p.id,n:String(p.name||"").slice(0,120),
@@ -8535,7 +8585,8 @@ function msgSubmitReport(){
 /* Merchant contact switches -> businesses row (best effort: before
    the messaging SQL runs the columns do not exist and this quietly
    does nothing; publish itself is never blocked by it). */
-function msgSaveContactSettings(bizId){
+var _payQrSentSig="";
+function msgSaveContactSettings(bizId,forcePayQr){
   var b=state.biz, sess=sbSession();
   bizId=bizId||(state.cloud&&state.cloud.businessId);
   if(!b||b.demo||!sess||!bizId) return Promise.resolve(false);
@@ -8545,11 +8596,20 @@ function msgSaveContactSettings(bizId){
              contact_email:!!b.contactEmail,
              contact_email_address:b.contactEmail?(b.contactEmailAddress||null):null};
     var withCall=Object.assign({contact_call:!!b.contactCall},base);
-    return sbFetch("/rest/v1/businesses?id=eq."+encodeURIComponent(bizId),
-      {method:"PATCH",token:s.access_token,prefer:"return=minimal",body:withCall})
-    .catch(function(){ /* contact_call column not added yet: save the rest */
+    var payload=(typeof payQrPublicPayload==="function")?payQrPublicPayload():{};
+    var sig=bizId+"|"+(b.payQrPublic?1:0)+"|"+Object.keys(payload).map(function(k){
+      return k+":"+payload[k].length+":"+payload[k].slice(-24);}).join(",");
+    var wantQr=forcePayQr||sig!==_payQrSentSig;
+    var full=Object.assign({pay_qr_public:!!b.payQrPublic,pay_qr_images:payload},withCall);
+    function patch(body){
       return sbFetch("/rest/v1/businesses?id=eq."+encodeURIComponent(bizId),
-        {method:"PATCH",token:s.access_token,prefer:"return=minimal",body:base});
+        {method:"PATCH",token:s.access_token,prefer:"return=minimal",body:body});
+    }
+    if(!wantQr) return patch(withCall).catch(function(){ return patch(base); });
+    return patch(full).then(function(){ _payQrSentSig=sig; })
+    .catch(function(){ /* pay_qr columns not added yet: publish stays safe, retry later */
+      if(b.payQrPublic&&typeof payT==="function") toast(payT("qrPublicSqlNote"));
+      return patch(withCall).catch(function(){ return patch(base); });
     });
   }).then(function(){ return true; }).catch(function(){ return false; });
 }
@@ -9054,6 +9114,13 @@ function mkDetail(key){
     size:sel?sel.size:(v.sizes.length===1?v.sizes[0]:""),
     missing:""};
   openSheet(x.item.n,'<div id="mkdetailwrap">'+mkDetailHtml()+"</div>");
+  if(x.shop.real&&x.shop.payQrPublic&&x.shop.payQrs===undefined){
+    x.shop.payQrs=[]; /* fetch QR images only for this shop, not the whole marketplace */
+    sbPublicBiz(x.shop.bizId).then(function(b){
+      x.shop.payQrs=sbPublicPayQrs(b);
+      if(_mkDetail&&_mkDetail.key===x.base) mkRefreshDetail();
+    }).catch(function(){});
+  }
 }
 function mkDetailHtml(){
   var x=mkByKey(_mkDetail.key);
@@ -9074,7 +9141,7 @@ function mkDetailHtml(){
       '<span class="grow"><b style="color:var(--navy)">'+esc(s.name)+"</b> "+mkShopBadge(s)+
       '<br><span class="small">📍 '+esc(s.address||s.town)+" "+countryCfg(s.country).flag+"</span>"+
       (s.desc?'<br><span class="small">'+esc(s.desc)+"</span>":"")+"</span></div>"+
-      (s.real?msgMarketContactHtml(s,it):"")+"</div>"+
+      (s.real?msgMarketContactHtml(s,it):"")+(s.real?payShopBtnHtml(s.payQrs,s.name,state.lang):"")+"</div>"+
     (out
       ? (hasVariants(it)?variantsSummaryHtml(it,state.lang):"")+
         '<p class="notice mt">'+mkT("outOfStock")+"</p>"
@@ -11649,6 +11716,8 @@ function viewSettings(){
     '<button class="btn primary block mt8" onclick="saveBiz()">'+t("saveProfile")+"</button></div>"+
     '<div class="card mt"><h2>💳 '+payT("settingsTitle")+'</h2>'+
     '<p class="small">'+payT("settingsSub")+'</p>'+
+    '<label class="row" style="gap:10px;padding:8px 0"><input type="checkbox" id="bs_payqrpub" '+(b.payQrPublic?"checked":"")+' style="width:24px;height:24px"> <b>'+esc(payT("qrPublicToggle"))+'</b></label>'+
+    '<p class="small" style="margin:0 0 8px">'+esc(payT("qrPublicHint"))+"</p>"+
     '<div id="bs_paynums">'+paySettingsHtml(cfg.code)+"</div>"+
     '<button class="btn primary block mt8" onclick="saveBiz()">'+t("saveProfile")+"</button></div>"+
     '<div class="card mt"><h2>'+t("language")+'</h2><div class="row">'+
@@ -11704,6 +11773,9 @@ function saveBiz(){
   if($("bs_ccall")&&$("bs_ccall").checked&&
      !normalizePhone(val("bs_wa"),code)&&!normalizePhone(val("bs_phone"),code)){
     toast(msgT("cCallNoNum")); return; }
+  if($("bs_payqrpub")&&$("bs_payqrpub").checked&&
+     !cfg.topProviders.some(function(p){return payQrImageFor(p)&&!payQrIsOld(p);})){
+    toast(payT("qrPublicNeedQr")); return; }
   if($("bs_ce")&&$("bs_ce").checked&&
      !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val("bs_cemail").trim())){
     toast(msgT("cEmailBad")); return; }
@@ -11721,9 +11793,10 @@ function saveBiz(){
     contactWhatsApp:$("bs_cw")?$("bs_cw").checked:true,
     contactCall:$("bs_ccall")?$("bs_ccall").checked:false,
     contactEmail:$("bs_ce")?$("bs_ce").checked:false,
-    contactEmailAddress:$("bs_cemail")?val("bs_cemail").trim():""});
+    contactEmailAddress:$("bs_cemail")?val("bs_cemail").trim():"",
+    payQrPublic:$("bs_payqrpub")?$("bs_payqrpub").checked:false});
   if(countryChanged) state.lang=cfg.lang;
-  save(); warmLogoPdf(); if(typeof msgSaveContactSettings==="function") msgSaveContactSettings(); render();
+  save(); warmLogoPdf(); if(typeof msgSaveContactSettings==="function") msgSaveContactSettings(null,true); render();
   if(countryChanged){
     toast(code==="SN"
       ? "Pays enregistré : Sénégal 🇸🇳 · Français · FCFA · +221"
@@ -11854,7 +11927,7 @@ function loadDemo(){
    photo/screenshot of the merchant receive QR from their
    business/merchant account (Wave Business, Orange Money Business;
    Settings, or right in Encaisser; saved per provider on
-   biz.payQrImages, on this phone + in backups, never published).
+   biz.payQrImages, on this phone + in backups; published only if the merchant switches public QR on, v82).
    CORRECTION (learned 2026-12-14, Djibel): the personal "Ma carte"
    QR in the normal Wave app is the CUSTOMER card that agents and
    businesses scan -- it is NOT a merchant receive QR, and Wave
@@ -11911,7 +11984,7 @@ var PAY_I18N={
     aboveBalance:"That is more than the balance left ({bal}). Lower the amount.",
     doneTitle:"Payment received ✓",doneSub:"{amt} by {p} · Reference {ref}. The sale is marked paid — send the receipt now:",
     viewReceipt:"View receipt",newCollection:"New collection",backHome:"Back to dashboard",
-    paymentItem:"Payment received",settingsTitle:"Payment numbers & QR codes (Encaisser)",
+    paymentItem:"Payment received",settingsTitle:"Payment numbers & QR codes (Encaisser)",qrPublicToggle:"Show my payment QR in my public shop",qrPublicHint:"Customers who trust/know your shop can scan your uploaded merchant QR (Wave Business / Orange Money Business) on your public shop and marketplace products, after a warning to verify your shop name/number before their PIN. Only your uploaded merchant QR is shown — Sama Biz cannot create one, never holds the money, and you can switch this off anytime (then publish/update).",qrPublicNeedQr:"Add your merchant QR first (Wave Business / Orange Money Business — never the personal « Ma carte »), or switch public QR off.",qrPublicSqlNote:"⚠️ Public QR needs one small database update by the Sama Biz team (sama-biz-pay-qr-public.sql). Your choice is saved on this phone — after the update, tap Save / Update shop again.",payShopBtn:"💳 Pay the shop",payShopTitle:"Pay {shop}",payShopWarnTitle:"⚠️ Before you pay — check carefully",payShopWarn:"Only pay if you trust / know this shop. In Wave / Orange Money, verify the shop name and number shown are really {shop} before entering your PIN. Check the amount yourself — you type it manually unless the QR already contains it. Sama Biz does not hold your money and does not guarantee payment or delivery. Never share your PIN with anyone.",payShopUnderstand:"I understand — show the QR",payShopScan:"Scan with {p} and verify the shop name/number before your PIN. Amount: type it yourself unless the QR already shows it.",
     settingsSub:"For each provider: the number customers pay to, plus — only if you have a business/merchant account — a photo of its merchant receive QR (Wave Business, Orange Money Business…). ⚠️ Do NOT upload the personal « Ma carte » QR from the normal Wave app: that is your customer card for agents/businesses to scan, not a merchant receive QR, and Wave rejects it when a customer scans it to pay. No business account? Leave the QR empty — customers pay manually to your number. Leave the number empty to use your WhatsApp/phone number. Money goes directly to you — Sama Biz holds no wallet, never asks for a PIN, and cannot create a provider QR code.",
     settingsDefault:"Empty = your WhatsApp/phone number",
     reqText:"💳 *Payment request — {biz}*\nAmount: *{amt}*{items}\nPay by {p} to: *{num}*\nReference: {ref}\nPlease pay in your {p} app to this number and send me the confirmation. Thank you!",
@@ -11970,7 +12043,7 @@ var PAY_I18N={
     aboveBalance:"C'est plus que le reste à payer ({bal}). Réduisez le montant.",
     doneTitle:"Paiement reçu ✓",doneSub:"{amt} par {p} · Référence {ref}. La vente est marquée payée — envoyez le reçu maintenant :",
     viewReceipt:"Voir le reçu",newCollection:"Nouvel encaissement",backHome:"Retour au tableau de bord",
-    paymentItem:"Encaissement",settingsTitle:"Numéros et QR de paiement (Encaisser)",
+    paymentItem:"Encaissement",settingsTitle:"Numéros et QR de paiement (Encaisser)",qrPublicToggle:"Afficher mon QR de paiement dans ma boutique publique",qrPublicHint:"Les clients qui vous connaissent / vous font confiance peuvent scanner votre QR marchand ajouté (Wave Business / Orange Money Business) sur votre boutique publique et vos produits du Marché, après un avertissement de vérifier le nom/numéro de la boutique avant leur code PIN. Seul votre QR marchand ajouté est affiché — Sama Biz ne peut pas en créer, ne garde jamais l'argent, et vous pouvez désactiver à tout moment (puis publier/mettre à jour).",qrPublicNeedQr:"Ajoutez d'abord votre QR marchand (Wave Business / Orange Money Business — jamais le « Ma carte » personnel), ou désactivez le QR public.",qrPublicSqlNote:"⚠️ Le QR public demande une petite mise à jour de la base par l'équipe Sama Biz (sama-biz-pay-qr-public.sql). Votre choix est enregistré sur ce téléphone — après la mise à jour, touchez Enregistrer / Mettre à jour la boutique à nouveau.",payShopBtn:"💳 Payer la boutique",payShopTitle:"Payer {shop}",payShopWarnTitle:"⚠️ Avant de payer — vérifiez bien",payShopWarn:"Payez seulement si vous connaissez / faites confiance à cette boutique. Dans Wave / Orange Money, vérifiez que le nom et le numéro affichés sont bien ceux de {shop} avant de saisir votre code PIN. Vérifiez le montant vous-même — vous le saisissez manuellement sauf si le QR le contient déjà. Sama Biz ne garde pas votre argent et ne garantit ni le paiement ni la livraison. Ne partagez jamais votre code PIN.",payShopUnderstand:"J'ai compris — afficher le QR",payShopScan:"Scannez avec {p} et vérifiez le nom/numéro de la boutique avant votre code PIN. Montant : saisissez-le vous-même sauf si le QR l'affiche déjà.",
     settingsSub:"Pour chaque moyen : le numéro sur lequel les clients paient, plus — seulement si vous avez un compte business/marchand — une photo de son QR marchand pour recevoir (Wave Business, Orange Money Business…). ⚠️ N'ajoutez PAS le QR personnel « Ma carte » de l'application Wave normale : c'est votre carte client, que les agents/commerces scannent, pas un QR marchand pour recevoir, et Wave le refuse quand un client le scanne pour payer. Pas de compte business ? Laissez le QR vide — les clients paient manuellement sur votre numéro. Laissez le numéro vide pour utiliser votre numéro WhatsApp/téléphone. L'argent va directement chez vous — Sama Biz ne détient aucun portefeuille, ne demande jamais de PIN et ne peut pas créer un QR code Wave / Orange Money.",
     settingsDefault:"Vide = votre numéro WhatsApp/téléphone",
     reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*{items}\nPayez par {p} au : *{num}*\nRéférence : {ref}\nPayez dans votre application {p} sur ce numéro et envoyez-moi la confirmation. Merci !",
@@ -12029,7 +12102,7 @@ var PAY_I18N={
     aboveBalance:"Lii ëpp na li des ({bal}). Wàññi xaalis bi.",
     doneTitle:"Jot naa xaalis bi ✓",doneSub:"{amt} ci {p} · Référence {ref}. Jaay bi marqué na fey — yónnee reçu bi léegi :",
     viewReceipt:"Xool reçu bi",newCollection:"Encaissement bu bees",backHome:"Dellu tableau de bord",
-    paymentItem:"Encaissement",settingsTitle:"Numéros ak QR de paiement (Encaisser)",
+    paymentItem:"Encaissement",settingsTitle:"Numéros ak QR de paiement (Encaisser)",qrPublicToggle:"Won sama QR paiement ci sama boutique publique",qrPublicHint:"Kiliyaan yi la xam / wóolu man nañu scanner sa QR marchand bu nga yokk (Wave Business / Orange Money Business) ci sa boutique publique ak sa produits Marché, ginnaaw avertissement ngir xool turu boutique bi/numéro bi laata PIN bi. Sa QR marchand rekk moo feeñ — Sama Biz manul sos QR, du jàpp xaalis bi mukk, te man nga téye ko saa su la neexee (ginnaaw publier/yeesal).",qrPublicNeedQr:"Yokkal sa QR marchand bu njëkk (Wave Business / Orange Money Business — mukk « Ma carte » personnel), walla téye QR public bi.",qrPublicSqlNote:"⚠️ QR public bi dafa laaj tuuti yeesal base bi (sama-biz-pay-qr-public.sql). Sa tànn enregistré na ci telefon bii — ginnaaw yeesal bi, laal Enregistrer / Yeesal boutique biwaat.",payShopBtn:"💳 Fay boutique bi",payShopTitle:"Fay {shop}",payShopWarnTitle:"⚠️ Laata nga fay — xoolal bu baax",payShopWarn:"Fayal rekk su nga xam / wóolu boutique bii. Ci Wave / Orange Money, xoolal tur bi ak numéro bi ñu won ne {shop} la dëgg laata nga duggal sa code PIN. Xoolal montant bi sa bopp — yaw ngay bind ko su QR bi amul ko ba noppi. Sama Biz du jàpp sa xaalis te du garantir paiement walla livraison. Bul wone sa code PIN mukk.",payShopUnderstand:"Dégg naa — won QR bi",payShopScan:"Scanne ak {p} te xoolal turu boutique bi/numéro bi laata sa code PIN. Montant : bindal ko sa bopp su QR bi wonul ko ba noppi.",
     settingsSub:"Ci moyen bu nekk : numéro bi clients yi di fey, ak — su amee compte business/marchand rekk — photo QR marchand bi ngir jot xaalis (Wave Business, Orange Money Business…). ⚠️ Bul yokk QR « Ma carte » personnel bi ci application Wave bu normal bi : sa carte client la, agents/commerces yi ñoo koy scanner, du QR marchand ngir jot xaalis, te Wave dina ko bañ su client bi scanner ko ngir fey. Amuloo compte business ? Bàyyi QR bi neen — clients yi dinañu fey ci sa numéro ci loxo. Bàyyi numéro bi neen ngir jëfandikoo sa numéro WhatsApp/telefon. Xaalis bi dem na ci yaw — Sama Biz amul portefeuille, du laaj PIN mukk te mënul sos QR code Wave / Orange Money.",
     settingsDefault:"Neen = sa numéro WhatsApp/telefon",
     reqText:"💳 *Demande de paiement — {biz}*\nMontant : *{amt}*{items}\nFey ci {p} ci : *{num}*\nRéférence : {ref}\nFey ci sa application {p} ci numéro bii te yónnee ma confirmation bi. Jërëjëf !",
@@ -12057,7 +12130,7 @@ var PAY_I18N={
     samaRefNote:"⚠️ Code bu ndaw bii QR {p} lañuul. Bul ko scanner ci {p} — fey ci sa loxo ci numéro bi ci kaw.",
     typeAmount:"Bindal xaalis bii ci {p} :",payToNumber:"Feyal ci numéro {p} bii :"}
 };
-function payT(k){ var d=PAY_I18N[state.lang]||PAY_I18N.en; return d[k]||PAY_I18N.en[k]||k; }
+function payT(k,lang){ var d=PAY_I18N[lang||state.lang]||PAY_I18N.en; return d[k]||PAY_I18N.en[k]||k; }
 function payFill(s,map){
   Object.keys(map).forEach(function(k){ s=s.split("{"+k+"}").join(map[k]); });
   return s;
@@ -12090,7 +12163,7 @@ function payNumberFor(p){
 /* Merchant/business-account receive QR photo (never personal Ma carte),
    per provider, on biz.payQrImages.
    Saved immediately on upload/crop/remove (independent of Save
-   profile), on this phone + in backups, never published. */
+   profile), on this phone + in backups; public only on merchant opt-in (v82). */
 function payQrImageFor(p){
   var v=state.biz&&state.biz.payQrImages&&state.biz.payQrImages[p];
   return (typeof v==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(v))?v:"";
@@ -12118,7 +12191,23 @@ function payQrSave(p,data,meta,keepOld){
     delete state.biz.payQrImages[p];
     delete state.biz.payQrMeta[p];
   }
-  return save();
+  var ok=save();
+  if(ok&&state.biz.payQrPublic&&typeof msgSaveContactSettings==="function")
+    msgSaveContactSettings(null,true);
+  return ok;
+}
+/* v82: public payload = uploaded, current (non-old) merchant QRs only */
+function payQrPublicList(){
+  var cfg=countryCfg(bizCountryCode());
+  return cfg.topProviders.filter(function(p){
+    return payQrImageFor(p)&&!payQrIsOld(p)&&sbSafeQrImg(payQrImageFor(p));
+  }).map(function(p){return {p:p,img:payQrImageFor(p)};});
+}
+function payQrPublicPayload(){
+  var out={};
+  if(state.biz&&state.biz.payQrPublic)
+    payQrPublicList().forEach(function(q){ out[q.p]=q.img; });
+  return out;
 }
 function payQrUploadBtn(p,ctx,cls){
   var label=payFill(payT(payQrImageFor(p)?"changeQrBtn":"addQrBtn"),{p:p,b:payBizName(p)});
