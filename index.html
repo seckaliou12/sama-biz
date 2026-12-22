@@ -2376,7 +2376,7 @@ quickSale:"Quick sale",quickHint:"Tap a product, then Cash, Wave or Leb — done
 cash:"Cash",cashSub:"paid now",waveSub:"paid by Wave",leb:"Leb",lebSub:"pay later",
 showReceipt:"Show receipt after saving",lebNeedName:"For leb, write the customer name first",
 customerName:"Customer name (for leb)",newCustName:"New customer name",phoneOpt:"Phone / WhatsApp (optional)",
-choosePhoto:"Choose photo",changePhoto:"Change photo",enhanced:"Enhanced",original:"Original",cropped:"Cropped",
+choosePhoto:"Choose photo",takePhoto:"Take a photo",galleryPhoto:"Choose from gallery",changePhoto:"Change photo",enhanced:"Enhanced",original:"Original",cropped:"Cropped",
 crop:"Crop",cropAgain:"Crop again",cropLogo:"Crop logo",enhancePhoto:"Enhance photo",enhancing:"Enhancing…",
 remove:"Remove",noPhoto:"No photo yet",changeLogo:"Change logo",uploadLogo:"Upload logo",yourBusiness:"Your business",
 receiptPreview:"Receipt header preview",warrantyLogo:"your logo appears here too, so customers know who to come back to.",
@@ -2404,7 +2404,7 @@ quickSale:"Vente rapide",quickHint:"Touchez un produit, puis Espèces, Wave ou L
 cash:"Espèces",cashSub:"payé maintenant",waveSub:"payé par Wave",leb:"Leb",lebSub:"à payer plus tard",
 showReceipt:"Afficher le reçu après l'enregistrement",lebNeedName:"Pour le leb, écrivez d'abord le nom du client",
 customerName:"Nom du client (pour le leb)",newCustName:"Nom du nouveau client",phoneOpt:"Téléphone / WhatsApp (optionnel)",
-choosePhoto:"Choisir une photo",changePhoto:"Changer la photo",enhanced:"Améliorée",original:"Originale",cropped:"Recadrée",
+choosePhoto:"Choisir une photo",takePhoto:"Prendre une photo",galleryPhoto:"Choisir dans la galerie",changePhoto:"Changer la photo",enhanced:"Améliorée",original:"Originale",cropped:"Recadrée",
 crop:"Recadrer",cropAgain:"Recadrer encore",cropLogo:"Recadrer le logo",enhancePhoto:"Améliorer la photo",enhancing:"Amélioration…",
 remove:"Retirer",noPhoto:"Pas encore de photo",changeLogo:"Changer le logo",uploadLogo:"Ajouter un logo",yourBusiness:"Votre commerce",
 receiptPreview:"Aperçu de l'en-tête du reçu",warrantyLogo:"votre logo apparaît aussi ici, pour que les clients sachent chez qui revenir.",
@@ -2432,7 +2432,7 @@ quickSale:"Jaay bu gaaw",quickHint:"Bësal produit, ginnaaw Espèces, Wave walla
 cash:"Espèces",cashSub:"fey na léegi",waveSub:"fey na ci Wave",leb:"Leb",lebSub:"fey ginnaaw",
 showReceipt:"Wone reçu bi ginnaaw enregistrer",lebNeedName:"Ngir bor bi, bindal jëkk turu client bi",
 customerName:"Turu client bi (ngir bor)",newCustName:"Turu client bu bees bi",phoneOpt:"Telefon / WhatsApp (su la neexee)",
-choosePhoto:"Tànnal photo",changePhoto:"Soppi photo bi",enhanced:"Améliorée",original:"Originale",cropped:"Recadrée",
+choosePhoto:"Tànnal photo",takePhoto:"Jëlal photo",galleryPhoto:"Tànnal ci galerie bi",changePhoto:"Soppi photo bi",enhanced:"Améliorée",original:"Originale",cropped:"Recadrée",
 crop:"Recadrer",cropAgain:"Recadrer beneen yoon",cropLogo:"Recadrer logo bi",enhancePhoto:"Améliorer photo bi",enhancing:"Amélioration…",
 remove:"Jële",noPhoto:"Amagul photo",changeLogo:"Soppi logo bi",uploadLogo:"Yokkal logo",yourBusiness:"Sa biz",
 receiptPreview:"Aperçu en-tête reçu bi",warrantyLogo:"sa logo dina feeñ fii itam, ngir clients yi xam fan lañuy dellu.",
@@ -3614,7 +3614,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v79";
+var SB_VERSION="v80";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -4241,6 +4241,13 @@ var _photo="", _photoOriginal="", _photoEnhanced="", _photoChoice="original",
     _photoEnhanceable=false, _photoBusy=false, _photoToken=0,
     _photoSource="", _photoCrop=null, /* full uncropped photo (memory only) + applied crop rect, for re-crop */
     _photoMode="", _photoDirty=false; /* mode: "product" (crop+enhance) | "logo" (crop only) */
+function photoPickButtons(small){
+  var cls=small?"btn sm":"btn";
+  return '<label class="'+cls+'" style="cursor:pointer">📷 <span id="photoCamLabel">'+qT("takePhoto")+'</span>'+
+    '<input type="file" id="photoCamFile" accept="image/*" capture="environment" style="display:none" onchange="pickPhoto(this)"></label>'+
+    '<label class="'+cls+'" style="cursor:pointer">🖼 <span id="photoChooseLabel">'+qT("galleryPhoto")+'</span>'+
+    '<input type="file" id="photoFile" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>';
+}
 function photoField(current,label,mode){
   _photoToken++;
   _photo=current||"";
@@ -4254,8 +4261,7 @@ function photoField(current,label,mode){
     return '<label class="f"><span>'+label+'</span></label><div class="mb">'+
       '<div id="photoPrev">'+logoPreviewHtml(current||"")+"</div>"+
       '<div class="photoenh-actions">'+
-      '<label class="btn" style="cursor:pointer">🏪 <span id="photoChooseLabel">'+(current?qT("changeLogo"):qT("uploadLogo"))+'</span>'+
-      '<input type="file" id="photoFile" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
+      photoPickButtons(false)+
       '<button type="button" class="btn" id="cropBtn" onclick="openCropEditor()"'+(current?"":" hidden")+'>✂️ '+qT("cropLogo")+'</button>'+
       '<button type="button" class="btn ghost" id="photoRemoveBtn" onclick="removePhoto()"'+(current?"":" hidden")+'>'+qT("remove")+'</button>'+
       "</div>"+
@@ -4264,14 +4270,13 @@ function photoField(current,label,mode){
   if(!_photoEnhanceable){
     return '<label class="f"><span>'+label+'</span></label><div class="photobtn mb">'+
       '<span id="photoPrev">'+(current?'<img src="'+esc(current)+'" alt="">':'<span class="ini">📷</span>')+"</span>"+
-      '<label class="btn sm" style="cursor:pointer">'+qT("choosePhoto")+'<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
+      photoPickButtons(true)+
       (current?'<button type="button" class="btn sm ghost" onclick="_photo=\'\';document.getElementById(\'photoPrev\').innerHTML=\'<span class=&quot;ini&quot;>📷</span>\'">'+qT("remove")+'</button>':"")+"</div>";
   }
   return '<label class="f"><span>'+label+'</span></label><div class="mb">'+
     '<div class="photoenh-prev" id="photoPrev"></div>'+
     '<div class="photoenh-actions">'+
-    '<label class="btn" style="cursor:pointer">📷 <span id="photoChooseLabel">'+qT("choosePhoto")+'</span>'+
-    '<input type="file" id="photoFile" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label>'+
+    photoPickButtons(false)+
     '<button type="button" class="btn" id="cropBtn" onclick="openCropEditor()" hidden>✂️ '+qT("crop")+'</button>'+
     '<button type="button" class="btn primary" id="enhanceBtn" onclick="enhancePhoto()" hidden>✨ '+qT("enhancePhoto")+'</button>'+
     '<button type="button" class="btn ghost" id="photoRemoveBtn" onclick="removePhoto()" hidden>'+qT("remove")+'</button>'+
@@ -4306,7 +4311,7 @@ function logoNoteText(){
 function renderLogoUI(){
   var prev=$("photoPrev"); if(!prev) return;
   prev.innerHTML=logoPreviewHtml(_photoOriginal);
-  $("photoChooseLabel").textContent=_photoOriginal?qT("changeLogo"):qT("uploadLogo");
+  $("photoChooseLabel").textContent=qT("galleryPhoto");
   var cb=$("cropBtn");
   cb.hidden=!_photoOriginal;
   cb.textContent=_photoCrop?"✂️ "+qT("cropAgain"):"✂️ "+qT("cropLogo");
@@ -4323,8 +4328,8 @@ function renderPhotoEnhUI(){
       (_photoEnhanced?'<span class="photoenh-badge">'+(_photoChoice==="enhanced"?"✨ "+qT("enhanced"):qT("original"))+"</span>"
         :_photoCrop?'<span class="photoenh-badge">✂️ '+qT("cropped")+'</span>':"")
     : '<span class="photoenh-empty"><span class="ic">📷</span>'+qT("noPhoto")+'</span>';
-  $("photoChooseLabel").textContent=_photoOriginal?qT("changePhoto"):qT("choosePhoto");
-  $("photoFile").disabled=_photoBusy;
+  $("photoChooseLabel").textContent=qT("galleryPhoto");
+  $("photoFile").disabled=_photoBusy; var _pcf=$("photoCamFile"); if(_pcf)_pcf.disabled=_photoBusy;
   var cb=$("cropBtn");
   cb.hidden=!_photoOriginal;
   cb.disabled=_photoBusy;
