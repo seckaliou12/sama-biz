@@ -1,4 +1,4 @@
-const CACHE = 'sama-biz-v78';
+const CACHE = 'sama-biz-v79';
 const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/og-image.jpg', '/gambia/', '/senegal/', '/pricing/', '/faq/', '/about/', '/contact/', '/privacy/', '/terms/'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}));
@@ -20,6 +20,9 @@ self.addEventListener('fetch', (e) => {
      accounts on a shared phone. API traffic goes straight to
      network now; only our own static assets are cached. */
   if (url.origin !== self.location.origin) return;
+  /* v79: never cache the multi-MB how-to video text files; caching
+     them (v76) pressured origin storage on low-end phones. */
+  if (url.pathname.startsWith('/video/')) return;
   /* v37: network-first for pages so returning phones get the new
      version on the next open instead of stale cache-first HTML
      (a cause of 'no animation yet'). Cache is offline fallback. */

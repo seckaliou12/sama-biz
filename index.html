@@ -1210,13 +1210,21 @@ var ui = {view:"home",dashFilter:"30",dashFrom:"",dashTo:"",prodQ:"",prodFilter:
 var _syncApplying=false;
 function sbPersistActive(){
   state._ownerId=_activeOwnerId;
-  return _lsSet(sbSlotKey(_activeOwnerId),JSON.stringify(state));
+  var json=JSON.stringify(state);
+  if(_lsSet(sbSlotKey(_activeOwnerId),json)) return true;
+  /* v79: the marketplace cache (up to ~900k chars) shares the same
+     localStorage quota as merchant data and is disposable — evict it
+     and retry before declaring storage full. Merchant data wins. */
+  try{ localStorage.removeItem("samaBiz.market.v1"); }catch(e){}
+  return _lsSet(sbSlotKey(_activeOwnerId),json);
 }
 function save(){
   if(!_syncApplying) state._syncAt=Date.now();
-  if(!sbPersistActive()) toast("Storage full — export a backup in Settings");
+  var ok=sbPersistActive();
+  if(!ok) toast("Storage full — export a backup in Settings");
   if(!_syncApplying&&typeof sbQueueSync==="function") sbQueueSync();
   if(!_syncApplying&&typeof grQueueActivity==="function") grQueueActivity();
+  return ok;
 }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
@@ -2462,13 +2470,19 @@ var Q_TOAST_FR={"Deleted":"Supprimé","Customer saved ✓":"Client enregistré �
 "Could not read that photo — try another one":"Impossible de lire cette photo — essayez-en une autre",
 "Enhance failed — your original photo is kept":"Amélioration échouée — votre photo originale est gardée",
 "Storage full — export a backup in Settings":"Stockage plein — exportez une sauvegarde dans Réglages",
+"HEIC photo not supported — set camera to JPEG or save a copy of the photo":"Photo HEIC non prise en charge — réglez l'appareil photo sur JPEG ou enregistrez une copie de la photo",
+"That photo is too large for this phone — try a smaller one":"Cette photo est trop grande pour ce téléphone — essayez-en une plus petite",
 "Copy not available — use WhatsApp share":"Copie non disponible — utilisez le partage WhatsApp",
 "Copy not available on this phone":"Copie non disponible sur ce téléphone",
 "Update Sama Biz on this phone":"Mettez à jour Sama Biz sur ce téléphone"};
 var Q_TOAST_WO={"Deleted":"Far na","Customer saved ✓":"Client bi enregistrer na ✓","Payment recorded ✓":"Paiement bi enregistrer na ✓",
 "Order deleted":"Commande bi far na","Receipt text copied ✓":"Texte reçu bi copié na ✓","PDF downloaded ✓":"PDF bi téléchargé na ✓",
 "Warranty saved 🛡️":"Garantie bi enregistrer na 🛡️","Backup exported ✓":"Sauvegarde bi exporté na ✓",
-"Backup imported ✓":"Sauvegarde bi importé na ✓","All data deleted":"Données yépp far nañu"};
+"Backup imported ✓":"Sauvegarde bi importé na ✓","All data deleted":"Données yépp far nañu",
+"Storage full — export a backup in Settings":"Stockage bi fees na — exporter sauvegarde ci Réglages",
+"Could not read that photo — try another one":"Mënul jàng photo bii — jéemal beneen",
+"HEIC photo not supported — set camera to JPEG or save a copy of the photo":"Photo HEIC bi mënul ubbi fii — soppi caméra bi JPEG walla aar copie bu bees",
+"That photo is too large for this phone — try a smaller one":"Photo bii mag na lool ngir telefon bii — jéemal bu ndaw"};
 function qToastText(msg){
   if(state.lang==="en") return msg;
   var map=state.lang==="fr"?Q_TOAST_FR:Q_TOAST_WO;
@@ -3600,7 +3614,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v78";
+var SB_VERSION="v79";
 var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -4632,13 +4646,15 @@ function cropOutputData(src){
   ctx.drawImage(c.img,src.x,src.y,src.w,src.h,pad,pad,outW,outH);
   var data;
   if(sess&&sess.png){
+    /* QR: PNG preferred, but capped (v79). Dimensions stay >=1200px;
+       only encoding changes, so modules stay scannable. */
     data=cv.toDataURL("image/png");
-    if(data.length>900000){
-      var jpg=cv.toDataURL("image/jpeg",0.95);
+    if(data.length>SB_QR_BUDGET){
+      var jpg=sbCanvasBudget(cv,SB_QR_BUDGET,[0.95,0.92,0.9,0.85,0.8,0.7,0.6],1200);
       if(jpg.length<data.length) data=jpg;
     }
   } else {
-    data=cv.toDataURL("image/jpeg",0.85);
+    data=sbCanvasBudget(cv,_photoMode==="logo"?100000:SB_PHOTO_BUDGET,[0.85,0.72,0.62,0.52]);
   }
   return {data:data,w:cv.width,h:cv.height};
 }
@@ -4675,45 +4691,97 @@ function applyCropSkip(){
   closeCropEditor();
   sess.onSkip(out.data,{w:out.w,h:out.h});
 }
+/* v79 photo budgets: product/logo photos and provider QRs live in
+   localStorage (~5MB quota shared with all merchant data + caches).
+   A Wave QR PNG could reach ~900k chars and each 800px product JPEG
+   100-300k, so after days of adding products saves started failing
+   silently behind a success toast. Cap every stored image. */
+var SB_PHOTO_BUDGET=150000; /* data-URL chars (~112KB binary) */
+var SB_QR_BUDGET=400000;    /* data-URL chars (~300KB binary), dims kept >=1200px */
+function sbIsHeicFile(f){
+  if(!f) return false;
+  var t=String(f.type||"").toLowerCase(), n=String(f.name||"").toLowerCase();
+  return t==="image/heic"||t==="image/heif"||/\.(heic|heif)$/.test(n);
+}
+function sbCanvasBudget(cv,maxChars,qualities,minLongEdge){
+  var best="";
+  for(var i=0;i<qualities.length;i++){
+    var d=cv.toDataURL("image/jpeg",qualities[i]);
+    if(!best||d.length<best.length) best=d;
+    if(d.length<=maxChars) return d;
+  }
+  /* still over: shrink dimensions stepwise (never below 320px) */
+  var src=cv, minEdge=minLongEdge||320;
+  while(best.length>maxChars&&Math.max(src.width,src.height)>minEdge){
+    var cv2=document.createElement("canvas");
+    cv2.width=Math.max(1,Math.round(src.width*0.8));
+    cv2.height=Math.max(1,Math.round(src.height*0.8));
+    var ctx2=cv2.getContext("2d");
+    ctx2.fillStyle="#FFFFFF"; ctx2.fillRect(0,0,cv2.width,cv2.height);
+    ctx2.imageSmoothingEnabled=true;
+    try{ ctx2.imageSmoothingQuality="high"; }catch(e){}
+    ctx2.drawImage(src,0,0,cv2.width,cv2.height);
+    src=cv2;
+    var d2=src.toDataURL("image/jpeg",0.72);
+    if(d2.length<best.length) best=d2;
+  }
+  return best;
+}
 function pickPhoto(input){
   var f=input.files&&input.files[0];
   input.value="";
   if(!f)return;
-  var token=_photoToken, img=new Image(), url=URL.createObjectURL(f);
-  img.onload=function(){
-    URL.revokeObjectURL(url);
+  if(sbIsHeicFile(f)){ toast("HEIC photo not supported — set camera to JPEG or save a copy of the photo"); return; }
+  var token=++_photoToken;
+  function fail(){ if(token===_photoToken) toast("Could not read that photo — try another one"); }
+  function handle(img,w,h){
     if(token!==_photoToken) return;
-    function scaled(max,quality){
-      var sc=Math.min(1,max/Math.max(img.width,img.height));
-      var cv=document.createElement("canvas");
-      cv.width=Math.max(1,Math.round(img.width*sc)); cv.height=Math.max(1,Math.round(img.height*sc));
-      var ctx=cv.getContext("2d");
-      if(_photoMode){ ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,cv.width,cv.height); }
-      ctx.imageSmoothingEnabled=true;
-      try{ ctx.imageSmoothingQuality="high"; }catch(e){}
-      ctx.drawImage(img,0,0,cv.width,cv.height);
-      return cv.toDataURL("image/jpeg",quality);
+    try{
+      function scaled(max,quality,budget){
+        var sc=Math.min(1,max/Math.max(w,h));
+        var cv=document.createElement("canvas");
+        cv.width=Math.max(1,Math.round(w*sc)); cv.height=Math.max(1,Math.round(h*sc));
+        var ctx=cv.getContext("2d");
+        if(_photoMode){ ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,cv.width,cv.height); }
+        ctx.imageSmoothingEnabled=true;
+        try{ ctx.imageSmoothingQuality="high"; }catch(e){}
+        ctx.drawImage(img,0,0,cv.width,cv.height);
+        return budget?sbCanvasBudget(cv,budget,[quality,0.72,0.62,0.52])
+                     :cv.toDataURL("image/jpeg",quality);
+      }
+      var data=_photoMode==="logo"?scaled(512,0.85,100000)
+                                  :scaled(_photoEnhanceable?800:640,_photoEnhanceable?0.8:0.78,SB_PHOTO_BUDGET);
+      if(_photoMode){
+        /* larger in-memory copy only, so tight crops stay sharp;
+           what gets saved is the budgeted 800px / 512px version */
+        _photoSource=scaled(_photoMode==="logo"?1200:1600,0.85,600000);
+        _photoCrop=null; _photoDirty=true;
+        _photoOriginal=data; _photoEnhanced=""; _photoChoice="original"; _photo=data;
+        renderPhotoEnhUI();
+      } else {
+        _photo=data;
+        var prev=$("photoPrev");
+        if(prev) prev.innerHTML='<img src="'+esc(_photo)+'" alt="">';
+      }
+    }catch(e){
+      if(token===_photoToken) toast("That photo is too large for this phone — try a smaller one");
     }
-    var data=_photoMode==="logo"?scaled(512,0.85):scaled(_photoEnhanceable?800:640,_photoEnhanceable?0.8:0.78);
-    if(_photoMode){
-      /* keep a larger copy in memory only, so tight crops stay sharp;
-         what gets saved is still the 800px original / cropped / enhanced
-         (512px for a logo — plenty for receipts and PDFs) */
-      _photoSource=scaled(_photoMode==="logo"?1200:1600,0.85);
-      _photoCrop=null; _photoDirty=true;
-      _photoOriginal=data; _photoEnhanced=""; _photoChoice="original"; _photo=data;
-      renderPhotoEnhUI();
-    } else {
-      _photo=data;
-      var prev=$("photoPrev");
-      if(prev) prev.innerHTML='<img src="'+esc(_photo)+'" alt="">';
-    }
-  };
-  img.onerror=function(){
-    URL.revokeObjectURL(url);
-    if(token===_photoToken) toast("Could not read that photo — try another one");
-  };
-  img.src=url;
+  }
+  /* Decode already resized where supported: a 50/108MP Samsung photo
+     decoded full-size plus canvas copies could die silently on
+     low-RAM phones. Fall back to Image decode. */
+  if(window.createImageBitmap){
+    createImageBitmap(f,{resizeWidth:1600,resizeQuality:"high"}).then(function(bmp){
+      handle(bmp,bmp.width,bmp.height);
+      if(bmp.close) bmp.close();
+    }).catch(function(){ decodeViaImage(); });
+  } else decodeViaImage();
+  function decodeViaImage(){
+    var img=new Image(), url=URL.createObjectURL(f);
+    img.onload=function(){ URL.revokeObjectURL(url); handle(img,img.naturalWidth||img.width,img.naturalHeight||img.height); };
+    img.onerror=function(){ URL.revokeObjectURL(url); fail(); };
+    img.src=url;
+  }
 }
 /* ---- on-device photo enhancer (canvas, no upload, no AI) ---- */
 function enhancePhoto(){
@@ -4753,7 +4821,7 @@ function enhancePhotoData(src,done){
       adjustPhotoPixels(idata.data);
       sharpenPhotoPixels(idata.data,outW,outH);
       ctx.putImageData(idata,0,0);
-      done(cv.toDataURL("image/jpeg",0.85));
+      done(sbCanvasBudget(cv,SB_PHOTO_BUDGET,[0.85,0.72,0.62,0.52]));
     }catch(e){ done(null); }
   };
   img.onerror=function(){ done(null); };
@@ -4899,7 +4967,14 @@ function saveProduct(){
   if(oldStock!=null&&prod.stock!=null&&prod.stock!==oldStock)
     pfPushMove({productId:prod.id,type:"adjust",qtyDelta:prod.stock-oldStock,
       unitCost:pfCostOf(prod),refId:null});
-  save(); closeModal(); render(); toast(qT("productSaved"));
+  if(!save()){
+    /* v79: never fake success on storage-full. Keep the sheet open,
+       mark as edit so retry cannot duplicate, storage toast stands. */
+    ui.editId=prod.id;
+    toast("Storage full — export a backup in Settings");
+    return;
+  }
+  closeModal(); render(); toast(qT("productSaved"));
   if(typeof sbAutoPublishSoon==="function") sbAutoPublishSoon();
 }
 function toggleArchive(id){
@@ -6436,6 +6511,7 @@ try{
       if(_activeOwnerId!==sess.user.id){
         sbBindAccount(sess); render();
         if(typeof fastStart==="function") fastStart();
+setTimeout(sbShrinkStoredImages,1500); /* v79: free photo/QR quota once */
       }
       sbScheduleRefresh();
     }else if(_activeOwnerId){
@@ -11795,7 +11871,7 @@ var PAY_I18N={
     qrCropHint:"Optional but recommended: drag the <b>sides or corners</b> so only the <b>black-and-white QR</b> is inside the frame, with a little white margin. Exclude the coloured border, « Ma carte » and other text, your name and buttons. ⚠️ This must be the merchant receive QR from {b}, not the personal « Ma carte » — if it is « Ma carte », cancel and use manual payment to your number instead. A white border is added automatically and the QR is saved in high resolution — no blur, no sharpening.",
     qrSkipCrop:"Use full image — no crop",
     qrScanTip:"Scan not working, or {p} rejects the code? It may be the personal « Ma carte » instead of the {b} merchant QR — pay manually to the number below. Merchant: remove that QR; only re-add a merchant QR from {b}, or keep manual payment. Otherwise: brightness to maximum, phone steady about 15–20 cm away.",
-    qrApply:"✓ Save QR (high quality)",qrUploadFail:"Could not read that photo — try another one",
+    qrApply:"✓ Save QR (high quality)",qrUploadFail:"Could not read that photo — try another one",qrHeicFail:"HEIC photo not supported — set camera to JPEG or save a copy of the photo",qrStorageFail:"Storage full — export a backup in Settings",
     samaRefLabel:"Sama Biz reference (for your records)",
     samaRefNote:"⚠️ This small code is NOT a {p} QR code. Do not scan it in {p} — pay manually to the number above.",
     typeAmount:"Type this amount in {p}:",payToNumber:"Pay to this {p} number:"},
@@ -11854,7 +11930,7 @@ var PAY_I18N={
     qrCropHint:"Optionnel mais recommandé : faites glisser les <b>côtés ou les coins</b> pour ne garder que le <b>QR noir et blanc</b> dans le cadre, avec une petite marge blanche. Excluez la bordure colorée, « Ma carte » et les autres textes, votre nom et les boutons. ⚠️ Ce doit être le QR marchand pour recevoir de {b}, pas le « Ma carte » personnel — si c'est « Ma carte », annulez et utilisez le paiement manuel sur votre numéro. Une bordure blanche est ajoutée automatiquement et le QR est enregistré en haute résolution — sans flou ni accentuation.",
     qrSkipCrop:"Utiliser l'image entière — sans recadrer",
     qrScanTip:"Le scan ne marche pas, ou {p} refuse le code ? C'est peut-être le « Ma carte » personnel au lieu du QR marchand {b} — payez manuellement sur le numéro ci-dessous. Commerçant : retirez ce QR ; rajoutez seulement un QR marchand de {b}, ou gardez le paiement manuel. Sinon : luminosité au maximum, téléphone stable à environ 15–20 cm.",
-    qrApply:"✓ Enregistrer le QR (haute qualité)",qrUploadFail:"Impossible de lire cette photo — essayez-en une autre",
+    qrApply:"✓ Enregistrer le QR (haute qualité)",qrUploadFail:"Impossible de lire cette photo — essayez-en une autre",qrHeicFail:"Photo HEIC non prise en charge — réglez l'appareil photo sur JPEG ou enregistrez une copie de la photo",qrStorageFail:"Stockage plein — exportez une sauvegarde dans Réglages",
     samaRefLabel:"Référence Sama Biz (pour vos dossiers)",
     samaRefNote:"⚠️ Ce petit code n'est PAS un QR code {p}. Ne le scannez pas dans {p} — payez manuellement sur le numéro ci-dessus.",
     typeAmount:"Tapez ce montant dans {p} :",payToNumber:"Payez sur ce numéro {p} :"},
@@ -11913,7 +11989,7 @@ var PAY_I18N={
     qrCropHint:"Optionnel waaye ñu ngi la ko digal : yëngal <b>côtés yi walla coins yi</b> ngir <b>QR bu ñuul ak bu weex bi</b> rekk nekk ci cadre bi, ak marge bu weex bu ndaw. Dindi bordure bu am couleur, « Ma carte » ak textes yi, sa tur ak boutons yi. ⚠️ QR marchand bi ngir jot xaalis bu joge ci {b} la wara doon, du « Ma carte » personnel bi — su « Ma carte » la, annuler te jëfandikoo fey ci sa numéro ci loxo. Bordure bu weex dina yokku boppam te QR bi dina aaru ci haute résolution — amul flou, amul accentuation.",
     qrSkipCrop:"Jëfandikoo image bi yépp — sans recadrer",
     qrScanTip:"Scan bi du dox, walla {p} bañ na code bi ? Mën na doon « Ma carte » personnel bi ci bérab QR marchand {b} bi — fey ci sa loxo ci numéro bi ci suuf. Commerçant : dindi QR boobu ; yokk waat QR marchand bu joge ci {b} rekk, walla wéyal fey ci loxo. Su ñaareelu : luminosité bi ci maximum, telefon bi nekk stable lu tollu 15–20 cm.",
-    qrApply:"✓ Aar QR bi (haute qualité)",qrUploadFail:"Mënul jàng photo bii — jéemal beneen",
+    qrApply:"✓ Aar QR bi (haute qualité)",qrUploadFail:"Mënul jàng photo bii — jéemal beneen",qrHeicFail:"Photo HEIC bi mënul ubbi fii — soppi caméra bi JPEG walla aar copie bu bees",qrStorageFail:"Stockage bi fees na — exporter sauvegarde ci Réglages",
     samaRefLabel:"Référence Sama Biz (ngir sa dossiers)",
     samaRefNote:"⚠️ Code bu ndaw bii QR {p} lañuul. Bul ko scanner ci {p} — fey ci sa loxo ci numéro bi ci kaw.",
     typeAmount:"Bindal xaalis bii ci {p} :",payToNumber:"Feyal ci numéro {p} bii :"}
@@ -11979,7 +12055,7 @@ function payQrSave(p,data,meta,keepOld){
     delete state.biz.payQrImages[p];
     delete state.biz.payQrMeta[p];
   }
-  save();
+  return save();
 }
 function payQrUploadBtn(p,ctx,cls){
   var label=payFill(payT(payQrImageFor(p)?"changeQrBtn":"addQrBtn"),{p:p,b:payBizName(p)});
@@ -12011,7 +12087,7 @@ function openPayQrCrop(p,source,ctx,keepOld){
   function done(data,meta){
     /* Re-cropping an old blurry QR cannot restore lost modules, so it
        keeps the re-upload warning; only a fresh upload clears it. */
-    payQrSave(p,data,meta,keepOld);
+    if(!payQrSave(p,data,meta,keepOld)){ toast(payT("qrStorageFail")); payQrRefresh(p,ctx); return; }
     toast(payFill(payT("qrSavedToast"),{p:p}));
     payQrRefresh(p,ctx);
   }
@@ -12030,6 +12106,7 @@ function pickPayQrPhoto(input,p,ctx){
   var f=input.files&&input.files[0];
   input.value="";
   if(!f)return;
+  if(sbIsHeicFile(f)){ toast(payT("qrHeicFail")); return; }
   if(ctx==="collect"&&_pay&&_pay.step==="form")payCapture(); /* keep typed amount/items */
   /* Pass the ORIGINAL file bytes to the crop editor untouched: the old
      pipeline re-encoded to JPEG 0.92 and downscaled here, then again
@@ -12048,7 +12125,7 @@ function cropSavedPayQr(p,ctx){
 }
 function removePayQr(p,ctx){
   if(ctx==="collect"&&_pay&&_pay.step==="form")payCapture();
-  payQrSave(p,"");
+  if(!payQrSave(p,"")){ toast(payT("qrStorageFail")); payQrRefresh(p,ctx); return; }
   toast(payFill(payT("qrRemovedToast"),{p:p}));
   payQrRefresh(p,ctx);
 }
@@ -16733,6 +16810,59 @@ function fastMarketCacheLoad(){
   }catch(e){}
 }
 
+/* v79 rescue: shrink already-stored oversized product photos / logo /
+   provider QRs once, in memory, then persist the smaller state. This
+   frees quota on phones (like Djibel's) where a ~900k-char Wave QR PNG
+   plus product photos filled localStorage and later saves failed.
+   QR dimensions are kept; only encoding/quality changes. Data is
+   replaced only by a smaller encoding of the same image. */
+function sbShrinkStoredImages(){
+  try{
+    if(state._imgBudgetV>=79) return;
+    var jobs=[];
+    (state.products||[]).forEach(function(pr){
+      if(pr&&typeof pr.photo==="string"&&pr.photo.length>SB_PHOTO_BUDGET+20000)
+        jobs.push({get:function(){return pr.photo;},set:function(v){pr.photo=v;},max:800,budget:SB_PHOTO_BUDGET});
+    });
+    if(state.biz&&typeof state.biz.logo==="string"&&state.biz.logo.length>120000)
+      jobs.push({get:function(){return state.biz.logo;},set:function(v){state.biz.logo=v;},max:512,budget:100000});
+    if(state.biz&&state.biz.payQrImages) Object.keys(state.biz.payQrImages).forEach(function(k){
+      var v=state.biz.payQrImages[k];
+      if(typeof v==="string"&&v.length>SB_QR_BUDGET+20000)
+        jobs.push({get:function(){return state.biz.payQrImages[k];},
+                   set:function(nv){state.biz.payQrImages[k]=nv;},max:1600,budget:SB_QR_BUDGET,qr:true});
+    });
+    if(!jobs.length){ state._imgBudgetV=79; save(); return; }
+    var i=0, changed=false;
+    (function next(){
+      if(i>=jobs.length){
+        state._imgBudgetV=79;
+        if(!save()) state._imgBudgetV=0; /* retry next open */
+        else if(changed&&typeof render==="function") render();
+        return;
+      }
+      var job=jobs[i++], img=new Image();
+      img.onload=function(){
+        try{
+          var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+          var sc=job.qr?Math.min(1,job.max/Math.max(w,h)):Math.min(1,job.max/Math.max(w,h));
+          var cv=document.createElement("canvas");
+          cv.width=Math.max(1,Math.round(w*sc)); cv.height=Math.max(1,Math.round(h*sc));
+          var ctx=cv.getContext("2d");
+          ctx.fillStyle="#FFFFFF"; ctx.fillRect(0,0,cv.width,cv.height);
+          ctx.imageSmoothingEnabled=true;
+          try{ ctx.imageSmoothingQuality="high"; }catch(e){}
+          ctx.drawImage(img,0,0,cv.width,cv.height);
+          var out=sbCanvasBudget(cv,job.budget,job.qr?[0.95,0.92,0.9,0.85,0.8,0.7,0.6]:[0.8,0.72,0.62,0.52],job.qr?1200:320);
+          if(out&&out.length<job.get().length){ job.set(out); changed=true; }
+        }catch(e){}
+        next();
+      };
+      img.onerror=function(){ next(); };
+      img.src=job.get();
+    })();
+  }catch(e){}
+}
 sbHandleAuthReturn(); /* Google / magic-link return: session in URL hash */
 sbScheduleRefresh(); /* v61: refresh before expiry, not after a failed poll */
 fastCacheLoad(); /* instant badges/inbox/orders from per-owner cache */
