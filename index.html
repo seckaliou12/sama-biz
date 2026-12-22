@@ -3417,7 +3417,7 @@ function fitBottomBars(){
 /* Navigation in logical sections; every existing feature stays. */
 var NAV_SECTIONS=[
   ["navBusiness",[["home","home"],["products","box"],["customers","users"],["orders","cart"],["messages","chat"]]],
-  ["navFinancial",[["collect","qr"],["debts","book"],["closing","moon"],["receipts","receipt"],["reports","chart"]]],
+  ["navFinancial",[["collect","qr"],["debts","book"],["savings","book"],["closing","moon"],["receipts","receipt"],["reports","chart"]]],
   ["navGrowth",[["catalogue","grid"],["referral","gift"]]],
   ["navSettingsSec",[["warranties","shield"],["plans","crown"],["settings","gear"],["account","users"]]]
 ];
@@ -3456,6 +3456,7 @@ function navLabel(view){
   if(view==="account") return sbSession()?sbT("account"):sbT("signUp");
   if(view==="delivery") return primaryNavLabels().delivery;
   if(view==="messages") return msgT("messages");
+  if(view==="savings") return savT("title");
   if(view==="debts"||view==="closing"||view==="referral") return stkT(view);
   return t(view);
 }
@@ -3536,7 +3537,7 @@ function render(){
     '<button type="button" class="fab" onclick="'+(state.biz?"newOrder()":"go('home')")+'" aria-label="'+esc(t("newSale"))+'">'+icon("plus")+"<span>"+esc(t("newSale"))+"</span></button>"+
     '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" aria-label="'+esc(t("orders"))+'"'+(ui.view==="orders"?' aria-current="page"':"")+' onclick="go(\'orders\');return false">'+icon("cart")+"<span>"+esc(t("orders"))+(typeof soBadgeHtml==="function"?soBadgeHtml():"")+"</span></a>"+
     '<a href="#" class="'+(ui.market?"on":"")+'" aria-label="'+esc(primaryNavLabels().market)+'" onclick="openMarket();return false">'+icon("bag")+"<span>"+esc(primaryNavLabels().market)+"</span></a>"+
-    '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","closing","referral","delivery","founder","messages"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+(typeof msgBadgeHtml==="function"?msgBadgeHtml():"")+"</span></button>";
+    '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","savings","closing","referral","delivery","founder","messages"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+(typeof msgBadgeHtml==="function"?msgBadgeHtml():"")+"</span></button>";
   if(_landing){
     if(!_signedIn) $("sidenav").innerHTML="";
     $("sidenav").style.display=_signedIn?"":"none";
@@ -3576,7 +3577,7 @@ function render(){
   if(!state.biz){ v.innerHTML=viewOnboarding(); return; }
   var views={home:viewDashboard,products:viewProducts,customers:viewCustomers,orders:viewOrders,reports:viewReports,
     receipts:viewReceipts,warranties:viewWarranties,catalogue:viewCatalogue,plans:viewPlans,settings:viewSettings,collect:viewCollect,
-    debts:viewDebts,closing:viewClosing,referral:viewReferral,delivery:viewDelivery,founder:viewFounder};
+    debts:viewDebts,savings:viewSavings,closing:viewClosing,referral:viewReferral,delivery:viewDelivery,founder:viewFounder};
   v.innerHTML=(views[ui.view]||viewDashboard)();
   if(ui.view==="home") bindDash();
   maybeAutoTour();
@@ -3620,6 +3621,7 @@ function moreSheet(){
         var sub=n[0]==="collect"?esc(activeCountry().topProviders.join(" · "))+" · "+t("cash")
               :n[0]==="marketplace"?mkT("shopAsCustomer")
               :n[0]==="debts"?esc(fmt(debtTotals().total))+" · "+stkT("totalOwed")
+              :n[0]==="savings"?esc(fmt(savTotalHeld()))+" · "+savT("notRevenue")
               :n[0]==="referral"?stkT("referralCardSub")
               :n[0]==="delivery"?dvT("navSub"):"";
         return '<button class="item" onclick="'+navAction(n[0])+'"><span class="thumbini">'+icon(n[1])+
@@ -3780,8 +3782,8 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v84";
-var SB_SCHEMA=3; /* v71 grocery units + decimal qty; older apps must not overwrite */
+var SB_VERSION="v87";
+var SB_SCHEMA=4; /* v87 client savings ledger; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -4216,10 +4218,18 @@ function viewDashboard(){
     '<button class="quickbtn" onclick="go(\'debts\')">'+icon("book")+
       '<span class="qt">📒 '+stkT("debts")+'</span><span class="qs">'+
       (outstanding>0?fmt(outstanding)+" · "+stkT("totalOwed"):stkT("noDebtsTitle"))+"</span></button>"+
+    '<button class="quickbtn" onclick="go(\'savings\')">'+icon("book")+
+      '<span class="qt">🏦 '+savT("title")+'</span><span class="qs">'+
+      (savAccounts().length?fmt(savTotalHeld())+" · "+savT("notRevenue"):savT("emptyTitle"))+"</span></button>"+
     '<button class="quickbtn" onclick="closingOpen(dateInputVal(Date.now()))">'+icon("moon")+
       '<span class="qt">🌙 '+stkT("closing")+'</span><span class="qs">'+stkT("salesOfDay")+": "+fmt(todaySales)+"</span></button>"+
     "</div>";
 
+  if(savAccounts().length){
+    h+='<div class="notice amber mt">🏦 <b>'+savT("title")+": "+fmt(savTotalHeld())+"</b> · "+
+      savAccounts().length+" "+savT("people")+" · "+savT("notRevenue")+
+      ' <a href="#" onclick="go(\'savings\');return false">'+t("viewAll")+"</a></div>";
+  }
   h+=setupCardHtml();
   h+=a2hsProminentHtml();
   h+=cloudDashCardHtml();
@@ -7447,7 +7457,7 @@ function sbMergeStates(local,cloud){
      than losing a sale or resurrecting a settled bor. */
   if(!cloud||!cloud.biz) return local;
   var out=JSON.parse(JSON.stringify(cloud));
-  ["products","customers","orders","warranties","debts","payments","expenses"].forEach(function(k){
+  ["products","customers","orders","warranties","debts","payments","expenses","savingsAccounts","savingsTxns"].forEach(function(k){
     var map={};
     (cloud[k]||[]).forEach(function(x){ if(x&&x.id) map[x.id]=x; });
     (local[k]||[]).forEach(function(x){
@@ -14243,6 +14253,7 @@ function fdUsageHtml(){
   var labels={sales:"Sales recorded",receipts:"Receipts generated",
     bor:"Bor recorded",repayments:"Repayments",products:"Products added",
     stock_auto:"Stock auto-updated after sale",
+    savings_deposit:"Savings deposits recorded",savings_withdrawal:"Savings withdrawals recorded",
     orders_received:"Orders received (server count)",
     messages_received:"Customer messages received (server count)"};
   Object.keys(labels).forEach(function(k){
@@ -15253,6 +15264,9 @@ function ensureStickyState(){
   if(!Array.isArray(state.purchases))state.purchases=[];
   if(!Array.isArray(state.expenses))state.expenses=[];
   if(!Array.isArray(state.stockMoves))state.stockMoves=[];
+  if(!Array.isArray(state.savingsAccounts))state.savingsAccounts=[];
+  if(!Array.isArray(state.savingsTxns))state.savingsTxns=[];
+  if(typeof state.savingsSeq!=="number")state.savingsSeq=0;
   state.purchases=pfDedupeById(state.purchases);
   state.expenses=pfDedupeById(state.expenses);
   state.stockMoves=pfDedupeById(state.stockMoves);
@@ -15573,6 +15587,439 @@ function saveDebt(){
   }
   state.debts.unshift(nd);
   save(); usageBump("bor"); closeModal(); ui.view="debts"; render(); toast(stkT("debtSaved"));
+}
+
+
+/* ---------- client savings ledger (v87) ----------
+   Épargne confiée: people leave savings cash with the merchant to
+   keep. Sama Biz records only — the merchant holds the cash, Sama
+   never holds money, this is not a bank, no interest, no guarantee.
+   Completely separate from sales, bor, revenue and profit: savings
+   movements never touch orders, payments or closing. History is
+   append-only: no silent edit/delete of a movement, mistakes are
+   fixed by a correction (reversal) entry with a reason. Names and
+   phones are private merchant data: owner-only cloud sync, never
+   in the public shop/marketplace payload. Free core trust feature. */
+/*SAVINGS-PURE-START*/
+function savBalanceOf(txns,accountId){
+  return (txns||[]).reduce(function(s,x){
+    return s+(x&&x.accountId===accountId?(x.amt||0):0); },0);
+}
+function savTotalHeldOf(accounts,txns){
+  var ids={}; (accounts||[]).forEach(function(a){ if(a&&a.id)ids[a.id]=1; });
+  return (txns||[]).reduce(function(s,x){
+    return s+(x&&ids[x.accountId]?(x.amt||0):0); },0);
+}
+function savValidate(balance,kind,amt){
+  /* amt is the positive amount typed; returns "" or an error code */
+  if(!(amt>0)) return "amount";
+  if(kind==="withdrawal"&&amt>balance) return "overdraw";
+  return "";
+}
+function savIsCorrected(txns,id){
+  return (txns||[]).some(function(x){ return x&&x.reversesId===id; });
+}
+function savCorrectionCheck(txns,txn){
+  /* returns "" if txn can be reversed, else an error code */
+  if(!txn) return "missing";
+  if(txn.kind==="correction") return "isCorrection";
+  if(savIsCorrected(txns,txn.id)) return "alreadyCorrected";
+  if(savBalanceOf(txns,txn.accountId)-(txn.amt||0)<0) return "wouldGoNegative";
+  return "";
+}
+/*SAVINGS-PURE-END*/
+var SAV_I18N={
+en:{title:"Client savings",sub:"Savings people leave with you to keep — recorded here, held by you.",
+ warn:"Sama Biz only records. You hold the cash yourself — this is not a bank, no interest, no guarantee by Sama Biz. Always give the person their proof.",
+ totalHeld:"Total savings held",people:"people",notRevenue:"held for people — not your revenue",
+ addPerson:"Add a person",searchPh:"Search name or phone…",balance:"Balance",
+ deposit:"Deposit",withdrawal:"Withdrawal",correction:"Correction",
+ depositBtn:"+ Deposit",withdrawBtn:"− Withdrawal",
+ emptyTitle:"No savings yet",emptySub:"Add the first person who leaves savings with you, then record + deposits and − withdrawals.",
+ personName:"Person's name",existingCustomer:"Existing customer (optional)",
+ amount:"Amount",noteOpt:"Note (optional)",notePh:"e.g. for school fees, tabaski…",
+ date:"Date",saveDeposit:"Save deposit",saveWithdrawal:"Save withdrawal",
+ enterName:"Write the person's name",enterAmount:"Enter an amount above 0",
+ overdraw:"Withdrawal is more than the balance ({bal}). You cannot give back more than they saved.",
+ savedDeposit:"Deposit saved ✓",savedWithdrawal:"Withdrawal saved ✓",
+ history:"History",noHistory:"No movements yet.",balanceAfter:"balance",
+ proof:"Proof",sendProofWa:"Send proof on WhatsApp",downloadProof:"Download proof PDF",
+ shareProof:"Share proof PDF",copyProof:"Copy proof text",copied:"Proof copied ✓",
+ proofTitle:"SAVINGS PROOF",proofDeposit:"Deposit received",proofWithdrawal:"Withdrawal given back",
+ proofCorrection:"Correction entry",heldBy:"Savings held by",person:"Person",
+ newBalance:"New balance",reference:"Reference",keepProof:"Keep this proof. Show it if there is ever a question about your savings.",
+ correctBtn:"Correct",correctTitle:"Correct this movement",
+ correctSub:"The original stays in history. A correction entry cancels it, with your reason. Nothing is silently edited or deleted.",
+ reason:"Reason (required)",reasonPh:"e.g. wrong amount typed",
+ reasonRequired:"Write the reason for the correction",
+ saveCorrection:"Save correction",correctionSaved:"Correction saved ✓",
+ alreadyCorrected:"Already corrected",wouldGoNegative:"Cannot correct: the money was already partly withdrawn, balance would go below 0.",
+ editPerson:"Edit name / phone",deletePerson:"Delete person",
+ deletePersonQ:"Delete this person? Only possible with no movements recorded.",
+ personSaved:"Person saved ✓",searchNone:"No person matches that search.",
+ lastMove:"last movement",noPhoneHint:"No phone saved — proof can still be shared as PDF.",
+ freeNote:"Free — savings records are never blocked by plan limits."},
+fr:{title:"Épargne confiée",sub:"L'épargne que les gens vous confient — enregistrée ici, gardée par vous.",
+ warn:"Sama Biz enregistre seulement. Vous gardez l'argent vous-même — ce n'est pas une banque, pas d'intérêts, aucune garantie de Sama Biz. Donnez toujours sa preuve à la personne.",
+ totalHeld:"Total épargne gardée",people:"personnes",notRevenue:"gardé pour les gens — pas votre revenu",
+ addPerson:"Ajouter une personne",searchPh:"Rechercher nom ou numéro…",balance:"Solde",
+ deposit:"Dépôt",withdrawal:"Retrait",correction:"Correction",
+ depositBtn:"+ Dépôt",withdrawBtn:"− Retrait",
+ emptyTitle:"Pas encore d'épargne",emptySub:"Ajoutez la première personne qui vous confie son épargne, puis enregistrez + dépôts et − retraits.",
+ personName:"Nom de la personne",existingCustomer:"Client existant (optionnel)",
+ amount:"Montant",noteOpt:"Note (optionnel)",notePh:"ex. frais de scolarité, tabaski…",
+ date:"Date",saveDeposit:"Enregistrer le dépôt",saveWithdrawal:"Enregistrer le retrait",
+ enterName:"Écrivez le nom de la personne",enterAmount:"Entrez un montant supérieur à 0",
+ overdraw:"Le retrait dépasse le solde ({bal}). Vous ne pouvez pas rendre plus que ce qui a été épargné.",
+ savedDeposit:"Dépôt enregistré ✓",savedWithdrawal:"Retrait enregistré ✓",
+ history:"Historique",noHistory:"Aucun mouvement pour le moment.",balanceAfter:"solde",
+ proof:"Preuve",sendProofWa:"Envoyer la preuve sur WhatsApp",downloadProof:"Télécharger la preuve PDF",
+ shareProof:"Partager la preuve PDF",copyProof:"Copier le texte de preuve",copied:"Preuve copiée ✓",
+ proofTitle:"PREUVE D'ÉPARGNE",proofDeposit:"Dépôt reçu",proofWithdrawal:"Retrait rendu",
+ proofCorrection:"Écriture de correction",heldBy:"Épargne gardée par",person:"Personne",
+ newBalance:"Nouveau solde",reference:"Référence",keepProof:"Gardez cette preuve. Montrez-la s'il y a un jour une question sur votre épargne.",
+ correctBtn:"Corriger",correctTitle:"Corriger ce mouvement",
+ correctSub:"L'original reste dans l'historique. Une écriture de correction l'annule, avec votre raison. Rien n'est modifié ou supprimé en silence.",
+ reason:"Raison (obligatoire)",reasonPh:"ex. mauvais montant tapé",
+ reasonRequired:"Écrivez la raison de la correction",
+ saveCorrection:"Enregistrer la correction",correctionSaved:"Correction enregistrée ✓",
+ alreadyCorrected:"Déjà corrigé",wouldGoNegative:"Correction impossible : l'argent a déjà été partiellement retiré, le solde passerait sous 0.",
+ editPerson:"Modifier nom / numéro",deletePerson:"Supprimer la personne",
+ deletePersonQ:"Supprimer cette personne ? Possible seulement sans aucun mouvement enregistré.",
+ personSaved:"Personne enregistrée ✓",searchNone:"Aucune personne ne correspond à cette recherche.",
+ lastMove:"dernier mouvement",noPhoneHint:"Aucun numéro enregistré — la preuve peut quand même être partagée en PDF.",
+ freeNote:"Gratuit — les enregistrements d'épargne ne sont jamais bloqués par les limites du forfait."},
+wo:{title:"Épargne bu ñu la wóolu",sub:"Xaalis bu nit ñi la dencal — bind nañu ko fii, yaw yaa koy téye.",
+ warn:"Sama Biz dafa bind rekk. Yaw yaa téye xaalis bi — bank lañu dul, amul intérêt, Sama Biz garantiwul dara. Joxal nit ki preuve bi saa su nekk.",
+ totalHeld:"Épargne bépp bu nga téye",people:"nit",notRevenue:"dencal nañu la ko — du sa revenu",
+ addPerson:"Yokk nit",searchPh:"Seet tur walla numéro…",balance:"Solde bi",
+ deposit:"Dépôt",withdrawal:"Retrait",correction:"Correction",
+ depositBtn:"+ Dépôt",withdrawBtn:"− Retrait",
+ emptyTitle:"Amul épargne ba tey",emptySub:"Yokkal nit ku jëkk ki la dencal épargneem, ginnaaw bi bind + dépôts ak − retraits.",
+ personName:"Turu nit ki",existingCustomer:"Client bu am (optionnel)",
+ amount:"Montant bi",noteOpt:"Note (optionnel)",notePh:"ex. frais école, tabaski…",
+ date:"Bés bi",saveDeposit:"Bind dépôt bi",saveWithdrawal:"Bind retrait bi",
+ enterName:"Bindal turu nit ki",enterAmount:"Duggal montant bu ëpp 0",
+ overdraw:"Retrait bi ëpp na solde bi ({bal}). Mënoo delloo lu ëpp li ñu épargner.",
+ savedDeposit:"Dépôt bi bind na ✓",savedWithdrawal:"Retrait bi bind na ✓",
+ history:"Historique",noHistory:"Amul mouvement ba tey.",balanceAfter:"solde",
+ proof:"Preuve",sendProofWa:"Yónnee preuve bi ci WhatsApp",downloadProof:"Yeb preuve PDF bi",
+ shareProof:"Séddale preuve PDF bi",copyProof:"Copier texte preuve bi",copied:"Preuve bi copier na ✓",
+ proofTitle:"PREUVE ÉPARGNE",proofDeposit:"Dépôt bu ñu jot",proofWithdrawal:"Retrait bu ñu delloo",
+ proofCorrection:"Bind correction",heldBy:"Épargne bi téye na ko",person:"Nit ki",
+ newBalance:"Solde bu bees",reference:"Référence",keepProof:"Téyel preuve bii. Won ko su amee laaj ci sa épargne.",
+ correctBtn:"Corriger",correctTitle:"Corriger mouvement bii",
+ correctSub:"Original bi des na ci historique bi. Bind correction dina ko annuler, ak sa raison. Dara duñu soppi walla far ci suuf.",
+ reason:"Raison (obligatoire)",reasonPh:"ex. montant bu baaxul laa bind",
+ reasonRequired:"Bindal raison correction bi",
+ saveCorrection:"Bind correction bi",correctionSaved:"Correction bi bind na ✓",
+ alreadyCorrected:"Corriger nañu ko ba noppi",wouldGoNegative:"Correction mënuñu ko : xaalis bi jël nañu xaaj, solde bi dina wàcc suuf 0.",
+ editPerson:"Soppi tur / numéro",deletePerson:"Far nit ki",
+ deletePersonQ:"Far nit kii ? Mën nañu ko rekk su amul mouvement bu ñu bind.",
+ personSaved:"Nit ki bind na ✓",searchNone:"Amul nit ku méngoo ak seet bii.",
+ lastMove:"mouvement bu mujj",noPhoneHint:"Amul numéro bu ñu bind — preuve bi mën nañu ko séddale PDF.",
+ freeNote:"Gratuit — bind épargne duñu ko téye mukk ak limites forfait bi."}
+};
+function savT(k){ var d=SAV_I18N[state.lang]||SAV_I18N.en; return d[k]||SAV_I18N.en[k]||k; }
+function savAccounts(){ ensureStickyState(); return state.savingsAccounts; }
+function savTxns(){ ensureStickyState(); return state.savingsTxns; }
+function savAccountById(id){ return savAccounts().filter(function(a){return a.id===id;})[0]||null; }
+function savTxnById(id){ return savTxns().filter(function(x){return x.id===id;})[0]||null; }
+function savBalance(accountId){ return savBalanceOf(savTxns(),accountId); }
+function savTotalHeld(){ return savTotalHeldOf(savAccounts(),savTxns()); }
+function savLastMove(accountId){
+  var last=0; savTxns().forEach(function(x){
+    if(x.accountId===accountId&&(x.at||0)>last)last=x.at; });
+  return last;
+}
+function viewSavings(){
+  var accts=savAccounts(), total=savTotalHeld();
+  var h='<div class="row between wrapflex"><div><h1>🏦 '+savT("title")+'</h1><p class="small">'+
+    savT("sub")+" · "+savT("freeNote")+"</p></div>"+
+    '<button class="btn primary" onclick="savAccountForm()">'+icon("plus")+savT("addPerson")+"</button></div>";
+  h+='<p class="notice amber mt">⚠️ '+savT("warn")+"</p>";
+  h+='<div class="grid stats mt">'+
+    stat(savT("totalHeld"),fmt(total),accts.length+" "+savT("people")+" · "+savT("notRevenue"),total>0?"warn":"good")+
+    "</div>";
+  if(accts.length){
+    h+='<div class="searchbar mt"><div class="search">'+icon("search")+
+      '<input type="text" placeholder="'+esc(savT("searchPh"))+'" value="'+esc(ui.savQ||"")+
+      '" oninput="ui.savQ=this.value;refreshSavList()"></div></div>';
+  }
+  h+='<div id="savlist" class="mt">'+savListHtml()+"</div>";
+  return h;
+}
+function refreshSavList(){ var el=$("savlist"); if(el)el.innerHTML=savListHtml(); }
+function savListHtml(){
+  var q=String(ui.savQ||"").toLowerCase();
+  var list=savAccounts().filter(function(a){
+    return !q||(a.name+" "+(a.phone||"")).toLowerCase().indexOf(q)>=0;
+  }).sort(function(a,b){ return savBalance(b.id)-savBalance(a.id); });
+  if(!savAccounts().length)
+    return '<div class="card empty"><div class="big">🏦</div><h3>'+savT("emptyTitle")+"</h3><p>"+
+      savT("emptySub")+'</p><button class="btn primary" onclick="savAccountForm()">'+
+      icon("plus")+savT("addPerson")+"</button></div>";
+  if(!list.length) return '<div class="card empty"><p>'+savT("searchNone")+"</p></div>";
+  return '<div class="list">'+list.map(function(a){
+    var bal=savBalance(a.id), last=savLastMove(a.id);
+    return '<button class="item" onclick="savDetail(\''+a.id+'\')">'+
+      '<span class="thumbini">'+esc(initials(a.name))+"</span>"+
+      '<span class="grow"><span class="t">'+esc(a.name)+"</span><br>"+
+      '<span class="s">'+(a.phone?esc(a.phone)+" · ":"")+
+      (last?savT("lastMove")+" "+fmtDay(last):savT("noHistory"))+"</span></span>"+
+      '<span style="text-align:right;flex:none"><span class="amt">'+fmt(bal)+
+      '</span><br><span class="small">'+savT("balance")+"</span></span></button>";
+  }).join("")+"</div>";
+}
+var _savEditId=null;
+function savAccountForm(id){
+  ensureStickyState();
+  var a=id?savAccountById(id):null;
+  _savEditId=id||null;
+  var custId=a?(a.customerId||""):"";
+  var opts='<option value="">—</option>'+state.customers.map(function(c){
+    return '<option value="'+c.id+'"'+(custId===c.id?" selected":"")+">"+esc(c.name)+
+      (c.phone?" · "+esc(c.phone):"")+"</option>";
+  }).join("");
+  openSheet(a?savT("editPerson"):"🏦 "+savT("addPerson"),
+    '<label class="f"><span>'+savT("existingCustomer")+'</span><select id="sv_cust" onchange="savFormCustToggle()">'+opts+"</select></label>"+
+    '<div id="sv_new" style="display:'+(custId?"none":"block")+'">'+
+    '<label class="f"><span>'+savT("personName")+' *</span><input type="text" id="sv_name" value="'+
+      esc(a&&!custId?(a.name||""):"")+'" autocomplete="name"></label>'+
+    '<label class="f"><span>'+t("phone")+" / WhatsApp ("+activeCountry().dial+
+      ')</span><input type="tel" id="sv_phone" value="'+esc(a?(a.phone||""):"")+
+      '" placeholder="'+activeCountry().phoneExample+'"></label></div>'+
+    '<p class="notice amber">⚠️ '+savT("warn")+"</p>"+
+    '<button class="btn primary block" onclick="saveSavAccount()">'+t("save")+"</button>");
+}
+function savFormCustToggle(){
+  var sel=$("sv_cust"),box=$("sv_new");
+  if(sel&&box)box.style.display=sel.value?"none":"block";
+}
+function saveSavAccount(){
+  ensureStickyState();
+  var custId=val("sv_cust"),cust=custId?customerById(custId):null;
+  var name=cust?cust.name:val("sv_name");
+  var phone=cust?(cust.phone||""):val("sv_phone");
+  if(!name){ toast(savT("enterName")); return; }
+  if(!cust&&phone&&!checkPhoneField("sv_phone",bizCountryCode()))return;
+  phone=cust?phone:normalizePhone(phone,bizCountryCode());
+  if(_savEditId){
+    var a=savAccountById(_savEditId); if(!a)return;
+    a.customerId=custId||null; a.name=name; a.phone=phone;
+    save(); render(); savDetail(a.id); toast(savT("personSaved"));
+    return;
+  }
+  var na={id:uid(),customerId:custId||null,name:name,phone:phone,createdAt:Date.now()};
+  state.savingsAccounts.unshift(na);
+  save(); render(); savDetail(na.id); toast(savT("personSaved"));
+}
+function savKindLabel(kind){
+  return kind==="deposit"?savT("deposit"):kind==="withdrawal"?savT("withdrawal"):savT("correction");
+}
+function savDetail(id){
+  var a=savAccountById(id); if(!a){ render(); return; }
+  var bal=savBalance(id);
+  var hist=savTxns().filter(function(x){return x.accountId===id;})
+    .slice().sort(function(x,y){return (y.at||0)-(x.at||0);});
+  var h='<div class="card"><div class="kv"><span>'+savT("person")+"</span><b>"+esc(a.name)+"</b></div>"+
+    (a.phone?'<div class="kv"><span>'+t("phone")+"</span><b>"+esc(a.phone)+"</b></div>":"")+
+    '<div class="kv"><span>'+savT("balance")+"</span><b>"+fmt(bal)+"</b></div></div>";
+  h+='<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+    '<button class="btn primary" onclick="savTxnForm(\''+id+'\',\'deposit\')">'+savT("depositBtn")+"</button>"+
+    '<button class="btn" onclick="savTxnForm(\''+id+'\',\'withdrawal\')">'+savT("withdrawBtn")+"</button></div>";
+  h+='<h3 class="mt">'+savT("history")+"</h3>"+
+    (hist.length?'<div class="card">'+hist.map(function(x){
+      var corrected=savIsCorrected(savTxns(),x.id);
+      var sign=x.amt>=0?"+":"−";
+      return '<div class="kv"><span>'+fmtDay(x.at)+" · "+esc(savKindLabel(x.kind))+
+        " · "+esc(x.ref||"")+(x.note?" · "+esc(x.note):"")+
+        (x.reason?" · "+esc(x.reason):"")+
+        (corrected?' <span class="pill amber">'+savT("alreadyCorrected")+"</span>":"")+
+        "<br><span class=\"small\">"+savT("balanceAfter")+" "+fmt(x.balanceAfter||0)+"</span></span>"+
+        "<b>"+sign+fmt(Math.abs(x.amt||0))+"</b></div>"+
+        '<div class="row wrapflex" style="gap:6px;margin:2px 0 8px">'+
+        '<button class="btn ghost sm" onclick="savProofSheet(\''+x.id+'\')">🧾 '+savT("proof")+"</button>"+
+        (x.kind!=="correction"&&!corrected
+          ?'<button class="btn ghost sm" onclick="savCorrectForm(\''+x.id+'\')">↩️ '+savT("correctBtn")+"</button>":"")+
+        "</div>";
+    }).join("")+"</div>"
+    :'<p class="small">'+savT("noHistory")+"</p>");
+  h+='<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+    '<button class="btn" onclick="savAccountForm(\''+id+'\')">'+savT("editPerson")+"</button>"+
+    (!hist.length?'<button class="btn danger" onclick="savDeleteAccount(\''+id+'\')">'+savT("deletePerson")+"</button>":"")+
+    "</div>";
+  openSheet("🏦 "+a.name,h);
+}
+function savDeleteAccount(id){
+  if(savTxns().some(function(x){return x.accountId===id;}))return;
+  confirmSheet(savT("deletePerson"),savT("deletePersonQ"),t("delete"),function(){
+    state.savingsAccounts=state.savingsAccounts.filter(function(a){return a.id!==id;});
+    save(); ui.view="savings"; render(); toast(t("delete")+" ✓");
+  });
+}
+function savTxnForm(accountId,kind){
+  var a=savAccountById(accountId); if(!a)return;
+  var bal=savBalance(accountId);
+  openSheet((kind==="deposit"?"➕ ":"➖ ")+savKindLabel(kind)+" — "+a.name,
+    '<div class="kv"><span>'+savT("balance")+"</span><b>"+fmt(bal)+"</b></div>"+
+    '<label class="f"><span>'+savT("amount")+" ("+(cur()==="XOF"?"FCFA":"dalasi")+
+      ')</span><input type="number" inputmode="decimal" min="0" step="any" id="sv_amt" placeholder="0"></label>'+
+    '<div class="f2"><label class="f"><span>'+savT("date")+
+      '</span><input type="date" id="sv_date" value="'+dateInputVal(Date.now())+'"></label>'+
+    '<label class="f"><span>'+savT("noteOpt")+'</span><input type="text" id="sv_note" placeholder="'+
+      esc(savT("notePh"))+'"></label></div>'+
+    '<p class="notice amber">⚠️ '+savT("warn")+"</p>"+
+    '<button class="btn primary block" onclick="saveSavTxn(\''+accountId+"','"+kind+'\')">'+
+      (kind==="deposit"?savT("saveDeposit"):savT("saveWithdrawal"))+"</button>");
+}
+function savNextRef(){
+  state.savingsSeq=(state.savingsSeq||0)+1;
+  return "EP-"+new Date().getFullYear()+"-"+String(state.savingsSeq).padStart(6,"0");
+}
+function saveSavTxn(accountId,kind){
+  ensureStickyState();
+  var a=savAccountById(accountId); if(!a)return;
+  var amt=parseMoney(val("sv_amt"));
+  var bal=savBalance(accountId);
+  var err=savValidate(bal,kind,amt);
+  if(err==="amount"){ toast(savT("enterAmount")); return; }
+  if(err==="overdraw"){ toast(savT("overdraw").replace("{bal}",fmt(bal))); return; }
+  var at=val("sv_date")?new Date(val("sv_date")+"T12:00:00").getTime():Date.now();
+  var signed=kind==="deposit"?amt:-amt;
+  var txn={id:uid(),accountId:accountId,kind:kind,amt:signed,
+    balanceAfter:bal+signed,note:val("sv_note"),ref:savNextRef(),at:at,
+    createdAt:Date.now()};
+  state.savingsTxns.unshift(txn);
+  save();
+  usageBump(kind==="deposit"?"savings_deposit":"savings_withdrawal");
+  render();
+  toast(kind==="deposit"?savT("savedDeposit"):savT("savedWithdrawal"));
+  savProofSheet(txn.id);
+}
+function savCorrectForm(txnId){
+  var x=savTxnById(txnId); if(!x)return;
+  var err=savCorrectionCheck(savTxns(),x);
+  if(err==="alreadyCorrected"){ toast(savT("alreadyCorrected")); return; }
+  if(err==="wouldGoNegative"){ toast(savT("wouldGoNegative")); return; }
+  if(err){ toast(savT("alreadyCorrected")); return; }
+  openSheet("↩️ "+savT("correctTitle"),
+    "<p>"+savT("correctSub")+"</p>"+
+    '<div class="kv"><span>'+fmtDay(x.at)+" · "+esc(savKindLabel(x.kind))+" · "+esc(x.ref||"")+
+      "</span><b>"+(x.amt>=0?"+":"−")+fmt(Math.abs(x.amt||0))+"</b></div>"+
+    '<label class="f"><span>'+savT("reason")+' *</span><input type="text" id="sv_reason" placeholder="'+
+      esc(savT("reasonPh"))+'"></label>'+
+    '<button class="btn primary block" onclick="saveSavCorrection(\''+txnId+'\')">'+
+      savT("saveCorrection")+"</button>");
+}
+function saveSavCorrection(txnId){
+  ensureStickyState();
+  var x=savTxnById(txnId); if(!x)return;
+  var reason=val("sv_reason");
+  if(!reason){ toast(savT("reasonRequired")); return; }
+  var err=savCorrectionCheck(savTxns(),x);
+  if(err==="wouldGoNegative"){ toast(savT("wouldGoNegative")); return; }
+  if(err){ toast(savT("alreadyCorrected")); return; }
+  var bal=savBalance(x.accountId);
+  var txn={id:uid(),accountId:x.accountId,kind:"correction",amt:-(x.amt||0),
+    balanceAfter:bal-(x.amt||0),note:"",reason:reason,reversesId:x.id,
+    ref:savNextRef(),at:Date.now(),createdAt:Date.now()};
+  state.savingsTxns.unshift(txn);
+  save(); render(); toast(savT("correctionSaved"));
+  savProofSheet(txn.id);
+}
+function savProofText(x){
+  var a=savAccountById(x.accountId)||{name:""};
+  var head=x.kind==="deposit"?savT("proofDeposit")
+    :x.kind==="withdrawal"?savT("proofWithdrawal"):savT("proofCorrection");
+  var lines=["🏦 *"+savT("proofTitle")+"* — "+(state.biz?state.biz.name:""),
+    savT("heldBy")+": "+(state.biz?state.biz.name:""),
+    savT("person")+": "+a.name,
+    head+": "+(x.amt>=0?"+":"−")+fmt(Math.abs(x.amt||0)),
+    savT("newBalance")+": "+fmt(x.balanceAfter||0),
+    savT("date")+": "+fmtDay(x.at),
+    savT("reference")+": "+(x.ref||"")];
+  if(x.note)lines.push(t("notes")+": "+x.note);
+  if(x.reason)lines.push(savT("reason")+": "+x.reason);
+  lines.push(savT("keepProof"));
+  lines.push(savT("warn"));
+  return lines.join("\n");
+}
+function savProofSheet(txnId){
+  var x=savTxnById(txnId); if(!x)return;
+  var a=savAccountById(x.accountId)||{name:"",phone:""};
+  var txt=savProofText(x);
+  var h='<div class="card"><pre style="white-space:pre-wrap;margin:0;font:inherit">'+
+    esc(txt.replace(/\*/g,""))+"</pre></div>";
+  if(a.phone)
+    h+='<a class="btn wa block mt" target="_blank" rel="noopener" href="'+
+      waLink(a.phone,txt)+'">'+icon("wa")+savT("sendProofWa")+"</a>";
+  else h+='<p class="notice amber mt">📱 '+savT("noPhoneHint")+"</p>";
+  h+='<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+    '<button class="btn" onclick="savDownloadProofPdf(\''+txnId+'\')">'+icon("dl")+savT("downloadProof")+"</button>"+
+    '<button class="btn" onclick="savShareProofPdf(\''+txnId+'\')">'+icon("share")+savT("shareProof")+"</button>"+
+    '<button class="btn" onclick="savCopyProof(\''+txnId+'\')">'+savT("copyProof")+"</button>"+
+    '<button class="btn" onclick="savDetail(\''+x.accountId+'\')">'+savT("history")+"</button></div>";
+  openSheet("🧾 "+savT("proof")+" "+(x.ref||""),h);
+}
+function savCopyProof(txnId){
+  var x=savTxnById(txnId); if(!x)return;
+  var txt=savProofText(x);
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast(savT("copied"));},
+      function(){toast(savT("noPhoneHint"));});
+  }else toast(savT("noPhoneHint"));
+}
+function savProofPdfBlob(x,logo){
+  var a=savAccountById(x.accountId)||{name:""};
+  var head=x.kind==="deposit"?savT("proofDeposit")
+    :x.kind==="withdrawal"?savT("proofWithdrawal"):savT("proofCorrection");
+  var lines=[
+    {t:state.biz?state.biz.name:"",size:17,bold:true,space:24},
+    {t:savT("proofTitle")+" · "+(x.ref||""),size:13,bold:true,space:20},
+    {rule:"blue",space:14},
+    {cols:[{t:savT("heldBy"),x:48,size:11.5},{t:state.biz?state.biz.name:"",x:547,align:"right",size:11.5,bold:true}],space:20},
+    {cols:[{t:savT("person"),x:48,size:11.5},{t:a.name,x:547,align:"right",size:11.5,bold:true}],space:20},
+    {cols:[{t:head,x:48,size:12.5,bold:true},
+      {t:(x.amt>=0?"+":"−")+fmt(Math.abs(x.amt||0)),x:547,align:"right",size:12.5,bold:true}],space:22},
+    {cols:[{t:savT("newBalance"),x:48,size:12.5,bold:true},
+      {t:fmt(x.balanceAfter||0),x:547,align:"right",size:12.5,bold:true}],space:22},
+    {cols:[{t:savT("date"),x:48,size:11.5},{t:fmtDay(x.at),x:547,align:"right",size:11.5}],space:20},
+    {cols:[{t:savT("reference"),x:48,size:11.5},{t:x.ref||"",x:547,align:"right",size:11.5}],space:20}
+  ];
+  if(x.note)lines.push({t:t("notes")+": "+x.note,size:11,space:18});
+  if(x.reason)lines.push({t:savT("reason")+": "+x.reason,size:11,space:18});
+  lines.push({rule:"light",space:14});
+  lines.push({t:savT("keepProof"),size:11,space:18});
+  lines.push({t:savT("warn"),size:10,italic:true,space:16});
+  lines.push({t:"Sama Biz · getsamabiz.com",size:10,space:16});
+  return buildPdf(savT("proofTitle")+" "+(x.ref||""),lines,null,
+    {image:logo||null,indentLines:logo?2:0});
+}
+function savProofFileName(x){ return "sama-biz-savings-"+(x.ref||x.id)+".pdf"; }
+function savDownloadProofPdf(txnId){
+  var x=savTxnById(txnId); if(!x)return;
+  prepareLogoPdf(function(logo){
+    downloadBlob(savProofPdfBlob(x,logo),savProofFileName(x));
+    toast("PDF ✓");
+  });
+}
+function savShareProofPdf(txnId){
+  var x=savTxnById(txnId); if(!x)return;
+  var a=savAccountById(x.accountId)||{phone:""};
+  prepareLogoPdf(function(logo){
+    var blob=savProofPdfBlob(x,logo);
+    var file=new File([blob],savProofFileName(x),{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:savT("proof")+" "+(x.ref||""),
+        text:savProofText(x)}).catch(function(){});
+    }else{
+      downloadBlob(blob,file.name);
+      toast("PDF ✓ — WhatsApp");
+      setTimeout(function(){
+        window.open(waLink(a.phone||"",savProofText(x)),"_blank"); },600);
+    }
+  });
 }
 
 /* ---------- end-of-day closing ---------- */
@@ -16069,7 +16516,7 @@ function grActivity(force){
    (offline-safe) and upload in deduped batches; before the SQL is
    run they simply stay queued — nothing fake is shown. */
 /*USAGE-PURE-START*/
-var USAGE_KINDS=["sales","receipts","bor","repayments","products","stock_auto"];
+var USAGE_KINDS=["sales","receipts","bor","repayments","products","stock_auto","savings_deposit","savings_withdrawal"];
 function usageDayKey(ts){ var d=new Date(ts||Date.now());
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+
     String(d.getDate()).padStart(2,"0"); }
@@ -16097,7 +16544,7 @@ function usageMergeRows(summary){
   function row(owner,day,country){
     var key=owner+"|"+day;
     if(!map[key])map[key]={owner_id:owner,day:day,country:country||null,
-      sales:0,receipts:0,bor:0,repayments:0,products:0,stock_auto:0,
+      sales:0,receipts:0,bor:0,repayments:0,products:0,stock_auto:0,savings_deposit:0,savings_withdrawal:0,
       orders_received:0,messages_received:0,assisted:false};
     if(country&&!map[key].country)map[key].country=country;
     return map[key];
@@ -16114,7 +16561,7 @@ function usageMergeRows(summary){
   return Object.keys(map).map(function(k){return map[k];});
 }
 function usageIsActive(r){ /* meaningful merchant-recorded activity */
-  return (r.sales+r.bor+r.repayments+r.products)>0; }
+  return (r.sales+r.bor+r.repayments+r.products+(r.savings_deposit||0)+(r.savings_withdrawal||0))>0; }
 function usageComputeStats(rows,todayKey){
   function shift(key,days){ var d=new Date(key+"T12:00:00");
     d.setDate(d.getDate()+days); return usageDayKey(d.getTime()); }
