@@ -571,6 +571,18 @@ button.item{font:inherit;color:inherit}
 .paythumb{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:var(--light)}
 .paythumbini{width:52px;height:52px;border-radius:12px;flex:none;background:var(--light);color:var(--blue);
   display:grid;place-items:center;font-weight:900;font-size:18px}
+/* v85 sale product picker: search + photos (Djibel) */
+.ppicksearch{display:flex;gap:8px;align-items:stretch}
+.ppicksearch input{flex:1;min-width:0;min-height:52px;font-size:17px}
+.ppickclear{flex:none;width:52px;border-radius:12px;border:1.5px solid var(--line);
+  background:var(--card);color:var(--muted);font-size:18px;font-weight:900}
+.ppickresults{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:8px;padding-right:2px}
+.payprod.out{opacity:.55}
+.payprod.out .padd{background:var(--muted)}
+.payprod .stockpill{font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.payprod .stockpill.ok{background:#E3F4E5;color:#1B6B2A}
+.payprod .stockpill.low{background:#FFF1D6;color:#8A5A00}
+.payprod .stockpill.out{background:#FDE3E3;color:#9B1C1C}
 .paylines .oline{flex-wrap:wrap}
 .paylines .oline .grow{min-width:140px}
 .paylines .paylineprice{width:118px;flex:none;min-height:42px;padding:7px 9px}
@@ -5196,6 +5208,10 @@ function saveProduct(){
   }
   if(!ui.editId)usageBump("products");
   closeModal(); render(); toast(qT("productSaved"));
+  if(ui.pickReturnSale&&ui.orderDraft){ ui.pickReturnSale=false;
+    openSheet(ui.quickSale?qT("quickSale"):t("newSale"),
+      ui.quickSale?quickOrderFormHtml():orderFormHtml());
+    bindOrderForm(); salePickAdd(prod.id); }
   if(typeof sbAutoPublishSoon==="function") sbAutoPublishSoon();
 }
 function toggleArchive(id){
@@ -9757,9 +9773,153 @@ function newOrder(customerId){
   ui.orderDraft={customerId:customerId||"",newName:"",newPhone:"",items:[],discount:0,
     method:"cash",provider:"Wave",ref:"",amountPaid:"",status:"completed",payChoice:"paid",warrantyMonths:0,serial:"",
     docType:"receipt",dueDate:""};
-  ui.quickSale=true; ui.quickReceipt=false;
+  ui.quickSale=true; ui.quickReceipt=false; ui.salePickQ="";
   openSheet(qT("quickSale"),quickOrderFormHtml());
   bindOrderForm();
+}
+
+/* ---- v85 product picker: search + photos (Djibel complaint) ----
+   Replaces the native <select> in quick sale + full sale form, and
+   powers Encaisser results too. Accent/case-insensitive search on
+   name/category/SKU/variants/condition, photo thumbnail or initials
+   placeholder, price + stock, out-of-stock greyed with warning
+   (still tappable: existing oversell rule clamps stock at 0 and
+   warns on save — never negative). Frequent/recent sellers first,
+   then alphabetical. Render capped for low-end phones. */
+var PICK_I18N={
+ en:{ph:"🔍 Search a product (Samsung, charger…)",clear:"Clear search",
+   noMatch:"No product matches — try another word, type it below, or add it:",
+   more:"+{n} more — search to narrow down",out:"⚠️ Out of stock",inStock:"in stock",
+   frequent:"⭐ Often sold"},
+ fr:{ph:"🔍 Rechercher un produit (Samsung, chargeur…)",clear:"Effacer la recherche",
+   noMatch:"Aucun produit ne correspond — essayez un autre mot, tapez-le ci-dessous, ou ajoutez-le :",
+   more:"+{n} autres — recherchez pour filtrer",out:"⚠️ Rupture de stock",inStock:"en stock",
+   frequent:"⭐ Souvent vendu"},
+ wo:{ph:"🔍 Seet produit (Samsung, chargeur…)",clear:"Far seet bi",
+   noMatch:"Amul produit bu méngoo — jéemal beneen baat, bind ko ci suuf, walla yokk ko :",
+   more:"+{n} yeneen — seetal ngir filtrer",out:"⚠️ Stock jeex na",inStock:"ci stock",
+   frequent:"⭐ Ñu ngi ko jaay lu bare"}};
+function pickT(k){ var L=PICK_I18N[state.lang]||PICK_I18N.en; return L[k]||PICK_I18N.en[k]||k; }
+function pickNorm(v){ return String(v||"").normalize("NFD")
+  .replace(/[\u0300-\u036f]/g,"").toLowerCase(); }
+function pickFreq(){
+  var map={};
+  (state.orders||[]).forEach(function(o){
+    if(o.status==="cancelled")return;
+    (o.items||[]).forEach(function(i){
+      if(!i.productId)return;
+      var e=map[i.productId]||(map[i.productId]={n:0,last:0});
+      e.n+=(+i.qty||1); if((o.createdAt||0)>e.last)e.last=o.createdAt||0;
+    });
+  });
+  return map;
+}
+function pickList(q){
+  var freq=pickFreq();
+  var words=pickNorm(q||"").split(/\s+/).filter(Boolean);
+  var list=state.products.filter(function(p){return !p.archived;}).filter(function(p){
+    if(!words.length)return true;
+    var hay=pickNorm(p.name+" "+(p.category||"")+" "+(p.sku||"")+" "+
+      variantSearchText(p)+" "+condSearchText(p));
+    return words.every(function(w){return hay.indexOf(w)>=0;});
+  });
+  list.sort(function(a,b){
+    var fa=freq[a.id]||{n:0,last:0}, fb=freq[b.id]||{n:0,last:0};
+    if(fb.n!==fa.n)return fb.n-fa.n;
+    if(fb.last!==fa.last)return fb.last-fa.last;
+    return String(a.name).localeCompare(String(b.name));
+  });
+  return list;
+}
+function pickRowHtml(p,fn){
+  var out=p.stock!=null&&p.stock<=0;
+  var stock=p.stock==null?"":out
+    ?'<span class="stockpill out">'+pickT("out")+"</span>"
+    :'<span class="stockpill '+(p.stock<=3?"low":"ok")+'">'+
+      qtyUnitText(p.stock,p.unit)+" "+pickT("inStock")+"</span>";
+  var meta=[p.category||"",condLabel(p)].filter(Boolean).join(" · ");
+  return '<button type="button" class="payprod'+(out?" out":"")+'" onclick="'+fn+'(\''+p.id+'\')">'+
+    payThumbHtml(p)+
+    '<span class="grow"><span class="pname">'+esc(p.name)+"</span> "+stock+"<br>"+
+    (meta?'<span class="pmeta">'+esc(meta)+"</span><br>":"")+
+    '<span class="pprice">'+pricePerUnitText(p.price,p.unit)+"</span>"+
+    (hasVariants(p)?variantsSummaryHtml(p):"")+"</span>"+
+    '<span class="padd" aria-hidden="true">+</span></button>';
+}
+function pickResultsHtml(fn,q,limit,addBtn){
+  var all=state.products.filter(function(p){return !p.archived;});
+  if(!all.length)return '<p class="small">'+t("noItems")+"</p>"+(addBtn||"");
+  var list=pickList(q), shown=list.slice(0,limit||30);
+  if(!list.length)return '<p class="small">'+pickT("noMatch")+"</p>"+(addBtn||"");
+  return shown.map(function(p){return pickRowHtml(p,fn);}).join("")+
+    (list.length>shown.length?'<p class="small" style="text-align:center">'+
+      esc(pickT("more").replace("{n}",list.length-shown.length))+"</p>":"");
+}
+function salePickHtml(){
+  return '<div class="f"><span>'+t("items")+'</span>'+
+    '<div class="ppicksearch"><input type="search" inputmode="search" id="of_pickq" value="'+
+    esc(ui.salePickQ||"")+'" placeholder="'+esc(pickT("ph"))+'" autocomplete="off" '+
+    'aria-label="'+esc(pickT("ph"))+'" oninput="salePickSearch(this.value)" onkeydown="salePickKey(event)">'+
+    '<button type="button" class="ppickclear" aria-label="'+esc(pickT("clear"))+
+    '" onclick="salePickClear()">✕</button></div>'+
+    '<div class="ppickresults" id="of_pickresults">'+
+    pickResultsHtml("salePickAdd",ui.salePickQ||"",30,salePickAddBtn())+"</div></div>";
+}
+function salePickAddBtn(){
+  return '<button type="button" class="btn primary block mt8" onclick="salePickAddProduct()">'+
+    icon("plus")+t("addProduct")+"</button>";
+}
+function salePickSearch(v){
+  ui.salePickQ=v;
+  var box=$("of_pickresults");
+  if(box)box.innerHTML=pickResultsHtml("salePickAdd",v,30,salePickAddBtn());
+}
+function salePickClear(){
+  ui.salePickQ="";
+  var inp=$("of_pickq"); if(inp){inp.value="";inp.focus();}
+  salePickSearch("");
+}
+function salePickKey(e){
+  if(e.key!=="Enter")return;
+  e.preventDefault();
+  var first=document.querySelector("#of_pickresults .payprod");
+  if(first)first.click();
+}
+function salePickAddProduct(){
+  /* Add a brand-new product without losing the sale in progress:
+     draft is captured, product form opens, save returns here and
+     adds the new product to the sale. */
+  captureOrderDraftFromDom();
+  ui.pickReturnSale=true;
+  productForm();
+}
+function salePickAdd(id){
+  var p=productById(id); if(!p||!ui.orderDraft)return;
+  captureDraftVariants();
+  var v=variantsOf(p);
+  var same=ui.orderDraft.items.filter(function(i){return i.productId===p.id;});
+  var ex=hasVariants(p)?null:same[0];
+  if(ex)ex.qty++;
+  else if(hasVariants(p)&&same.some(function(i){return variantMissing(i,i);})) {
+    drawOrderLines();
+    var bad=ui.orderDraft.items.indexOf(same.filter(function(i){return variantMissing(i,i);})[0]);
+    var sel=$("of_colour_"+bad)||$("of_size_"+bad);
+    toast(varT(variantMissing(ui.orderDraft.items[bad],ui.orderDraft.items[bad])==="colour"?"colourReq":"sizeReq")+" — "+p.name);
+    if(sel){ sel.scrollIntoView({block:"center"}); sel.focus(); }
+    return;
+  }
+  else ui.orderDraft.items.push({productId:p.id,name:p.name,price:p.price,unit:unitOf(p),qty:1,serial:p.serial||"",
+    variants:v,
+    colour:v.colours.length===1?v.colours[0]:(same.length&&same[same.length-1].colour)||null,
+    size:v.sizes.length===1?v.sizes[0]:(same.length&&same[same.length-1].size)||"",
+    condition:normCondition(p).condition,
+    conditionGrade:normCondition(p).grade,
+    conditionNote:normCondition(p).note});
+  if(p.warrantyMonths&&!ui.orderDraft.warrantyMonths){ui.orderDraft.warrantyMonths=p.warrantyMonths;
+    if($("of_war"))$("of_war").value=p.warrantyMonths;}
+  if(p.serial&&!ui.orderDraft.serial){ui.orderDraft.serial=p.serial;
+    if($("of_serial"))$("of_serial").value=p.serial;}
+  drawOrderLines();
 }
 /* v67 quick sale/leb: tap product -> Cash / Wave / Leb -> done.
    Reuses the same draft, lines, totals, variant checks, stock,
@@ -9769,13 +9929,9 @@ function quickOrderFormHtml(){
   var d=ui.orderDraft;
   var custOpts='<option value="">'+t("walkIn")+'</option>'+state.customers.map(function(c){
     return '<option value="'+c.id+'"'+(d.customerId===c.id?" selected":"")+">"+esc(c.name)+(c.phone?" · "+esc(c.phone):"")+"</option>";}).join("");
-  var prodOpts='<option value="">'+t("addProductOpt")+'</option>'+state.products.filter(function(p){return !p.archived;}).map(function(p){
-    return '<option value="'+p.id+'">'+esc(p.name)+" — "+pricePerUnitText(p.price,p.unit)+
-      (isUsed(p)?" · ♻️ "+esc(condLabel(p)):"")+
-      (p.stock!=null?" ("+qtyUnitText(p.stock,p.unit)+" "+t("inStock")+")":"")+"</option>";}).join("");
   return '<div class="qmodebar"><span class="qhint">⚡ '+esc(qT("quickHint"))+'</span>'+
     '<button type="button" class="btn sm" onclick="switchOrderMode(false)">'+esc(qT("fullForm"))+'</button></div>'+
-    '<label class="f"><span>'+t("items")+'</span><select id="of_addprod">'+prodOpts+"</select></label>"+
+    salePickHtml()+
     '<div id="of_lines"></div>'+
     '<div class="row"><input type="text" id="of_manualname" placeholder="'+esc(qT("typeItem"))+'" class="grow">'+
     '<input type="number" inputmode="decimal" id="of_manualprice" placeholder="'+t("price")+'" style="width:110px;flex:none">'+
@@ -9857,17 +10013,13 @@ function orderFormHtml(){
   var custOpts='<option value="">'+t("walkIn")+'</option>'+state.customers.map(function(c){
     return '<option value="'+c.id+'"'+(d.customerId===c.id?" selected":"")+">"+esc(c.name)+(c.phone?" · "+esc(c.phone):"")+"</option>";}).join("")+
     '<option value="__new"'+(d.customerId==="__new"?" selected":"")+">"+t("newCustomerOpt")+"</option>";
-  var prodOpts='<option value="">'+t("addProductOpt")+'</option>'+state.products.filter(function(p){return !p.archived;}).map(function(p){
-    return '<option value="'+p.id+'">'+esc(p.name)+" — "+pricePerUnitText(p.price,p.unit)+
-      (isUsed(p)?" · ♻️ "+esc(condLabel(p)):"")+
-      (p.stock!=null?" ("+qtyUnitText(p.stock,p.unit)+" "+t("inStock")+")":"")+"</option>";}).join("");
   return '<div class="qmodebar"><span class="qhint">'+esc(qT("quickHint"))+'</span>'+
     '<button type="button" class="btn sm" onclick="switchOrderMode(true)">'+esc(qT("quickForm"))+'</button></div>'+
     '<label class="f"><span>'+t("customer")+'</span><select id="of_cust">'+custOpts+"</select></label>"+
     '<div id="of_newcust" style="display:'+(d.customerId==="__new"?"block":"none")+'"><div class="f2">'+
     '<label class="f"><span>'+t("fullName")+' *</span><input type="text" id="of_newname" value="'+esc(d.newName)+'"></label>'+
     '<label class="f"><span>'+t("phone")+' / WhatsApp ('+activeCountry().dial+')</span><input type="tel" id="of_newphone" value="'+esc(d.newPhone)+'" placeholder="'+activeCountry().phoneExample+'"></label></div></div>'+
-    '<label class="f"><span>'+t("items")+'</span><select id="of_addprod">'+prodOpts+"</select></label>"+
+    salePickHtml()+
     '<div id="of_lines"></div>'+
     '<div class="row"><input type="text" id="of_manualname" placeholder="'+esc(qT("typeItem"))+'" class="grow">'+
     '<input type="number" inputmode="decimal" id="of_manualprice" placeholder="'+t("price")+'" style="width:110px;flex:none">'+
@@ -9899,33 +10051,6 @@ function orderFormHtml(){
 function bindOrderForm(){
   $("of_cust").onchange=function(){ ui.orderDraft.customerId=this.value;
     var _nc=$("of_newcust"); if(_nc)_nc.style.display=this.value==="__new"?"block":"none"; };
-  $("of_addprod").onchange=function(){
-    var p=productById(this.value); this.value="";
-    if(!p)return;
-    captureDraftVariants();
-    var v=variantsOf(p);
-    var same=ui.orderDraft.items.filter(function(i){return i.productId===p.id;});
-    var ex=hasVariants(p)?null:same[0];
-    if(ex)ex.qty++;
-    else if(hasVariants(p)&&same.some(function(i){return variantMissing(i,i);})){
-      drawOrderLines();
-      var badIdx=ui.orderDraft.items.indexOf(same.filter(function(i){return variantMissing(i,i);})[0]);
-      var sel=$("of_colour_"+badIdx)||$("of_size_"+badIdx);
-      toast(varT(variantMissing(ui.orderDraft.items[badIdx],ui.orderDraft.items[badIdx])==="colour"?"colourReq":"sizeReq")+" — "+p.name);
-      if(sel){ sel.scrollIntoView({block:"center"}); sel.focus(); }
-      return;
-    }
-    else ui.orderDraft.items.push({productId:p.id,name:p.name,price:p.price,unit:unitOf(p),qty:1,serial:p.serial||"",
-      variants:v,
-      colour:v.colours.length===1?v.colours[0]:(same.length&&same[same.length-1].colour)||null,
-      size:v.sizes.length===1?v.sizes[0]:(same.length&&same[same.length-1].size)||"",
-      condition:normCondition(p).condition,
-      conditionGrade:normCondition(p).grade,
-      conditionNote:normCondition(p).note});
-    if(p.warrantyMonths&&!ui.orderDraft.warrantyMonths){ui.orderDraft.warrantyMonths=p.warrantyMonths;$("of_war").value=p.warrantyMonths;}
-    if(p.serial&&!ui.orderDraft.serial){ui.orderDraft.serial=p.serial;$("of_serial").value=p.serial;}
-    drawOrderLines();
-  };
   $("of_discount").oninput=function(){ui.orderDraft.discount=parseMoney(this.value);drawOrderLines();};
   $("of_method").onchange=function(){ui.orderDraft.method=this.value;
     $("of_provider_wrap").style.display=this.value==="mobile"?"block":"none";};
@@ -12625,26 +12750,11 @@ function payThumbHtml(p){
 function payResultsHtml(){
   var all=state.products.filter(function(p){return !p.archived;});
   if(!all.length)return '<p class="small">'+payT("noProductsYet")+"</p>";
-  var words=String(_pay.q||"").toLowerCase().split(/\s+/).filter(Boolean);
-  var list=all.filter(function(p){
-    if(!words.length)return true;
-    var hay=(p.name+" "+(p.category||"")+" "+(p.sku||"")+" "+
-      variantSearchText(p)+" "+condSearchText(p)).toLowerCase();
-    return words.every(function(w){return hay.indexOf(w)>=0;});
-  });
+  var list=pickList(_pay.q||"");
   if(!list.length)return '<p class="small">'+payT("noMatch")+"</p>";
-  var shown=list.slice(0,8);
-  return shown.map(function(p){
-    var meta=[p.category||"",condLabel(p),
-      p.stock!=null?p.stock+" "+t("inStock"):""].filter(Boolean).join(" · ");
-    return '<button type="button" class="payprod" onclick="payAddProduct(\''+p.id+'\')">'+
-      payThumbHtml(p)+
-      '<span class="grow"><span class="pname">'+esc(p.name)+'</span><br>'+
-      '<span class="pmeta">'+esc(meta)+"</span><br>"+
-      '<span class="pprice">'+pricePerUnitText(p.price,p.unit)+"</span>"+
-      (hasVariants(p)?variantsSummaryHtml(p):"")+"</span>"+
-      '<span class="padd" aria-hidden="true">+</span></button>';
-  }).join("")+(list.length>shown.length?
+  var shown=list.slice(0,12);
+  return shown.map(function(p){return pickRowHtml(p,"payAddProduct");}).join("")+
+    (list.length>shown.length?
     '<p class="small" style="text-align:center">'+
     esc(payFill(payT("moreResults"),{n:list.length-shown.length}))+"</p>":"");
 }
