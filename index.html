@@ -734,6 +734,10 @@ input[type=color]{width:58px;height:48px;border:1.5px solid var(--line);border-r
 .usagerow .meter{margin-top:5px}
 .paper .poweredby{font-weight:850;color:#1557B0}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.skipLink{position:absolute;left:-9999px;top:0;z-index:200;background:var(--navy);color:#fff;padding:12px 18px;border-radius:0 0 14px 0;font-weight:800}
+.skipLink:focus{left:0;color:#fff}
+.welTrust{max-width:640px;margin:10px auto 4px;font-size:13.5px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){#toast,nav.bottom{transition:none}}
 /* guided tour for new merchants (4 simple steps) */
 body.tour-open{padding-bottom:430px}
 .tourwrap{position:fixed;inset:0;z-index:65;background:rgba(6,20,40,.45);display:flex;align-items:flex-end;justify-content:center}
@@ -1088,6 +1092,7 @@ details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-he
 </style>
 </head>
 <body>
+<a class="skipLink" href="#view">Skip to content · Aller au contenu</a>
 <header class="top">
   <div class="topin">
     <button class="logo" onclick="go('home')" aria-label="Sama Biz home">
@@ -1100,16 +1105,16 @@ details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-he
     <button type="button" class="topauth" id="topAuth" onclick="openAuth('signin')">Sign in</button>
     <button type="button" class="topstart" id="topStart" hidden onclick="startFreeFlow()">Start free</button>
     <div class="langtog" role="group" aria-label="Language">
-      <button id="langEn" onclick="setLang('en')">EN</button>
-      <button id="langFr" onclick="setLang('fr')">FR</button>
-      <button id="langWo" onclick="setLang('wo')">Wolof</button>
+      <button id="langEn" onclick="setLang('en')" aria-label="English">EN</button>
+      <button id="langFr" onclick="setLang('fr')" aria-label="Français">FR</button>
+      <button id="langWo" onclick="setLang('wo')" aria-label="Wolof">Wolof</button>
     </div>
   </div>
 </header>
 <nav class="quicknav" id="quicknav" aria-label="Marketplace and delivery"></nav>
 <div class="shell">
   <nav class="side" id="sidenav"></nav>
-  <main id="view" aria-live="polite">
+  <main id="view" tabindex="-1">
 <!-- v66 prerendered landing text: readable by crawlers and slow phones before JavaScript; the app replaces this on load. -->
 <section class="seoPrerender">
 <h1>Sama Biz — Stop the credit notebook. Know exactly who owes you what.</h1>
@@ -1151,7 +1156,7 @@ details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-he
 <div id="cropModal"></div>
 <div id="shareModal"></div>
 <div id="limitModal"></div>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>
 "use strict";
 /* ================= Sama Biz =================
@@ -3637,11 +3642,31 @@ function moreSheet(){
   }
   openSheet(t("more"),h);
 }
+var _sheetReturnFocus=null;
 function openSheet(title,html){
-  $("modal").innerHTML='<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet" role="dialog" aria-label="'+esc(title)+'">'+
-    '<div class="sheethead"><h2>'+esc(title)+'</h2><button class="xbtn" onclick="closeModal()" aria-label="Close">✕</button></div>'+html+"</div></div>";
+  _sheetReturnFocus=document.activeElement;
+  $("modal").innerHTML='<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+
+    '<div class="sheethead"><h2>'+esc(title)+'</h2><button class="xbtn" onclick="closeModal()" aria-label="'+esc(typeof qT==="function"?qT("close"):"Close")+'">✕</button></div>'+html+"</div></div>";
+  var sh=$("modal").querySelector(".sheet");
+  if(sh){ var f=sh.querySelector("input,select,textarea,button:not(.xbtn),a[href]")||sh.querySelector(".xbtn");
+    if(f) setTimeout(function(){ try{f.focus({preventScroll:true});}catch(e){ f.focus(); } },30); }
 }
-function closeModal(){ $("modal").innerHTML=""; }
+function closeModal(){
+  $("modal").innerHTML="";
+  if(_sheetReturnFocus&&document.contains(_sheetReturnFocus)){ try{_sheetReturnFocus.focus({preventScroll:true});}catch(e){} }
+  _sheetReturnFocus=null;
+}
+document.addEventListener("keydown",function(e){
+  var sh=document.querySelector('#modal .sheet[role="dialog"]'); if(!sh) return;
+  if(e.key==="Escape"){ e.preventDefault(); closeModal(); return; }
+  if(e.key!=="Tab") return;
+  var f=Array.prototype.filter.call(sh.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'),
+    function(el){ return !el.checkVisibility||el.checkVisibility(); });
+  if(!f.length) return;
+  var first=f[0],last=f[f.length-1];
+  if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+});
 function confirmSheet(title,msg,btnLabel,fn){
   window._confirmFn=fn;
   openSheet(title,'<p>'+esc(msg)+'</p><div class="row mt"><button class="btn grow" onclick="closeModal()">'+t("cancel")+
@@ -3707,7 +3732,7 @@ var WELCOME_I18N={
          "Export a backup of your data anytime in Settings — it is your business, your records."],
   about:"About",contact:"Contact",privacy:"Privacy Policy",terms:"Terms",pricing:"Pricing",faq:"FAQ",
   footerNav:"Sama Biz links",countryNav:"Sama Biz by country",
-  footerNote:"Sama Biz 🇬🇲🇸🇳 · For merchants in The Gambia and Senegal"},
+  footerNote:"Sama Biz 🇬🇲🇸🇳 · For merchants in The Gambia and Senegal",footerTrust:"Support via the Contact page · Paid plans are activated manually — no bank card, no automatic charges · Sama Biz never holds your money and never asks for your PIN."},
  fr:{heroTitle:"Arrête le cahier de leb — tu sais qui te doit combien, sans cahier.",heroSub:"Gérez votre commerce, suivez chaque vente et connaissez votre bénéfice : ventes, stock, crédits clients (leb), factures, dépenses et bénéfice, depuis votre téléphone.",privacyLine:"Privé par défaut : vos ventes, votre leb et votre bénéfice ne sont jamais publics. Seule une boutique que vous choisissez de publier est publique.",tryDemo:"Essayer la démo",demoNote:"Données d'exemple seulement — rien de réel n'est touché.",strip:[["chart","Ventes & rapports","Connaissez votre journée"],["box","Stock","Ne tombez jamais en rupture"],["book","Crédits clients","Le leb, suivi"],["receipt","Factures & reçus","Envoyés sur WhatsApp"],["shield","Sûr & privé","Ne demande jamais votre PIN"]],bizQ:"Vous êtes commerçant ?",bizCta:"Commencez votre commerce gratuitement — sans carte bancaire",shopQ:"Vous cherchez des produits ?",shopCta:"Explorer le marché",mostPopular:"Le plus choisi",sticky:"Commencer gratuitement — sans carte",heroWhat:"Sama Biz est une application gratuite sur téléphone pour les commerçants du Sénégal 🇸🇳 et de Gambie 🇬🇲. Enregistrez vos ventes, suivez les crédits clients (leb), envoyez des reçus WhatsApp professionnels et publiez votre boutique — sans ordinateur, sans cahier papier.",
   startFree:"Commencer gratuitement",startFreeSub:"Créer un compte gratuit · sans carte",
   obNext:"✅ Pays choisi ! Maintenant configurez votre commerce ↓",obNextSub:"Seul le nom de votre commerce est obligatoire — 1 minute",
@@ -3743,7 +3768,7 @@ var WELCOME_I18N={
          "Exportez une sauvegarde de vos données à tout moment dans les Réglages — c'est votre commerce, vos registres."],
   about:"À propos",contact:"Contact",privacy:"Confidentialité",terms:"Conditions générales",pricing:"Tarifs",faq:"FAQ",
   footerNav:"Liens Sama Biz",countryNav:"Sama Biz par pays",
-  footerNote:"Sama Biz 🇬🇲🇸🇳 · Pour les commerçants de Gambie et du Sénégal"},
+  footerNote:"Sama Biz 🇬🇲🇸🇳 · Pour les commerçants de Gambie et du Sénégal",footerTrust:"Support via la page Contact · Les formules payantes sont activées manuellement — aucune carte bancaire, aucun prélèvement automatique · Sama Biz ne garde jamais votre argent et ne demande jamais votre PIN."},
  wo:{heroTitle:"Bayi kaye bor bi — xamal ku la yorél bor.",heroSub:"Saytu sa biz, topp jaay bu nekk te xam sa bénéfice : jaay, stock, bor, factures, dépenses ak bénéfice, ci sa telefon.",privacyLine:"Sutura bu jëkk : sa jaay, sa bor ak sa bénéfice duñu public mukk. Boutique bi nga tànn publier rekk moo public.",tryDemo:"Jéema démo bi",demoNote:"Misaal rekk la — dara yu dëgg duñu laal.",strip:[["chart","Jaay ak rapports","Xam sa bés"],["box","Stock","Bul ñàkk mukk"],["book","Bor clients yi","Topp nañu ko"],["receipt","Factures ak reçus","Ci WhatsApp"],["shield","Sutura","Du laaj sa PIN mukk"]],bizQ:"Commerçant nga ?",bizCta:"Tambali sa biz gratuit — amul carte bancaire",shopQ:"Danga seet produits ?",shopCta:"Xool marché bi",mostPopular:"Lu ñu gëna tànn",sticky:"Tambali gratuit — amul carte",heroWhat:"Sama Biz application gratuit la ci telefon ngir commerçants Sénégal 🇸🇳 ak Gambia 🇬🇲. Bind sa jaay, topp sa crédit client (leb), yónnee reçus WhatsApp yu rafet te publier sa boutique — soxlawoo ordinateur, soxlawoo kaye.",
   startFree:"Tambali gratuit",startFreeSub:"Sos compte gratuit · amul carte",
   obNext:"✅ Réew bi tànn nañu ko ! Léegi tegal sa biz ↓",obNextSub:"Tur sa biz rekk moo obligatoire — 1 minute",
@@ -3779,10 +3804,10 @@ var WELCOME_I18N={
          "Mën nga exporter sauvegarde sa données saa yu nekk ci Réglages — sa biz la, sa registres lañu."],
   about:"Ci mbiru Sama Biz",contact:"Jokko ak ñun",privacy:"Sutura données",terms:"Sàrtu jëfandikoo",pricing:"Njég yi",faq:"Laaj ak tontu",
   footerNav:"Liens Sama Biz",countryNav:"Sama Biz ci réew mu nekk",
-  footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal"}
+  footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v87";
+var SB_VERSION="v88"; /* v88 trust footer, accessibility, safe performance */
 var SB_SCHEMA=4; /* v87 client savings ledger; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -3796,7 +3821,7 @@ function appFooterHtml(){
     '</nav><nav class="welCountries" aria-label="'+esc(welT("countryNav"))+'">'+
     '<a href="https://getsamabiz.com/gambia/" target="_blank" rel="noopener">🇬🇲 Sama Biz Gambia</a>'+
     '<a href="https://getsamabiz.com/senegal/" target="_blank" rel="noopener">🇸🇳 Sama Biz Sénégal</a>'+
-    "</nav><div>"+esc(welT("footerNote"))+"</div></footer>";
+    '</nav><p class="welTrust">'+esc(welT("footerTrust"))+"</p><div>"+esc(welT("footerNote"))+"</div></footer>";
 }
 
 /* v75 landing proof: real demo screens, messaging/delivery honesty,
@@ -3830,7 +3855,7 @@ function v75ShotsHtml(){
   var files=[fr?"dash-fr":"dash-en",fr?"prod-fr":"prod-en","sale-fr","credit-fr","receipt-fr"];
   var caps=v75T("caps"),alts=v75T("alts");
   return '<div class="card mt"><h2>'+esc(v75T("shotsTitle"))+'</h2><p class="small">'+esc(v75T("shotsSub"))+'</p><div class="shotStrip" tabindex="0">'+
-   files.map(function(f,i){return '<figure class="shot"><span class="demoBadge">'+esc(v75T("badge"))+'</span><img src="/img/'+f+'.svg" srcset="/img/'+f+'-320.svg 320w, /img/'+f+'.svg 640w" sizes="220px" width="640" height="1065" loading="lazy" decoding="async" alt="'+esc(alts[i])+'"><figcaption>'+esc(caps[i])+'</figcaption></figure>';}).join("")+
+   files.map(function(f,i){return '<figure class="shot"><span class="demoBadge">'+esc(v75T("badge"))+'</span><img src="/img/'+f+'.svg" srcset="/img/'+f+'-320.svg 320w, /img/'+f+'.svg 640w" sizes="220px" width="640" height="1065" loading="lazy" decoding="async" fetchpriority="low" alt="'+esc(alts[i])+'"><figcaption>'+esc(caps[i])+'</figcaption></figure>';}).join("")+
    "</div></div>";
 }
 function v75BlocksHtml(){
@@ -3864,7 +3889,7 @@ function v76VideoHtml(){
   var lang=state.lang==="en"?"en":"fr";
   return '<div class="card mt"><h2>🎬 '+esc(v76T("videoTitle"))+'</h2><p>'+esc(v76T("videoBody"))+'</p><div class="v76video" id="v76videoBox">'+
    '<button type="button" class="v76play" onclick="v76Play(this,\''+lang+'\')" aria-label="'+esc(v76T("play"))+'">'+
-   '<img src="/img/howto-'+lang+'-poster.svg" width="360" height="640" loading="lazy" decoding="async" alt="'+esc(v76T("posterAlt"))+'">'+
+   '<img src="/img/howto-'+lang+'-poster.svg" width="360" height="640" loading="lazy" decoding="async" fetchpriority="low" alt="'+esc(v76T("posterAlt"))+'">'+
    '<span class="playBtn">'+esc(v76T("play"))+'</span></button></div></div>';
 }
 function v76Play(btn,lang){
@@ -3880,7 +3905,7 @@ function v76Play(btn,lang){
   }).catch(function(){ btn.disabled=false; if(lbl) lbl.textContent=v76T("videoErr"); });
 }
 function v76ProofHtml(){
-  return '<div class="card mt"><h2>✅ '+esc(v75T("proofTitle"))+'</h2><div class="proofGrid"><img src="/img/djibel-receipt.svg" srcset="/img/djibel-receipt-320.svg 320w, /img/djibel-receipt.svg 640w" sizes="(min-width:760px) 320px, 90vw" width="640" height="656" loading="lazy" decoding="async" alt="'+esc(v75T("proofAlt"))+'"><p>'+esc(v75T("proofBody"))+"</p></div></div>";
+  return '<div class="card mt"><h2>✅ '+esc(v75T("proofTitle"))+'</h2><div class="proofGrid"><img src="/img/djibel-receipt.svg" srcset="/img/djibel-receipt-320.svg 320w, /img/djibel-receipt.svg 640w" sizes="(min-width:760px) 320px, 90vw" width="640" height="656" loading="lazy" decoding="async" fetchpriority="low" alt="'+esc(v75T("proofAlt"))+'"><p>'+esc(v75T("proofBody"))+"</p></div></div>";
 }
 function v76MarketHtml(){
   return '<div class="card mt"><h2>'+esc(v76T("marketTitle"))+'</h2><div class="v76split">'+
@@ -3929,17 +3954,7 @@ function welcomePricingTrustHtml(){
     esc(welT("seePricing"))+"</b></a></p></div>";
   h+='<div class="card mt"><h2><span class="hic" aria-hidden="true">'+icon("shield")+'</span>'+esc(welT("trustTitle"))+'</h2><div class="trustList">'+
     welT("trust").map(function(x,i){return '<div class="trustRow"><span class="tic" aria-hidden="true">'+icon(["card","phone","dl"][i]||"shield")+"</span><p>"+x+"</p></div>";}).join("")+"</div></div>";
-  h+='<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
-    '<a href="https://getsamabiz.com/about/" target="_blank" rel="noopener">'+esc(welT("about"))+"</a>"+
-    '<a href="https://getsamabiz.com/contact/" target="_blank" rel="noopener">'+esc(welT("contact"))+"</a>"+
-    '<a href="https://getsamabiz.com/pricing/" target="_blank" rel="noopener">'+esc(welT("pricing"))+"</a>"+
-    '<a href="https://getsamabiz.com/faq/" target="_blank" rel="noopener">'+esc(welT("faq"))+"</a>"+
-    '<a href="https://getsamabiz.com/privacy/" target="_blank" rel="noopener">'+esc(welT("privacy"))+"</a>"+
-    '<a href="https://getsamabiz.com/terms/" target="_blank" rel="noopener">'+esc(welT("terms"))+"</a>"+
-    '</nav><nav class="welCountries" aria-label="'+esc(welT("countryNav"))+'">'+
-    '<a href="https://getsamabiz.com/gambia/" target="_blank" rel="noopener">🇬🇲 Sama Biz Gambia</a>'+
-    '<a href="https://getsamabiz.com/senegal/" target="_blank" rel="noopener">🇸🇳 Sama Biz Sénégal</a>'+
-    "</nav><div>"+esc(welT("footerNote"))+"</div></footer>";
+  h+=appFooterHtml();
   return h;
 }
 function startFreeFlow(){
@@ -4347,7 +4362,7 @@ function bindDash(){
   if(to)to.onchange=function(){ui.dashTo=to.value;render();};
 }
 function thumb(p){
-  return p.photo?'<img class="thumb" src="'+esc(p.photo)+'" alt="">':'<span class="thumbini">'+esc(initials(p.name))+"</span>";
+  return p.photo?'<img class="thumb" loading="lazy" decoding="async" src="'+esc(p.photo)+'" alt="">':'<span class="thumbini">'+esc(initials(p.name))+"</span>";
 }
 function payPill(o){
   var s=payStatusOf(o);
@@ -4397,7 +4412,7 @@ function productListHtml(list){
     '<button class="btn primary" onclick="productForm()">'+icon("plus")+t("addProduct")+"</button></div>";
   return '<div class="prodgrid">'+list.map(function(p){
     return '<div class="prodcard"><button class="prodmain" onclick="productForm(\''+p.id+'\')" aria-label="Edit '+esc(p.name)+'">'+
-      (p.photo?'<img src="'+esc(p.photo)+'" alt="">':'<span class="pini">'+esc(initials(p.name))+"</span>")+
+      (p.photo?'<img loading="lazy" decoding="async" fetchpriority="low" src="'+esc(p.photo)+'" alt="">':'<span class="pini">'+esc(initials(p.name))+"</span>")+
       '<span class="pb" style="display:block"><span class="t" style="font-weight:800;color:var(--navy)">'+esc(p.name)+"</span><br>"+
       '<b style="color:var(--blue)">'+pricePerUnitText(p.price,p.unit)+"</b>"+pfMarginBadge(p)+
       (p.stock!=null?' · <span class="pill '+(p.stock<=0?"red":p.stock<=3?"amber":"grey")+'">'+qtyUnitText(p.stock,p.unit)+" "+t("inStock")+"</span>":"")+
@@ -6158,7 +6173,7 @@ function shopGridHtml(){
     var it=x.it,qty=shopCartQtyFor(x.i),out=it.stock===0;
     return '<div class="prodcard'+(out?" outcard":"")+'" style="--sb-i:'+Math.min(idx,11)+'">'+
       '<button class="prodmain" onclick="shopDetail('+x.i+')" aria-label="'+esc(it.name)+'">'+
-      (it.photo?'<img src="'+esc(it.photo)+'" alt="'+esc(it.name)+'" loading="lazy">'
+      (it.photo?'<img src="'+esc(it.photo)+'" alt="'+esc(it.name)+'" loading="lazy" decoding="async" fetchpriority="low">'
                :'<span class="pini">'+esc(initials(it.name))+"</span>")+
       '<span class="pb" style="display:block"><span class="t">'+esc(it.name)+"</span>"+
       (it.cat?'<br><span class="pill grey">🏷️ '+esc(it.cat)+"</span> ":"<br>")+condBadgeHtml(it,shopLang())+
@@ -6287,7 +6302,7 @@ function shopCartHtml(){
       shopT("continueShopping")+"</button></div>";
   var h='<div class="list">'+lines.map(function(l){
     return '<div class="oline">'+
-      (l.item.photo?'<img class="thumb" src="'+esc(l.item.photo)+'" alt="">'
+      (l.item.photo?'<img class="thumb" loading="lazy" decoding="async" src="'+esc(l.item.photo)+'" alt="">'
                    :'<span class="thumbini">'+esc(initials(l.item.name))+"</span>")+
       '<span class="grow"><b style="color:var(--navy)">'+esc(l.item.name)+"</b>"+
       "<br>"+condBadgeHtml(l.item,shopLang())+
@@ -10989,7 +11004,7 @@ function itemPhoto(i){
 }
 function itemThumbHtml(i){
   var ph=itemPhoto(i);
-  return ph?'<img class="itemthumb" src="'+esc(ph)+'" alt="'+esc(i.name)+'">'
+  return ph?'<img class="itemthumb" loading="lazy" decoding="async" src="'+esc(ph)+'" alt="'+esc(i.name)+'">'
            :'<span class="itemini" aria-hidden="true">'+esc(initials(i.name))+"</span>";
 }
 function setDocType(id,type){
@@ -11196,7 +11211,7 @@ function receiptDetail(id,justCreated){
     (bal>0?'<div class="duewrap"><label for="doc_due">'+t("dueOn")+'</label>'+
       '<input type="date" id="doc_due" aria-label="'+esc(t("dueOn"))+'" value="'+(o.dueDate?dateInputVal(o.dueDate):"")+
       '" onchange="setDueDate(\''+o.id+'\',this.value)">'+
-      (o.dueDate?'<button type="button" class="btn sm ghost" onclick="setDueDate(\''+o.id+'\',\'\')">✕</button>':"")+
+      (o.dueDate?'<button type="button" class="btn sm ghost" aria-label="'+esc(t("cancel"))+'" onclick="setDueDate(\''+o.id+'\',\'\')">✕</button>':"")+
       "</div>":"")+"</div>";
   var phone=cust?cust.phone:"";
   openSheet(docLabel(o)+" "+o.receiptNo,
@@ -12829,7 +12844,7 @@ function payCollectFull(){
 }
 function payThumbHtml(p){
   var ph=p&&typeof p.photo==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(p.photo)?p.photo:"";
-  return ph?'<img class="paythumb" src="'+esc(ph)+'" alt="">'
+  return ph?'<img class="paythumb" loading="lazy" decoding="async" src="'+esc(ph)+'" alt="">'
            :'<span class="paythumbini" aria-hidden="true">'+esc(initials(p?p.name:""))+"</span>";
 }
 function payResultsHtml(){
