@@ -1,4 +1,4 @@
-const CACHE = 'sama-biz-v88';
+const CACHE = 'sama-biz-v89';
 /* v81: HEIC decoder is lazy-loaded only when a HEIC photo is picked;
    it is cached after that first use in its own cache so app version
    bumps do not force a re-download on low-end phones. It is never

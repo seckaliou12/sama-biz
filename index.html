@@ -1089,6 +1089,30 @@ details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-he
 .v76split .v76step h3{margin-top:0}
 .v75table{width:100%;border-collapse:collapse;font-size:14.5px}.v75table th,.v75table td{border:1px solid var(--line,#DCE6F2);padding:8px;text-align:left;vertical-align:top}
 @media(prefers-reduced-motion:reduce){.shotStrip{scroll-behavior:auto}}
+
+/* v89 products visible first (Djibel complaint: clients needed
+   2 steps + scroll to notice products). Customer discovery only. */
+.v89buy{background:var(--card);border:2px solid var(--blue);border-radius:22px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow)}
+.v89buy h1{font-size:21px;margin:0 0 2px;color:var(--navy)}
+.v89buy .v89sub{margin:0 0 10px;color:var(--muted);font-size:14px}
+.v89roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.v89roles .btn{min-height:54px;font-size:16.5px;border-radius:14px}
+.chipscroll{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chipscroll::-webkit-scrollbar{display:none}
+.chipscroll .chip{flex:none;white-space:nowrap}
+.v89strip{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.v89strip::-webkit-scrollbar{display:none}
+.v89card{flex:0 0 150px;scroll-snap-align:start;background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;padding:0;color:var(--ink);display:flex;flex-direction:column}
+.v89card .mkthumb{aspect-ratio:1/1}
+.v89card .v89pb{padding:8px 10px 10px;display:block}
+.v89card .v89t{display:block;font-weight:800;font-size:13.5px;line-height:1.3;color:var(--navy);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.v89card .v89pr{display:block;color:var(--blue);font-weight:900;font-size:15px;margin-top:3px}
+.v89card .v89sh{display:block;color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkhead{background:linear-gradient(150deg,var(--blue) 0%,var(--blue2) 78%);color:#fff;border-radius:18px;padding:14px 16px}
+.mkhead h1{color:#fff;font-size:22px;margin:0}
+.mkhead p{color:#D9E9FF;margin:3px 0 10px;font-size:14px}
+.mkhead .mkheroactions{margin-top:0}
+.mkhead .mkheroactions .btn{flex:1 1 140px;min-height:48px}
 </style>
 </head>
 <body>
@@ -3807,7 +3831,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v88"; /* v88 trust footer, accessibility, safe performance */
+var SB_VERSION="v89"; /* v89 products visible first for clients */
 var SB_SCHEMA=4; /* v87 client savings ledger; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -4048,11 +4072,68 @@ function viewSetupOnly(sess){
     '<div class="grid" style="grid-template-columns:1fr 1fr">'+primaryNavHtml("primarynav")+"</div></div>";
   return h;
 }
+
+/* v89: products visible first. Signed-out landing opens with
+   Acheter/Vendre, search, categories and real products (local
+   first, DEMO labelled after) instead of a merchant hero clients
+   had to scroll past. Merchant dashboard/setup untouched. */
+var V89_I18N={
+ en:{buy:"🛍️ Buy",sell:"🏪 Sell",title:"Products near you",sub:"Real shops in Senegal 🇸🇳 and The Gambia 🇬🇲 — tap a product to order.",seeAll:"See all products →",loading:"Loading real products…"},
+ fr:{buy:"🛍️ Acheter",sell:"🏪 Vendre",title:"Produits près de chez vous",sub:"Boutiques réelles au Sénégal 🇸🇳 et en Gambie 🇬🇲 — touchez un produit pour commander.",seeAll:"Voir tous les produits →",loading:"Chargement des produits réels…"},
+ wo:{buy:"🛍️ Jënd",sell:"🏪 Jaay",title:"Produits yi ci sa wet",sub:"Boutiques yu dëgg ci Sénégal 🇸🇳 ak Gambia 🇬🇲 — laal produit bi ngir commande.",seeAll:"Xool produits yépp →",loading:"Mungi charge produits yu dëgg…"}};
+function v89T(k){ var d=V89_I18N[state.lang]||V89_I18N.en; return d[k]||V89_I18N.en[k]||k; }
+function v89OpenMarket(q,cat){
+  if(typeof q==="string") _mk.q=q;
+  if(typeof cat==="string") _mk.cat=cat;
+  openMarket();
+}
+function v89SearchGo(){
+  var el=$("v89q"); v89OpenMarket(el?el.value:"",null);
+}
+function v89Product(key){ openMarket(); mkDetail(key); }
+function v89BuyHtml(){
+  if(_mkReal.status==="idle") sbLoadMarket(false);
+  var cats=["electronics","accessories","clothing","beauty","food","drinks","fruits","vegetables","rice","dairy","grocery","meat"];
+  var items=mkAllItems().sort(function(a,b){
+    var r=(b.shop.real?1:0)-(a.shop.real?1:0);
+    if(r) return r;
+    return sellerRank(a.shop)-sellerRank(b.shop);
+  }).slice(0,12);
+  var h='<section class="v89buy" aria-label="'+esc(v89T("title"))+'">'+
+    '<h1>'+esc(v89T("title"))+'</h1><p class="v89sub">'+esc(v89T("sub"))+'</p>'+
+    '<div class="v89roles">'+
+    '<button type="button" class="btn primary" onclick="v89OpenMarket(null,null)">'+esc(v89T("buy"))+'</button>'+
+    '<button type="button" class="btn" onclick="startFreeFlow()">'+esc(v89T("sell"))+'</button></div>'+
+    '<div class="searchbar"><div class="search">'+icon("search")+
+    '<input type="search" id="v89q" placeholder="'+esc(mkT("searchPh"))+'" aria-label="'+esc(mkT("searchPh"))+'" '+
+    'onkeydown="if(event.key===\'Enter\'){event.preventDefault();v89SearchGo();}"></div>'+
+    '<button type="button" class="btn primary" onclick="v89SearchGo()" aria-label="'+esc(mkT("searchPh"))+'">'+icon("search")+'</button></div>'+
+    '<div class="chipscroll mt8" role="group" aria-label="'+esc(mkT("all"))+'">'+
+    '<button class="chip" onclick="v89OpenMarket(null,\'\')">'+mkT("all")+'</button>'+
+    cats.map(function(c){
+      return '<button class="chip" onclick="v89OpenMarket(null,\''+c+'\')">'+mkT("cat_"+c)+'</button>';
+    }).join("")+'</div>';
+  if(_mkReal.status==="loading"&&!_mkReal.shops.length)
+    h+='<p class="small" style="margin:4px 0 8px">⏳ '+esc(v89T("loading"))+'</p>';
+  h+='<div class="v89strip">'+items.map(function(x){
+      var it=x.item;
+      return '<button type="button" class="v89card" onclick="v89Product(\''+x.key+'\')" aria-label="'+esc(it.n)+'">'+
+        mkThumbHtml(x)+
+        '<span class="v89pb"><span class="v89t">'+esc(it.n)+'</span>'+
+        '<span class="v89pr">'+pricePerUnitText(it.pr,it.unit,null,x.shop.cur)+'</span>'+
+        '<span class="v89sh">'+countryCfg(x.shop.country).flag+' '+esc(x.shop.name)+
+        (x.shop.town?' · '+esc(x.shop.town):'')+'</span>'+
+        diasporaBadgeHtml(x.shop,state.lang)+'</span></button>';
+    }).join("")+'</div>'+
+    '<button type="button" class="btn primary block" onclick="v89OpenMarket(null,null)">'+esc(v89T("seeAll"))+'</button>'+
+    '</section>';
+  return h;
+}
 function viewOnboarding(){
   var cfg=_ob.country?countryCfg(_ob.country):null;
   var _sess=sbSession();
   if(_sess) return viewSetupOnly(_sess);
-  var h='<div class="hero"><div class="heroGrid"><div><h1>'+esc(welT("heroTitle"))+'</h1>'+
+  var h=v89BuyHtml()+'<div class="hero"><div class="heroGrid"><div><h1>'+esc(welT("heroTitle"))+'</h1>'+
     '<p class="promise">'+esc(welT("heroSub"))+'</p>'+
     "<p>"+welT("heroWhat")+"</p>"+
     '<p class="heroPrivacy">'+esc(welT("privacyLine"))+"</p>"+
@@ -8009,11 +8090,11 @@ function sbLoadMarket(force){
     var changed=sig!==_mkReal.sig; _mkReal.sig=sig;
     _mkReal.status="ok"; _mkReal.error=""; _mkReal.fetchedAt=Date.now();
     if(typeof fastMarketCacheSave==="function") fastMarketCacheSave();
-    if(ui.market&&(changed||force)) render();
+    if((ui.market||(!state.biz&&!ui.shop&&!ui.landing))&&(changed||force)) render();
   }).catch(function(e){
     _mkReal.refreshing=false;
     if(!_mkReal.shops.length){ _mkReal.status="error"; _mkReal.error=e.message||""; }
-    if(ui.market) render();
+    if(ui.market||(!state.biz&&!ui.shop&&!ui.landing)) render();
   });
 }
 
@@ -9588,56 +9669,46 @@ function viewMarket(){
   if(mkAllItems().some(function(x){return x.item.cat==="other";})) cats.push("other");
   var realN=_mkReal.shops.length;
   var _sess=sbSession();
-  var h='<div class="hero"><h1>'+mkT("heroTitle")+
+  /* v89: products first — compact head, search, categories, then
+     the product grid. Shops, steps and banners move below. */
+  var h='<div class="mkhead"><h1>'+mkT("heroTitle")+
     (realN?' <span class="pill real" style="vertical-align:middle">✓ '+realN+" × "+mkT("real")+"</span>"
           :' <span class="pill demo" style="vertical-align:middle">'+mkT("demo")+"</span>")+"</h1>"+
     "<p>"+mkT("heroSub")+"</p>"+
-    sbAnimWelcomeHtml("market:"+(_mk.shopId||_mk.cat||"all"),
-      _mk.shopId?sbAnimDominantCat("",(mkShopById(_mk.shopId)||{items:[]}).items):sbAnimCatOf(_mk.cat),
-      state.lang,false)+
     '<div class="mkheroactions">'+
+    '<button class="btn onhero big" onclick="exitMarket()">'+(state.biz?mkT("backBiz"):mkT("switchBiz"))+"</button>"+
     (_sess
-      ? '<button class="btn onhero big" onclick="openAuth()">👤 '+esc(_sess.user.email||sbT("account"))+"</button>"
-      : '<button class="btn onhero big" onclick="openAuth(\'signup\')">'+sbT("signUp")+"</button>"+
-        '<button class="btn onhero outline big" onclick="openAuth(\'signin\')">'+sbT("signIn")+"</button>")+
-    (_sess?'<button class="btn onhero outline big" onclick="go(\'messages\')">💬 '+esc(msgT("messages"))+msgBadgeHtml()+"</button>":"")+
-    '<button class="btn onhero outline big" onclick="exitMarket()">'+(state.biz?mkT("backBiz"):mkT("switchBiz"))+"</button></div></div>"+
-    (_sess?""
-      : '<div class="card authbanner mt"><h3 style="margin:0">🏪 '+sbT("publishBannerTitle")+'</h3>'+
-        '<p class="small" style="margin:4px 0 0">'+sbT("marketSellSub")+" "+sbT("guestNote")+'</p>'+
-        '<div class="authbtns">'+
-        '<button class="btn primary big" onclick="openAuth(\'signup\')">'+sbT("signUp")+"</button>"+
-        '<button class="btn big" onclick="openAuth(\'signin\')">'+sbT("signIn")+"</button></div></div>")+
-    '<p class="notice mt">ℹ️ '+mkT("demoNote")+"</p>"+
-    (_mkReal.status==="loading"
-      ? '<p class="notice mt">⏳ '+mkT("loadingReal")+"</p>"+sbAnimSkeletonHtml()
-      : _mkReal.status==="error"
-      ? '<p class="notice amber mt">⚠️ '+mkT("realError")+
-        ' <button class="btn sm" onclick="sbLoadMarket(true);render()">'+mkT("retry")+"</button></p>"
-      : realN===0
-      ? '<p class="notice amber mt">ℹ️ '+mkT("realEmpty")+"</p>" : "")+
-    custStepsHtml(1)+
+      ? '<button class="btn onhero outline big" onclick="go(\'messages\')">💬 '+esc(msgT("messages"))+msgBadgeHtml()+"</button>"+
+        '<button class="btn onhero outline big" onclick="openAuth()">👤 '+esc(_sess.user.email||sbT("account"))+"</button>"
+      : '<button class="btn onhero outline big" onclick="openAuth(\'signin\')">'+sbT("signIn")+"</button>")+
+    "</div></div>"+
     '<div class="searchbar mt"><div class="search">'+icon("search")+
-    '<input type="text" placeholder="'+esc(mkT("searchPh"))+'" value="'+esc(_mk.q)+
-    '" oninput="_mk.q=this.value;var g=document.getElementById(\'mkgrid\');if(g)g.innerHTML=mkGridHtml()"></div></div>'+
-    '<div class="chips mt8" role="group" aria-label="'+esc(t("country"))+'">'+
-      [["all",mkT("allCountries")],["GM","🇬🇲 The Gambia"],["SN","🇸🇳 Sénégal"]].map(function(c){
-        return '<button class="chip'+(_mk.country===c[0]?" on":"")+'" onclick="mkSetCountry(\''+c[0]+'\')">'+c[1]+"</button>";
-      }).join("")+"</div>"+
-    '<div class="chips mt8" role="group" aria-label="'+esc(diaT("sellerType"))+'">'+
-      [["",diaT("filterAll")],["local",diaT("filterLocal")],["diaspora",diaT("filterDiaspora")]].map(function(c){
-        return '<button class="chip'+((_mk.seller||"")===c[0]?" on":"")+'" onclick="mkSetSeller(\''+c[0]+'\')">'+c[1]+"</button>";
-      }).join("")+"</div>"+
-    '<div class="chips mt8">'+
+    '<input type="search" placeholder="'+esc(mkT("searchPh"))+'" value="'+esc(_mk.q)+
+    '" aria-label="'+esc(mkT("searchPh"))+'" oninput="_mk.q=this.value;var g=document.getElementById(\'mkgrid\');if(g)g.innerHTML=mkGridHtml()"></div></div>'+
+    '<div class="chipscroll mt8">'+
       '<button class="chip'+(!_mk.cat?" on":"")+'" onclick="mkSetCat(\'\')">'+mkT("all")+"</button>"+
       cats.map(function(c){
         return '<button class="chip'+(_mk.cat===c?" on":"")+'" onclick="mkSetCat(\''+c+'\')">'+mkT("cat_"+c)+"</button>";
-      }).join("")+"</div>";
-  h+='<div class="chips mt8" role="group" aria-label="'+esc(condT("condition"))+'">'+
-    [["",condT("all")],["new","✨ "+condT("new")],["used","♻️ "+condT("used")]].map(function(c){
-      return '<button class="chip'+((_mk.cond||"")===c[0]?" on":"")+
-        '" onclick="mkSetCond(\''+c[0]+'\')">'+c[1]+"</button>";
-    }).join("")+"</div>";
+      }).join("")+"</div>"+
+    '<div class="chipscroll" role="group" aria-label="'+esc(t("country"))+'">'+
+      [["all",mkT("allCountries")],["GM","🇬🇲 The Gambia"],["SN","🇸🇳 Sénégal"]].map(function(c){
+        return '<button class="chip'+(_mk.country===c[0]?" on":"")+'" onclick="mkSetCountry(\''+c[0]+'\')">'+c[1]+"</button>";
+      }).join("")+
+      [["",diaT("filterAll")],["local",diaT("filterLocal")],["diaspora",diaT("filterDiaspora")]].map(function(c){
+        return '<button class="chip'+((_mk.seller||"")===c[0]?" on":"")+'" onclick="mkSetSeller(\''+c[0]+'\')">'+c[1]+"</button>";
+      }).join("")+
+      [["",condT("all")],["new","✨ "+condT("new")],["used","♻️ "+condT("used")]].map(function(c){
+        return '<button class="chip'+((_mk.cond||"")===c[0]?" on":"")+
+          '" onclick="mkSetCond(\''+c[0]+'\')">'+c[1]+"</button>";
+      }).join("")+"</div>"+
+    (_mkReal.status==="loading"
+      ? '<p class="notice">⏳ '+mkT("loadingReal")+"</p>"+sbAnimSkeletonHtml()
+      : _mkReal.status==="error"
+      ? '<p class="notice amber">⚠️ '+mkT("realError")+
+        ' <button class="btn sm" onclick="sbLoadMarket(true);render()">'+mkT("retry")+"</button></p>"
+      : realN===0
+      ? '<p class="notice amber">ℹ️ '+mkT("realEmpty")+"</p>" : "")+
+    '<div id="mkgrid">'+mkGridHtml()+"</div>";
   if(realN){
     h+='<div class="secttl"><h2>✓ '+mkT("realShops")+"</h2>"+
       '<button class="btn ghost sm" onclick="sbLoadMarket(true)">↻</button></div>'+
@@ -9645,7 +9716,14 @@ function viewMarket(){
   }
   h+='<div class="secttl"><h2>'+mkT("demoShops")+"</h2></div>"+
     mkShopCardsHtml(MK_SHOPS)+
-    '<div id="mkgrid" class="mt">'+mkGridHtml()+"</div>"+
+    '<p class="notice mt">ℹ️ '+mkT("demoNote")+"</p>"+
+    custStepsHtml(1)+
+    (_sess?""
+      : '<div class="card authbanner mt"><h3 style="margin:0">🏪 '+sbT("publishBannerTitle")+'</h3>'+
+        '<p class="small" style="margin:4px 0 0">'+sbT("marketSellSub")+" "+sbT("guestNote")+'</p>'+
+        '<div class="authbtns">'+
+        '<button class="btn primary big" onclick="openAuth(\'signup\')">'+sbT("signUp")+"</button>"+
+        '<button class="btn big" onclick="openAuth(\'signin\')">'+sbT("signIn")+"</button></div></div>")+
     '<p class="small mt" style="text-align:center">Sama Biz Marketplace 🇬🇲🇸🇳 · getsamabiz.com</p>'+sbVersionHtml()+
     '<div id="mkbarwrap">'+mkBarHtml()+"</div>";
   return h;
