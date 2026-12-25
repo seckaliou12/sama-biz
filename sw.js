@@ -1,10 +1,10 @@
-const CACHE = 'sama-biz-v89';
+const CACHE = 'sama-biz-v90';
 /* v81: HEIC decoder is lazy-loaded only when a HEIC photo is picked;
    it is cached after that first use in its own cache so app version
    bumps do not force a re-download on low-end phones. It is never
    precached. */
 const HEIC_CACHE = 'sama-biz-heic-v1';
-const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/gambia/', '/senegal/', '/pricing/', '/faq/', '/about/', '/contact/', '/privacy/', '/terms/'];
+const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/gambia/', '/senegal/', '/pricing/', '/faq/', '/about/', '/contact/', '/privacy/', '/terms/', '/delete-account/'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}));
   self.skipWaiting();

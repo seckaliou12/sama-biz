@@ -1,5 +1,5 @@
 {
-  "name": "Sama Biz \u2014 Your business, organised",
+  "name": "Sama Biz — Your business, organised",
   "short_name": "Sama Biz",
   "description": "Products, orders, customers, digital receipts and warranties for merchants in The Gambia and Senegal.",
   "lang": "en",
@@ -34,6 +34,29 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "img/dash-fr.svg",
+      "sizes": "640x1064",
+      "type": "image/svg+xml",
+      "form_factor": "narrow",
+      "label": "Sama Biz dashboard (DÉMO data)"
+    },
+    {
+      "src": "img/sale-fr.svg",
+      "sizes": "640x1112",
+      "type": "image/svg+xml",
+      "form_factor": "narrow",
+      "label": "Record a sale (DÉMO data)"
+    },
+    {
+      "src": "img/credit-fr.svg",
+      "sizes": "640x1112",
+      "type": "image/svg+xml",
+      "form_factor": "narrow",
+      "label": "Customer credit / bor (DÉMO data)"
     }
   ]
 }

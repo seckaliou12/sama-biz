@@ -2492,7 +2492,7 @@ function openLimitSheet(kind,onClose){
   var limit=isProd?FREE_LIMITS.products:FREE_LIMITS.creditCustomers;
   var title=limitT(isProd?"productTitle":"creditTitle");
   var body=limitFill(limitT(isProd?"productBody":"creditBody"),{n:n,limit:limit});
-  var plans=PLANS.filter(function(p){return p.id!=="free";}).map(function(p){
+  var plans=isPlayApp()?"":PLANS.filter(function(p){return p.id!=="free";}).map(function(p){
     return '<button type="button" class="limitplan" onclick="choosePlanFromLimit(\''+p.id+'\')">'+
       '<span><span class="lpname">'+esc(p.name)+
       (p.pop?' <span class="pill">'+esc(uxT("popular"))+"</span>":"")+
@@ -2505,8 +2505,10 @@ function openLimitSheet(kind,onClose){
     '<div class="sheethead"><h2>👑 '+esc(title)+'</h2>'+
     '<button class="xbtn" onclick="closeLimitSheet()" aria-label="'+esc(qT("close"))+'">✕</button></div>'+
     "<p>"+esc(body)+"</p>"+
-    '<p class="small"><b>'+esc(limitFill(limitT("upgradeSub"),
-      {price:fmtPlanPrice("starter")+t("perMonth")}))+"</b> "+esc(limitT("existingSafe"))+"</p>"+
+    (isPlayApp()
+      ? '<p class="small">'+esc(playT("outside"))+" "+esc(limitT("existingSafe"))+"</p>"
+      : '<p class="small"><b>'+esc(limitFill(limitT("upgradeSub"),
+      {price:fmtPlanPrice("starter")+t("perMonth")}))+"</b> "+esc(limitT("existingSafe"))+"</p>")+
     '<ul class="limitbenefits">'+limitT("paidBenefits").map(function(b){
       return "<li>"+esc(b)+"</li>"; }).join("")+"</ul>"+
     '<div class="limitplans">'+plans+"</div>"+
@@ -3831,14 +3833,14 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v89"; /* v89 products visible first for clients */
+var SB_VERSION="v90"; /* v90 Play readiness + backup fix */
 var SB_SCHEMA=4; /* v87 client savings ledger; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
     '<a href="https://getsamabiz.com/about/" target="_blank" rel="noopener">'+esc(welT("about"))+"</a>"+
     '<a href="https://getsamabiz.com/contact/" target="_blank" rel="noopener">'+esc(welT("contact"))+"</a>"+
-    '<a href="https://getsamabiz.com/pricing/" target="_blank" rel="noopener">'+esc(welT("pricing"))+"</a>"+
+    (typeof isPlayApp==="function"&&isPlayApp()?"":'<a href="https://getsamabiz.com/pricing/" target="_blank" rel="noopener">'+esc(welT("pricing"))+"</a>")+
     '<a href="https://getsamabiz.com/faq/" target="_blank" rel="noopener">'+esc(welT("faq"))+"</a>"+
     '<a href="https://getsamabiz.com/privacy/" target="_blank" rel="noopener">'+esc(welT("privacy"))+"</a>"+
     '<a href="https://getsamabiz.com/terms/" target="_blank" rel="noopener">'+esc(welT("terms"))+"</a>"+
@@ -3966,7 +3968,10 @@ function welcomePricingTrustHtml(){
       '<div class="pname">'+esc(name)+'</div><div class="pamt">'+esc(price)+"</div>"+
       '<p class="pdesc">'+esc(desc)+"</p></div>";
   }
-  var h='<div class="card mt" id="wel_pricing"><h2><span class="hic" aria-hidden="true">'+icon("crown")+'</span>'+esc(welT("pricingTitle"))+'</h2>'+
+  var h=isPlayApp()
+    ? '<div class="card mt" id="wel_pricing"><h2><span class="hic" aria-hidden="true">'+icon("crown")+'</span>'+esc(welT("pricingTitle"))+'</h2>'+
+      '<p class="notice mt8">ℹ️ '+esc(playT("outside"))+"</p></div>"
+    : '<div class="card mt" id="wel_pricing"><h2><span class="hic" aria-hidden="true">'+icon("crown")+'</span>'+esc(welT("pricingTitle"))+'</h2>'+
     '<div class="priceCards">'+
     card(welT("free"),amt("D0","0 FCFA"),welT("freeDesc"),false)+
     card("Starter",amt("D50","500 FCFA")+pm,welT("starterDesc"),false)+
@@ -4345,8 +4350,8 @@ function viewDashboard(){
   if(freeLimitsApply()&&(freeProdN>=24||freeCreditN>=20)){
     h+='<div class="notice amber mt">👑 '+
       esc(limitFill(limitT("nearLimit"),{products:freeProdN,credit:freeCreditN}))+
-      ' <a href="#" onclick="go(\'plans\');return false">'+t("plans")+"</a> — "+
-      fmtPlanPrice("starter")+t("perMonth")+".</div>";
+      (isPlayApp()?"":' <a href="#" onclick="go(\'plans\');return false">'+t("plans")+"</a> — "+
+      fmtPlanPrice("starter")+t("perMonth")+".")+"</div>";
   }
 
   /* Alerts: debts, low stock, expiring warranties */
@@ -5750,7 +5755,7 @@ function loadServerShop(id){
       ci:b.contact_inapp===false?0:1,cw:b.contact_whatsapp===false?0:1,cc:b.contact_call===true?1:0,call:sbPublicCall(b),
       ce:(b.contact_email&&b.contact_email_address)?String(b.contact_email_address).slice(0,120):"",payQrs:sbPublicPayQrs(b),
       items:rows.filter(function(p){return p.name;}).map(function(p){
-        return {name:String(p.name).slice(0,140),
+        return {rid:p.id,name:String(p.name).slice(0,140),
           price:Math.max(0,Math.round(p.price_minor||0)),
           desc:String(p.description||"").slice(0,300),
           cat:String(p.category||"").slice(0,50),
@@ -6315,6 +6320,7 @@ function shopDetailHtml(){
     condDetailHtml(it,shopLang())+
     (it.warranty?'<p class="notice green">🛡️ '+shopT("warranty").replace("{n}",it.warranty)+"</p>":"")+
     msgShopContactHtml(it)+payShopBtnHtml(d.payQrs,d.biz,shopLang())+
+    (d.bid?reportBtnHtml("product",d.bid,it.rid||null,it.name)+reportBtnHtml("shop",d.bid,null,d.biz):"")+
     (out
       ? (hasVariants(it)?variantsSummaryHtml(it,shopLang()):"")+
         ((d.wa&&d.cw!==0)?'<a class="btn wa block mt" target="_blank" rel="noopener" href="'+
@@ -6527,7 +6533,8 @@ function viewShop(){
     }).join("")+"</div>";
   h+='<div id="shopgrid" class="mt">'+shopGridHtml()+"</div>"+
     payShopBtnHtml(d.payQrs,d.biz,shopLang())+
-    '<p class="notice mt">ℹ️ '+shopT("honestNote")+"</p>";
+    '<p class="notice mt">ℹ️ '+shopT("honestNote")+"</p>"+
+    (d.bid&&!ui.shop.preview?'<div style="text-align:center">'+reportBtnHtml("shop",d.bid,null,d.biz)+"</div>":"");
   if(!ui.shop.preview){
     h+='<div class="card mt" style="text-align:center"><h3>'+shopT("sellTitle")+"</h3>"+
       '<p class="small">'+shopT("sellSub")+"</p>"+
@@ -9469,7 +9476,8 @@ function mkDetailHtml(){
       '<br><span class="small">📍 '+esc(s.address||s.town)+" "+countryCfg(s.country).flag+"</span>"+
       (s.desc?'<br><span class="small">'+esc(s.desc)+"</span>":"")+"</span></div>"+
       shippingNoteHtml(isDiasporaShop(s)?s.shippingNote:"",state.lang)+
-      (s.real?msgMarketContactHtml(s,it):"")+(s.real?payShopBtnHtml(s.payQrs,s.name,state.lang):"")+"</div>"+
+      (s.real?msgMarketContactHtml(s,it):"")+(s.real?payShopBtnHtml(s.payQrs,s.name,state.lang):"")+
+      (s.real?reportBtnHtml("product",s.bizId,it.rid,it.n)+reportBtnHtml("shop",s.bizId,null,s.name):"")+"</div>"+
     (out
       ? (hasVariants(it)?variantsSummaryHtml(it,state.lang):"")+
         '<p class="notice mt">'+mkT("outOfStock")+"</p>"
@@ -11946,6 +11954,170 @@ function downloadCataloguePdf(){
   });
 }
 
+
+/* ---- v90 Play readiness: Play/TWA mode, content reports,
+   account deletion, backup UX. Subscription purchase instructions
+   are hidden ONLY inside the Play app; the website is unchanged
+   and paid status is still honoured. Customer-to-merchant
+   peer-to-peer payments are untouched. ---- */
+var PLAY_I18N={
+ en:{outside:"Your plan is managed outside this app. Your current plan keeps working here exactly as it is.",
+  reportShop:"⚠️ Report this shop",reportProduct:"⚠️ Report this product",
+  reportTitle:"Report to Sama Biz",reportSub:"Tell us what is wrong. The Sama Biz team reviews every report.",
+  reason:"Reason",r_scam:"Scam / fraud",r_fake:"Fake product",r_abuse:"Abuse / harassment",r_spam:"Spam",r_other:"Other",
+  noteOpt:"Details (optional)",sendReport:"Send report",reportSent:"Report sent. Thank you — we will review it.",
+  reportFail:"Report could not be sent. Check your connection and try again, or email getsamabiz@gmail.com.",
+  reportSetup:"Reporting is being switched on. Please email getsamabiz@gmail.com with the shop/product name for now.",
+  delTitle:"Delete my account",delSub:"This deletes your login, your synced data and your public shop and products. It cannot be undone. Receipts you already shared with customers stay with those customers.",
+  delSofter:"Softer options first: hide your shop from the marketplace, export a backup, or simply sign out. Your data stays safe.",
+  delHide:"Hide my shop instead",delExport:"Export backup first",delSignOut:"Sign out instead",
+  delType:"Type DELETE to confirm",delBtn:"Delete my account forever",delCancel:"Keep my account",
+  delNeedSignIn:"Sign in first, then come back here to delete your account. Or use the web page: getsamabiz.com/delete-account/",
+  delWorking:"Deleting your account…",delDone:"Your account has been deleted. Thank you for using Sama Biz.",
+  delFail:"Deletion did not finish. Nothing was deleted. Check your connection and try again, or email getsamabiz@gmail.com.",
+  delSetup:"Account deletion is being switched on. Email getsamabiz@gmail.com from your account email and we will delete it for you.",
+  delAdmin:"This is the founder/admin account — it cannot be deleted from the app.",
+  bkTitle:"Save your backup file",bkBody:"This file is only for Sama Biz to restore your data. Do not open it — other apps (like Alibaba) cannot read it and will show strange text.",
+  bkSave:"💾 Save / share backup file",bkHow:"Choose “Save to Files”, or send it to yourself on WhatsApp. Keep it safe: anyone with this file can restore your business data.",
+  bkDone:"Backup file ready ✓ Save it in Files or send it to yourself on WhatsApp. Do not open it.",
+  bkFail:"The backup could not be created. Try again, or take screenshots of your key data and contact getsamabiz@gmail.com.",
+  cloudNote:"☁️ <b>Cloud:</b> when you are signed in, your shop, products, customers, orders, receipts and bor sync to your account, so they appear on your other devices too. Export a backup regularly as an extra safety copy."},
+ fr:{outside:"Votre formule est gérée en dehors de cette application. Votre formule actuelle continue de fonctionner ici exactement comme elle est.",
+  reportShop:"⚠️ Signaler cette boutique",reportProduct:"⚠️ Signaler ce produit",
+  reportTitle:"Signaler à Sama Biz",reportSub:"Dites-nous ce qui ne va pas. L'équipe Sama Biz vérifie chaque signalement.",
+  reason:"Raison",r_scam:"Arnaque / fraude",r_fake:"Faux produit",r_abuse:"Insultes / harcèlement",r_spam:"Spam",r_other:"Autre",
+  noteOpt:"Détails (optionnel)",sendReport:"Envoyer le signalement",reportSent:"Signalement envoyé. Merci — nous allons le vérifier.",
+  reportFail:"Le signalement n'a pas pu être envoyé. Vérifiez votre connexion et réessayez, ou écrivez à getsamabiz@gmail.com.",
+  reportSetup:"Le signalement est en cours d'activation. Écrivez pour le moment à getsamabiz@gmail.com avec le nom de la boutique/du produit.",
+  delTitle:"Supprimer mon compte",delSub:"Ceci supprime votre connexion, vos données synchronisées et votre boutique et vos produits publics. C'est irréversible. Les reçus déjà partagés avec vos clients restent chez ces clients.",
+  delSofter:"Options plus douces d'abord : masquer votre boutique du marché, exporter une sauvegarde, ou simplement vous déconnecter. Vos données restent en sécurité.",
+  delHide:"Masquer ma boutique à la place",delExport:"Exporter une sauvegarde d'abord",delSignOut:"Me déconnecter à la place",
+  delType:"Tapez DELETE pour confirmer",delBtn:"Supprimer mon compte définitivement",delCancel:"Garder mon compte",
+  delNeedSignIn:"Connectez-vous d'abord, puis revenez ici pour supprimer votre compte. Ou utilisez la page web : getsamabiz.com/delete-account/",
+  delWorking:"Suppression de votre compte…",delDone:"Votre compte a été supprimé. Merci d'avoir utilisé Sama Biz.",
+  delFail:"La suppression n'a pas abouti. Rien n'a été supprimé. Vérifiez votre connexion et réessayez, ou écrivez à getsamabiz@gmail.com.",
+  delSetup:"La suppression de compte est en cours d'activation. Écrivez à getsamabiz@gmail.com depuis l'email de votre compte et nous le supprimerons pour vous.",
+  delAdmin:"Ceci est le compte fondateur/admin — il ne peut pas être supprimé depuis l'application.",
+  bkTitle:"Enregistrez votre fichier de sauvegarde",bkBody:"Ce fichier sert uniquement à Sama Biz pour restaurer vos données. Ne l'ouvrez pas — d'autres applications (comme Alibaba) ne peuvent pas le lire et afficheront un texte étrange.",
+  bkSave:"💾 Enregistrer / partager la sauvegarde",bkHow:"Choisissez « Enregistrer dans Fichiers », ou envoyez-le-vous sur WhatsApp. Gardez-le en sécurité : toute personne avec ce fichier peut restaurer les données de votre commerce.",
+  bkDone:"Fichier de sauvegarde prêt ✓ Enregistrez-le dans Fichiers ou envoyez-le-vous sur WhatsApp. Ne l'ouvrez pas.",
+  bkFail:"La sauvegarde n'a pas pu être créée. Réessayez, ou faites des captures de vos données importantes et contactez getsamabiz@gmail.com.",
+  cloudNote:"☁️ <b>Cloud :</b> quand vous êtes connecté, votre boutique, vos produits, clients, commandes, reçus et bor se synchronisent sur votre compte et apparaissent aussi sur vos autres appareils. Exportez une sauvegarde régulièrement comme copie de sécurité supplémentaire."},
+ wo:{outside:"Sa formule dañu koy gérer ci biti app bii. Sa formule bu léegi dina wéy di dox fii ni mu mel léegi.",
+  reportShop:"⚠️ Yégle boutique bii",reportProduct:"⚠️ Yégle produit bii",
+  reportTitle:"Yégle ci Sama Biz",reportSub:"Wax nu li baaxul. Équipe Sama Biz dina seet yégle bu nekk.",
+  reason:"Sabab",r_scam:"Nax / fraude",r_fake:"Produit bu ñaaw",r_abuse:"Saga / harcèlement",r_spam:"Spam",r_other:"Yeneen",
+  noteOpt:"Détails (su la neexee)",sendReport:"Yónnee yégle bi",reportSent:"Yégle bi yónnee na. Jërejëf — dinañu ko seet.",
+  reportFail:"Yégle bi manul yónnee. Seetal sa connexion te jéemaat, walla bindal getsamabiz@gmail.com.",
+  reportSetup:"Yégle bi ñu ngi koy ubbi. Bindal getsamabiz@gmail.com ak turu boutique/produit bi léegi.",
+  delTitle:"Far sama compte",delSub:"Lii dina far sa dugg, sa données synchronisées ak sa boutique ak produit publics. Manul dellu. Reçus yi nga partagé ak sa kiliyaan des nañu ci kiliyaan yi.",
+  delSofter:"Tànneef yu yomb bu njëkk : nëbb sa boutique ci marché bi, exporter sauvegarde, walla génn rekk. Sa données des nañu ci kaaraange.",
+  delHide:"Nëbb sama boutique",delExport:"Exporter sauvegarde bu njëkk",delSignOut:"Génn rekk",
+  delType:"Bindal DELETE ngir confirmer",delBtn:"Far sama compte ba fàww",delCancel:"Bayyi sama compte",
+  delNeedSignIn:"Duggal bu njëkk, gannaaw dellu fii ngir far sa compte. Walla jëfandikoo page web bi : getsamabiz.com/delete-account/",
+  delWorking:"Far compte bi…",delDone:"Sa compte far nañu ko. Jërejëf ci jëfandikoo Sama Biz.",
+  delFail:"Far bi jeexul. Dara faruñu. Seetal sa connexion te jéemaat, walla bindal getsamabiz@gmail.com.",
+  delSetup:"Far compte bi ñu ngi koy ubbi. Bindal getsamabiz@gmail.com ak emailu sa compte, dinañu la ko faral.",
+  delAdmin:"Compte fondateur/admin la — manul far ci app bi.",
+  bkTitle:"Enregistrer sa fichier sauvegarde",bkBody:"Fichier bii Sama Biz rekk moo ko man jàng ngir dellu sa données. Bul ko ubbi — yeneen app (ni Alibaba) manunu ko jàng te dinañu won bind bu jaaxle.",
+  bkSave:"💾 Enregistrer / partager sauvegarde bi",bkHow:"Tànnal « Enregistrer dans Fichiers », walla yónnee ko sa bopp ci WhatsApp. Aar ko : ku am fichier bii man na dellu donnéesu sa commerce.",
+  bkDone:"Fichier sauvegarde bi pare na ✓ Enregistrer ko ci Fichiers walla yónnee ko sa bopp ci WhatsApp. Bul ko ubbi.",
+  bkFail:"Sauvegarde bi manul sos. Jéemaat, walla defal captures ci sa données yu am solo te bindal getsamabiz@gmail.com.",
+  cloudNote:"☁️ <b>Cloud :</b> bu duggée, sa boutique, produit, kiliyaan, commande, reçus ak bor dinañu synchroniser ci sa compte te feeñ ci sa yeneen appareil. Exporter sauvegarde saa su nekk niki copie kaaraange bu yokk."}
+};
+function playT(k){ var d=PLAY_I18N[state.lang]||PLAY_I18N.en;
+  return d[k]!=null?d[k]:(PLAY_I18N.en[k]||k); }
+/* Play/TWA detection: the TWA wrapper opens the site with an
+   android-app:// referrer and/or ?play=1 start URL. The flag is
+   remembered on the device so later screens stay in Play mode. */
+function isPlayApp(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get("play")==="1"){ localStorage.setItem("samaBiz.playMode","1"); return true; }
+    if(q.get("play")==="0"){ localStorage.removeItem("samaBiz.playMode"); return false; }
+    if(document.referrer&&document.referrer.indexOf("android-app://")===0){
+      localStorage.setItem("samaBiz.playMode","1"); return true; }
+    return localStorage.getItem("samaBiz.playMode")==="1";
+  }catch(e){ return false; }
+}
+var _reportCtx=null;
+function reportContentSheet(kind,bizId,prodId,name){
+  try{ name=decodeURIComponent(name||""); }catch(e){}
+  _reportCtx={kind:kind,bizId:bizId||null,prodId:prodId||null,name:name||""};
+  openSheet(playT("reportTitle"),
+    "<p><b>"+esc(name||"")+"</b></p><p class=\"small\">"+esc(playT("reportSub"))+"</p>"+
+    '<label class="f"><span>'+esc(playT("reason"))+'</span><select id="rep_reason">'+
+    [["scam","r_scam"],["fake_product","r_fake"],["abuse","r_abuse"],["spam","r_spam"],["other","r_other"]]
+      .map(function(r){return '<option value="'+r[0]+'">'+esc(playT(r[1]))+"</option>";}).join("")+
+    "</select></label>"+
+    '<label class="f"><span>'+esc(playT("noteOpt"))+'</span><textarea id="rep_note" maxlength="500"></textarea></label>'+
+    '<button class="btn primary block mt" onclick="submitContentReport()">'+esc(playT("sendReport"))+"</button>"+
+    '<button class="btn block mt8" onclick="closeModal()">'+esc(t("cancel"))+"</button>");
+}
+function submitContentReport(){
+  if(!_reportCtx) return;
+  var sess=(typeof sbSession==="function")?sbSession():null;
+  var body={kind:_reportCtx.kind,business_id:_reportCtx.bizId,product_id:_reportCtx.prodId,
+    target_name:String(_reportCtx.name||"").slice(0,140),
+    reason:val("rep_reason")||"other",note:(val("rep_note")||"").slice(0,500),
+    reporter_id:sess?sess.user.id:null};
+  sbFetch("/rest/v1/content_reports",{method:"POST",token:sess?sess.access_token:undefined,body:body})
+    .then(function(){ closeModal(); toast(playT("reportSent")); })
+    .catch(function(e){
+      if(e&&(e.status===404||String(e.message||"").indexOf("content_reports")>=0))
+        toast(playT("reportSetup"));
+      else toast(playT("reportFail"));
+    });
+}
+function reportBtnHtml(kind,bizId,prodId,name){
+  if(!bizId) return "";
+  return '<button class="btn ghost sm mt8" onclick="reportContentSheet(\''+kind+"','"+bizId+"',"+
+    (prodId?"'"+prodId+"'":"null")+",'"+encodeURIComponent(String(name||""))+"'"+
+    ')">'+esc(playT(kind==="product"?"reportProduct":"reportShop"))+"</button>";
+}
+function deleteAccountSheet(){
+  var sess=(typeof sbSession==="function")?sbSession():null;
+  if(!sess){ openSheet(playT("delTitle"),"<p>"+esc(playT("delNeedSignIn"))+"</p>"+
+    '<button class="btn primary block mt" onclick="closeModal()">'+esc(t("understood"))+"</button>"); return; }
+  openSheet(playT("delTitle"),
+    "<p>"+esc(playT("delSub"))+"</p>"+
+    '<p class="notice amber">'+esc(playT("delSofter"))+"</p>"+
+    '<button class="btn block mt8" onclick="closeModal();sbUnpublish()">'+esc(playT("delHide"))+"</button>"+
+    '<button class="btn block mt8" onclick="closeModal();exportBackup()">'+esc(playT("delExport"))+"</button>"+
+    '<button class="btn block mt8" onclick="closeModal();sbSignOut()">'+esc(playT("delSignOut"))+"</button>"+
+    '<div class="dashed"></div>'+
+    '<label class="f"><span>'+esc(playT("delType"))+'</span><input type="text" id="del_confirm" autocomplete="off" placeholder="DELETE"></label>'+
+    '<button class="btn danger block mt" id="del_btn" onclick="confirmDeleteAccount()">'+esc(playT("delBtn"))+"</button>"+
+    '<button class="btn block mt8" onclick="closeModal()">'+esc(playT("delCancel"))+"</button>");
+}
+function confirmDeleteAccount(){
+  if((val("del_confirm")||"").trim()!=="DELETE"){ toast(playT("delType")); return; }
+  var sess=(typeof sbSession==="function")?sbSession():null;
+  if(!sess){ toast(playT("delNeedSignIn")); return; }
+  var btn=$("del_btn"); if(btn){ btn.disabled=true; btn.textContent=playT("delWorking"); }
+  sbFetch("/rest/v1/rpc/delete_my_account",{method:"POST",token:sess.access_token,body:{}})
+    .then(function(){
+      try{ _lsDel(sbSlotKey(_activeOwnerId)); }catch(e){}
+      sbClearSession(); _activeOwnerId="";
+      state=sbBlankState(state.lang); resetOb(); ui.view="home";
+      ui.shop=null; ui.market=null; ui.landing=null;
+      closeModal(); render(); toast(playT("delDone"));
+    })
+    .catch(function(e){
+      if(btn){ btn.disabled=false; btn.textContent=playT("delBtn"); }
+      var m=String(e&&e.message||"");
+      if(m.indexOf("ADMIN_ACCOUNT")>=0) toast(playT("delAdmin"));
+      else if(e&&(e.status===404||m.indexOf("delete_my_account")>=0)) toast(playT("delSetup"));
+      else toast(playT("delFail"));
+    });
+}
+function accountDangerHtml(){
+  return '<div class="card mt"><h2>⚠️ '+esc(playT("delTitle"))+"</h2>"+
+    '<p class="small">'+esc(playT("delSub"))+"</p>"+
+    '<button class="btn danger block" onclick="deleteAccountSheet()">'+esc(playT("delTitle"))+"</button>"+
+    '<p class="small mt8">getsamabiz.com/delete-account/ · getsamabiz@gmail.com</p></div>';
+}
+
 /* ---- plans / Formules: subscription centre ----
    Prices live in PLAN_PRICES (Gambia D50/D100/D200, Senegal
    500/1 000/2 000 FCFA per month). Paid plans are NEVER activated
@@ -11970,6 +12142,16 @@ function viewPlans(){
   if(typeof sbMaybeSyncPlan==="function") sbMaybeSyncPlan();
   var planId=currentPlanId();
   var cfg=activeCountry();
+  if(isPlayApp()){
+    return "<h1>👑 "+t("plans")+" "+cfg.flag+'</h1>'+
+      '<div class="card mt"><div class="row between wrapflex"><b>'+t("currentPlan")+": "+
+      esc(planName(planId))+'</b><span class="pill green">✓ '+t("currentPlan")+"</span></div>"+
+      freeUsageHtml()+
+      '<p class="notice mt8">ℹ️ '+esc(playT("outside"))+"</p>"+
+      (typeof sbSession==="function"&&sbSession()&&state.cloud&&state.cloud.businessId&&!isDemoBiz()
+        ?'<button class="btn sm mt8" onclick="sbRefreshPlan()">↻ '+esc(limitT("refreshPlan"))+"</button>":"")+
+      "</div>";
+  }
   var otherCur=planCurrency()==="XOF"?"GMD":"XOF";
   var providers=cfg.code==="SN"?"Wave · Orange Money":"Wave · Afrimoney · QMoney";
   var h="<h1>👑 "+t("plans")+" "+cfg.flag+'</h1><p class="small">'+
@@ -12018,6 +12200,7 @@ function viewPlans(){
   return h;
 }
 function choosePlan(id){
+  if(isPlayApp()){ toast(playT("outside")); return; }
   if(id==="free"){
     if(state.planSource==="cloud"&&isPaidPlan()){
       openSheet(uxT("switchFree"),"<p>"+esc(limitT("cloudPlanNote"))+"</p>"+
@@ -12260,15 +12443,16 @@ function viewSettings(){
     '<p class="small mt8">'+t("langNote")+'</p></div>'+
     a2hsSettingsHtml()+pushSettingsHtml()+
     '<div class="card mt"><h2>'+t("backupData")+'</h2>'+
-    '<p class="small">Your business data is saved on this phone. Export a backup regularly — if you change phones, import it there, sign in, and publish again to update your marketplace shop.</p>'+
+    '<p class="small">'+esc(playT("bkBody"))+" "+esc(playT("bkHow"))+"</p>"+
     '<div class="grid" style="grid-template-columns:1fr 1fr">'+
     '<button class="btn" onclick="exportBackup()">'+icon("dl")+t("exportBackup")+"</button>"+
-    '<label class="btn" style="cursor:pointer">'+t("importBackup")+'<input type="file" accept="application/json" style="display:none" onchange="importBackup(this)"></label></div>'+
+    '<label class="btn" style="cursor:pointer">'+t("importBackup")+'<input type="file" accept=".samabiz,.json,application/json,application/octet-stream" style="display:none" onchange="importBackup(this)"></label></div>'+
     '<div class="dashed"></div>'+
     (b.demo?'<button class="btn block" onclick="removeDemo()">Remove DEMO data & start fresh</button>'
            :'<button class="btn block" onclick="loadDemoConfirm()">Load DEMO shop (replaces current data)</button>')+
     '<button class="btn danger block mt8" onclick="deleteAll()">Delete all data on this phone</button></div>'+
-    '<div class="notice mt">☁️ <b>Cloud:</b> your merchant account and published marketplace shop live on Supabase. Orders, customers and receipts stay on this phone for now — export backups regularly. Nothing else leaves this phone except what you share yourself on WhatsApp.</div>'+
+    '<div class="notice mt">'+playT("cloudNote")+"</div>"+
+    accountDangerHtml()+
     '<p class="small mt" style="text-align:center">Sama Biz 🇬🇲🇸🇳 · '+t("tagline")+'<br>'+t("heroPromise")+"</p>"+
     '<p class="sb-ver-tiny">Sama Biz '+SB_VERSION+"</p>";
 }
@@ -12348,9 +12532,29 @@ function saveBiz(){
   }
 }
 function exportBackup(){
-  var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
-  downloadBlob(blob,"sama-biz-backup-"+new Date().toISOString().slice(0,10)+".json");
-  toast("Backup exported ✓");
+  /* v90: .samabiz extension + share sheet first, so iPhone no
+     longer suggests Alibaba / shows raw JSON text. The file is
+     still plain JSON inside; old .json backups still import. */
+  try{
+    var name="sama-biz-backup-"+new Date().toISOString().slice(0,10)+".samabiz";
+    var blob=new Blob([JSON.stringify(state)],{type:"application/octet-stream"});
+    var file=null;
+    try{ file=new File([blob],name,{type:"application/octet-stream"}); }catch(e){}
+    openSheet(playT("bkTitle"),
+      "<p>"+esc(playT("bkBody"))+"</p><p class=\"small\">"+esc(playT("bkHow"))+"</p>"+
+      '<button class="btn primary block mt" id="bk_save">'+esc(playT("bkSave"))+"</button>"+
+      '<button class="btn block mt8" onclick="closeModal()">'+esc(t("cancel"))+"</button>");
+    var btn=$("bk_save");
+    if(btn) btn.onclick=function(){
+      if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({files:[file],title:name}).then(function(){
+          closeModal(); toast(playT("bkDone"));
+        }).catch(function(){ /* user cancelled the share sheet */ });
+      }else{
+        downloadBlob(blob,name); closeModal(); toast(playT("bkDone"));
+      }
+    };
+  }catch(e){ toast(playT("bkFail")); }
 }
 function importBackup(input){
   var f=input.files&&input.files[0]; if(!f)return;
@@ -12358,6 +12562,7 @@ function importBackup(input){
   rd.onload=function(){
     try{
       var data=JSON.parse(rd.result);
+      if(data&&data.samaBizBackup&&data.state) data=data.state;
       if(!data||!data.biz||!Array.isArray(data.orders))throw new Error("bad");
       if(sbSchemaOf(data)>SB_SCHEMA){ toast(pfT("updateApp")); return; }
       if((data._ownerId&&data._ownerId!==_activeOwnerId)||
