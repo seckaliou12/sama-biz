@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.getsamabiz.app",
+    "sha256_cert_fingerprints": ["B3:1C:53:F0:44:78:4C:FC:46:06:63:D3:DD:43:6C:E5:1F:A9:DE:E3:1E:9C:0E:9B:2E:8D:69:71:A3:FF:45:FA"]
+  }
+}]
