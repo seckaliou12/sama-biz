@@ -3,6 +3,10 @@
   "target": {
     "namespace": "android_app",
     "package_name": "com.getsamabiz.app",
-    "sha256_cert_fingerprints": ["B3:1C:53:F0:44:78:4C:FC:46:06:63:D3:DD:43:6C:E5:1F:A9:DE:E3:1E:9C:0E:9B:2E:8D:69:71:A3:FF:45:FA"]
+    "sha256_cert_fingerprints": [
+      "B3:1C:53:F0:44:78:4C:FC:46:06:63:D3:DD:43:6C:E5:1F:A9:DE:E3:1E:9C:0E:9B:2E:8D:69:71:A3:FF:45:FA",
+      "86:42:F2:DC:D6:05:28:20:83:01:ED:91:26:21:D3:18:D2:3C:FC:F5:7E:81:01:A1:25:1D:02:7D:00:32:3D:E8",
+      "07:65:FA:07:23:45:F0:76:C5:16:99:AC:E9:0C:13:50:CC:2B:8F:4B:EA:31:6F:46:80:58:B2:3C:4B:19:40:20"
+    ]
   }
 }]
