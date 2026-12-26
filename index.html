@@ -3833,7 +3833,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v90"; /* v90 Play readiness + backup fix */
+var SB_VERSION="v91"; /* v91 Founder usage evidence fallback */
 var SB_SCHEMA=4; /* v87 client savings ledger; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -14003,7 +14003,7 @@ var _fd={tab:"overview",loading:false,loaded:false,error:"",isAdmin:false,
   expenses:[],expensesMissing:false,expLocal:false,reps:[],repsMissing:false,
   commissions:[],commissionsMissing:false,planConfig:null,planMissing:false,
   targets:null,targetsMissing:false,bizQ:"",expMonth:"",forecast:null,scenario:"realistic",
-  dvProviders:[],dvRequests:[],dvMissing:false,accountCounts:null,usage:null,usageMissing:false};
+  dvProviders:[],dvRequests:[],dvMissing:false,accountCounts:null,usage:null,usageMissing:false,usageError:"",usageFallback:false};
 var FD_I18N={
  en:{founder:"Founder",founderSub:"Company dashboard — businesses, revenue, expenses, forecast",
   title:"👑 Founder Dashboard",sub:"Sama Biz company view · real Supabase data · times in Europe/Rome (Italy)",
@@ -14251,6 +14251,40 @@ function fdLocalExpenses(){
 function fdSaveLocalExpenses(){
   try{ localStorage.setItem(FD_LS_EXP,JSON.stringify(_fd.expenses)); }catch(e){}
 }
+/* v91: usage evidence load. RPC first (adds server-counted orders/
+   messages); if it fails for ANY reason, fall back to a direct
+   authenticated select — admin RLS on merchant_daily_usage allows
+   the founder to read all rows. The old code showed "run the SQL"
+   for every RPC error even when the SQL had run and rows existed.
+   Fallback orders/messages received are empty (labelled in the UI),
+   never faked. Both failing surfaces the real error message. */
+function fdUsageErrText(e){
+  var code=(e&&e.data&&(e.data.code||e.data.hint))||"";
+  return ((e&&e.message)||String(e||"unknown error"))+(code?" ["+code+"]":"");
+}
+function fdUsageLoad(tk){
+  return sbFetch("/rest/v1/rpc/founder_usage_summary",{method:"POST",token:tk,body:{p_days:90}})
+    .then(function(d){ return {ok:true,data:d||null,error:"",fallback:false}; })
+    .catch(function(rpcErr){
+      return sbFetch("/rest/v1/merchant_daily_usage?select=*&order=day.asc&limit=5000",{token:tk})
+        .then(function(rows){
+          var usage=(rows||[]).map(function(u){ return {
+            owner_id:u.owner_id,day:u.day,country:u.country_code,
+            sales:u.sales_count||0,receipts:u.receipts_count||0,
+            bor:u.bor_count||0,repayments:u.repayments_count||0,
+            products:u.products_added_count||0,stock_auto:u.stock_auto_count||0,
+            savings_deposit:u.savings_deposit_count||0,
+            savings_withdrawal:u.savings_withdrawal_count||0,
+            assisted:!!u.assisted}; });
+          return {ok:true,fallback:true,error:fdUsageErrText(rpcErr),
+            data:{usage:usage,orders_received:[],messages_received:[]}};
+        })
+        .catch(function(directErr){
+          return {ok:false,data:null,fallback:false,
+            error:"RPC: "+fdUsageErrText(rpcErr)+" · Direct: "+fdUsageErrText(directErr)};
+        });
+    });
+}
 function fdLoad(){
   if(_fd.loading||!_fd.isAdmin) return;
   _fd.loading=true; _fd.error="";
@@ -14280,10 +14314,8 @@ function fdLoad(){
       sbFetch("/rest/v1/rpc/founder_account_counts",{method:"POST",token:tk,body:{}})
         .then(function(d){ return {ok:true,data:d||null}; })
         .catch(function(){ return {ok:false,data:null}; }),
-      /* v83 usage evidence (counts only); missing until SQL run */
-      sbFetch("/rest/v1/rpc/founder_usage_summary",{method:"POST",token:tk,body:{p_days:90}})
-        .then(function(d){ return {ok:true,data:d||null}; })
-        .catch(function(){ return {ok:false,data:null}; })
+      /* v83 usage evidence (counts only); v91 RPC + direct fallback */
+      fdUsageLoad(tk)
     ]);
   }).then(function(r){
     _fd.businesses=r[0].data; _fd.profiles=r[1].data; _fd.subs=r[2].data;
@@ -14307,6 +14339,8 @@ function fdLoad(){
     _fd.accountCounts=(r[16]&&r[16].ok&&r[16].data)?r[16].data:null;
     _fd.usage=(r[17]&&r[17].ok)?r[17].data:null;
     _fd.usageMissing=!(r[17]&&r[17].ok);
+    _fd.usageError=(r[17]&&r[17].error)||"";
+    _fd.usageFallback=!!(r[17]&&r[17].fallback);
     _fd.loaded=true; _fd.loading=false; _fd.lastLoaded=Date.now();
     render();
   }).catch(function(e){
@@ -14532,8 +14566,16 @@ function fdOverviewHtml(){
 function fdUsageHtml(){
   var h='<div class="card mt fdcard"><h3>📊 Usage evidence (counts only)</h3>';
   if(_fd.usageMissing||!_fd.usage){
-    return h+'<p class="notice amber">⚠️ Run <b>sama-biz-usage-metrics.sql</b> in Supabase (SQL Editor), then tap Refresh. '+
-      'Merchant counts queue safely on phones until then — nothing is lost or faked.</p></div>';
+    var err=_fd.usageError||"unknown error";
+    var missingSql=/does not exist|could not find|schema cache|PGRST202|42P01|42883/i.test(err);
+    return h+'<p class="notice amber">⚠️ Usage evidence could not load. Error: <b>'+esc(err)+'</b>. '+
+      (missingSql?'Run <b>sama-biz-usage-metrics.sql</b> in Supabase (SQL Editor), then tap Refresh. '
+                 :'Tap Refresh; if it stays, screenshot this error. ')+
+      'Merchant counts queue safely on phones — nothing is lost or faked.</p></div>';
+  }
+  if(_fd.usageFallback){
+    h+='<p class="notice amber">ℹ️ Loaded directly from merchant_daily_usage (summary RPC failed: <b>'+
+      esc(_fd.usageError||"")+'</b>). Orders/messages received server counts are unavailable in this fallback and may undercount; merchant-recorded counts below are real.</p>';
   }
   var rows=usageMergeRows(_fd.usage);
   var st=usageComputeStats(rows,usageDayKey(Date.now()));
