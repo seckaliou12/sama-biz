@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Koungheul — Sama Services Publics · Démonstration complète</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eaf2f4; --surface:#ffffff; --surface2:#f2f7f8; --ink:#10242e; --muted:#54686f;
+    --blue:#0b4f71; --blue-dark:#073a56; --teal:#0a8a7a; --teal-dark:#066a5e; --teal-soft:#e2f2ee;
+    --yellow:#f2b705; --yellow-soft:#fdf3d7; --red:#b42318;
+    --line:#d3e0e4; --shadow:0 10px 30px rgba(7,58,86,.14); --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b161b; --surface:#14242c; --surface2:#1a2e38; --ink:#edf5f7; --muted:#a7bcc4;
+      --blue:#3d94c4; --blue-dark:#0d3249; --teal:#2bb39e; --teal-dark:#0a4a41; --teal-soft:#173b34;
+      --yellow-soft:#3a3018; --red:#ff8a7a; --line:#29424e;
+      --shadow:0 10px 30px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Libre Franklin",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:17.5px; line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input{font:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none !important;transition:none !important}}
+
+  .demo-banner{
+    position:sticky; top:0; z-index:60;
+    background:repeating-linear-gradient(-45deg,var(--yellow) 0 18px,#f7c948 18px 36px);
+    color:#231a02; text-align:center; font-weight:900; letter-spacing:.04em;
+    padding:10px 14px; font-size:15px; text-transform:uppercase;
+    box-shadow:0 2px 10px rgba(0,0,0,.18);
+  }
+  .demo-banner small{display:block;font-weight:700;text-transform:none;letter-spacing:0;font-size:13.5px}
+
+  .wrap{max-width:720px;margin:0 auto;padding:18px 16px 56px}
+  .menu-title{font-size:14px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:4px 0 10px}
+  .menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin-bottom:26px}
+  .menu button{
+    text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;
+    padding:12px 13px;color:var(--ink);font-weight:800;font-size:15px;line-height:1.3;min-height:58px;
+  }
+  .menu button small{display:block;font-weight:700;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .menu button[aria-current="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+  .menu button[aria-current="true"] small{color:#cfe6f2}
+  .menu button .sim{display:inline-block;background:var(--yellow);color:#231a02;font-size:10.5px;font-weight:900;
+    letter-spacing:.05em;padding:2px 7px;border-radius:99px;margin-bottom:5px;text-transform:uppercase}
+
+  .screen{display:none}
+  .screen.active{display:block;animation:in .25s ease}
+  @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .kicker{font-size:13.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin:0 0 6px}
+  h1{font-size:clamp(29px,7vw,40px);line-height:1.13;margin:0 0 12px;font-weight:900}
+  h2{font-size:clamp(25px,6vw,33px);line-height:1.16;margin:0 0 10px;font-weight:900}
+  h3{font-size:20px;margin:26px 0 12px;font-weight:900;color:var(--blue)}
+  @media (prefers-color-scheme:dark){h3{color:#8fcbe8}}
+  .lead{color:var(--muted);margin:0 0 20px;font-size:18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+  .card p:first-child{margin-top:0}.card p:last-child{margin-bottom:0}
+
+  .hero{
+    background:linear-gradient(140deg,var(--blue-dark),var(--blue) 55%,var(--teal) 130%);
+    color:#fff;border-radius:26px;padding:30px 24px 26px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  }
+  .hero::after{content:"";position:absolute;right:-50px;top:-50px;width:180px;height:180px;border-radius:50%;border:28px solid rgba(242,183,5,.3)}
+  .hero .place{font-weight:800;letter-spacing:.13em;text-transform:uppercase;font-size:13.5px;color:var(--yellow);margin:0 0 8px;position:relative;z-index:1}
+  .hero h1{position:relative;z-index:1}
+  .hero p{margin:0 0 10px;color:#e3f0f5;max-width:48ch;position:relative;z-index:1}
+  .hero .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;position:relative;z-index:1}
+  .hero .chips span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);
+    padding:7px 13px;border-radius:99px;font-weight:800;font-size:14.5px}
+
+  .grid{display:grid;gap:12px;margin:16px 0}
+  @media (min-width:560px){.grid.c2{grid-template-columns:1fr 1fr}.grid.c3{grid-template-columns:repeat(3,1fr)}}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .tile strong{display:block;font-size:18px;margin-bottom:4px}
+  .tile p{margin:0;color:var(--muted);font-size:16px}
+  .tile .ico{width:44px;height:44px;border-radius:12px;background:var(--teal-soft);color:var(--teal-dark);
+    display:grid;place-items:center;margin-bottom:10px}
+  @media (prefers-color-scheme:dark){.tile .ico{color:#7fd8c6}}
+  .tile .ico svg{width:25px;height:25px}
+  .tile.phase{border-top:6px solid var(--teal)}
+  .tile.phase .when{font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);display:block;margin-bottom:6px}
+
+  .steps-list{display:grid;gap:12px;margin:16px 0}
+  .steps-list > div{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .steps-list b.num{flex:none;width:38px;height:38px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:18px}
+  .steps-list p{margin:2px 0 0;color:var(--muted)}
+  .steps-list strong{display:block;color:var(--ink);font-size:18px}
+
+  .versus{display:grid;gap:12px;margin:16px 0}
+  @media (min-width:560px){.versus{grid-template-columns:1fr 1fr}}
+  .versus > div{border-radius:16px;padding:20px;border:1.5px solid var(--line);background:var(--surface)}
+  .versus > div.decide{background:var(--blue-dark);color:#fff;border-color:var(--blue-dark)}
+  .versus > div.decide p{color:#d7e8f1}
+  .versus strong{display:block;font-size:19px;margin-bottom:8px}
+  .versus p{margin:0;color:var(--muted)}
+  .note-box{background:var(--yellow-soft);border:1.5px solid var(--yellow);border-radius:16px;padding:18px;margin:16px 0}
+  .note-box p{margin:0}
+  .good-box{background:var(--teal-soft);border:1.5px solid var(--teal);border-radius:16px;padding:18px;margin:16px 0}
+  .good-box p{margin:0}
+  .quote{font-size:19px;font-weight:800;line-height:1.45}
+
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+    min-height:62px;padding:15px 20px;border-radius:16px;border:2px solid transparent;
+    background:var(--teal);color:#fff;font-weight:900;font-size:18.5px;text-align:center;
+    box-shadow:0 8px 20px rgba(10,138,122,.28);transition:transform .1s ease;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn[disabled]{background:var(--line);color:var(--muted);box-shadow:none;cursor:not-allowed}
+  .btn.blue{background:var(--blue);box-shadow:0 8px 20px rgba(11,79,113,.28)}
+  .btn.secondary{background:var(--surface);color:var(--blue);border-color:var(--blue);box-shadow:none}
+  @media (prefers-color-scheme:dark){.btn.secondary{color:#8fcbe8}}
+  .btn-row{margin-top:24px;display:grid;gap:11px}
+  @media (min-width:560px){.btn-row.two{grid-template-columns:1fr 1fr}}
+  .hint{text-align:center;color:var(--muted);font-size:15px;margin:14px 6px 0}
+
+  .phone{
+    max-width:420px;margin:20px auto;background:var(--surface);border:3px solid var(--blue-dark);
+    border-radius:34px;overflow:hidden;box-shadow:var(--shadow);
+  }
+  @media (prefers-color-scheme:dark){.phone{border-color:#000}}
+  .phone-bar{display:flex;justify-content:space-between;padding:9px 18px 5px;font-size:13px;font-weight:800;
+    background:var(--blue-dark);color:#fff}
+  .phone-head{background:linear-gradient(120deg,var(--blue),var(--teal));color:#fff;padding:16px 20px 18px;position:relative}
+  .phone-head .sim-pill{position:absolute;top:14px;right:16px;background:var(--yellow);color:#231a02;
+    font-size:11px;font-weight:900;letter-spacing:.06em;padding:4px 10px;border-radius:99px;text-transform:uppercase}
+  .phone-head strong{font-size:23px;display:block;line-height:1.2;padding-right:110px}
+  .phone-head span{color:#dff0ee;font-size:15px}
+  .phone-body{padding:20px}
+  .phone-body > p:first-child{margin-top:0}
+  .caption{text-align:center;color:var(--muted);font-size:14.5px;margin:-8px auto 6px;max-width:420px}
+
+  .choice{display:grid;gap:11px;margin:16px 0}
+  .choice button{
+    text-align:left;background:var(--surface2);border:2px solid var(--line);border-radius:15px;
+    padding:15px 16px;color:var(--ink);min-height:64px;
+  }
+  .choice button strong{display:block;font-size:18px}
+  .choice button span{color:var(--muted);font-size:15px}
+  .choice button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft);box-shadow:inset 0 0 0 1px var(--teal)}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-weight:800;margin-bottom:7px;font-size:16px}
+  .field input{
+    width:100%;min-height:56px;padding:13px 15px;border-radius:13px;
+    border:2px solid var(--line);background:var(--surface2);color:var(--ink);font-size:17.5px;
+  }
+  .field input:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px var(--teal-soft)}
+  .fictif{display:inline-block;background:var(--yellow-soft);color:#6d5205;font-size:11.5px;font-weight:900;
+    letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:99px;margin-left:7px;vertical-align:2px}
+  @media (prefers-color-scheme:dark){.fictif{color:var(--yellow)}}
+  .phone .btn{min-height:58px;font-size:17.5px}
+  .btn.listen{background:var(--surface2);color:var(--blue);border-color:var(--line);box-shadow:none;margin-top:11px}
+  @media (prefers-color-scheme:dark){.btn.listen{color:#8fcbe8}}
+  .lang-note{color:var(--muted);font-size:14.5px;margin:13px 0 0}
+
+  .ref-pill{display:inline-block;background:var(--surface2);border:1.5px solid var(--line);color:var(--blue);
+    font-weight:900;font-size:15px;padding:7px 14px;border-radius:99px;letter-spacing:.03em}
+  @media (prefers-color-scheme:dark){.ref-pill{color:#8fcbe8}}
+  .timeline{list-style:none;margin:18px 0 6px;padding:0}
+  .timeline li{display:flex;gap:15px;position:relative;padding-bottom:24px}
+  .timeline li:last-child{padding-bottom:2px}
+  .timeline li::before{content:"";position:absolute;left:18px;top:42px;bottom:2px;width:4px;border-radius:4px;background:var(--line)}
+  .timeline li:last-child::before{display:none}
+  .timeline li.done::before{background:var(--teal)}
+  .timeline .dot{flex:none;width:40px;height:40px;border-radius:50%;border:3px solid var(--line);
+    background:var(--surface);display:grid;place-items:center;color:var(--muted);font-weight:900;z-index:1}
+  .timeline .dot svg{width:21px;height:21px}
+  .timeline li.done .dot{background:var(--teal);border-color:var(--teal);color:#fff}
+  .timeline li.now .dot{border-color:var(--yellow);background:var(--yellow-soft);color:#6d5205;box-shadow:0 0 0 5px var(--yellow-soft)}
+  .timeline strong{font-size:18px;display:block;padding-top:5px}
+  .timeline span{color:var(--muted);font-size:15.5px}
+  .timeline li.pending strong,.timeline li.pending span{color:var(--muted)}
+  .msg-box{border:1.5px solid var(--line);border-radius:15px;padding:16px;margin:16px 0;background:var(--surface2)}
+  .msg-box strong{display:block;margin-bottom:3px}
+  .msg-box p{margin:0;color:var(--muted)}
+  .bring-list{margin:12px 0 0;padding-left:22px}
+  .bring-list li{margin-bottom:7px}
+
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 16px}
+  .stat-row > div{border:1.5px solid var(--line);border-radius:14px;padding:13px 10px;text-align:center;background:var(--surface2)}
+  .stat-row b{display:block;font-size:22px;color:var(--muted)}
+  .stat-row span{font-size:13.5px;color:var(--muted);font-weight:700}
+  .req-list{display:grid;gap:11px;margin:14px 0}
+  .req-item{text-align:left;width:100%;background:var(--surface2);border:2px solid var(--line);border-radius:15px;padding:15px 16px;color:var(--ink)}
+  .req-item[aria-pressed="true"]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+  .req-item strong{display:block;font-size:17.5px;letter-spacing:.02em;margin:6px 0 2px}
+  .req-item span{color:var(--muted);font-size:15px}
+  .pill{display:inline-block;font-weight:900;font-size:13.5px;padding:5px 12px;border-radius:99px;white-space:nowrap}
+  .pill.nouvelle{background:var(--yellow-soft);color:#6d5205}
+  .pill.traitement{background:#e3ecfd;color:#1d4fa1}
+  .pill.prete{background:var(--teal-soft);color:var(--teal-dark)}
+  .pill.afaire{background:var(--yellow-soft);color:#6d5205}
+  .pill.encours{background:#e3ecfd;color:#1d4fa1}
+  .pill.validation{background:var(--teal-soft);color:var(--teal-dark)}
+  @media (prefers-color-scheme:dark){
+    .pill.nouvelle,.pill.afaire{color:var(--yellow)}
+    .pill.traitement,.pill.encours{background:#1c2c47;color:#9dbdea}
+    .pill.prete,.pill.validation{color:#7fd8c6}
+  }
+  .detail-box{border:2px solid var(--blue);border-radius:16px;padding:18px;margin-top:16px;background:var(--surface)}
+  .detail-box h4{margin:0 0 8px;font-size:19px}
+  .detail-box p{margin:0 0 6px;color:var(--muted);font-size:16px}
+  .detail-box p b{color:var(--ink)}
+  .detail-actions{display:grid;gap:10px;margin-top:16px}
+  .toast{display:none;background:var(--ink);color:var(--bg);border-radius:14px;padding:15px 17px;
+    font-weight:800;text-align:center;margin-top:15px;font-size:16px}
+  .toast.show{display:block;animation:in .25s ease}
+
+  .task-row{display:flex;gap:13px;align-items:flex-start;width:100%;text-align:left;
+    border:1.5px solid var(--line);border-radius:15px;padding:15px 16px;background:var(--surface2);color:var(--ink);margin-bottom:11px}
+  .task-row .ico{flex:none;width:40px;height:40px;border-radius:11px;background:var(--surface);color:var(--blue);display:grid;place-items:center}
+  @media (prefers-color-scheme:dark){.task-row .ico{color:#8fcbe8}}
+  .task-row .ico svg{width:22px;height:22px}
+  .task-row strong{display:block;font-size:17px}
+  .task-row span{color:var(--muted);font-size:15px}
+  .task-row .state{margin-left:auto;flex:none;font-weight:900;font-size:13.5px;color:var(--teal);padding-top:3px}
+
+  .cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+  .cat-grid button{background:var(--surface2);border:2px solid var(--line);border-radius:15px;padding:14px 6px 12px;
+    color:var(--ink);font-weight:900;font-size:15.5px;min-height:92px}
+  .cat-grid button svg{width:30px;height:30px;display:block;margin:0 auto 7px;color:var(--blue)}
+  @media (prefers-color-scheme:dark){.cat-grid button svg{color:#8fcbe8}}
+  .cat-grid button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft);box-shadow:inset 0 0 0 1px var(--teal)}
+  .status-flow{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+  .status-flow span{border:1.5px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:800;font-size:14.5px;color:var(--muted);background:var(--surface)}
+  .status-flow span.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .feedback-row{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:14px}
+
+  .role-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:19px;margin-bottom:12px}
+  .role-card h4{margin:0 0 10px;font-size:19px}
+  .role-card dl{margin:0;display:grid;gap:9px}
+  .role-card dt{font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--teal)}
+  .role-card dt.no{color:var(--red)}
+  .role-card dd{margin:2px 0 0;color:var(--muted)}
+  .check-list{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+  .check-list li{display:flex;gap:11px;align-items:flex-start}
+  .check-list svg{flex:none;width:23px;height:23px;color:var(--teal);margin-top:2px}
+  .check-list li span{color:var(--muted)}
+  .arch{display:grid;gap:10px;margin:18px 0;text-align:center}
+  @media (min-width:560px){.arch{grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch}}
+  .arch .box{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:19px 15px}
+  .arch .box strong{display:block;font-size:18px;margin-bottom:5px}
+  .arch .box p{margin:0;color:var(--muted);font-size:15px}
+  .arch .arrow{align-self:center;font-size:24px;font-weight:900;color:var(--teal);transform:rotate(90deg)}
+  @media (min-width:560px){.arch .arrow{transform:none}}
+  .week{border-top:7px solid var(--teal)}
+  .week .when{font-size:13.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);display:block;margin-bottom:5px}
+  @media (prefers-color-scheme:dark){.week .when{color:#8fcbe8}}
+  .questions{margin:0;padding-left:24px;display:grid;gap:11px}
+  .questions li{padding-left:4px}
+  .vision-row{display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px}
+  @media (min-width:560px){.vision-row{grid-template-columns:90px 1fr 1fr;gap:16px;align-items:start}}
+  .vision-row .step-n{font-weight:900;font-size:19px;color:var(--blue)}
+  @media (prefers-color-scheme:dark){.vision-row .step-n{color:#8fcbe8}}
+  .vision-row strong{display:block;font-size:17.5px}
+  .vision-row p{margin:0;color:var(--muted);font-size:16px}
+  .vision-row .cond::before{content:"Condition : ";font-weight:900;color:var(--ink)}
+  .sign{margin-top:24px}
+  .sign strong{font-size:20px;display:block}
+  .sign p{margin:3px 0;color:var(--muted)}
+  footer{max-width:720px;margin:0 auto;padding:0 16px 42px;color:var(--muted);font-size:14.5px;text-align:center}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div class="demo-banner" role="note">
+  Démo · Simulation
+  <small>Aucune donnée réelle — ce n'est pas un service officiel de la mairie</small>
+</div>
+
+<main class="wrap" id="top">
+  <p class="menu-title">Touchez une partie de la démonstration</p>
+  <nav class="menu" id="menu" aria-label="Parties de la démonstration"></nav>
+
+  <!-- 1 · INTRO -->
+  <section class="screen" id="screen-intro" aria-labelledby="introTitle">
+    <div class="hero">
+      <p class="place">Koungheul · Sénégal · Proposition de pilote</p>
+      <h1 id="introTitle">Demander son acte de naissance sans se déplacer dix fois</h1>
+      <p><strong>Sama Services Publics</strong> — commencer petit, avec la mairie : un seul service d'état civil, suivi clair pour le citoyen, travail organisé pour les agents.</p>
+      <p>À l'attention de Monsieur le Maire Alioune Badara Ly, commune de Koungheul. Proposition portée par Aliou Seck, fils de Koungheul.</p>
+      <div class="chips"><span>90 jours</span><span>1 service</span><span>1 commune</span><span>Démonstration complète</span></div>
+    </div>
+
+    <h3>Pourquoi cette proposition ?</h3>
+    <div class="card">
+      <p>« Récemment, j'ai eu beaucoup de difficultés pour obtenir mon acte de naissance. Je l'ai finalement reçu <strong>manuscrit, au stylo</strong>. En 2026, un habitant devrait pouvoir déposer une demande, recevoir un numéro de référence et savoir où elle en est, sans se déplacer plusieurs fois ni dépendre d'intermédiaires. »</p>
+      <p>— Aliou Seck, dans la lettre au Maire. Il construit déjà <strong>Sama Biz</strong>, un outil numérique simple pour des commerçants du Sénégal et de la Gambie : la technologie ne sert que si elle respecte le travail réel des personnes qui l'utilisent chaque jour.</p>
+      <p>Il ne s'agit pas de remplacer la mairie, le registre ou l'officier d'état civil — mais d'organiser la <strong>demande</strong> et le <strong>suivi</strong>, pendant que la mairie garde entièrement l'autorité de vérifier, décider et délivrer.</p>
+    </div>
+
+    <h3>Le problème vécu</h3>
+    <p class="lead">La difficulté n'est pas seulement le papier. C'est l'incertitude : quoi fournir, quand revenir, qui voir, et si la demande a été retrouvée.</p>
+    <div class="grid c2">
+      <div class="tile"><strong>Déplacements répétés</strong><p>Le citoyen revient pour demander des nouvelles, parfois de loin. Pour la diaspora, il dépend souvent d'un proche sur place.</p></div>
+      <div class="tile"><strong>Registres et demandes dispersées</strong><p>La recherche papier prend du temps. Une demande incomplète ou introuvable peut rester sans explication claire.</p></div>
+      <div class="tile"><strong>Aucune visibilité</strong><p>Sans référence ni statut, chaque visite recommence presque à zéro pour le citoyen comme pour l'agent d'accueil.</p></div>
+      <div class="tile"><strong>Confiance à protéger</strong><p>Quand le parcours est flou, les rumeurs et intermédiaires prennent la place de l'information officielle.</p></div>
+    </div>
+    <div class="good-box"><p class="quote">Objectif simple : une demande claire, une référence, un statut, un seul retour quand le document est prêt.</p></div>
+
+    <h3>Ce que nous ne prétendons pas</h3>
+    <div class="grid c3">
+      <div class="tile"><strong>Pas de chiffres inventés</strong><p>Aucune statistique sur Koungheul n'est avancée. Les délais et volumes réels seront mesurés avec la mairie.</p></div>
+      <div class="tile"><strong>Pas de registre remplacé</strong><p>Le pilote suit la demande. Il ne crée pas d'acte et ne modifie pas les registres.</p></div>
+      <div class="tile"><strong>Pas de plateforme imposée</strong><p>La vision complète vient après la preuve. D'abord un service utile, limité et évalué.</p></div>
+    </div>
+
+    <h3>La proposition, par phases</h3>
+    <div class="grid c3">
+      <div class="tile phase"><span class="when">Phase 1 — Pilote</span><strong>État civil</strong><p>Demande d'acte de naissance, référence privée, statuts, notification « prêt », liste pour les agents.</p></div>
+      <div class="tile phase"><span class="when">Phase 2 — Si la mairie le souhaite</span><strong>Signalements municipaux</strong><p>Problèmes de quartier, catégories simples, photo, localisation, suivi citoyen.</p></div>
+      <div class="tile phase"><span class="when">Phase 3 — Organisation</span><strong>Agents de terrain</strong><p>Tâches assignées, photos avant/après, validation par un responsable, rapports de service.</p></div>
+    </div>
+
+    <h3>Parcours proposé pour le pilote</h3>
+    <div class="steps-list">
+      <div><b class="num">1</b><p><strong>Déposer</strong>Le citoyen remplit une demande simple, seul ou aidé à l'accueil.</p></div>
+      <div><b class="num">2</b><p><strong>Recevoir</strong>Un numéro de référence et un code privé de suivi.</p></div>
+      <div><b class="num">3</b><p><strong>Suivre</strong>Reçue → en traitement → prête à retirer, sans se déplacer.</p></div>
+      <div><b class="num">4</b><p><strong>Retirer</strong>La mairie remet le document selon ses règles et marque « retiré ».</p></div>
+    </div>
+
+    <h3>La mairie garde la main</h3>
+    <div class="versus">
+      <div class="decide"><strong>La mairie décide</strong><p>Pièces exigées, vérification, signature, délivrance, frais officiels éventuels, cas particuliers.</p></div>
+      <div><strong>L'outil aide seulement à</strong><p>Recevoir la demande, donner une référence, montrer le statut, conserver l'historique, prévenir quand c'est prêt.</p></div>
+    </div>
+    <div class="note-box"><p>Aucun paiement en ligne imposé dans le pilote. Aucun compte citoyen obligatoire envisagé. Les règles exactes seront écrites avec la mairie avant tout test réel.</p></div>
+
+    <div class="btn-row">
+      <button class="btn" type="button" data-go="citoyen">Commencer : simulation 1, le citoyen →</button>
+    </div>
+    <p class="hint">Toutes les informations affichées sont des exemples fictifs.</p>
+  </section>
+
+  <!-- 2 · SIMULATION 1 CITOYEN -->
+  <section class="screen" id="screen-citoyen" aria-labelledby="citoyenTitle">
+    <p class="kicker">Simulation 1 · Citoyen</p>
+    <h2 id="citoyenTitle">Demander un acte, sur son téléphone</h2>
+    <p class="lead">Le formulaire est déjà rempli avec un exemple fictif. Touchez le document, puis envoyez la demande.</p>
+
+    <div class="phone">
+      <div class="phone-bar"><span>09:41</span><span>4G ▰▰▱</span></div>
+      <div class="phone-head">
+        <span class="sim-pill">Simulation</span>
+        <strong>Koungheul</strong>
+        <span>État civil · Sama Services Publics</span>
+      </div>
+      <div class="phone-body">
+        <p><strong style="font-size:19px;color:var(--blue)">Demander un acte</strong><br>
+        <span style="color:var(--muted)">Choisissez le document. Un agent peut aussi vous aider à la mairie.</span></p>
+
+        <div class="choice" role="group" aria-label="Choix du document">
+          <button type="button" id="docActe" aria-pressed="true"><strong>Acte de naissance</strong><span>Demande et suivi</span></button>
+          <button type="button" id="docAutre" aria-pressed="false"><strong>Autre document</strong><span>Selon les services ouverts par la mairie</span></button>
+        </div>
+
+        <div class="field">
+          <label for="fName">Nom complet <span class="fictif">Exemple fictif</span></label>
+          <input id="fName" type="text" value="Awa Ndiaye" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="fBirth">Date de naissance <span class="fictif">Exemple fictif</span></label>
+          <input id="fBirth" type="text" value="12 mars 1998" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="fPhone">Téléphone pour être prévenu <span class="fictif">Exemple fictif</span></label>
+          <input id="fPhone" type="tel" value="77 000 00 00" autocomplete="off">
+        </div>
+
+        <button class="btn" id="btnSubmit" type="button">Envoyer ma demande</button>
+        <button class="btn listen" id="btnListen" type="button">Écouter les instructions</button>
+        <p class="lang-note">Français · Wolof · English — textes à valider avec des locuteurs natifs.</p>
+        <div class="toast" id="citoyenToast" role="status"></div>
+      </div>
+    </div>
+    <p class="caption">Simulation 1. Dépôt d'une demande d'état civil. Aucune donnée réelle.</p>
+
+    <div class="btn-row two">
+      <button class="btn secondary" type="button" data-go="intro">← Introduction</button>
+      <button class="btn" type="button" data-go="suivi">Simulation 2 : le suivi →</button>
+    </div>
+  </section>
+
+  <!-- 3 · SIMULATION 2 SUIVI -->
+  <section class="screen" id="screen-suivi" aria-labelledby="suiviTitle">
+    <p class="kicker">Simulation 2 · Citoyen</p>
+    <h2 id="suiviTitle">Suivre sa demande, sans se déplacer</h2>
+    <p class="lead">Avec sa référence privée, le citoyen voit où en est sa demande. Essayez : faites avancer le statut côté mairie (simulation 3), puis revenez ici.</p>
+
+    <div class="phone">
+      <div class="phone-bar"><span>09:42</span><span>4G ▰▰▱</span></div>
+      <div class="phone-head">
+        <span class="sim-pill">Simulation</span>
+        <strong>Suivi de ma demande</strong>
+        <span>Référence privée</span>
+      </div>
+      <div class="phone-body">
+        <span class="ref-pill">Réf. <span id="suiviRef">KG-EXEMPLE-001</span></span>
+        <p style="margin:14px 0 0"><strong style="font-size:20px;color:var(--blue)" id="suiviDoc">Acte de naissance</strong></p>
+        <ol class="timeline" id="timeline" aria-live="polite"></ol>
+        <div class="msg-box">
+          <strong>Message de la mairie</strong>
+          <p id="suiviMessage">Aucune pièce manquante pour le moment.</p>
+        </div>
+        <button class="btn blue" id="btnBring" type="button" aria-expanded="false">Voir ce que je dois apporter</button>
+        <ul class="bring-list" id="bringList" hidden>
+          <li>Votre référence de suivi : <strong id="bringRef">KG-EXEMPLE-001</strong></li>
+          <li>Les pièces demandées par la mairie, selon ses règles (à confirmer avec elle avant tout test réel).</li>
+          <li>Si une pièce manque, la mairie l'indique dans le message ci-dessus — pas besoin de venir pour le savoir.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="caption">Simulation 2. Statut d'état civil visible sans déplacement.</p>
+
+    <div class="btn-row two">
+      <button class="btn secondary" type="button" data-go="citoyen">← Simulation 1</button>
+      <button class="btn" type="button" data-go="mairie">Simulation 3 : côté mairie →</button>
+    </div>
+  </section>
+
+  <!-- 4 · SIMULATION 3 MAIRIE -->
+  <section class="screen" id="screen-mairie" aria-labelledby="mairieTitle">
+    <p class="kicker">Simulation 3 · Mairie</p>
+    <h2 id="mairieTitle">Organiser le travail, sans exposer les données</h2>
+    <p class="lead">L'agent de l'état civil voit les demandes de Koungheul, ouvre une demande et fait avancer son statut. Le citoyen le voit aussitôt dans la simulation 2.</p>
+
+    <div class="phone">
+      <div class="phone-bar"><span>Mairie</span><span>Accès agent</span></div>
+      <div class="phone-head">
+        <span class="sim-pill">Simulation</span>
+        <strong>Demandes d'état civil</strong>
+        <span>Koungheul · aujourd'hui</span>
+      </div>
+      <div class="phone-body">
+        <div class="stat-row" aria-label="Compteurs masqués">
+          <div><b>—</b><span>Nouvelles</span></div>
+          <div><b>—</b><span>En cours</span></div>
+          <div><b>—</b><span>Prêtes</span></div>
+        </div>
+        <div class="field">
+          <label for="searchRef" class="sr-only">Rechercher une référence</label>
+          <input id="searchRef" type="search" placeholder="Rechercher une référence" autocomplete="off">
+        </div>
+        <div class="req-list" id="reqList"></div>
+        <p class="lang-note" id="reqEmpty" hidden>Aucune demande ne correspond à cette recherche (simulation).</p>
+
+        <div class="detail-box" id="reqDetail" hidden>
+          <h4 id="detailRef">KG-EXEMPLE-001</h4>
+          <p><b id="detailDoc">Acte de naissance</b> · <span id="detailName">Exemple fictif</span></p>
+          <p>Statut actuel : <span class="pill nouvelle" id="detailPill">Nouvelle</span></p>
+          <p id="detailNote">À vérifier par l'agent habilité, selon les règles de la mairie.</p>
+          <div class="detail-actions">
+            <button class="btn" id="btnAdvance" type="button">Commencer le traitement</button>
+            <button class="btn secondary" id="btnMissing" type="button">Signaler une pièce manquante</button>
+          </div>
+        </div>
+        <div class="toast" id="mairieToast" role="status"></div>
+        <p class="lang-note">Chiffres masqués : aucun volume réel n'est inventé. Accès réservé aux agents désignés.</p>
+      </div>
+    </div>
+    <p class="caption">Simulation 3. Tableau de bord mairie, accès réservé aux agents désignés.</p>
+
+    <div class="btn-row two">
+      <button class="btn secondary" type="button" data-go="suivi">Voir la vue citoyen →</button>
+      <button class="btn" type="button" data-go="terrain">Simulation 4 : terrain →</button>
+    </div>
+  </section>
+
+  <!-- 5 · SIMULATION 4 TERRAIN -->
+  <section class="screen" id="screen-terrain" aria-labelledby="terrainTitle">
+    <p class="kicker">Simulation 4 · Terrain — phase ultérieure</p>
+    <h2 id="terrainTitle">L'agent de terrain et sa tâche assignée</h2>
+    <p class="lead">Uniquement dans une phase ultérieure, si la mairie la valide. L'agent ne voit que ses tâches assignées — jamais les données d'état civil.</p>
+
+    <div class="phone">
+      <div class="phone-bar"><span>Terrain</span><span>Hors ligne possible</span></div>
+      <div class="phone-head">
+        <span class="sim-pill">Simulation</span>
+        <strong>Ma tâche assignée</strong>
+        <span>Phase ultérieure, si validée</span>
+      </div>
+      <div class="phone-body">
+        <span class="pill afaire" id="taskPill">À faire</span>
+        <p style="margin:12px 0 4px"><strong style="font-size:20px;color:var(--blue)">Signalement de quartier</strong></p>
+        <p style="color:var(--muted);margin:0 0 16px">Exemple fictif : vérifier un point signalé par un habitant et rendre compte au responsable.</p>
+
+        <div class="task-row" aria-label="Lieu de la tâche">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
+          <span><strong>Lieu</strong><span>Quartier et repère transmis par la mairie</span></span>
+        </div>
+        <button class="task-row" id="photoBefore" type="button" aria-pressed="false">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></span>
+          <span><strong>Photo avant</strong><span>Ajouter avant l'intervention</span></span>
+          <span class="state" id="photoBeforeState">À ajouter</span>
+        </button>
+        <button class="task-row" id="photoAfter" type="button" aria-pressed="false">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></span>
+          <span><strong>Photo après</strong><span>Ajouter après l'intervention</span></span>
+          <span class="state" id="photoAfterState">À ajouter</span>
+        </button>
+
+        <button class="btn" id="btnTaskStart" type="button">Commencer la tâche</button>
+        <button class="btn listen" id="btnTaskSend" type="button" disabled>Envoyer pour validation</button>
+        <div class="toast" id="terrainToast" role="status"></div>
+        <p class="lang-note">L'agent ne voit que ses tâches assignées. Synchronisation quand le réseau revient.</p>
+      </div>
+    </div>
+    <p class="caption">Simulation 4. Agent de terrain, uniquement dans une phase ultérieure.</p>
+
+    <div class="btn-row two">
+      <button class="btn secondary" type="button" data-go="mairie">← Simulation 3</button>
+      <button class="btn" type="button" data-go="signaler">Simulation 5 : signaler →</button>
+    </div>
+  </section>
+
+  <!-- 6 · SIMULATION 5 SIGNALER -->
+  <section class="screen" id="screen-signaler" aria-labelledby="signalerTitle">
+    <p class="kicker">Simulation 5 · Vision ultérieure</p>
+    <h2 id="signalerTitle">Signaler un problème municipal, seulement après le pilote</h2>
+    <p class="lead">Phase 2 uniquement si la mairie la demande. Touchez une image : écrire beaucoup n'est pas obligatoire.</p>
+
+    <div class="phone">
+      <div class="phone-bar"><span>09:43</span><span>4G ▰▰▱</span></div>
+      <div class="phone-head">
+        <span class="sim-pill">Simulation</span>
+        <strong>Signaler un problème</strong>
+        <span>Koungheul · exemple fictif</span>
+      </div>
+      <div class="phone-body">
+        <p style="color:var(--muted)">Touchez une image. Écrire beaucoup n'est pas obligatoire.</p>
+        <div class="cat-grid" id="catGrid" role="group" aria-label="Catégorie du problème"></div>
+
+        <button class="task-row" id="sigPhoto" type="button" aria-pressed="false">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></span>
+          <span><strong>Ajouter une photo</strong><span>Facultatif, image légère</span></span>
+          <span class="state" id="sigPhotoState">Facultatif</span>
+        </button>
+        <button class="task-row" id="sigPlace" type="button" aria-pressed="false">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
+          <span><strong>Lieu</strong><span>Position ou repère choisi manuellement</span></span>
+          <span class="state" id="sigPlaceState">À choisir</span>
+        </button>
+
+        <button class="btn" id="btnSignal" type="button">Envoyer le signalement</button>
+        <button class="btn listen" id="btnVoice" type="button">Expliquer par la voix</button>
+        <div class="toast" id="signalToast" role="status"></div>
+
+        <div id="signalResult" hidden>
+          <div class="msg-box">
+            <strong>Votre référence (démo) : <span id="signalRef">KG-SIG-DEMO-0000</span></strong>
+            <p>Statut honnête, mis à jour par la mairie :</p>
+            <div class="status-flow" id="signalFlow"></div>
+            <button class="btn secondary" id="btnSignalAdvance" type="button" style="min-height:52px">Simuler l'avancement côté mairie</button>
+          </div>
+          <div class="msg-box" id="feedbackBox" hidden>
+            <strong>Retour citoyen</strong>
+            <p>Après validation du travail, dites simplement si le problème est réglé ou non. Ce retour aide la mairie à contrôler la qualité.</p>
+            <div class="feedback-row">
+              <button class="btn" id="btnFixed" type="button" style="min-height:54px">C'est réglé</button>
+              <button class="btn secondary" id="btnNotFixed" type="button" style="min-height:54px">Pas réglé</button>
+            </div>
+            <p id="feedbackThanks" style="margin-top:12px" hidden></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="caption">Simulation 5. Signalement citoyen, phase 2 uniquement si la mairie la demande.</p>
+
+    <h3>Pourquoi attendre ?</h3>
+    <div class="card">
+      <p>Un signalement sans équipe municipale prête à répondre détruirait la confiance. La phase 2 ne s'ouvrirait que si :</p>
+      <ul class="check-list" style="margin-top:14px">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>le pilote état civil a été évalué positivement ;</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>chaque catégorie a un service responsable nommé ;</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>les délais de réponse annoncés sont réalistes ;</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>les agents de terrain sont formés et équipés ;</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>la mairie valide les règles de publication et de confidentialité.</span></li>
+      </ul>
+    </div>
+    <div class="note-box"><p><strong>Promesse prudente :</strong> le citoyen reçoit une référence et un statut honnête — reçu, en examen, assigné, en cours, terminé ou non retenu avec motif. Aucune résolution n'est promise automatiquement.</p></div>
+
+    <div class="btn-row two">
+      <button class="btn secondary" type="button" data-go="terrain">← Simulation 4</button>
+      <button class="btn" type="button" data-go="roles">Rôles et accès →</button>
+    </div>
+  </section>
+
+  <!-- 7 · RÔLES ET ACCÈS -->
+  <section class="screen" id="screen-roles" aria-labelledby="rolesTitle">
+    <p class="kicker">Personnes et accès</p>
+    <h2 id="rolesTitle">Chacun voit seulement ce dont il a besoin</h2>
+    <p class="lead">Cinq rôles, des accès limités : personne ne voit les données des autres.</p>
+    <div id="roleList"></div>
+
+    <h3>Accessible aux habitants et aux agents</h3>
+    <div class="grid c3">
+      <div class="tile">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg></span>
+        <strong>Téléphones simples</strong><p>Application web installable, pages légères, Android peu coûteux, faible connexion.</p>
+      </div>
+      <div class="tile">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6l-5 4H4z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/></svg></span>
+        <strong>Français, wolof, anglais</strong><p>Textes courts, icônes, gros boutons. Le wolof serait relu par des locuteurs natifs avant usage.</p>
+      </div>
+      <div class="tile">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5v6M15 2.5v6M6 8.5h12V12a6 6 0 0 1-12 0z"/><path d="M12 18v3.5"/></svg></span>
+        <strong>Hors ligne encadré</strong><p>Tâches autorisées en cache, envoi différé, aucun écrasement silencieux des données plus récentes.</p>
+      </div>
+    </div>
+    <div class="good-box"><p>L'aide humaine reste possible : un citoyen peu à l'aise avec le téléphone peut être accompagné à l'accueil, sans perdre sa référence privée.</p></div>
+
+    <div class="btn-row two">
+      <button class="btn secondary" type="button" data-go="signaler">← Simulation 5</button>
+      <button class="btn" type="button" data-go="securite">Architecture et sécurité →</button>
+    </div>
+  </section>
+
+  <!-- 8 · ARCHITECTURE / SÉCURITÉ -->
+  <section class="screen" id="screen-securite" aria-labelledby="secuTitle">
+    <p class="kicker">Architecture et sécurité, en langage simple</p>
+    <h2 id="secuTitle">Une base protégée, des règles vérifiées côté serveur</h2>
+
+    <div class="arch">
+      <div class="box"><strong>Citoyens et agents</strong><p>Téléphone ou ordinateur, français / wolof / anglais</p></div>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div class="box"><strong>Contrôles serveur</strong><p>Identité agent, rôle, commune, validation des fichiers et limites anti-abus</p></div>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div class="box"><strong>Données protégées</strong><p>Demandes, statuts, historique, photos privées, sauvegardes</p></div>
+    </div>
+    <p class="hint" style="margin-top:0">Schéma de principe — les choix techniques définitifs seraient confirmés après l'écoute et la revue de sécurité.</p>
+
+    <div class="grid c2">
+      <div class="card" style="background:var(--teal-soft)">
+        <h3 style="margin-top:0">Protections prévues</h3>
+        <ul class="check-list">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Chaque demande rattachée à Koungheul ; accès limité par rôle.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Suivi citoyen par référence + code privé, pas de liste publique.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Historique d'audit : qui a fait quoi, quand.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Photos privées, types de fichiers contrôlés.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Secrets jamais placés dans le code public.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Tests d'accès entre rôles avant lancement réel.</span></li>
+        </ul>
+      </div>
+      <div class="card" style="background:var(--yellow-soft)">
+        <h3 style="margin-top:0">Points à confirmer ensemble</h3>
+        <ul class="check-list">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Règles d'état civil et personnes autorisées à demander pour autrui.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Durée de conservation et suppression des données.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Protection des données personnelles applicable.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Qui administre les comptes agents.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Procédure en cas d'erreur, perte ou incident.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Revue par un juriste sénégalais si nécessaire.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="note-box"><p><strong>Principe :</strong> aucune donnée réelle de citoyen dans un outil avant accord écrit, règles de conservation et revue de sécurité proportionnée.</p></div>
+
+    <div class="btn-row two">
+      <button class="btn secondary" type="button" data-go="roles">← Rôles et accès</button>
+      <button class="btn" type="button" data-go="pilote">Pilote de 90 jours →</button>
+    </div>
+  </section>
+
+  <!-- 9 · PILOTE 90 JOURS -->
+  <section class="screen" id="screen-pilote" aria-labelledby="piloteTitle">
+    <p class="kicker">Pilote de 90 jours</p>
+    <h2 id="piloteTitle">Écouter, tester simplement, mesurer, décider</h2>
+
+    <div class="grid c2">
+      <div class="tile week"><span class="when">Semaines 1–2</span><strong>Écoute</strong><p>Rencontres mairie, agents et citoyens. Parcours actuel, règles, critères de réussite écrits.</p></div>
+      <div class="tile week"><span class="when">Semaines 3–4</span><strong>Test manuel</strong><p>Demandes suivies simplement avec l'agent référent, avant de construire un outil dédié.</p></div>
+      <div class="tile week"><span class="when">Semaines 5–10</span><strong>Outil minimal</strong><p>Seulement si le test montre un besoin réel : demande, référence, statuts, notification, liste agents.</p></div>
+      <div class="tile week"><span class="when">Semaines 11–13</span><strong>Bilan</strong><p>Résultats partagés. La mairie décide : continuer, ajuster ou arrêter.</p></div>
+    </div>
+
+    <h3>Mesures proposées, sans chiffres inventés</h3>
+    <div class="grid c3">
+      <div class="tile"><strong>Demandes</strong><p>Nombre déposé, part traitée jusqu'au retrait, motifs d'incomplétude.</p></div>
+      <div class="tile"><strong>Délai</strong><p>Temps médian entre demande et « prête à retirer », avant / après si mesurable.</p></div>
+      <div class="tile"><strong>Déplacements</strong><p>Nombre de visites déclaré par le citoyen pour une demande.</p></div>
+      <div class="tile"><strong>Temps agent</strong><p>Estimation simple du temps par demande et difficultés rencontrées.</p></div>
+      <div class="tile"><strong>Satisfaction</strong><p>Une question après retrait, trois réponses simples.</p></div>
+      <div class="tile"><strong>Incidents</strong><p>Données exposées, demandes perdues, plaintes. Objectif zéro, transparence totale.</p></div>
+    </div>
+    <div class="card"><p><strong>Conditions financières :</strong> aucune somme et aucun modèle de revenu ne sont supposés ici. Si un pilote est envisagé, ses conditions seraient écrites et acceptées avant le démarrage, sans coût caché annoncé après coup.</p></div>
+
+    <div class="btn-row two">
+      <button class="btn secondary" type="button" data-go="securite">← Sécurité</button>
+      <button class="btn" type="button" data-go="demande">Notre demande aujourd'hui →</button>
+    </div>
+  </section>
+
+  <!-- 10 · DEMANDE AUJOURD'HUI -->
+  <section class="screen" id="screen-demande" aria-labelledby="demandeTitle">
+    <p class="kicker">Notre demande aujourd'hui</p>
+    <h2 id="demandeTitle">Une rencontre, un interlocuteur, vos règles</h2>
+    <p class="lead">Monsieur le Maire Alioune Badara Ly, nous ne demandons ni budget, ni engagement définitif, ni autorisation de collecter des données.</p>
+
+    <div class="grid c3">
+      <div class="tile"><strong>1 · Écouter</strong><p>Un échange de 20 à 30 minutes avec vous ou la personne désignée.</p></div>
+      <div class="tile"><strong>2 · Comprendre</strong><p>Le parcours actuel d'une demande d'acte, ses délais réels et ses blocages.</p></div>
+      <div class="tile"><strong>3 · Cadrer</strong><p>Les règles à respecter et le document le plus utile pour un éventuel pilote.</p></div>
+    </div>
+
+    <h3>Si l'échange est positif, étapes suivantes possibles</h3>
+    <div class="card">
+      <ul class="check-list">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Nommer un interlocuteur référent à la mairie.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Écouter les agents d'état civil et quelques citoyens.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Écrire un accord simple de pilote de 90 jours, un seul service.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Tester manuellement avant tout développement.</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Présenter un bilan et laisser la mairie décider de la suite.</span></li>
+      </ul>
+    </div>
+    <div class="good-box"><p>Koungheul peut avancer pas à pas : <strong>respecter les registres et les agents, réduire les déplacements, rendre le suivi clair.</strong></p></div>
+
+    <h3>Questions que nous aimerions vous poser</h3>
+    <div class="card">
+      <ol class="questions">
+        <li>Quel document pose aujourd'hui le plus de difficultés aux habitants et aux agents ?</li>
+        <li>Où le temps se perd-il dans le parcours actuel ?</li>
+        <li>Quelles craintes devons-nous traiter dès le départ : données, charge de travail, continuité ?</li>
+        <li>Qu'est-ce qui ferait dire à la mairie, après 90 jours, que le pilote mérite de continuer ?</li>
+      </ol>
+    </div>
+
+    <div class="btn-row two">
+      <button class="btn secondary" type="button" data-go="pilote">← Pilote 90 jours</button>
+      <button class="btn" type="button" data-go="annexe">Annexe : vision complète →</button>
+    </div>
+  </section>
+
+  <!-- 11 · ANNEXE -->
+  <section class="screen" id="screen-annexe" aria-labelledby="annexeTitle">
+    <p class="kicker">Annexe — vision complète</p>
+    <h2 id="annexeTitle">Sama Services Publics, seulement par étapes</h2>
+    <p class="lead">La vision de départ relie quatre publics : citoyens, employés municipaux, agents de terrain et responsables. Elle est présentée pour transparence, mais ne demande pas de la construire d'un coup.</p>
+
+    <div id="visionList"></div>
+
+    <h3>Engagements de principe</h3>
+    <div class="grid c2">
+      <div class="card" style="background:var(--teal-soft)">
+        <ul class="check-list">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Données minimales, jamais revendues.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Aucune liste publique de demandeurs.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Historique d'audit et accès par rôle.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Agents écoutés avant chaque changement.</span></li>
+        </ul>
+      </div>
+      <div class="card" style="background:var(--surface2)">
+        <ul class="check-list">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Aucune promesse de délai sans capacité réelle.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Aucune donnée réelle avant cadre écrit.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Simulations toujours identifiées comme telles.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>La mairie peut arrêter après le bilan.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="good-box"><p class="quote">Merci, Monsieur le Maire, pour votre attention. Nous serions honorés d'écouter vos orientations pour Koungheul.</p></div>
+
+    <div class="sign">
+      <strong>Aliou Seck</strong>
+      <p>Fils de Koungheul · Porteur de la proposition Sama Services Publics</p>
+      <p>Téléphone / WhatsApp : [à compléter] · E-mail : [à compléter]</p>
+      <p style="font-size:14.5px;margin-top:14px">Document préparé en décembre 2026. Écrans : simulations originales, sans logo officiel, sans photographie de personne réelle, sans statistique municipale et sans donnée de citoyen. Toute règle d'état civil ou de protection des données doit être confirmée par la mairie et, si nécessaire, par un juriste sénégalais.</p>
+    </div>
+
+    <div class="btn-row two">
+      <button class="btn secondary" type="button" data-go="demande">← Notre demande</button>
+      <button class="btn" id="btnRestart" type="button">Recommencer la démonstration</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Démonstration préparée pour discussion — simulation sans données réelles et sans engagement de la mairie.
+</footer>
+<p class="sr-only" aria-live="polite" id="liveRegion"></p>
+
+<script>
+(function(){
+  "use strict";
+
+  var SECTIONS = [
+    {id:"intro",    title:"Introduction",        sub:"La proposition, par phases"},
+    {id:"citoyen",  title:"Demander un acte",    sub:"Simulation 1 · citoyen", sim:true},
+    {id:"suivi",    title:"Suivi de la demande", sub:"Simulation 2 · citoyen", sim:true},
+    {id:"mairie",   title:"Côté mairie",         sub:"Simulation 3 · agent", sim:true},
+    {id:"terrain",  title:"Agent de terrain",    sub:"Simulation 4 · plus tard", sim:true},
+    {id:"signaler", title:"Signaler un problème",sub:"Simulation 5 · après le pilote", sim:true},
+    {id:"roles",    title:"Rôles et accès",      sub:"Qui voit quoi"},
+    {id:"securite", title:"Sécurité",            sub:"Architecture en langage simple"},
+    {id:"pilote",   title:"Pilote 90 jours",     sub:"Écouter, tester, mesurer"},
+    {id:"demande",  title:"Notre demande",       sub:"Une rencontre d'écoute"},
+    {id:"annexe",   title:"Vision complète",     sub:"Annexe, par étapes"}
+  ];
+
+  var live = document.getElementById("liveRegion");
+  function announce(m){ live.textContent = m; }
+  function toast(id,msg){
+    var t=document.getElementById(id); t.textContent=msg; t.classList.add("show"); announce(msg);
+  }
+
+  var menu = document.getElementById("menu");
+  SECTIONS.forEach(function(s){
+    var b=document.createElement("button");
+    b.type="button"; b.setAttribute("data-go",s.id);
+    b.innerHTML=(s.sim?'<span class="sim">Simulation</span><br>':"")+s.title+"<small>"+s.sub+"</small>";
+    menu.appendChild(b);
+  });
+
+  function show(id){
+    SECTIONS.forEach(function(s){
+      document.getElementById("screen-"+s.id).classList.toggle("active", s.id===id);
+    });
+    menu.querySelectorAll("button").forEach(function(b){
+      if(b.getAttribute("data-go")===id) b.setAttribute("aria-current","true");
+      else b.removeAttribute("aria-current");
+    });
+    window.scrollTo(0,0);
+    var h=document.getElementById("screen-"+id).querySelector("h1,h2");
+    if(h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); }
+  }
+  document.querySelectorAll("[data-go]").forEach(function(b){
+    b.addEventListener("click",function(){ show(b.getAttribute("data-go")); });
+  });
+
+  var STATUS=["nouvelle","traitement","prete"];
+  var STATUS_LABEL={nouvelle:"Nouvelle",traitement:"En traitement",prete:"Prête"};
+  var requests=[
+    {ref:"KG-EXEMPLE-001", doc:"Acte de naissance", name:"Awa Ndiaye (exemple fictif)", note:"Acte de naissance · à vérifier", status:0, mine:true, missing:false},
+    {ref:"KG-EXEMPLE-002", doc:"Acte de naissance", name:"Exemple fictif", note:"Recherche au registre", status:1, mine:false, missing:false},
+    {ref:"KG-EXEMPLE-003", doc:"Acte de naissance", name:"Exemple fictif", note:"En attente de retrait", status:2, mine:false, missing:false}
+  ];
+  var selectedRef="KG-EXEMPLE-001";
+  var docChoice="Acte de naissance";
+  function mine(){ return requests.filter(function(r){return r.mine;})[0]; }
+
+  var timelineData=[
+    {title:"1. Reçue", desc:"La mairie a bien reçu la demande."},
+    {title:"2. En traitement", desc:"Recherche et vérification par l'agent habilité."},
+    {title:"3. Prête à retirer", desc:"Vous serez prévenu. Revenez avec les pièces demandées."}
+  ];
+  function renderSuivi(){
+    var r=mine();
+    document.getElementById("suiviRef").textContent=r.ref;
+    document.getElementById("bringRef").textContent=r.ref;
+    document.getElementById("suiviDoc").textContent=r.doc;
+    var ol=document.getElementById("timeline"); ol.innerHTML="";
+    timelineData.forEach(function(item,i){
+      var li=document.createElement("li");
+      var cls = i<r.status ? "done" : (i===r.status ? (i===1?"now":"done") : "pending");
+      li.className=cls;
+      var dot=document.createElement("span"); dot.className="dot";
+      if(cls==="done") dot.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+      else dot.textContent=String(i+1);
+      var body=document.createElement("div");
+      var strong=document.createElement("strong");
+      strong.textContent=item.title+(i===r.status&&i===1?" — en cours":"");
+      var span=document.createElement("span"); span.textContent=item.desc;
+      body.appendChild(strong); body.appendChild(span);
+      li.appendChild(dot); li.appendChild(body); ol.appendChild(li);
+    });
+    var msg=document.getElementById("suiviMessage");
+    if(r.missing) msg.textContent="Une pièce est manquante : la mairie vous indiquera laquelle, selon ses règles. Pas besoin de vous déplacer pour le savoir.";
+    else if(r.status===2) msg.textContent="Votre acte est prêt. Présentez votre référence au guichet de l'état civil pour le récupérer.";
+    else if(r.status===1) msg.textContent="Votre demande est en cours de vérification par l'agent habilité. Aucune pièce manquante pour le moment.";
+    else msg.textContent="Aucune pièce manquante pour le moment.";
+  }
+  document.getElementById("btnBring").addEventListener("click",function(){
+    var list=document.getElementById("bringList");
+    var open=list.hidden; list.hidden=!open;
+    this.setAttribute("aria-expanded", open?"true":"false");
+    this.textContent=open?"Masquer la liste":"Voir ce que je dois apporter";
+  });
+
+  function renderMairie(){
+    var q=(document.getElementById("searchRef").value||"").trim().toLowerCase();
+    var list=document.getElementById("reqList"); list.innerHTML="";
+    var visible=0;
+    requests.forEach(function(r){
+      if(q && r.ref.toLowerCase().indexOf(q)===-1 && r.doc.toLowerCase().indexOf(q)===-1) return;
+      visible++;
+      var b=document.createElement("button");
+      b.type="button"; b.className="req-item";
+      b.setAttribute("aria-pressed", r.ref===selectedRef?"true":"false");
+      var key=STATUS[r.status];
+      b.innerHTML='<span class="pill '+key+'">'+STATUS_LABEL[key]+'</span><strong></strong><span></span>';
+      b.querySelector("strong").textContent=r.ref+(r.mine?" · votre demande de démo":"");
+      b.querySelectorAll("span")[1].textContent=r.note;
+      b.addEventListener("click",function(){ selectedRef=r.ref; renderMairie(); });
+      list.appendChild(b);
+    });
+    document.getElementById("reqEmpty").hidden=visible>0;
+
+    var sel=requests.filter(function(r){return r.ref===selectedRef;})[0];
+    var detail=document.getElementById("reqDetail");
+    if(!sel){ detail.hidden=true; return; }
+    detail.hidden=false;
+    document.getElementById("detailRef").textContent=sel.ref;
+    document.getElementById("detailDoc").textContent=sel.doc;
+    document.getElementById("detailName").textContent=sel.name;
+    var pill=document.getElementById("detailPill");
+    pill.textContent=STATUS_LABEL[STATUS[sel.status]];
+    pill.className="pill "+STATUS[sel.status];
+    document.getElementById("detailNote").textContent = sel.status===2
+      ? "En attente de retrait au guichet, selon les règles de la mairie."
+      : "À vérifier par l'agent habilité, selon les règles de la mairie.";
+    var adv=document.getElementById("btnAdvance");
+    if(sel.status===0){ adv.disabled=false; adv.textContent="Commencer le traitement"; }
+    else if(sel.status===1){ adv.disabled=false; adv.textContent="Marquer comme prête"; }
+    else { adv.disabled=true; adv.textContent="Acte prêt — en attente de retrait"; }
+    document.getElementById("btnMissing").disabled = sel.status===2;
+  }
+  document.getElementById("searchRef").addEventListener("input",renderMairie);
+  document.getElementById("btnAdvance").addEventListener("click",function(){
+    var sel=requests.filter(function(r){return r.ref===selectedRef;})[0];
+    if(!sel||sel.status>=2) return;
+    sel.status++; sel.missing=false;
+    sel.note = sel.status===1 ? "Recherche au registre" : "En attente de retrait";
+    renderMairie(); renderSuivi();
+    toast("mairieToast","Statut mis à jour : "+STATUS_LABEL[STATUS[sel.status]]+". Le citoyen le voit dans la simulation 2.");
+  });
+  document.getElementById("btnMissing").addEventListener("click",function(){
+    var sel=requests.filter(function(r){return r.ref===selectedRef;})[0];
+    if(!sel) return;
+    sel.missing=true;
+    renderSuivi();
+    toast("mairieToast","Pièce manquante signalée. Le citoyen reçoit le message dans la simulation 2, sans se déplacer.");
+  });
+
+  var docActe=document.getElementById("docActe"), docAutre=document.getElementById("docAutre");
+  function chooseDoc(which){
+    docChoice = which==="acte" ? "Acte de naissance" : "Autre document";
+    docActe.setAttribute("aria-pressed", which==="acte"?"true":"false");
+    docAutre.setAttribute("aria-pressed", which==="autre"?"true":"false");
+  }
+  docActe.addEventListener("click",function(){chooseDoc("acte");});
+  docAutre.addEventListener("click",function(){chooseDoc("autre");});
+
+  document.getElementById("btnSubmit").addEventListener("click",function(){
+    var name=document.getElementById("fName").value.trim()||"Awa Ndiaye";
+    var r=mine();
+    r.doc=docChoice;
+    r.name=name+" (exemple fictif)";
+    r.status=0; r.missing=false;
+    r.note=docChoice+" · à vérifier";
+    if(r.ref==="KG-EXEMPLE-001"){
+      r.ref="KG-DEMO-"+Math.floor(1000+Math.random()*9000);
+      selectedRef=r.ref;
+    }
+    renderSuivi(); renderMairie();
+    toast("citoyenToast","Demande envoyée (simulation). Votre référence : "+r.ref);
+    setTimeout(function(){ show("suivi"); },900);
+  });
+
+  function speak(text){
+    try{
+      if("speechSynthesis" in window){
+        window.speechSynthesis.cancel();
+        var u=new SpeechSynthesisUtterance(text); u.lang="fr-FR"; u.rate=0.95;
+        window.speechSynthesis.speak(u); return true;
+      }
+    }catch(e){}
+    return false;
+  }
+  document.getElementById("btnListen").addEventListener("click",function(){
+    var ok=speak("Demander un acte. Choisissez le document, écrivez votre nom complet, votre date de naissance et votre numéro de téléphone pour être prévenu. Puis touchez : Envoyer ma demande. Vous recevrez une référence privée pour suivre votre demande.");
+    toast("citoyenToast", ok ? "Instructions lues à voix haute (français). Wolof et anglais : textes à valider avec des locuteurs natifs."
+                             : "Lecture vocale non disponible sur cet appareil. Dans le service réel : français, wolof, anglais — textes validés avec des locuteurs natifs.");
+  });
+
+  var task={started:false,before:false,after:false,sent:false};
+  function renderTask(){
+    var pill=document.getElementById("taskPill");
+    if(task.sent){ pill.textContent="Envoyée pour validation"; pill.className="pill validation"; }
+    else if(task.started){ pill.textContent="En cours"; pill.className="pill encours"; }
+    else { pill.textContent="À faire"; pill.className="pill afaire"; }
+    document.getElementById("photoBeforeState").textContent=task.before?"Ajoutée ✓":"À ajouter";
+    document.getElementById("photoAfterState").textContent=task.after?"Ajoutée ✓":"À ajouter";
+    document.getElementById("photoBefore").setAttribute("aria-pressed",task.before?"true":"false");
+    document.getElementById("photoAfter").setAttribute("aria-pressed",task.after?"true":"false");
+    var start=document.getElementById("btnTaskStart");
+    start.disabled=task.started;
+    start.textContent=task.sent?"Tâche terminée":(task.started?"Tâche en cours…":"Commencer la tâche");
+    document.getElementById("btnTaskSend").disabled=!(task.started&&task.before&&task.after&&!task.sent);
+  }
+  document.getElementById("photoBefore").addEventListener("click",function(){
+    task.before=!task.before; renderTask();
+    if(task.before) toast("terrainToast","Photo avant ajoutée (simulation — aucune vraie photo).");
+  });
+  document.getElementById("photoAfter").addEventListener("click",function(){
+    task.after=!task.after; renderTask();
+    if(task.after) toast("terrainToast","Photo après ajoutée (simulation — aucune vraie photo).");
+  });
+  document.getElementById("btnTaskStart").addEventListener("click",function(){
+    task.started=true; renderTask();
+    toast("terrainToast","Tâche commencée. Hors ligne possible : synchronisation quand le réseau revient.");
+  });
+  document.getElementById("btnTaskSend").addEventListener("click",function(){
+    task.sent=true; renderTask();
+    toast("terrainToast","Envoyée pour validation au responsable (simulation). L'agent ne voit que ses tâches assignées.");
+  });
+
+  var CATS=[
+    {name:"Éclairage", svg:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/>'},
+    {name:"Route", svg:'<path d="M5 21L9.5 3M19 21L14.5 3M12 6v2.5M12 11v2.5M12 16v2.5"/>'},
+    {name:"Eau", svg:'<path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/>'},
+    {name:"Propreté", svg:'<path d="M4 7h16M9 7V4h6v3M6.5 7l1 14h9l1-14M10 11v6M14 11v6"/>'},
+    {name:"École", svg:'<path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5"/>'},
+    {name:"Autre", svg:'<path d="M12 5v14M5 12h14"/>'}
+  ];
+  var sig={cat:"",photo:false,place:false,sent:false,step:0};
+  var SIG_STEPS=["Reçu","En examen","Assigné","En cours","Terminé"];
+  var catGrid=document.getElementById("catGrid");
+  CATS.forEach(function(c){
+    var b=document.createElement("button");
+    b.type="button"; b.setAttribute("aria-pressed","false");
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+c.svg+"</svg>"+c.name;
+    b.addEventListener("click",function(){
+      sig.cat=c.name;
+      catGrid.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});
+    });
+    catGrid.appendChild(b);
+  });
+  document.getElementById("sigPhoto").addEventListener("click",function(){
+    sig.photo=!sig.photo;
+    this.setAttribute("aria-pressed",sig.photo?"true":"false");
+    document.getElementById("sigPhotoState").textContent=sig.photo?"Ajoutée ✓":"Facultatif";
+  });
+  document.getElementById("sigPlace").addEventListener("click",function(){
+    sig.place=!sig.place;
+    this.setAttribute("aria-pressed",sig.place?"true":"false");
+    document.getElementById("sigPlaceState").textContent=sig.place?"Repère choisi ✓":"À choisir";
+  });
+  function renderSignalFlow(){
+    var flow=document.getElementById("signalFlow"); flow.innerHTML="";
+    SIG_STEPS.forEach(function(s,i){
+      var span=document.createElement("span");
+      span.textContent=s; if(i<=sig.step) span.className="on";
+      flow.appendChild(span);
+    });
+    var adv=document.getElementById("btnSignalAdvance");
+    adv.disabled=sig.step>=SIG_STEPS.length-1;
+    adv.textContent=sig.step>=SIG_STEPS.length-1?"Travail terminé et validé (simulation)":"Simuler l'avancement côté mairie";
+    document.getElementById("feedbackBox").hidden=sig.step<SIG_STEPS.length-1;
+  }
+  document.getElementById("btnSignal").addEventListener("click",function(){
+    if(!sig.cat){ toast("signalToast","Touchez d'abord une image : éclairage, route, eau, propreté, école ou autre."); return; }
+    sig.sent=true; sig.step=0;
+    document.getElementById("signalRef").textContent="KG-SIG-DEMO-"+Math.floor(1000+Math.random()*9000);
+    document.getElementById("signalResult").hidden=false;
+    document.getElementById("feedbackThanks").hidden=true;
+    renderSignalFlow();
+    toast("signalToast","Signalement « "+sig.cat+" » envoyé (simulation). Statut honnête : reçu. Aucune résolution promise automatiquement.");
+  });
+  document.getElementById("btnSignalAdvance").addEventListener("click",function(){
+    if(sig.step<SIG_STEPS.length-1) sig.step++;
+    renderSignalFlow();
+    announce("Statut du signalement : "+SIG_STEPS[sig.step]);
+  });
+  document.getElementById("btnVoice").addEventListener("click",function(){
+    var ok=speak("Expliquez le problème par la voix, simplement, comme à un agent d'accueil. Dans le service réel, l'explication vocale serait transmise au service responsable.");
+    toast("signalToast", ok?"Explication vocale (simulation). Écrire beaucoup n'est pas obligatoire."
+                            :"Voix non disponible sur cet appareil. Dans le service réel, le citoyen pourrait expliquer par la voix.");
+  });
+  function feedback(fixed){
+    var t=document.getElementById("feedbackThanks");
+    t.hidden=false;
+    t.textContent=fixed?"Merci ! Votre retour « c'est réglé » aide la mairie à contrôler la qualité (simulation)."
+                       :"Merci ! Votre retour « pas réglé » est transmis à la mairie pour vérification (simulation).";
+    announce(t.textContent);
+  }
+  document.getElementById("btnFixed").addEventListener("click",function(){feedback(true);});
+  document.getElementById("btnNotFixed").addEventListener("click",function(){feedback(false);});
+
+  var ROLES=[
+    {role:"Citoyen", can:"Déposer sa demande, suivre avec référence + code privé, donner un retour.", cannot:"Les demandes des autres, les notes internes."},
+    {role:"Agent d'accueil / état civil", can:"Voir les demandes de Koungheul, changer le statut, signaler une pièce manquante.", cannot:"Les communes non autorisées, les fonctions d'administration générale."},
+    {role:"Responsable de service", can:"Assigner, prioriser, valider le travail, voir les retards de son service.", cannot:"Les services non autorisés."},
+    {role:"Agent de terrain", can:"Voir ses tâches assignées, ajouter photos et compte rendu.", cannot:"Les tâches des autres, les données d'état civil."},
+    {role:"Administration mairie", can:"Gérer les agents autorisés et consulter les rapports convenus.", cannot:"— selon les règles écrites du pilote."}
+  ];
+  var roleList=document.getElementById("roleList");
+  ROLES.forEach(function(r){
+    var div=document.createElement("div"); div.className="role-card";
+    div.innerHTML="<h4></h4><dl><div><dt>Peut faire</dt><dd class='can'></dd></div><div><dt class='no'>Ne voit pas</dt><dd class='cannot'></dd></div></dl>";
+    div.querySelector("h4").textContent=r.role;
+    div.querySelector(".can").textContent=r.can;
+    div.querySelector(".cannot").textContent=r.cannot;
+    roleList.appendChild(div);
+  });
+
+  var VISION=[
+    {step:"Étape 1", service:"État civil : demande et suivi d'un document.", cond:"Accord mairie, écoute, test manuel, bilan positif."},
+    {step:"Étape 2", service:"Signalements citoyens par catégorie, photo et lieu.", cond:"Service responsable nommé pour chaque catégorie."},
+    {step:"Étape 3", service:"Tâches terrain, photos avant/après, validation.", cond:"Agents formés, règles hors ligne et sécurité testées."},
+    {step:"Étape 4", service:"Rapports de performance et exports convenus.", cond:"Données fiables et indicateurs choisis par la mairie."},
+    {step:"Plus tard", service:"Autres communes éventuelles.", cond:"Preuve à Koungheul et accord séparé de chaque commune."}
+  ];
+  var visionList=document.getElementById("visionList");
+  VISION.forEach(function(v){
+    var div=document.createElement("div"); div.className="vision-row";
+    div.innerHTML="<span class='step-n'></span><div><strong>Service</strong><p class='svc'></p></div><p class='cond'></p>";
+    div.querySelector(".step-n").textContent=v.step;
+    div.querySelector(".svc").textContent=v.service;
+    div.querySelector(".cond").textContent=v.cond;
+    visionList.appendChild(div);
+  });
+
+  document.getElementById("btnRestart").addEventListener("click",function(){
+    requests[0]={ref:"KG-EXEMPLE-001",doc:"Acte de naissance",name:"Awa Ndiaye (exemple fictif)",note:"Acte de naissance · à vérifier",status:0,mine:true,missing:false};
+    requests[1].status=1; requests[1].missing=false; requests[1].note="Recherche au registre";
+    requests[2].status=2; requests[2].missing=false; requests[2].note="En attente de retrait";
+    selectedRef="KG-EXEMPLE-001";
+    document.getElementById("searchRef").value="";
+    task={started:false,before:false,after:false,sent:false};
+    sig={cat:"",photo:false,place:false,sent:false,step:0};
+    catGrid.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false");});
+    document.getElementById("signalResult").hidden=true;
+    document.getElementById("sigPhotoState").textContent="Facultatif";
+    document.getElementById("sigPlaceState").textContent="À choisir";
+    chooseDoc("acte");
+    renderSuivi(); renderMairie(); renderTask();
+    show("intro");
+  });
+
+  renderSuivi(); renderMairie(); renderTask();
+  show("intro");
+})();
+</script>
+</body>
+</html>
