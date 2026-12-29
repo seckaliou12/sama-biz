@@ -3479,7 +3479,7 @@ function fitBottomBars(){
 /* Navigation in logical sections; every existing feature stays. */
 var NAV_SECTIONS=[
   ["navBusiness",[["home","home"],["products","box"],["customers","users"],["orders","cart"],["messages","chat"]]],
-  ["navFinancial",[["collect","qr"],["debts","book"],["savings","book"],["closing","moon"],["receipts","receipt"],["reports","chart"]]],
+  ["navFinancial",[["collect","qr"],["debts","book"],["invoicing","receipt"],["savings","book"],["closing","moon"],["receipts","receipt"],["reports","chart"]]],
   ["navGrowth",[["catalogue","grid"],["referral","gift"]]],
   ["navSettingsSec",[["warranties","shield"],["plans","crown"],["settings","gear"],["account","users"]]]
 ];
@@ -3519,6 +3519,7 @@ function navLabel(view){
   if(view==="delivery") return primaryNavLabels().delivery;
   if(view==="messages") return msgT("messages");
   if(view==="savings") return savT("title");
+  if(view==="invoicing") return finT("title");
   if(view==="debts"||view==="closing"||view==="referral") return stkT(view);
   return t(view);
 }
@@ -3599,7 +3600,7 @@ function render(){
     '<button type="button" class="fab" onclick="'+(state.biz?"newOrder()":"go('home')")+'" aria-label="'+esc(t("newSale"))+'">'+icon("plus")+"<span>"+esc(t("newSale"))+"</span></button>"+
     '<a href="#" class="'+(ui.view==="orders"?"on":"")+'" aria-label="'+esc(t("orders"))+'"'+(ui.view==="orders"?' aria-current="page"':"")+' onclick="go(\'orders\');return false">'+icon("cart")+"<span>"+esc(t("orders"))+(typeof soBadgeHtml==="function"?soBadgeHtml():"")+"</span></a>"+
     '<a href="#" class="'+(ui.market?"on":"")+'" aria-label="'+esc(primaryNavLabels().market)+'" onclick="openMarket();return false">'+icon("bag")+"<span>"+esc(primaryNavLabels().market)+"</span></a>"+
-    '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","savings","closing","referral","delivery","founder","messages"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+(typeof msgBadgeHtml==="function"?msgBadgeHtml():"")+"</span></button>";
+    '<button type="button" class="'+(["customers","reports","receipts","warranties","catalogue","plans","settings","collect","debts","invoicing","savings","closing","referral","delivery","founder","messages"].indexOf(ui.view)>=0?"on":"")+'" aria-label="'+esc(t("more"))+'" aria-haspopup="dialog" onclick="moreSheet()">'+icon("dots")+"<span>"+esc(t("more"))+(typeof msgBadgeHtml==="function"?msgBadgeHtml():"")+"</span></button>";
   if(_landing){
     if(!_signedIn) $("sidenav").innerHTML="";
     $("sidenav").style.display=_signedIn?"":"none";
@@ -3639,7 +3640,7 @@ function render(){
   if(!state.biz){ v.innerHTML=viewOnboarding(); return; }
   var views={home:viewDashboard,products:viewProducts,customers:viewCustomers,orders:viewOrders,reports:viewReports,
     receipts:viewReceipts,warranties:viewWarranties,catalogue:viewCatalogue,plans:viewPlans,settings:viewSettings,collect:viewCollect,
-    debts:viewDebts,savings:viewSavings,closing:viewClosing,referral:viewReferral,delivery:viewDelivery,founder:viewFounder};
+    debts:viewDebts,invoicing:viewInvoicing,savings:viewSavings,closing:viewClosing,referral:viewReferral,delivery:viewDelivery,founder:viewFounder};
   v.innerHTML=(views[ui.view]||viewDashboard)();
   if(ui.view==="home") bindDash();
   maybeAutoTour();
@@ -3683,6 +3684,7 @@ function moreSheet(){
         var sub=n[0]==="collect"?esc(activeCountry().topProviders.join(" · "))+" · "+t("cash")
               :n[0]==="marketplace"?mkT("shopAsCustomer")
               :n[0]==="debts"?esc(fmt(debtTotals().total))+" · "+stkT("totalOwed")
+              :n[0]==="invoicing"?esc(fmt(finTotals().collect))+" · "+finT("toCollect")
               :n[0]==="savings"?esc(fmt(savTotalHeld()))+" · "+savT("notRevenue")
               :n[0]==="referral"?stkT("referralCardSub")
               :n[0]==="delivery"?dvT("navSub"):"";
@@ -3864,8 +3866,8 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v93"; /* v93 bor reminders: Rappeler per customer, copy fallback, reminded date */
-var SB_SCHEMA=5; /* v93 bor lastRemindedAt; older apps must not overwrite */
+var SB_VERSION="v95"; /* v95 Facturation & Finance: devis/facture/projet, TVA auto */
+var SB_SCHEMA=6; /* v95 invoices/projects; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -7706,7 +7708,7 @@ function sbMergeStates(local,cloud){
      than losing a sale or resurrecting a settled bor. */
   if(!cloud||!cloud.biz) return local;
   var out=JSON.parse(JSON.stringify(cloud));
-  ["products","customers","orders","warranties","debts","payments","expenses","savingsAccounts","savingsTxns"].forEach(function(k){
+  ["products","customers","orders","warranties","debts","payments","expenses","savingsAccounts","savingsTxns","invoices","projects"].forEach(function(k){
     var map={};
     (cloud[k]||[]).forEach(function(x){ if(x&&x.id) map[x.id]=x; });
     (local[k]||[]).forEach(function(x){
@@ -7715,6 +7717,16 @@ function sbMergeStates(local,cloud){
       if(c&&k==="orders") x.amountPaid=Math.max(x.amountPaid||0,c.amountPaid||0);
       if(c&&(k==="orders"||k==="debts"))
         x.lastRemindedAt=Math.max(x.lastRemindedAt||0,c.lastRemindedAt||0)||undefined;
+      if(c&&(k==="invoices"||k==="projects")&&(c.updatedAt||0)>(x.updatedAt||0)){
+        var _keepPay=x.payments; x=JSON.parse(JSON.stringify(c));
+        if(k==="invoices"&&Array.isArray(_keepPay)){
+          var _seen={}; x.payments=(x.payments||[]).concat(_keepPay).filter(function(pp){
+            if(!pp||!pp.id)return false; if(_seen[pp.id])return false; _seen[pp.id]=1; return true; });
+        }
+      } else if(c&&k==="invoices"&&Array.isArray(c.payments)){
+        var _seen2={}; x.payments=(x.payments||[]).concat(c.payments).filter(function(pp){
+          if(!pp||!pp.id)return false; if(_seen2[pp.id])return false; _seen2[pp.id]=1; return true; });
+      }
       if(c&&k==="debts"&&Array.isArray(c.repayments)){
         var seen={}; x.repayments=(x.repayments||[]).concat(c.repayments).filter(function(r){
           var key=(r.at||r.date||"")+":"+(r.amt||r.amount||""); if(seen[key])return false; seen[key]=1; return true; });
@@ -7724,6 +7736,8 @@ function sbMergeStates(local,cloud){
     out[k]=Object.keys(map).map(function(id){return map[id];})
       .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
   });
+  out.invoiceSeq=Math.max(local.invoiceSeq||0,cloud.invoiceSeq||0);
+  out.quoteSeq=Math.max(local.quoteSeq||0,cloud.quoteSeq||0);
   out.biz=local.biz||cloud.biz; out.lang=local.lang||cloud.lang;
   out.cloud=local.cloud||cloud.cloud; out._ownerId=local._ownerId;
   out.schemaVersion=Math.max(sbSchemaOf(local),sbSchemaOf(cloud));
@@ -15863,6 +15877,10 @@ function ensureStickyState(){
   if(!Array.isArray(state.savingsAccounts))state.savingsAccounts=[];
   if(!Array.isArray(state.savingsTxns))state.savingsTxns=[];
   if(typeof state.savingsSeq!=="number")state.savingsSeq=0;
+  if(!Array.isArray(state.invoices))state.invoices=[];
+  if(!Array.isArray(state.projects))state.projects=[];
+  if(typeof state.invoiceSeq!=="number")state.invoiceSeq=0;
+  if(typeof state.quoteSeq!=="number")state.quoteSeq=0;
   state.purchases=pfDedupeById(state.purchases);
   state.expenses=pfDedupeById(state.expenses);
   state.stockMoves=pfDedupeById(state.stockMoves);
@@ -16665,6 +16683,641 @@ function savShareProofPdf(txnId){
       setTimeout(function(){
         window.open(waLink(a.phone||"",savProofText(x)),"_blank"); },600);
     }
+  });
+}
+
+
+/* ---------- Facturation & Finance (v95) ----------
+   Devis + Facture pro for freelancers/builders: client, project,
+   line items, discount %, tax/TVA % auto-calculated HT -> TTC,
+   deposit/payments, balance, due date, statuses, convert
+   devis -> facture, PDF/print + WhatsApp, project grouping.
+   Owner-only state (never published), peer-to-peer: the client
+   pays the merchant directly, Sama never holds the money. */
+var FIN_I18N={
+en:{title:"Invoicing & Finance",sub:"Quotes and pro invoices for services, building, freelance work — tax calculated for you. Client pays you directly; Sama never holds money.",
+ quotes:"Quotes",invoices:"Invoices",projects:"Projects",newQuote:"New quote",newInvoice:"New invoice",newProject:"New project",
+ quote:"Quote",invoice:"Invoice",project:"Project",client:"Client",clientName:"Client name *",clientPhone:"Client WhatsApp",
+ existingClient:"Existing customer",projectTitle:"Project title",projectDesc:"Project description",desc:"Description",
+ items:"Lines",itemLabel:"Work / item",qty:"Qty",unitPrice:"Unit price",addLine:"＋ Add a line",lineTotal:"Total",
+ discountPct:"Discount %",taxPct:"Tax / VAT %",subtotalHT:"Subtotal (excl. tax)",discount:"Discount",tax:"Tax",totalTTC:"Total (incl. tax)",
+ depositPaid:"Deposit already paid",paid:"Paid",balance:"Balance due",dueDate:"Due date",issueDate:"Date",
+ payDetails:"Payment details (Wave / Orange / bank number)",payDetailsPh:"e.g. Wave 77 000 00 00 — pay me directly",
+ notes:"Notes",status:"Status",st_draft:"Draft",st_sent:"Sent",st_accepted:"Accepted",st_rejected:"Refused",
+ st_paid:"Paid",st_partial:"Partly paid",st_overdue:"Overdue",st_converted:"Converted",
+ markSent:"Mark sent",markAccepted:"Accepted ✓",markRejected:"Refused",convert:"Convert to invoice →",
+ addPayment:"＋ Record a payment",paymentAmt:"Amount received",method:"Method",cash:"Cash",mobile:"Mobile money",bank:"Bank",other:"Other",
+ payments:"Payments received",noPayments:"No payment recorded yet.",deletePayment:"Delete this payment?",
+ sendWa:"Send on WhatsApp",downloadPdf:"PDF",printPdf:"Print",copyText:"Copy text",copied:"Copied ✓",
+ searchPh:"Search client, project, number…",emptyQ:"No quote yet",emptyI:"No invoice yet",emptyP:"No project yet",
+ emptySub:"Create your first one — lines, discount and tax % are calculated automatically.",
+ toCollect:"To collect",overdueAmt:"Overdue",paidTotal:"Collected (invoices)",
+ needClient:"Write the client name first",needLine:"Add at least one line with a price",saved:"Saved ✓",
+ converted:"Invoice created from quote ✓",alreadyConverted:"Already converted to invoice",
+ deleteDoc:"Delete this document?",deleteProject:"Delete this project? Its quotes/invoices stay, ungrouped.",
+ waHello:"Hello {client}, here is your {kind} {number} from {biz}.",waProject:"Project: {p}",
+ waTotal:"Total: {total}",waPaid:"Already paid: {paid}",waBalance:"Balance to pay: {bal}",waDue:"Due: {d}",
+ waPayDirect:"Please pay me directly: {pay}",waNeverPin:"Never share your PIN code.",
+ pdfClient:"Client",pdfProject:"Project",pdfDue:"Due date",pdfPay:"Pay directly to",pdfThanks:"Thank you for your trust.",
+ projQuotes:"Quotes total",projInvoices:"Invoices total",projPaid:"Collected",projBalance:"Balance",
+ projDocs:"Documents",projEmpty:"No document in this project yet.",openDoc:"Open",
+ all:"All",validUntil:"Valid until",freeNote:"Free — invoicing is never blocked by plan limits.",
+ taxHint:"Leave 0 if no tax. Example: 18 for 18% VAT — HT, tax and TTC update automatically.",
+ editDoc:"Edit",duplicate:"Duplicate",number:"Number",fromQuote:"From quote {n}",toInvoice:"Invoice {n}"},
+fr:{title:"Facturation & Finance",sub:"Devis et factures pro pour services, bâtiment, freelance — la taxe est calculée pour vous. Le client vous paie directement ; Sama ne garde jamais l'argent.",
+ quotes:"Devis",invoices:"Factures",projects:"Projets",newQuote:"Nouveau devis",newInvoice:"Nouvelle facture",newProject:"Nouveau projet",
+ quote:"Devis",invoice:"Facture",project:"Projet",client:"Client",clientName:"Nom du client *",clientPhone:"WhatsApp du client",
+ existingClient:"Client existant",projectTitle:"Titre du projet",projectDesc:"Description du projet",desc:"Description",
+ items:"Lignes",itemLabel:"Travail / article",qty:"Qté",unitPrice:"Prix unitaire",addLine:"＋ Ajouter une ligne",lineTotal:"Total",
+ discountPct:"Remise %",taxPct:"Taxe / TVA %",subtotalHT:"Sous-total HT",discount:"Remise",tax:"Taxe",totalTTC:"Total TTC",
+ depositPaid:"Acompte déjà payé",paid:"Payé",balance:"Reste à payer",dueDate:"Échéance",issueDate:"Date",
+ payDetails:"Paiement direct (numéro Wave / Orange / banque)",payDetailsPh:"ex. Wave 77 000 00 00 — payez-moi directement",
+ notes:"Notes",status:"Statut",st_draft:"Brouillon",st_sent:"Envoyé",st_accepted:"Accepté",st_rejected:"Refusé",
+ st_paid:"Payée",st_partial:"Partiellement payée",st_overdue:"En retard",st_converted:"Converti",
+ markSent:"Marquer envoyé",markAccepted:"Accepté ✓",markRejected:"Refusé",convert:"Convertir en facture →",
+ addPayment:"＋ Enregistrer un paiement",paymentAmt:"Montant reçu",method:"Moyen",cash:"Espèces",mobile:"Mobile money",bank:"Banque",other:"Autre",
+ payments:"Paiements reçus",noPayments:"Aucun paiement enregistré.",deletePayment:"Supprimer ce paiement ?",
+ sendWa:"Envoyer sur WhatsApp",downloadPdf:"PDF",printPdf:"Imprimer",copyText:"Copier le texte",copied:"Copié ✓",
+ searchPh:"Chercher client, projet, numéro…",emptyQ:"Aucun devis",emptyI:"Aucune facture",emptyP:"Aucun projet",
+ emptySub:"Créez le premier — lignes, remise et taxe % sont calculées automatiquement.",
+ toCollect:"À encaisser",overdueAmt:"En retard",paidTotal:"Encaissé (factures)",
+ needClient:"Écrivez d'abord le nom du client",needLine:"Ajoutez au moins une ligne avec un prix",saved:"Enregistré ✓",
+ converted:"Facture créée depuis le devis ✓",alreadyConverted:"Déjà converti en facture",
+ deleteDoc:"Supprimer ce document ?",deleteProject:"Supprimer ce projet ? Ses devis/factures restent, sans groupe.",
+ waHello:"Bonjour {client}, voici votre {kind} {number} de {biz}.",waProject:"Projet : {p}",
+ waTotal:"Total : {total}",waPaid:"Déjà payé : {paid}",waBalance:"Reste à payer : {bal}",waDue:"Échéance : {d}",
+ waPayDirect:"Payez-moi directement : {pay}",waNeverPin:"Ne partagez jamais votre code PIN.",
+ pdfClient:"Client",pdfProject:"Projet",pdfDue:"Échéance",pdfPay:"Payer directement à",pdfThanks:"Merci pour votre confiance.",
+ projQuotes:"Total devis",projInvoices:"Total factures",projPaid:"Encaissé",projBalance:"Reste",
+ projDocs:"Documents",projEmpty:"Aucun document dans ce projet.",openDoc:"Ouvrir",
+ all:"Tout",validUntil:"Valable jusqu'au",freeNote:"Gratuit — la facturation n'est jamais bloquée par les limites du forfait.",
+ taxHint:"Laissez 0 si pas de taxe. Exemple : 18 pour TVA 18% — HT, taxe et TTC se calculent automatiquement.",
+ editDoc:"Modifier",duplicate:"Dupliquer",number:"Numéro",fromQuote:"Depuis le devis {n}",toInvoice:"Facture {n}"},
+wo:{title:"Facturation & Finance",sub:"Devis ak factures pro ngir services, bâtiment, freelance — taxe bi dinañu ko calculer. Client bi dina la fay directement ; Sama du jàpp xaalis mukk.",
+ quotes:"Devis yi",invoices:"Factures yi",projects:"Projets yi",newQuote:"Devis bu bees",newInvoice:"Facture bu bees",newProject:"Projet bu bees",
+ quote:"Devis",invoice:"Facture",project:"Projet",client:"Client",clientName:"Turu client bi *",clientPhone:"WhatsApp client bi",
+ existingClient:"Client bu am",projectTitle:"Turu projet bi",projectDesc:"Description projet bi",desc:"Description",
+ items:"Lignes yi",itemLabel:"Liggéey / article",qty:"Qté",unitPrice:"Prix unitaire",addLine:"＋ Yokk ligne",lineTotal:"Total",
+ discountPct:"Remise %",taxPct:"Taxe / TVA %",subtotalHT:"Sous-total HT",discount:"Remise",tax:"Taxe",totalTTC:"Total TTC",
+ depositPaid:"Acompte bu ñu fey ba noppi",paid:"Fey na",balance:"Li des ngir fey",dueDate:"Échéance",issueDate:"Date",
+ payDetails:"Paiement direct (numéro Wave / Orange / banque)",payDetailsPh:"ex. Wave 77 000 00 00 — fey ma directement",
+ notes:"Notes",status:"Statut",st_draft:"Brouillon",st_sent:"Yónnee nañu ko",st_accepted:"Nangu nañu ko",st_rejected:"Bàyyi nañu ko",
+ st_paid:"Fey nañu ko",st_partial:"Fey nañu xaaj",st_overdue:"Retard",st_converted:"Converti na",
+ markSent:"Marquer yónnee na",markAccepted:"Nangu na ✓",markRejected:"Bàyyi na",convert:"Convertir facture →",
+ addPayment:"＋ Bind paiement",paymentAmt:"Montant bu jot",method:"Moyen",cash:"Espèces",mobile:"Mobile money",bank:"Banque",other:"Beneen",
+ payments:"Paiements yu jot",noPayments:"Amul paiement bu bind.",deletePayment:"Far paiement bii ?",
+ sendWa:"Yónnee WhatsApp",downloadPdf:"PDF",printPdf:"Imprimer",copyText:"Copier texte bi",copied:"Copié na ✓",
+ searchPh:"Seet client, projet, numéro…",emptyQ:"Amul devis",emptyI:"Amul facture",emptyP:"Amul projet",
+ emptySub:"Defar bu njëkk bi — lignes, remise ak taxe % dinañu leen calculer automatiquement.",
+ toCollect:"Li ñu war a encaisser",overdueAmt:"Retard",paidTotal:"Encaissé (factures)",
+ needClient:"Bind turu client bi bu njëkk",needLine:"Yokk ligne bu am prix",saved:"Bind na ✓",
+ converted:"Facture bi defar nañu ko ci devis bi ✓",alreadyConverted:"Converti nañu ko facture ba noppi",
+ deleteDoc:"Far document bii ?",deleteProject:"Far projet bii ? Devis/factures yi dinañu des, amul groupe.",
+ waHello:"Salaam {client}, lii mooy sa {kind} {number} bu {biz}.",waProject:"Projet : {p}",
+ waTotal:"Total : {total}",waPaid:"Fey nañu ba noppi : {paid}",waBalance:"Li des ngir fey : {bal}",waDue:"Échéance : {d}",
+ waPayDirect:"Fey ma directement : {pay}",waNeverPin:"Bul wone sa code PIN mukk.",
+ pdfClient:"Client",pdfProject:"Projet",pdfDue:"Échéance",pdfPay:"Fey directement",pdfThanks:"Jërëjëf ci sa confiance.",
+ projQuotes:"Total devis yi",projInvoices:"Total factures yi",projPaid:"Encaissé",projBalance:"Li des",
+ projDocs:"Documents yi",projEmpty:"Amul document ci projet bii.",openDoc:"Ubbi",
+ all:"Yépp",validUntil:"Valable ba",freeNote:"Gratuit — facturation bi duñu ko bloquer mukk.",
+ taxHint:"Bàyyi 0 su amul taxe. Exemple : 18 ngir TVA 18% — HT, taxe ak TTC dinañu calculer automatiquement.",
+ editDoc:"Soppi",duplicate:"Dupliquer",number:"Numéro",fromQuote:"Ci devis {n}",toInvoice:"Facture {n}"}
+};
+function finT(k){ var d=FIN_I18N[state.lang]||FIN_I18N.en; return d[k]!=null?d[k]:FIN_I18N.en[k]; }
+function finFill(s,map){ return String(s).replace(/\{(\w+)\}/g,function(m,k){return map[k]!=null?map[k]:m;}); }
+function finDocs(){ ensureStickyState(); return state.invoices; }
+function finProjects(){ ensureStickyState(); return state.projects; }
+function finDocById(id){ return finDocs().filter(function(d){return d.id===id;})[0]||null; }
+function finProjectById(id){ return finProjects().filter(function(p){return p.id===id;})[0]||null; }
+function finParseQty(s){ var n=parseFloat(String(s==null?"":s).replace(",",".")); return isNaN(n)?0:Math.round(n*1000)/1000; }
+function finParsePct(s){ var n=parseFloat(String(s==null?"":s).replace(",",".")); if(isNaN(n))return 0; return Math.max(0,Math.min(100,Math.round(n*100)/100)); }
+/* Pure calc, minor units. Discount % on HT, then tax % on the
+   discounted HT. Each step rounded to the minor unit so the
+   printed breakdown always reconciles with the total. */
+function finCalc(doc){
+  var items=(doc&&doc.items)||[];
+  var lines=items.map(function(it){
+    var qty=finParseQty(it.qty), unit=Math.round(it.unitPrice||0);
+    return {label:it.label||"",qty:qty,unitPrice:unit,total:Math.round(qty*unit)};
+  });
+  var ht=lines.reduce(function(s,l){return s+l.total;},0);
+  var discPct=finParsePct(doc&&doc.discountPct), taxPct=finParsePct(doc&&doc.taxPct);
+  var discount=Math.round(ht*discPct/100);
+  var taxable=ht-discount;
+  var tax=Math.round(taxable*taxPct/100);
+  var ttc=taxable+tax;
+  var paid=((doc&&doc.payments)||[]).reduce(function(s,p){return s+Math.round(p.amt||0);},0);
+  return {lines:lines,ht:ht,discountPct:discPct,discount:discount,taxable:taxable,
+    taxPct:taxPct,tax:tax,ttc:ttc,paid:paid,balance:ttc-paid};
+}
+function finStatus(doc){
+  if(!doc)return "draft";
+  if(doc.kind==="quote"&&doc.convertedTo)return "converted";
+  if(doc.kind==="invoice"){
+    var c=finCalc(doc);
+    if(c.ttc>0&&c.balance<=0)return "paid";
+    if(doc.dueDate&&doc.dueDate<Date.now()&&c.balance>0&&doc.status!=="draft")return "overdue";
+    if(c.paid>0)return "partial";
+  }
+  return doc.status||"draft";
+}
+function finStatusPill(doc){
+  var st=finStatus(doc);
+  var cls=st==="paid"||st==="accepted"?"green":st==="overdue"||st==="rejected"?"red":
+    st==="partial"||st==="sent"?"amber":"grey";
+  return '<span class="pill '+cls+'">'+esc(finT("st_"+st))+"</span>";
+}
+function finNextNumber(kind){
+  ensureStickyState();
+  if(kind==="quote"){ state.quoteSeq=(state.quoteSeq||0)+1;
+    return "DEV-"+new Date().getFullYear()+"-"+String(state.quoteSeq).padStart(4,"0"); }
+  state.invoiceSeq=(state.invoiceSeq||0)+1;
+  return "FAC-"+new Date().getFullYear()+"-"+String(state.invoiceSeq).padStart(4,"0");
+}
+function finTotals(){
+  var collect=0,overdue=0,paid=0;
+  finDocs().forEach(function(d){
+    if(d.kind!=="invoice")return;
+    var c=finCalc(d), st=finStatus(d);
+    paid+=c.paid;
+    if(st!=="draft"&&c.balance>0)collect+=c.balance;
+    if(st==="overdue")overdue+=c.balance;
+  });
+  return {collect:collect,overdue:overdue,paid:paid};
+}
+function viewInvoicing(){
+  ensureStickyState();
+  var tab=ui.finTab||"invoices", tot=finTotals();
+  var h='<div class="row between wrapflex"><div><h1>🧾 '+finT("title")+'</h1><p class="small">'+
+    finT("sub")+" "+finT("freeNote")+"</p></div></div>";
+  h+='<div class="grid stats mt">'+
+    stat(finT("toCollect"),fmt(tot.collect),finT("invoices"),tot.collect>0?"warn":"good")+
+    stat(finT("overdueAmt"),fmt(tot.overdue),finT("dueDate"),tot.overdue>0?"warn":"good")+
+    stat(finT("paidTotal"),fmt(tot.paid),finT("payments"),"good")+"</div>";
+  h+='<div class="row mt" style="gap:8px;flex-wrap:wrap">'+
+    [["quotes",finT("quotes")],["invoices",finT("invoices")],["projects",finT("projects")]].map(function(x){
+      return '<button class="btn'+(tab===x[0]?" primary":"")+'" onclick="ui.finTab=\''+x[0]+'\';render()">'+esc(x[1])+"</button>";
+    }).join("")+"</div>";
+  h+='<div class="row mt" style="gap:8px;flex-wrap:wrap">'+
+    '<button class="btn primary" onclick="finDocForm(\'quote\')">'+icon("plus")+finT("newQuote")+"</button>"+
+    '<button class="btn primary" onclick="finDocForm(\'invoice\')">'+icon("plus")+finT("newInvoice")+"</button>"+
+    '<button class="btn" onclick="finProjectForm()">'+icon("plus")+finT("newProject")+"</button></div>";
+  h+='<div class="searchbar mt"><div class="search">'+icon("search")+
+    '<input type="text" placeholder="'+esc(finT("searchPh"))+'" value="'+esc(ui.finQ||"")+
+    '" oninput="ui.finQ=this.value;refreshFinList()"></div></div>';
+  h+='<div id="finlist" class="mt">'+finListHtml()+'</div>';
+  return h;
+}
+function refreshFinList(){ var el=$("finlist"); if(el)el.innerHTML=finListHtml(); }
+function finMatch(q,parts){ return !q||parts.join(" ").toLowerCase().indexOf(q)>=0; }
+function finListHtml(){
+  var tab=ui.finTab||"invoices", q=String(ui.finQ||"").toLowerCase();
+  if(tab==="projects"){
+    var ps=finProjects().filter(function(p){return finMatch(q,[p.title,p.clientName]);});
+    if(!finProjects().length)
+      return '<div class="card empty"><div class="big">🏗️</div><h3>'+finT("emptyP")+"</h3><p>"+finT("emptySub")+
+        '</p><button class="btn primary" onclick="finProjectForm()">'+icon("plus")+finT("newProject")+"</button></div>";
+    if(!ps.length)return '<div class="card empty"><p>'+finT("searchPh")+"</p></div>";
+    return '<div class="list">'+ps.map(function(p){
+      var t=finProjectTotals(p.id);
+      return '<button class="item" onclick="finProjectDetail(\''+p.id+'\')">'+
+        '<span class="thumbini">🏗️</span><span class="grow"><span class="t">'+esc(p.title)+"</span><br>"+
+        '<span class="s">'+esc(p.clientName||"")+" · "+t.count+" "+finT("projDocs")+"</span></span>"+
+        '<span style="text-align:right;flex:none"><span class="amt">'+fmt(t.balance)+"</span><br>"+
+        '<span class="small">'+finT("projBalance")+"</span></span></button>";
+    }).join("")+"</div>";
+  }
+  var kind=tab==="quotes"?"quote":"invoice";
+  var docs=finDocs().filter(function(d){return d.kind===kind;})
+    .filter(function(d){return finMatch(q,[d.number,d.clientName,d.projectTitle]);})
+    .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+  if(!finDocs().some(function(d){return d.kind===kind;}))
+    return '<div class="card empty"><div class="big">🧾</div><h3>'+(kind==="quote"?finT("emptyQ"):finT("emptyI"))+
+      "</h3><p>"+finT("emptySub")+'</p><button class="btn primary" onclick="finDocForm(\''+kind+'\')">'+
+      icon("plus")+(kind==="quote"?finT("newQuote"):finT("newInvoice"))+"</button></div>";
+  if(!docs.length)return '<div class="card empty"><p>'+finT("searchPh")+"</p></div>";
+  return '<div class="list">'+docs.map(function(d){
+    var c=finCalc(d);
+    return '<button class="item" onclick="finDocDetail(\''+d.id+'\')">'+
+      '<span class="thumbini">🧾</span><span class="grow"><span class="t">'+esc(d.number)+" · "+esc(d.clientName)+"</span><br>"+
+      '<span class="s">'+(d.projectTitle?esc(d.projectTitle)+" · ":"")+fmtDay(d.issueDate||d.createdAt)+
+      (d.dueDate?" · "+finT("dueDate")+" "+fmtDay(d.dueDate):"")+"</span><br>"+finStatusPill(d)+"</span>"+
+      '<span style="text-align:right;flex:none"><span class="amt">'+fmt(c.ttc)+"</span><br>"+
+      '<span class="small">'+(c.balance>0&&d.kind==="invoice"?finT("balance")+" "+fmt(c.balance):finT("totalTTC"))+"</span></span></button>";
+  }).join("")+"</div>";
+}
+function finProjectTotals(projectId){
+  var q=0,inv=0,paid=0,bal=0,count=0;
+  finDocs().forEach(function(d){
+    if(d.projectId!==projectId)return;
+    count++; var c=finCalc(d);
+    if(d.kind==="quote")q+=c.ttc; else { inv+=c.ttc; paid+=c.paid; if(finStatus(d)!=="draft")bal+=Math.max(0,c.balance); }
+  });
+  return {quotes:q,invoices:inv,paid:paid,balance:bal,count:count};
+}
+/* ---- document form ---- */
+var _finEditId=null,_finKind="invoice";
+function finDocForm(kind,id,preset){
+  ensureStickyState();
+  var d=id?finDocById(id):null;
+  _finEditId=id||null; _finKind=d?d.kind:kind;
+  preset=preset||{};
+  var items=(d&&d.items&&d.items.length)?d.items:[{label:"",qty:1,unitPrice:0}];
+  var custOpts='<option value="">—</option>'+state.customers.map(function(c){
+    return '<option value="'+c.id+'"'+(d&&d.customerId===c.id?" selected":"")+">"+esc(c.name)+
+      (c.phone?" · "+esc(c.phone):"")+"</option>"; }).join("");
+  var projOpts='<option value="">—</option>'+finProjects().map(function(p){
+    return '<option value="'+p.id+'"'+(((d&&d.projectId)||preset.projectId)===p.id?" selected":"")+">"+esc(p.title)+
+      (p.clientName?" · "+esc(p.clientName):"")+"</option>"; }).join("");
+  var payDefault=d?(d.payDetails||""):finDefaultPayDetails();
+  openSheet((d?finT("editDoc")+" ":"")+(_finKind==="quote"?"📝 "+finT("newQuote"):"🧾 "+finT("newInvoice"))+
+    (d?" · "+esc(d.number):""),
+    '<label class="f"><span>'+finT("existingClient")+'</span><select id="fin_cust" onchange="finFormCust()">'+custOpts+"</select></label>"+
+    '<div class="f2"><label class="f"><span>'+finT("clientName")+'</span><input type="text" id="fin_client" value="'+
+      esc(d?d.clientName:(preset.clientName||""))+'" autocomplete="name"></label>'+
+    '<label class="f"><span>'+finT("clientPhone")+" ("+activeCountry().dial+')</span><input type="tel" id="fin_phone" value="'+
+      esc(d?(d.clientPhone||""):(preset.clientPhone||""))+'" placeholder="'+activeCountry().phoneExample+'"></label></div>'+
+    '<label class="f"><span>'+finT("project")+'</span><select id="fin_proj" onchange="finFormProj()">'+projOpts+"</select></label>"+
+    '<div id="fin_newproj"><div class="f2"><label class="f"><span>'+finT("projectTitle")+'</span><input type="text" id="fin_ptitle" value="'+
+      esc(d?(d.projectTitle||""):(preset.projectTitle||""))+'" placeholder="Construction maison, Site web…"></label>'+
+    '<label class="f"><span>'+finT("desc")+'</span><input type="text" id="fin_desc" value="'+esc(d?(d.desc||""):"")+'"></label></div></div>'+
+    '<div class="navsec">'+finT("items")+'</div><div id="fin_items">'+
+      items.map(function(it,i){return finItemRowHtml(it,i);}).join("")+"</div>"+
+    '<button class="btn block mt8" onclick="finAddLine()">'+finT("addLine")+"</button>"+
+    '<div class="f2 mt"><label class="f"><span>'+finT("discountPct")+'</span><input type="number" inputmode="decimal" min="0" max="100" step="0.5" id="fin_disc" value="'+
+      (d&&d.discountPct?d.discountPct:"")+'" placeholder="0" oninput="finFormTotals()"></label>'+
+    '<label class="f"><span>'+finT("taxPct")+'</span><input type="number" inputmode="decimal" min="0" max="100" step="0.5" id="fin_tax" value="'+
+      (d&&d.taxPct?d.taxPct:"")+'" placeholder="0" oninput="finFormTotals()"></label></div>'+
+    '<p class="small">'+finT("taxHint")+"</p>"+
+    '<div id="fin_totals" class="card mt"></div>'+
+    '<div class="f2 mt"><label class="f"><span>'+finT("issueDate")+'</span><input type="date" id="fin_issue" value="'+
+      dateInputVal(d?(d.issueDate||d.createdAt):Date.now())+'"></label>'+
+    '<label class="f"><span>'+(_finKind==="quote"?finT("validUntil"):finT("dueDate"))+'</span><input type="date" id="fin_due" value="'+
+      (d&&d.dueDate?dateInputVal(d.dueDate):"")+'"></label></div>'+
+    (d?"":'<label class="f"><span>'+finT("depositPaid")+' ('+cur()+')</span><input type="number" inputmode="decimal" min="0" id="fin_deposit" placeholder="0"></label>')+
+    '<label class="f"><span>'+finT("payDetails")+'</span><input type="text" id="fin_pay" value="'+esc(payDefault)+
+      '" placeholder="'+esc(finT("payDetailsPh"))+'"></label>'+
+    '<label class="f"><span>'+finT("notes")+'</span><input type="text" id="fin_notes" value="'+esc(d?(d.notes||""):"")+'"></label>'+
+    '<button class="btn primary block mt" onclick="finSaveDoc()">'+t("save")+"</button>");
+  finFormProj(); finFormTotals();
+}
+function finDefaultPayDetails(){
+  var pn=(state.biz&&state.biz.payNumbers)||{}, parts=[];
+  Object.keys(pn).forEach(function(k){ if(pn[k])parts.push(k+" "+pn[k]); });
+  if(!parts.length&&state.biz&&(state.biz.whatsapp||state.biz.phone))
+    parts.push(state.biz.whatsapp||state.biz.phone);
+  return parts.join(" · ");
+}
+function finItemRowHtml(it,i){
+  return '<div class="card mt8 fin-row" style="padding:10px">'+
+    '<label class="f"><span>'+finT("itemLabel")+'</span><input type="text" class="fin-label" value="'+esc(it.label||"")+
+      '" placeholder="Main d\'œuvre, Ciment, Design logo…"></label>'+
+    '<div class="f2"><label class="f"><span>'+finT("qty")+'</span><input type="number" inputmode="decimal" min="0" step="any" class="fin-qty" value="'+
+      (it.qty!=null?it.qty:1)+'" oninput="finFormTotals()"></label>'+
+    '<label class="f"><span>'+finT("unitPrice")+" ("+cur()+')</span><input type="number" inputmode="decimal" min="0" step="any" class="fin-unit" value="'+
+      (it.unitPrice?moneyInput(it.unitPrice):"")+'" placeholder="0" oninput="finFormTotals()"></label></div>'+
+    '<div class="row between"><span class="small">'+finT("lineTotal")+'</span><b class="fin-linetotal">—</b>'+
+    '<button class="btn" onclick="this.closest(\'.fin-row\').remove();finFormTotals()">✕</button></div></div>';
+}
+function finAddLine(){
+  var box=$("fin_items"); if(!box)return;
+  box.insertAdjacentHTML("beforeend",finItemRowHtml({label:"",qty:1,unitPrice:0},box.children.length));
+  finFormTotals();
+}
+function finFormCust(){
+  var sel=$("fin_cust"); if(!sel||!sel.value)return;
+  var c=customerById(sel.value); if(!c)return;
+  if($("fin_client"))$("fin_client").value=c.name;
+  if($("fin_phone"))$("fin_phone").value=c.phone||"";
+}
+function finFormProj(){
+  var sel=$("fin_proj"),box=$("fin_newproj");
+  if(sel&&box)box.style.display=sel.value?"none":"block";
+}
+function finReadFormItems(){
+  var rows=document.querySelectorAll("#fin_items .fin-row"), items=[];
+  rows.forEach(function(r){
+    var label=r.querySelector(".fin-label").value.trim();
+    var qty=finParseQty(r.querySelector(".fin-qty").value);
+    var unit=parseMoney(r.querySelector(".fin-unit").value);
+    if(label||unit>0)items.push({label:label,qty:qty||1,unitPrice:unit});
+  });
+  return items;
+}
+function finTotalsHtml(c){
+  var h='<div class="row between"><span>'+finT("subtotalHT")+"</span><b>"+fmt(c.ht)+"</b></div>";
+  if(c.discount>0)h+='<div class="row between"><span>'+finT("discount")+" ("+c.discountPct+"%)</span><b>−"+fmt(c.discount)+"</b></div>";
+  if(c.taxPct>0)h+='<div class="row between"><span>'+finT("tax")+" ("+c.taxPct+"%)</span><b>"+fmt(c.tax)+"</b></div>";
+  h+='<div class="row between mt8" style="font-size:18px"><span>'+finT("totalTTC")+"</span><b>"+fmt(c.ttc)+"</b></div>";
+  return h;
+}
+function finFormTotals(){
+  var box=$("fin_totals"); if(!box)return;
+  var rows=document.querySelectorAll("#fin_items .fin-row");
+  rows.forEach(function(r){
+    var qty=finParseQty(r.querySelector(".fin-qty").value);
+    var unit=parseMoney(r.querySelector(".fin-unit").value);
+    var el=r.querySelector(".fin-linetotal"); if(el)el.textContent=fmt(Math.round(qty*unit));
+  });
+  box.innerHTML=finTotalsHtml(finCalc({items:finReadFormItems(),
+    discountPct:val("fin_disc"),taxPct:val("fin_tax"),payments:[]}));
+}
+function finSaveDoc(){
+  ensureStickyState();
+  var client=val("fin_client");
+  if(!client){ toast(finT("needClient")); return; }
+  var items=finReadFormItems();
+  if(!items.length||!items.some(function(i){return i.unitPrice>0;})){ toast(finT("needLine")); return; }
+  var phone=val("fin_phone");
+  if(phone&&!checkPhoneField("fin_phone",bizCountryCode()))return;
+  phone=normalizePhone(phone,bizCountryCode());
+  var projId=val("fin_proj")||null, ptitle=val("fin_ptitle"), desc=val("fin_desc");
+  if(projId){ var p=finProjectById(projId); if(p){ ptitle=p.title; if(!desc)desc=p.desc||""; } }
+  else if(ptitle){
+    var np={id:uid(),title:ptitle,clientName:client,clientPhone:phone,desc:desc,createdAt:Date.now(),updatedAt:Date.now()};
+    state.projects.unshift(np); projId=np.id;
+  }
+  var issue=val("fin_issue")?new Date(val("fin_issue")+"T12:00:00").getTime():Date.now();
+  var due=val("fin_due")?new Date(val("fin_due")+"T23:59:59").getTime():null;
+  var fields={clientName:client,clientPhone:phone,customerId:val("fin_cust")||null,
+    projectId:projId,projectTitle:ptitle,desc:desc,items:items,
+    discountPct:finParsePct(val("fin_disc")),taxPct:finParsePct(val("fin_tax")),
+    issueDate:issue,dueDate:due,payDetails:val("fin_pay"),notes:val("fin_notes"),updatedAt:Date.now()};
+  var doc;
+  if(_finEditId){
+    doc=finDocById(_finEditId); if(!doc)return;
+    Object.assign(doc,fields);
+  }else{
+    doc=Object.assign({id:uid(),kind:_finKind,number:finNextNumber(_finKind),
+      status:"draft",payments:[],createdAt:Date.now()},fields);
+    var dep=parseMoney(val("fin_deposit"));
+    if(dep>0)doc.payments.push({id:uid(),amt:dep,method:"cash",at:Date.now(),note:finT("depositPaid")});
+    state.invoices.unshift(doc);
+  }
+  save(); ui.finTab=doc.kind==="quote"?"quotes":"invoices";
+  render(); finDocDetail(doc.id); toast(finT("saved"));
+}
+/* ---- document detail / actions ---- */
+function finDocDetail(id){
+  var d=finDocById(id); if(!d)return;
+  var c=finCalc(d), st=finStatus(d), kindLabel=d.kind==="quote"?finT("quote"):finT("invoice");
+  var h='<div class="row between wrapflex"><div><b style="font-size:19px">'+esc(kindLabel)+" "+esc(d.number)+"</b><br>"+
+    '<span class="small">'+esc(d.clientName)+(d.clientPhone?" · "+esc(d.clientPhone):"")+"</span></div>"+finStatusPill(d)+"</div>";
+  if(d.projectTitle)h+='<p class="mt8">🏗️ <b>'+esc(d.projectTitle)+"</b>"+(d.desc?"<br><span class=\"small\">"+esc(d.desc)+"</span>":"")+"</p>";
+  h+='<p class="small">'+finT("issueDate")+" "+fmtDay(d.issueDate||d.createdAt)+
+    (d.dueDate?" · "+(d.kind==="quote"?finT("validUntil"):finT("dueDate"))+" "+fmtDay(d.dueDate):"")+
+    (d.convertedFrom?" · "+finFill(finT("fromQuote"),{n:d.convertedFrom}):"")+"</p>";
+  h+='<div class="card mt">'+c.lines.map(function(l){
+      return '<div class="row between"><span>'+esc(l.label||"—")+'<br><span class="small">'+fmtQty(l.qty)+" × "+fmt(l.unitPrice)+
+        "</span></span><b>"+fmt(l.total)+"</b></div>"; }).join("")+
+    '<hr style="border:none;border-top:1px solid var(--line);margin:10px 0">'+finTotalsHtml(c);
+  if(c.paid>0)h+='<div class="row between"><span>'+finT("paid")+"</span><b>"+fmt(c.paid)+"</b></div>";
+  if(d.kind==="invoice"&&c.balance!==0)
+    h+='<div class="row between" style="font-size:17px"><span>'+finT("balance")+"</span><b>"+fmt(Math.max(0,c.balance))+"</b></div>";
+  h+="</div>";
+  if(d.payDetails)h+='<p class="notice mt">💸 '+esc(d.payDetails)+"</p>";
+  if(d.notes)h+='<p class="small mt8">'+esc(d.notes)+"</p>";
+  /* status actions */
+  h+='<div class="row mt" style="gap:8px;flex-wrap:wrap">';
+  if(st==="draft")h+='<button class="btn" onclick="finSetStatus(\''+d.id+'\',\'sent\')">'+finT("markSent")+"</button>";
+  if(d.kind==="quote"&&st!=="accepted"&&st!=="converted")
+    h+='<button class="btn" onclick="finSetStatus(\''+d.id+'\',\'accepted\')">'+finT("markAccepted")+"</button>"+
+       '<button class="btn" onclick="finSetStatus(\''+d.id+'\',\'rejected\')">'+finT("markRejected")+"</button>";
+  if(d.kind==="quote"&&!d.convertedTo)
+    h+='<button class="btn primary" onclick="finConvert(\''+d.id+'\')">'+finT("convert")+"</button>";
+  if(d.kind==="quote"&&d.convertedTo)
+    h+='<span class="pill green">'+finFill(finT("toInvoice"),{n:d.convertedToNumber||""})+"</span>";
+  h+="</div>";
+  /* payments */
+  if(d.kind==="invoice"){
+    h+='<div class="navsec">'+finT("payments")+"</div>";
+    h+=(d.payments&&d.payments.length)?'<div class="list">'+d.payments.slice().sort(function(a,b){return b.at-a.at;}).map(function(p){
+        return '<div class="item"><span class="grow"><span class="t">'+fmt(p.amt)+"</span><br>"+
+          '<span class="s">'+fmtDay(p.at)+" · "+esc(finT(p.method)||p.method)+(p.note?" · "+esc(p.note):"")+"</span></span>"+
+          '<button class="btn" onclick="finDeletePayment(\''+d.id+'\',\''+p.id+'\')">✕</button></div>';
+      }).join("")+"</div>":'<p class="small">'+finT("noPayments")+"</p>";
+    if(c.balance>0)h+='<button class="btn primary block mt" onclick="finPaymentForm(\''+d.id+'\')">'+finT("addPayment")+"</button>";
+  }
+  h+='<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+    '<button class="btn" onclick="finDownloadPdf(\''+d.id+'\')">'+icon("dl")+finT("downloadPdf")+"</button>"+
+    '<button class="btn" onclick="finPrintPdf(\''+d.id+'\')">'+icon("print")+finT("printPdf")+"</button>"+
+    '<button class="btn" onclick="finCopyText(\''+d.id+'\')">'+finT("copyText")+"</button>"+
+    '<button class="btn" onclick="finDocForm(\''+d.kind+'\',\''+d.id+'\')">'+icon("gear")+finT("editDoc")+"</button></div>";
+  if(d.clientPhone)
+    h+='<a class="btn wa block mt" target="_blank" rel="noopener" href="'+waLink(d.clientPhone,finWaText(d))+
+      '" onclick="finMarkSentSoon(\''+d.id+'\')">'+icon("wa")+finT("sendWa")+"</a>";
+  else
+    h+='<a class="btn wa block mt" target="_blank" rel="noopener" href="'+waLink("",finWaText(d))+
+      '" onclick="finMarkSentSoon(\''+d.id+'\')">'+icon("wa")+finT("sendWa")+"</a>";
+  h+='<div class="row mt" style="gap:8px"><button class="btn grow" onclick="finDuplicate(\''+d.id+'\')">'+finT("duplicate")+"</button>"+
+    '<button class="btn danger grow" onclick="finDeleteDoc(\''+d.id+'\')">'+t("delete")+"</button></div>";
+  openSheet("🧾 "+kindLabel+" "+d.number,h);
+}
+function finSetStatus(id,st){
+  var d=finDocById(id); if(!d)return;
+  d.status=st; d.updatedAt=Date.now(); save(); render(); finDocDetail(id);
+}
+function finMarkSentSoon(id){
+  setTimeout(function(){ var d=finDocById(id);
+    if(d&&d.status==="draft"){ d.status="sent"; d.updatedAt=Date.now(); save(); render(); } },800);
+}
+function finConvert(id){
+  ensureStickyState();
+  var q=finDocById(id); if(!q||q.kind!=="quote")return;
+  if(q.convertedTo){ toast(finT("alreadyConverted")); return; }
+  var inv={id:uid(),kind:"invoice",number:finNextNumber("invoice"),status:"draft",
+    clientName:q.clientName,clientPhone:q.clientPhone,customerId:q.customerId,
+    projectId:q.projectId,projectTitle:q.projectTitle,desc:q.desc,
+    items:JSON.parse(JSON.stringify(q.items||[])),discountPct:q.discountPct||0,taxPct:q.taxPct||0,
+    issueDate:Date.now(),dueDate:q.dueDate&&q.dueDate>Date.now()?q.dueDate:null,
+    payDetails:q.payDetails||"",notes:q.notes||"",payments:(q.payments||[]).slice(),
+    convertedFrom:q.number,createdAt:Date.now(),updatedAt:Date.now()};
+  q.convertedTo=inv.id; q.convertedToNumber=inv.number; q.status="accepted"; q.updatedAt=Date.now();
+  state.invoices.unshift(inv);
+  save(); ui.finTab="invoices"; render(); finDocDetail(inv.id); toast(finT("converted"));
+}
+function finDuplicate(id){
+  ensureStickyState();
+  var d=finDocById(id); if(!d)return;
+  var copy=JSON.parse(JSON.stringify(d));
+  copy.id=uid(); copy.number=finNextNumber(d.kind); copy.status="draft";
+  copy.payments=[]; copy.convertedTo=null; copy.convertedToNumber=null; copy.convertedFrom=null;
+  copy.createdAt=Date.now(); copy.updatedAt=Date.now(); copy.issueDate=Date.now();
+  state.invoices.unshift(copy); save(); render(); finDocDetail(copy.id); toast(finT("saved"));
+}
+function finDeleteDoc(id){
+  confirmSheet(t("delete"),finT("deleteDoc"),t("delete"),function(){
+    state.invoices=finDocs().filter(function(d){return d.id!==id;});
+    save(); closeModal(); render(); toast(t("delete")+" ✓");
+  });
+}
+function finPaymentForm(id){
+  var d=finDocById(id); if(!d)return;
+  var c=finCalc(d);
+  openSheet(finT("addPayment")+" · "+esc(d.number),
+    '<p class="small">'+finT("balance")+" : <b>"+fmt(Math.max(0,c.balance))+"</b></p>"+
+    '<label class="f"><span>'+finT("paymentAmt")+" ("+cur()+')</span><input type="number" inputmode="decimal" min="0" step="any" id="fin_pamt" value="'+
+      moneyInput(Math.max(0,c.balance))+'"></label>'+
+    '<label class="f"><span>'+finT("method")+'</span><select id="fin_pmethod">'+
+      ["cash","mobile","bank","other"].map(function(m){return '<option value="'+m+'">'+finT(m)+"</option>";}).join("")+"</select></label>"+
+    '<label class="f"><span>'+finT("notes")+'</span><input type="text" id="fin_pnote"></label>'+
+    '<button class="btn primary block" onclick="finSavePayment(\''+id+'\')">'+t("save")+"</button>");
+}
+function finSavePayment(id){
+  var d=finDocById(id); if(!d)return;
+  var amt=parseMoney(val("fin_pamt"));
+  if(amt<=0){ toast(finT("paymentAmt")); return; }
+  if(!Array.isArray(d.payments))d.payments=[];
+  d.payments.push({id:uid(),amt:amt,method:val("fin_pmethod")||"cash",at:Date.now(),note:val("fin_pnote")});
+  if(d.status==="draft")d.status="sent";
+  d.updatedAt=Date.now(); save(); render(); finDocDetail(id); toast(finT("saved"));
+}
+function finDeletePayment(id,payId){
+  confirmSheet(t("delete"),finT("deletePayment"),t("delete"),function(){
+    var d=finDocById(id); if(!d)return;
+    d.payments=(d.payments||[]).filter(function(p){return p.id!==payId;});
+    d.updatedAt=Date.now(); save(); render(); finDocDetail(id);
+  });
+}
+/* ---- WhatsApp text / copy / PDF ---- */
+function finWaText(d){
+  var c=finCalc(d), kindLabel=d.kind==="quote"?finT("quote"):finT("invoice");
+  var lines=[finFill(finT("waHello"),{client:d.clientName,kind:kindLabel.toLowerCase(),number:d.number,biz:state.biz?state.biz.name:""})];
+  if(d.projectTitle)lines.push(finFill(finT("waProject"),{p:d.projectTitle}));
+  c.lines.forEach(function(l){ lines.push("• "+(l.label||"—")+" — "+fmtQty(l.qty)+" × "+fmt(l.unitPrice)+" = "+fmt(l.total)); });
+  if(c.discount>0)lines.push(finT("discount")+" ("+c.discountPct+"%): −"+fmt(c.discount));
+  if(c.taxPct>0)lines.push(finT("subtotalHT")+": "+fmt(c.ht)+" · "+finT("tax")+" ("+c.taxPct+"%): "+fmt(c.tax));
+  lines.push("*"+finFill(finT("waTotal"),{total:fmt(c.ttc)})+"*");
+  if(c.paid>0)lines.push(finFill(finT("waPaid"),{paid:fmt(c.paid)}));
+  if(d.kind==="invoice"&&c.balance>0)lines.push(finFill(finT("waBalance"),{bal:fmt(c.balance)}));
+  if(d.dueDate)lines.push(finFill(finT("waDue"),{d:fmtDay(d.dueDate)}));
+  if(d.payDetails)lines.push(finFill(finT("waPayDirect"),{pay:d.payDetails}));
+  lines.push(finT("waNeverPin"));
+  return lines.join("\n");
+}
+function finCopyText(id){
+  var d=finDocById(id); if(!d)return;
+  var txt=finWaText(d);
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(function(){toast(finT("copied"));},function(){toast(txt);});
+  else toast(txt);
+}
+function finPdfBlob(d,logo){
+  var c=finCalc(d), kindLabel=d.kind==="quote"?finT("quote"):finT("invoice");
+  var lines=[
+    {t:state.biz?state.biz.name:"",size:17,bold:true,space:24},
+    {t:kindLabel+" "+d.number,size:14,bold:true,space:20},
+    {rule:"blue",space:14},
+    {cols:[{t:finT("pdfClient"),x:48,size:11.5},{t:d.clientName,x:547,align:"right",size:11.5,bold:true}],space:19}
+  ];
+  if(d.clientPhone)lines.push({cols:[{t:"WhatsApp",x:48,size:11.5},{t:d.clientPhone,x:547,align:"right",size:11.5}],space:19});
+  if(d.projectTitle)lines.push({cols:[{t:finT("pdfProject"),x:48,size:11.5},{t:d.projectTitle,x:547,align:"right",size:11.5,bold:true}],space:19});
+  if(d.desc)lines.push({t:d.desc,size:11,space:17});
+  lines.push({cols:[{t:finT("issueDate"),x:48,size:11.5},{t:fmtDay(d.issueDate||d.createdAt),x:547,align:"right",size:11.5}],space:19});
+  if(d.dueDate)lines.push({cols:[{t:d.kind==="quote"?finT("validUntil"):finT("pdfDue"),x:48,size:11.5},
+    {t:fmtDay(d.dueDate),x:547,align:"right",size:11.5,bold:true}],space:19});
+  lines.push({rule:"light",space:12});
+  c.lines.forEach(function(l){
+    lines.push({cols:[{t:l.label||"—",x:48,size:11.5},
+      {t:fmtQty(l.qty)+" x "+fmt(l.unitPrice),x:430,align:"right",size:11},
+      {t:fmt(l.total),x:547,align:"right",size:11.5,bold:true}],space:19});
+  });
+  lines.push({rule:"light",space:12});
+  lines.push({cols:[{t:finT("subtotalHT"),x:48,size:11.5},{t:fmt(c.ht),x:547,align:"right",size:11.5}],space:19});
+  if(c.discount>0)lines.push({cols:[{t:finT("discount")+" ("+c.discountPct+"%)",x:48,size:11.5},
+    {t:"-"+fmt(c.discount),x:547,align:"right",size:11.5}],space:19});
+  if(c.taxPct>0)lines.push({cols:[{t:finT("tax")+" ("+c.taxPct+"%)",x:48,size:11.5},
+    {t:fmt(c.tax),x:547,align:"right",size:11.5}],space:19});
+  lines.push({cols:[{t:finT("totalTTC"),x:48,size:13,bold:true},{t:fmt(c.ttc),x:547,align:"right",size:13,bold:true}],space:22});
+  if(c.paid>0)lines.push({cols:[{t:finT("paid"),x:48,size:11.5},{t:fmt(c.paid),x:547,align:"right",size:11.5}],space:19});
+  if(d.kind==="invoice"&&c.balance>0)
+    lines.push({cols:[{t:finT("balance"),x:48,size:12.5,bold:true},{t:fmt(c.balance),x:547,align:"right",size:12.5,bold:true}],space:21});
+  if(d.payDetails){ lines.push({rule:"light",space:12});
+    lines.push({t:finT("pdfPay")+": "+d.payDetails,size:11.5,bold:true,space:18}); }
+  if(d.notes)lines.push({t:d.notes,size:11,space:17});
+  lines.push({t:finT("waNeverPin"),size:10,italic:true,space:16});
+  lines.push({t:finT("pdfThanks"),size:11,space:17});
+  var powered=typeof showPoweredByFooter==="function"&&showPoweredByFooter();
+  return buildPdf(kindLabel+" "+d.number,lines,null,
+    {image:logo||null,indentLines:logo?2:0,brand:powered,footerText:powered?POWERED_BY_FOOTER:""});
+}
+function finFileName(d){ return "sama-biz-"+String(d.number||d.id).toLowerCase()+".pdf"; }
+function finDownloadPdf(id){
+  var d=finDocById(id); if(!d)return;
+  prepareLogoPdf(function(logo){ downloadBlob(finPdfBlob(d,logo),finFileName(d)); toast("PDF ✓"); });
+}
+function finPrintPdf(id){
+  var d=finDocById(id); if(!d)return;
+  prepareLogoPdf(function(logo){
+    var url=URL.createObjectURL(finPdfBlob(d,logo));
+    var w=window.open(url,"_blank");
+    if(!w){ downloadBlob(finPdfBlob(d,logo),finFileName(d)); toast("PDF ✓"); }
+    setTimeout(function(){ try{URL.revokeObjectURL(url);}catch(e){} },60000);
+  });
+}
+/* ---- projects ---- */
+function finProjectForm(id){
+  ensureStickyState();
+  var p=id?finProjectById(id):null;
+  openSheet(p?finT("editDoc")+" · "+esc(p.title):"🏗️ "+finT("newProject"),
+    '<label class="f"><span>'+finT("projectTitle")+' *</span><input type="text" id="finp_title" value="'+esc(p?p.title:"")+
+      '" placeholder="Construction maison, Site web…"></label>'+
+    '<div class="f2"><label class="f"><span>'+finT("clientName")+'</span><input type="text" id="finp_client" value="'+esc(p?(p.clientName||""):"")+'"></label>'+
+    '<label class="f"><span>'+finT("clientPhone")+'</span><input type="tel" id="finp_phone" value="'+esc(p?(p.clientPhone||""):"")+'"></label></div>'+
+    '<label class="f"><span>'+finT("projectDesc")+'</span><input type="text" id="finp_desc" value="'+esc(p?(p.desc||""):"")+'"></label>'+
+    '<button class="btn primary block" onclick="finSaveProject('+(p?"'"+p.id+"'":"")+')">'+t("save")+"</button>");
+}
+function finSaveProject(id){
+  ensureStickyState();
+  var title=val("finp_title");
+  if(!title){ toast(finT("projectTitle")); return; }
+  var phone=val("finp_phone");
+  if(phone&&!checkPhoneField("finp_phone",bizCountryCode()))return;
+  phone=normalizePhone(phone,bizCountryCode());
+  var p=id?finProjectById(id):null;
+  if(p){ p.title=title; p.clientName=val("finp_client"); p.clientPhone=phone; p.desc=val("finp_desc"); p.updatedAt=Date.now(); }
+  else{ p={id:uid(),title:title,clientName:val("finp_client"),clientPhone:phone,desc:val("finp_desc"),
+    createdAt:Date.now(),updatedAt:Date.now()}; state.projects.unshift(p); }
+  save(); ui.finTab="projects"; render(); finProjectDetail(p.id); toast(finT("saved"));
+}
+function finProjectDetail(id){
+  var p=finProjectById(id); if(!p)return;
+  var t2=finProjectTotals(id);
+  var docs=finDocs().filter(function(d){return d.projectId===id;})
+    .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+  var h='<div class="row between wrapflex"><div><b style="font-size:19px">🏗️ '+esc(p.title)+"</b><br>"+
+    '<span class="small">'+esc(p.clientName||"")+(p.clientPhone?" · "+esc(p.clientPhone):"")+"</span></div></div>";
+  if(p.desc)h+='<p class="small mt8">'+esc(p.desc)+"</p>";
+  h+='<div class="grid stats mt">'+
+    stat(finT("projQuotes"),fmt(t2.quotes),finT("quotes"),"good")+
+    stat(finT("projInvoices"),fmt(t2.invoices),finT("invoices"),"good")+
+    stat(finT("projPaid"),fmt(t2.paid),finT("payments"),"good")+
+    stat(finT("projBalance"),fmt(t2.balance),finT("balance"),t2.balance>0?"warn":"good")+"</div>";
+  h+='<div class="row mt" style="gap:8px;flex-wrap:wrap">'+
+    '<button class="btn primary" onclick="finProjectNewDoc(\'quote\',\''+p.id+'\')">'+icon("plus")+finT("newQuote")+"</button>"+
+    '<button class="btn primary" onclick="finProjectNewDoc(\'invoice\',\''+p.id+'\')">'+icon("plus")+finT("newInvoice")+"</button></div>";
+  h+='<div class="navsec">'+finT("projDocs")+"</div>";
+  h+=docs.length?'<div class="list">'+docs.map(function(d){
+      var c=finCalc(d);
+      return '<button class="item" onclick="finDocDetail(\''+d.id+'\')"><span class="thumbini">🧾</span>'+
+        '<span class="grow"><span class="t">'+esc(d.kind==="quote"?finT("quote"):finT("invoice"))+" "+esc(d.number)+"</span><br>"+
+        '<span class="s">'+fmtDay(d.issueDate||d.createdAt)+"</span><br>"+finStatusPill(d)+"</span>"+
+        '<span style="text-align:right;flex:none"><span class="amt">'+fmt(c.ttc)+"</span><br>"+
+        '<span class="small">'+(c.paid>0?finT("paid")+" "+fmt(c.paid):finT("totalTTC"))+"</span></span></button>";
+    }).join("")+"</div>":'<p class="small">'+finT("projEmpty")+"</p>";
+  h+='<div class="row mt" style="gap:8px"><button class="btn grow" onclick="finProjectForm(\''+p.id+'\')">'+finT("editDoc")+"</button>"+
+    '<button class="btn danger grow" onclick="finDeleteProject(\''+p.id+'\')">'+t("delete")+"</button></div>";
+  openSheet("🏗️ "+p.title,h);
+}
+function finProjectNewDoc(kind,projectId){
+  var p=finProjectById(projectId);
+  finDocForm(kind,null,{projectId:projectId,clientName:p?(p.clientName||""):"",clientPhone:p?(p.clientPhone||""):""});
+}
+function finDeleteProject(id){
+  confirmSheet(t("delete"),finT("deleteProject"),t("delete"),function(){
+    finDocs().forEach(function(d){ if(d.projectId===id){ d.projectId=null; d.updatedAt=Date.now(); } });
+    state.projects=finProjects().filter(function(p){return p.id!==id;});
+    save(); closeModal(); render(); toast(t("delete")+" ✓");
   });
 }
 
