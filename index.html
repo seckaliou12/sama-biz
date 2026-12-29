@@ -6545,7 +6545,8 @@ function shopCartHtml(){
   '<p class="notice">ℹ️ '+shopT("honestNote")+"</p>"+
   (d.wa
     ? '<button class="btn wa block mt" onclick="shopSendOrder()">'+icon("wa")+shopT("orderWa")+
-      " · "+fmtCur(shopCartTotal(),d.cur)+"</button>"
+      " · "+fmtCur(shopCartTotal(),d.cur)+"</button>"+
+      '<button class="btn block mt8" onclick="shopSendOrder(true)">'+soT("reserveBtn")+"</button>"
     : '<p class="notice amber mt">'+shopT("noWaNote")+"</p>")+
   '<button class="btn block mt8" onclick="shopCopyOrder()">'+icon("link")+shopT("copyOrder")+"</button>"+
   "</div>";
@@ -6561,7 +6562,7 @@ function shopValidateForm(){
   }
   return true;
 }
-function shopOrderText(){
+function shopOrderText(reserve){
   var d=ui.shop.data,lines=[];
   lines.push("🛍️ *"+shopT("orderTitle")+" — "+d.biz+"*");
   lines.push("("+shopT("viaShop")+")");
@@ -6580,23 +6581,24 @@ function shopOrderText(){
   lines.push(shopT("yourPhone")+": "+ui.shopForm.phone);
   if(ui.shopForm.addr) lines.push(shopT("addressNote")+": "+ui.shopForm.addr);
   lines.push("");
-  lines.push(shopT("confirmAsk"));
+  lines.push(reserve?soT("reserveAsk"):shopT("confirmAsk"));
   return lines.join("\n");
 }
-function shopSendOrder(){
+function shopSendOrder(reserve){
   if(!shopValidateForm()) return;
   var d=ui.shop.data;
   if(ui.shop.preview){ toast(shopT("openingWa"));
-    window.open(waLink(d.wa,shopOrderText()),"_blank","noopener"); return; }
+    window.open(waLink(d.wa,shopOrderText(reserve)),"_blank","noopener"); return; }
   sbAnimCelebrate();
   soSendWithSave({
+    orderType:reserve?"reservation":"order",
     businessId:d.bid||null,shopWhatsapp:d.wa,source:"shop_link",
     name:ui.shopForm.name,phone:ui.shopForm.phone,addr:ui.shopForm.addr,
     currency:d.cur,
     items:shopCartLines().map(function(l){return {product_id:null,
       name:l.item.name,qty:l.qty,unit_price_minor:l.item.price,
       variant:variantText(l.sel,shopLang()),condition:condText(l.item,shopLang())};})
-  },waLink(d.wa,shopOrderText()));
+  },waLink(d.wa,shopOrderText(reserve)));
 }
 function shopCopyOrder(){
   if(!shopValidateForm()) return;
@@ -8277,7 +8279,7 @@ var SO_I18N={
    st_new:"🆕 New",st_seen:"👀 Seen",st_confirmed:"✅ Confirmed",st_completed:"🏁 Completed",st_cancelled:"✕ Cancelled",
    confirm:"Confirm",cancel:"Cancel",seen:"Mark seen",complete:"Complete",
    waCustomer:"WhatsApp customer",viaMarket:"Marketplace",viaLink:"Shop link",
-   updated:"Order updated ✓",refresh:"↻ Refresh"},
+   st_reserve_requested:"🔖 Reserve requested",st_reserved:"🔖 Reserved 24h",st_expired:"⌛ Reservation expired",st_collected:"✅ Collected",reserveBtn:"🔖 Reserve (24h, no deposit)",reserveAsk:"Please reserve this for me for 24 hours. No deposit — I pay you directly when I collect.",confirmReserve:"Confirm reserve 24h",reject:"Reject",heldUntil:"Held until",expiredNote:"Hold expired — stock released.",codeTitle:"🔐 Delivery code",codeGen:"Generate delivery code",codeNew:"New code",codeSend:"Send code to customer on WhatsApp",codeHint:"Customer gives this code when receiving. Enter it here to confirm delivery. Never share it publicly.",codeEnter:"Enter customer code",codeVerify:"Confirm delivered",codeWrong:"Wrong code or too many attempts — check with customer or generate a new code.",codeDone:"✅ Delivery confirmed with code",setup94:"⚠️ Reserve/delivery code needs database update sama-biz-v94-reserve-delivery-code.sql. Until then use WhatsApp.",reserveSaved:"🔖 Reservation request sent — shop must confirm. Opening WhatsApp…",timeline:"History",updated:"Order updated ✓",refresh:"↻ Refresh"},
  fr:{saved:"✅ Commande enregistrée — la boutique la verra. Ouverture de WhatsApp…",
    notSaved:"Ouverture de WhatsApp — appuyez sur Envoyer pour que la boutique reçoive votre commande.",
    newOrders:"🔔 {n} nouvelle(s) commande(s) client — touchez pour voir",
@@ -8289,7 +8291,7 @@ var SO_I18N={
    st_new:"🆕 Nouvelle",st_seen:"👀 Vue",st_confirmed:"✅ Confirmée",st_completed:"🏁 Terminée",st_cancelled:"✕ Annulée",
    confirm:"Confirmer",cancel:"Annuler",seen:"Marquer vue",complete:"Terminer",
    waCustomer:"WhatsApp client",viaMarket:"Marché",viaLink:"Lien boutique",
-   updated:"Commande mise à jour ✓",refresh:"↻ Actualiser"},
+   st_reserve_requested:"🔖 Réservation demandée",st_reserved:"🔖 Réservé 24h",st_expired:"⌛ Réservation expirée",st_collected:"✅ Récupéré",reserveBtn:"🔖 Réserver (24h, sans acompte)",reserveAsk:"Veuillez me réserver ceci 24 heures. Sans acompte — je vous paie directement à la récupération.",confirmReserve:"Confirmer réservation 24h",reject:"Refuser",heldUntil:"Gardé jusqu'au",expiredNote:"Réservation expirée — stock libéré.",codeTitle:"🔐 Code de livraison",codeGen:"Générer le code de livraison",codeNew:"Nouveau code",codeSend:"Envoyer le code au client sur WhatsApp",codeHint:"Le client donne ce code à la réception. Entrez-le ici pour confirmer la livraison. Ne le partagez jamais publiquement.",codeEnter:"Entrez le code du client",codeVerify:"Confirmer la livraison",codeWrong:"Code faux ou trop d'essais — vérifiez avec le client ou générez un nouveau code.",codeDone:"✅ Livraison confirmée avec le code",setup94:"⚠️ Réservation/code de livraison demande la mise à jour sama-biz-v94-reserve-delivery-code.sql. En attendant utilisez WhatsApp.",reserveSaved:"🔖 Demande de réservation envoyée — la boutique doit confirmer. Ouverture de WhatsApp…",timeline:"Historique",updated:"Commande mise à jour ✓",refresh:"↻ Actualiser"},
  wo:{saved:"✅ Commande bi enregistrer na — boutique bi dina ko gis. Ubbi WhatsApp…",
    notSaved:"Ubbi WhatsApp — bësal Envoyer ngir boutique bi jot sa commande.",
    newOrders:"🔔 {n} commande(s) client bu bees — bësal ngir xool",
@@ -8301,7 +8303,7 @@ var SO_I18N={
    st_new:"🆕 Bu bees",st_seen:"👀 Gis nañu ko",st_confirmed:"✅ Confirmée",st_completed:"🏁 Jeex na",st_cancelled:"✕ Annulée",
    confirm:"Confirmer",cancel:"Annuler",seen:"Marquer vue",complete:"Terminer",
    waCustomer:"WhatsApp client",viaMarket:"Marché",viaLink:"Lien boutique",
-   updated:"Commande bi mise à jour na ✓",refresh:"↻ Actualiser"}
+   st_reserve_requested:"🔖 Réservation demandée",st_reserved:"🔖 Réservé 24h",st_expired:"⌛ Réservation jeex na",st_collected:"✅ Jot na ko",reserveBtn:"🔖 Réserver (24h, amul acompte)",reserveAsk:"Réserveral ma lii 24 waxtu. Amul acompte — dinaa la fay directement bu ma ñëwee jël ko.",confirmReserve:"Confirmer réservation 24h",reject:"Bàyyi",heldUntil:"Gardé ba",expiredNote:"Réservation jeex na — stock libéré na.",codeTitle:"🔐 Code livraison",codeGen:"Générer code livraison bi",codeNew:"Code bu bees",codeSend:"Yónnee code bi client bi ci WhatsApp",codeHint:"Client bi dina joxe code bii bu jottee. Dugal ko fii ngir confirmer livraison bi. Bul ko partager publiquement.",codeEnter:"Dugal code client bi",codeVerify:"Confirmer livraison bi",codeWrong:"Code bi baaxul walla essais yu bari — xool ak client bi walla générer beneen code.",codeDone:"✅ Livraison confirmée ak code bi",setup94:"⚠️ Réservation/code livraison soxla na mise à jour sama-biz-v94-reserve-delivery-code.sql. Léegi jëfandikoo WhatsApp.",reserveSaved:"🔖 Demande réservation yónnee na — boutique bi war na confirmer. Ubbi WhatsApp…",timeline:"Historique",updated:"Commande bi mise à jour na ✓",refresh:"↻ Actualiser"}
 };
 function soT(k){ var d=SO_I18N[state.lang]||SO_I18N.en; return d[k]||SO_I18N.en[k]||k; }
 var _so={status:"idle",orders:[],fetchedAt:0,busy:false,tableMissing:false,knownIds:null};
@@ -8323,11 +8325,13 @@ function soOrderBody(p){
   /* v77: token keyed by payload hash — same order dedupes (double-tap,
      copy-then-WhatsApp, refresh), a different order gets a new token. */
   var key=(p.businessId||p.shopWhatsapp||"")+":"+p.source+":"+
-    soHash(JSON.stringify([p.name||"",p.phone||"",p.items||[],p.currency||""]));
-  return {key:key,body:{p_business_id:p.businessId||null,p_shop_whatsapp:p.shopWhatsapp||null,
+    soHash(JSON.stringify([p.name||"",p.phone||"",p.items||[],p.currency||"",p.orderType||"order"]));
+  var body={p_business_id:p.businessId||null,p_shop_whatsapp:p.shopWhatsapp||null,
     p_source:p.source,p_customer_name:p.name,p_customer_phone:p.phone,
     p_address_note:p.addr||null,p_currency_code:p.currency,
-    p_items:p.items,p_client_token:soToken(key)}};
+    p_items:p.items,p_client_token:soToken(key)};
+  if(p.orderType==="reservation") body.p_order_type="reservation";
+  return {key:key,body:body};
 }
 function soPlaceOrder(p){
   var ob=soOrderBody(p),key=ob.key;
@@ -8405,7 +8409,7 @@ function soSendWithSave(payload,waUrl){
   }
 }
 function soNewCount(){
-  return _so.orders.filter(function(o){return o.status==="new";}).length;
+  return _so.orders.filter(function(o){return o.status==="new"||o.status==="reserve_requested";}).length;
 }
 function soBadgeHtml(){
   var n=soNewCount();
@@ -8421,12 +8425,19 @@ function soLoad(force){
   if(!force&&Date.now()-_so.fetchedAt<4000) return Promise.resolve(false);
   _so.busy=true;
   return sbEnsureSession().then(function(s){
-    return sbFetch("/rest/v1/shop_orders?select=id,business_id,source,customer_name,customer_phone,address_note,currency_code,items,total_minor,status,created_at"+
-      "&owner_id=eq."+encodeURIComponent(s.user.id)+
-      "&order=created_at.desc&limit=30",{token:s.access_token});
+    var base="/rest/v1/shop_orders?select=id,business_id,source,customer_name,customer_phone,address_note,currency_code,items,total_minor,status,created_at";
+    var tail="&owner_id=eq."+encodeURIComponent(s.user.id)+"&order=created_at.desc&limit=30";
+    /* v94 columns; before SQL, fall back to basic select (graceful). */
+    return sbFetch(base+",order_type,reserved_until,delivery_code_attempts,delivery_confirmed_at,status_history"+tail,
+      {token:s.access_token}).then(function(rows){ _so.v94=true; return rows; },
+      function(){ _so.v94=false;
+        return sbFetch(base+tail,{token:s.access_token}); });
   }).then(function(rows){
     _so.busy=false; _so.tableMissing=false; _so.fetchedAt=Date.now();
-    var orders=Array.isArray(rows)?rows:[];
+    var orders=Array.isArray(rows)?rows:[]; /* v94 */
+    if(_so.v94) sbEnsureSession().then(function(s2){
+      return sbFetch("/rest/v1/rpc/expire_reservations",{method:"POST",token:s2.access_token,body:{}});
+    }).catch(function(){});
     var fresh=orders.filter(function(o){return o.status==="new";});
     if(_so.knownIds){
       var arrived=fresh.filter(function(o){return !_so.knownIds[o.id];});
@@ -8467,6 +8478,59 @@ function soSetStatus(id,status){
     if(row&&prev){ row.status=prev; render(); }
     toast(e.message||"Error"); });
 }
+
+var _soCodes={};
+function soRpc(name,body){
+  return sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/rpc/"+name,{method:"POST",token:s.access_token,body:body||{}});
+  });
+}
+function soConfirmReserve(id){
+  soRpc("confirm_reservation",{p_order_id:id}).then(function(rows){
+    var r=(rows&&rows[0])||{};
+    if(r.delivery_code) _soCodes[id]=r.delivery_code;
+    toast(soT("st_reserved")); _so.fetchedAt=0; soLoad(true);
+  }).catch(function(e){ toast(_so.v94?(e.message||"Error"):soT("setup94")); });
+}
+function soGenCode(id){
+  soRpc("generate_delivery_code",{p_order_id:id}).then(function(code){
+    _soCodes[id]=(typeof code==="string"?code:(code&&code.generate_delivery_code)||"");
+    render();
+  }).catch(function(e){ toast(_so.v94?(e.message||"Error"):soT("setup94")); });
+}
+function soVerifyCode(id){
+  var inp=document.getElementById("dc_"+id);
+  var code=inp?inp.value.trim():"";
+  if(!/^[0-9]{4,6}$/.test(code)){ toast(soT("codeWrong")); return; }
+  soRpc("verify_delivery_code",{p_order_id:id,p_code:code}).then(function(){
+    delete _soCodes[id]; toast(soT("codeDone")); _so.fetchedAt=0; soLoad(true);
+  }).catch(function(e){ toast(_so.v94?soT("codeWrong"):soT("setup94")); });
+}
+function soCodeHtml(o){
+  if(o.status!=="confirmed"&&o.status!=="reserved") return "";
+  var code=_soCodes[o.id]||"";
+  var h='<div class="notice mt"><b>'+esc(soT("codeTitle"))+'</b><p class="small" style="margin:4px 0">'+
+    esc(soT("codeHint"))+'</p>';
+  if(code){
+    h+='<p style="font-size:28px;letter-spacing:4px;margin:6px 0"><b>'+esc(code)+'</b></p>'+
+      '<div class="row wrapflex"><a class="btn wa grow" target="_blank" rel="noopener" href="'+
+      waLink(o.customer_phone,soT("codeTitle")+": "+code+". "+soT("codeHint"))+'">'+
+      icon("wa")+esc(soT("codeSend"))+'</a>'+
+      '<button class="btn grow" onclick="soGenCode(\''+o.id+'\')">'+esc(soT("codeNew"))+'</button></div>';
+  }else{
+    h+='<button class="btn primary block" onclick="soGenCode(\''+o.id+'\')">'+esc(soT("codeGen"))+'</button>';
+  }
+  h+='<div class="row wrapflex mt8"><input id="dc_'+o.id+'" inputmode="numeric" autocomplete="one-time-code" '+
+    'maxlength="6" placeholder="'+esc(soT("codeEnter"))+'" style="flex:1;min-width:140px;padding:12px;border-radius:10px;border:1px solid var(--line)">'+
+    '<button class="btn primary grow" onclick="soVerifyCode(\''+o.id+'\')">'+esc(soT("codeVerify"))+'</button></div></div>';
+  return h;
+}
+function soTimelineHtml(o){
+  var hist=Array.isArray(o.status_history)?o.status_history:[];
+  if(!hist.length) return "";
+  return '<p class="small mt8">🕘 '+esc(soT("timeline"))+': '+
+    hist.map(function(x){return esc(soT("st_"+x.status))+" · "+esc(fmtDate(new Date(x.at).getTime()));}).join(" → ")+'</p>';
+}
 function soOrderCardHtml(o){
   var items=Array.isArray(o.items)?o.items:[];
   var when=o.created_at?fmtDate(new Date(o.created_at).getTime()):"";
@@ -8499,7 +8563,21 @@ function soOrderCardHtml(o){
   if(o.status==="confirmed")
     h+='<button class="btn primary grow" onclick="soSetStatus(\''+o.id+'\',\'completed\')">'+esc(soT("complete"))+"</button>"+
        '<button class="btn grow" onclick="soSetStatus(\''+o.id+'\',\'cancelled\')">'+esc(soT("cancel"))+"</button>";
-  return h+"</div></div>";
+  if(o.status==="reserve_requested")
+    h+='<button class="btn primary grow" onclick="soConfirmReserve(\''+o.id+'\')">'+esc(soT("confirmReserve"))+"</button>"+
+       '<button class="btn grow" onclick="soSetStatus(\''+o.id+'\',\'cancelled\')">'+esc(soT("reject"))+"</button>";
+  if(o.status==="reserved")
+    h+='<button class="btn grow" onclick="soSetStatus(\''+o.id+'\',\'cancelled\')">'+esc(soT("cancel"))+"</button>";
+  h+="</div>";
+  if(o.order_type==="reservation"&&o.reserved_until)
+    h+='<p class="notice mt">🔖 '+esc(soT("heldUntil"))+" <b>"+
+      esc(fmtDate(new Date(o.reserved_until).getTime()))+"</b></p>";
+  if(o.status==="expired") h+='<p class="notice amber mt">⌛ '+esc(soT("expiredNote"))+"</p>";
+  if(o.delivery_confirmed_at)
+    h+='<p class="notice green mt">'+esc(soT("codeDone"))+" · "+
+      esc(fmtDate(new Date(o.delivery_confirmed_at).getTime()))+"</p>";
+  h+=soCodeHtml(o)+soTimelineHtml(o);
+  return h+"</div>";
 }
 function soSectionHtml(){
   if(!state.biz||state.biz.demo) return "";
@@ -9750,6 +9828,7 @@ function mkCartHtml(){
         mkT("subtotal")+" · "+esc(s.name)+"</span><span>"+fmtCur(g.subtotal,s.cur)+"</span></div></div>"+
       '<button class="btn wa block mt" onclick="mkSendOrder(\''+s.id+'\')">'+icon("wa")+mkT("orderWa")+
         " · "+fmtCur(g.subtotal,s.cur)+"</button>"+
+      (s.real?'<button class="btn block mt8" onclick="mkSendOrder(\''+s.id+'\',true)">'+soT("reserveBtn")+"</button>":"")+
       '<button class="btn block mt8" onclick="mkCopyOrder(\''+s.id+'\')">'+icon("link")+mkT("copyOrder")+"</button>"+
       "</div>";
   }).join("");
@@ -9768,7 +9847,7 @@ function mkValidateForm(){
   }
   return true;
 }
-function mkOrderText(shopId){
+function mkOrderText(shopId,reserve){
   var g=mkCartGroups().filter(function(x){return x.shop.id===shopId;})[0];
   if(!g) return "";
   var s=g.shop,lines=[];
@@ -9789,27 +9868,27 @@ function mkOrderText(shopId){
   lines.push(mkT("yourPhone")+": "+_mk.form.phone);
   if(_mk.form.addr) lines.push(mkT("addressNote")+": "+_mk.form.addr);
   lines.push("");
-  lines.push(mkT("confirmAsk"));
+  lines.push(reserve?soT("reserveAsk"):mkT("confirmAsk"));
   return lines.join("\n");
 }
-function mkOrderPayload(shopId){
+function mkOrderPayload(shopId,reserve){
   var g=mkCartGroups().filter(function(x){return x.shop.id===shopId;})[0];
   if(!g||!g.shop.real) return null;
-  return {businessId:g.shop.bizId||null,shopWhatsapp:g.shop.wa||"",
+  return {orderType:reserve?"reservation":"order",businessId:g.shop.bizId||null,shopWhatsapp:g.shop.wa||"",
     source:"marketplace",name:_mk.form.name,phone:_mk.form.phone,
     addr:_mk.form.addr,currency:g.shop.cur,
     items:g.lines.map(function(l){return {product_id:l.item.rid||null,
       name:l.item.n,qty:l.qty,unit_price_minor:l.item.pr,
       variant:variantText(l.sel,state.lang),condition:condText(l.item,state.lang)};})};
 }
-function mkSendOrder(shopId){
+function mkSendOrder(shopId,reserve){
   if(!mkValidateForm()) return;
   var shop=mkShopById(shopId);
   sbAnimCelebrate();
-  var payload=mkOrderPayload(shopId);
+  var payload=mkOrderPayload(shopId,reserve);
   if(!payload){ toast(mkT("openingWa"));
-    window.open(waLink("",""+mkOrderText(shopId)),"_blank","noopener"); return; }
-  soSendWithSave(payload,waLink(shop.wa||"",mkOrderText(shopId)));
+    window.open(waLink("",""+mkOrderText(shopId,reserve)),"_blank","noopener"); return; }
+  soSendWithSave(payload,waLink(shop.wa||"",mkOrderText(shopId,reserve)));
 }
 function mkCopyOrder(shopId){
   if(!mkValidateForm()) return;
