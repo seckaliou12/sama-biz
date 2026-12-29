@@ -3864,8 +3864,8 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v92"; /* v92 furniture, 3 photos, hide test/demo+épargne card, notranslate, warmer dashboard */
-var SB_SCHEMA=4; /* v87 client savings ledger; older apps must not overwrite */
+var SB_VERSION="v93"; /* v93 bor reminders: Rappeler per customer, copy fallback, reminded date */
+var SB_SCHEMA=5; /* v93 bor lastRemindedAt; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -7711,6 +7711,8 @@ function sbMergeStates(local,cloud){
       if(!x||!x.id) return;
       var c=map[x.id];
       if(c&&k==="orders") x.amountPaid=Math.max(x.amountPaid||0,c.amountPaid||0);
+      if(c&&(k==="orders"||k==="debts"))
+        x.lastRemindedAt=Math.max(x.lastRemindedAt||0,c.lastRemindedAt||0)||undefined;
       if(c&&k==="debts"&&Array.isArray(c.repayments)){
         var seen={}; x.repayments=(x.repayments||[]).concat(c.repayments).filter(function(r){
           var key=(r.at||r.date||"")+":"+(r.amt||r.amount||""); if(seen[key])return false; seen[key]=1; return true; });
@@ -15595,8 +15597,12 @@ var STK_I18N={
   noHistory:"No repayment recorded yet.",enterAmount:"Enter an amount above 0",
   enterName:"Enter the customer name",paidTooMuch:"Already repaid cannot be more than the amount owed",
   dueBeforeDate:"The due date is before the debt date",
-  reminderTpl:"Hello {name}, friendly reminder from *{biz}* 🙏\nYou still owe *{amt}* ({ref}).\nYou can pay by cash or mobile money ({pay}). Thank you very much!",
-  reminderDueTpl:"Hello {name}, friendly reminder from *{biz}* 🙏\nYou still owe *{amt}* ({ref}), due on {due}.\nYou can pay by cash or mobile money ({pay}). Thank you very much!",
+  reminderTpl:"Hello {name}, friendly reminder from *{biz}* 🙏\nYour remaining bor is *{amt}* ({ref}).\n{pay}\nThank you very much! If you have already paid, please ignore this message.",
+  reminderDueTpl:"Hello {name}, friendly reminder from *{biz}* 🙏\nYour remaining bor is *{amt}* ({ref}), due on {due}.\n{pay}\nThank you very much! If you have already paid, please ignore this message.",
+  remind:"Remind",copyReminder:"Copy message",reminderCopied:"Reminder copied — paste it to the customer ✓",
+  remindedOn:"Reminded {d}",sinceDays:"{n} day(s) ago",sinceToday:"today",
+  payLineNum:"You can pay in cash, or directly to the shop: {nums}. Never share your PIN.",
+  payLineGeneric:"You can pay in cash or by {pay}, directly to the shop. Never share your PIN.",
   closingSub:"Close the shop in 30 seconds: today's sales, money collected, expenses and what should be in the drawer.",
   salesOfDay:"Sales of the day",ordersOfDay:"{n} order(s)",collectedBy:"Collected by",
   collectedTotal:"Total collected",expenses:"Expenses of the day",addExpense:"Add an expense",
@@ -15653,8 +15659,12 @@ var STK_I18N={
   noHistory:"Aucun remboursement enregistré.",enterAmount:"Entrez un montant supérieur à 0",
   enterName:"Entrez le nom du client",paidTooMuch:"Le déjà remboursé ne peut pas dépasser le montant dû",
   dueBeforeDate:"L'échéance est avant la date du crédit",
-  reminderTpl:"Bonjour {name}, petit rappel amical de *{biz}* 🙏\nIl vous reste *{amt}* à payer ({ref}).\nVous pouvez payer en espèces ou par mobile money ({pay}). Merci beaucoup !",
-  reminderDueTpl:"Bonjour {name}, petit rappel amical de *{biz}* 🙏\nIl vous reste *{amt}* à payer ({ref}), échéance le {due}.\nVous pouvez payer en espèces ou par mobile money ({pay}). Merci beaucoup !",
+  reminderTpl:"Bonjour {name}, petit rappel amical de *{biz}* 🙏\nVotre bor restant est de *{amt}* ({ref}).\n{pay}\nMerci beaucoup ! Si vous avez déjà payé, ignorez ce message.",
+  reminderDueTpl:"Bonjour {name}, petit rappel amical de *{biz}* 🙏\nVotre bor restant est de *{amt}* ({ref}), échéance le {due}.\n{pay}\nMerci beaucoup ! Si vous avez déjà payé, ignorez ce message.",
+  remind:"Rappeler",copyReminder:"Copier le message",reminderCopied:"Rappel copié — collez-le au client ✓",
+  remindedOn:"Rappelé le {d}",sinceDays:"il y a {n} jour(s)",sinceToday:"aujourd'hui",
+  payLineNum:"Vous pouvez payer en espèces, ou directement à la boutique : {nums}. Ne partagez jamais votre code PIN.",
+  payLineGeneric:"Vous pouvez payer en espèces ou par {pay}, directement à la boutique. Ne partagez jamais votre code PIN.",
   closingSub:"Fermez la boutique en 30 secondes : ventes du jour, argent encaissé, dépenses et ce qui doit rester dans la caisse.",
   salesOfDay:"Ventes du jour",ordersOfDay:"{n} commande(s)",collectedBy:"Encaissé par",
   collectedTotal:"Total encaissé",expenses:"Dépenses du jour",addExpense:"Ajouter une dépense",
@@ -15711,8 +15721,12 @@ var STK_I18N={
   noHistory:"Amul fey bu ñu bind ba léegi.",enterAmount:"Dugal xaalis bu ëpp 0",
   enterName:"Dugal turu client bi",paidTooMuch:"Li ñu fey mënul ëpp bor bi",
   dueBeforeDate:"Échéance bi jiitu na bésu leb bi",
-  reminderTpl:"Salaam {name}, rappel bu ndaw bu *{biz}* 🙏\nDes na la *{amt}* ngir fey ({ref}).\nMën nga fey espèces walla mobile money ({pay}). Jërëjëf lool!",
-  reminderDueTpl:"Salaam {name}, rappel bu ndaw bu *{biz}* 🙏\nDes na la *{amt}* ngir fey ({ref}), échéance {due}.\nMën nga fey espèces walla mobile money ({pay}). Jërëjëf lool!",
+  reminderTpl:"Salaam {name}, rappel bu ndaw bu *{biz}* 🙏\nSa bor bu des mooy *{amt}* ({ref}).\n{pay}\nJërëjëf lool! Su nga fey ba noppi, bàyyi message bii.",
+  reminderDueTpl:"Salaam {name}, rappel bu ndaw bu *{biz}* 🙏\nSa bor bu des mooy *{amt}* ({ref}), échéance {due}.\n{pay}\nJërëjëf lool! Su nga fey ba noppi, bàyyi message bii.",
+  remind:"Rappeler",copyReminder:"Copier message bi",reminderCopied:"Rappel bi copier nañu ko — coller ko client bi ✓",
+  remindedOn:"Rappelé {d}",sinceDays:"{n} bés ginnaaw",sinceToday:"tey",
+  payLineNum:"Mën nga fey espèces, walla directement boutique bi : {nums}. Bul wone sa code PIN mukk.",
+  payLineGeneric:"Mën nga fey espèces walla {pay}, directement boutique bi. Bul wone sa code PIN mukk.",
   closingSub:"Tëj boutique bi ci 30 secondes : ventes yu tey, xaalis bi nga jot, dépenses yi ak li wara des ci caisse bi.",
   salesOfDay:"Ventes yu bés bi",ordersOfDay:"{n} commande(s)",collectedBy:"Jot nañu ak",
   collectedTotal:"Lépp li nga jot",expenses:"Dépenses yu bés bi",addExpense:"Yokk dépense",
@@ -15825,14 +15839,15 @@ function debtEntries(){
     var cust=customerById(o.customerId);
     out.push({kind:"order",id:o.id,name:cust?cust.name:(o.customerName||t("walkIn")),
       phone:cust?(cust.phone||""):"",total:orderTotal(o),paid:Math.min(o.amountPaid||0,orderTotal(o)),
-      remaining:rem,date:o.createdAt,due:o.dueDate||null,ref:o.receiptNo,note:""});
+      remaining:rem,date:o.createdAt,due:o.dueDate||null,ref:o.receiptNo,note:"",
+      remindedAt:o.lastRemindedAt||null});
   });
   state.debts.forEach(function(d){
     var cust=d.customerId?customerById(d.customerId):null;
     out.push({kind:"manual",id:d.id,name:cust?cust.name:(d.customerName||t("walkIn")),
       phone:d.phone||(cust?(cust.phone||""):""),total:d.amount||0,paid:manualDebtPaid(d),
       remaining:manualDebtRemaining(d),date:d.date||d.createdAt,due:d.dueDate||null,
-      ref:"",note:d.note||""});
+      ref:"",note:d.note||"",remindedAt:d.lastRemindedAt||null});
   });
   return out;
 }
@@ -15877,6 +15892,24 @@ function viewDebts(){
   return h;
 }
 function refreshDebtList(){ var el=$("debtlist"); if(el)el.innerHTML=debtListHtml(); }
+function debtAgeDays(e){
+  return Math.max(0,Math.round((dayStartTs(Date.now())-dayStartTs(e.date||Date.now()))/86400000));
+}
+function debtSortCmp(a,b){
+  /* Overdue first (most days late first), then nearest due date,
+     then no-due-date debts oldest first, then biggest bor. */
+  var oa=debtIsOverdue(a),ob=debtIsOverdue(b);
+  if(oa!==ob)return oa?-1:1;
+  if(oa&&ob&&a.due!==b.due)return a.due-b.due;
+  var da=a.due||Infinity,db=b.due||Infinity;
+  if(da!==db)return da-db;
+  if((a.date||0)!==(b.date||0))return (a.date||0)-(b.date||0);
+  return b.remaining-a.remaining;
+}
+function debtAgeText(e){
+  var n=debtAgeDays(e);
+  return n===0?stkT("sinceToday"):stkFill(stkT("sinceDays"),{n:n});
+}
 function debtListHtml(){
   var q=String(ui.debtQ||"").toLowerCase();
   var list=debtEntries().filter(function(e){
@@ -15888,25 +15921,23 @@ function debtListHtml(){
     return true;
   }).filter(function(e){
     return !q||(e.name+" "+e.ref+" "+e.phone).toLowerCase().indexOf(q)>=0;
-  }).sort(function(a,b){
-    var oa=debtIsOverdue(a)?0:1,ob=debtIsOverdue(b)?0:1;
-    if(oa!==ob)return oa-ob;
-    var da=a.due||Infinity,db=b.due||Infinity;
-    if(da!==db)return da-db;
-    return b.remaining-a.remaining;
-  });
+  }).sort(debtSortCmp);
   if(!list.length)
     return '<div class="card empty"><div class="big">📒</div><h3>'+stkT("noDebtsTitle")+"</h3><p>"+stkT("noDebtsSub")+"</p>"+
       '<button class="btn primary" onclick="debtForm()">'+icon("plus")+stkT("addDebt")+"</button></div>";
   return '<div class="list">'+list.map(function(e){
-    return '<button class="item" onclick="debtDetail(\''+e.kind+"','"+e.id+'\')">'+
+    return '<div class="item" style="align-items:center">'+
+      '<button type="button" class="grow" style="display:flex;gap:10px;align-items:center;background:none;border:0;padding:0;text-align:left;min-width:0;cursor:pointer" onclick="debtDetail(\''+e.kind+"','"+e.id+'\')">'+
       '<span class="thumbini">'+esc(initials(e.name))+"</span>"+
-      '<span class="grow"><span class="t">'+esc(e.name)+"</span><br>"+
+      '<span class="grow" style="min-width:0"><span class="t">'+esc(e.name)+"</span><br>"+
       '<span class="s">'+(e.kind==="order"?esc(stkFill(stkT("fromReceipt"),{no:e.ref})):stkT("manualDebt"))+
-      " · "+fmtDay(e.date)+(e.due?" · "+esc(stkFill(stkT("dueOn"),{d:fmtDay(e.due)})):"")+
+      " · "+fmtDay(e.date)+" · "+esc(debtAgeText(e))+(e.due?" · "+esc(stkFill(stkT("dueOn"),{d:fmtDay(e.due)})):"")+
+      (e.remindedAt?"<br>🔔 "+esc(stkFill(stkT("remindedOn"),{d:fmtDay(e.remindedAt)})):"")+
       (e.note?" · "+esc(e.note):"")+"</span></span>"+
       '<span style="text-align:right;flex:none"><span class="amt">'+fmt(e.remaining)+'</span><br><span class="small">'+
-      stkT("remaining")+"</span>"+(debtDuePill(e)?"<br>"+debtDuePill(e):"")+"</span></button>";
+      stkT("remaining")+"</span>"+(debtDuePill(e)?"<br>"+debtDuePill(e):"")+"</span></button>"+
+      (e.remaining>0?'<button type="button" class="btn wa sm" style="flex:none" onclick="remindDebt(\''+e.kind+"','"+e.id+'\')">🔔 '+stkT("remind")+"</button>":"")+
+      "</div>";
   }).join("")+"</div>";
 }
 function repayMethodOptions(selected){
@@ -15926,12 +15957,42 @@ function parseRepayMethod(v){
 function debtEntryOf(kind,id){
   return debtEntries().filter(function(e){return e.kind===kind&&e.id===id;})[0]||null;
 }
-function debtReminderText(e){
+function debtPayLine(){
+  var nums=[],pn=(state.biz&&state.biz.payNumbers)||{};
+  Object.keys(pn).forEach(function(p){ if(pn[p])nums.push(p+" : "+pn[p]); });
+  if(nums.length)return stkFill(stkT("payLineNum"),{nums:nums.join(" · ")});
   var cfg=activeCountry();
+  return stkFill(stkT("payLineGeneric"),{pay:cfg.payText[state.lang]||cfg.payText.en});
+}
+function debtReminderText(e){
   var ref=e.kind==="order"?stkFill(stkT("fromReceipt"),{no:e.ref}):stkT("manualDebt");
   var map={name:e.name,biz:state.biz.name,amt:fmt(e.remaining),ref:ref,
-    pay:cfg.payText[state.lang]||cfg.payText.en,due:e.due?fmtDay(e.due):""};
+    pay:debtPayLine(),due:e.due?fmtDay(e.due):""};
   return stkFill(stkT(e.due?"reminderDueTpl":"reminderTpl"),map);
+}
+function markDebtReminded(kind,id){
+  var rec=kind==="order"?orderById(id):debtById(id);
+  if(!rec)return;
+  rec.lastRemindedAt=Date.now();
+  save();
+}
+function remindDebt(kind,id){
+  var e=debtEntryOf(kind,id); if(!e||e.remaining<=0)return;
+  var text=debtReminderText(e);
+  markDebtReminded(kind,id);
+  if(e.phone){
+    window.open(waLink(e.phone,text),"_blank","noopener");
+    render();
+  }else{
+    copyText(text,stkT("reminderCopied"));
+    render();
+  }
+}
+function copyDebtReminder(kind,id){
+  var e=debtEntryOf(kind,id); if(!e||e.remaining<=0)return;
+  markDebtReminded(kind,id);
+  copyText(debtReminderText(e),stkT("reminderCopied"));
+  render();
 }
 function debtDetail(kind,id){
   var e=debtEntryOf(kind,id); if(!e){render();return;}
@@ -15951,6 +16012,7 @@ function debtDetail(kind,id){
     '<div class="kv"><span>'+t("paid")+"</span><b>"+fmt(e.paid)+"</b></div>"+
     '<div class="kv"><span>'+stkT("remaining")+"</span><b>"+fmt(e.remaining)+"</b></div>"+
     (e.due?'<div class="kv"><span>'+stkFill(stkT("dueOn"),{d:fmtDay(e.due)})+"</span><b>"+debtDuePill(e)+"</b></div>":"")+
+    (e.remindedAt?'<div class="kv"><span>🔔 '+esc(stkFill(stkT("remindedOn"),{d:fmtDay(e.remindedAt)}))+"</span><b></b></div>":"")+
     (e.note?'<div class="kv"><span>'+t("notes")+"</span><b>"+esc(e.note)+"</b></div>":"")+"</div>";
   if(e.remaining>0){
     h+='<h3 class="mt">'+stkT("recordRepay")+"</h3>"+
@@ -15964,9 +16026,11 @@ function debtDetail(kind,id){
       '<button class="btn primary block" onclick="recordDebtRepayment(\''+kind+"','"+id+'\')">'+
       icon("plus")+stkT("recordRepay")+"</button>";
     if(e.phone)
-      h+='<a class="btn wa block mt8" target="_blank" rel="noopener" href="'+
-        waLink(e.phone,debtReminderText(e))+'">'+icon("wa")+stkT("remindWa")+"</a>";
+      h+='<button type="button" class="btn wa block mt8" onclick="remindDebt(\''+kind+"','"+id+'\')">'+
+        icon("wa")+stkT("remindWa")+"</button>";
     else h+='<p class="notice amber mt8">📱 '+stkT("noPhoneHint")+"</p>";
+    h+='<button type="button" class="btn block mt8" onclick="copyDebtReminder(\''+kind+"','"+id+'\')">'+
+      icon("receipt")+stkT("copyReminder")+"</button>";
   }
   h+='<h3 class="mt">'+stkT("history")+"</h3>"+
     (hist.length?'<div class="card">'+hist.map(function(r){
