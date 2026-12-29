@@ -3870,7 +3870,7 @@ var WELCOME_I18N={
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
 var SB_VERSION="v97"; /* v97 dispute/audit: trash, audit log, dispute pack */
-var SB_SCHEMA=8; /* v97 archivedAt/auditLog; older apps must not overwrite */
+var SB_SCHEMA=9; /* v98 acte pro fields; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -17066,9 +17066,9 @@ en:{title:"Invoicing & Finance",sub:"Quotes and pro invoices for services, build
  templates:"Suggestions — tap a trade, then tap lines to add them (you set the prices)",
  addAllLines:"Add all",unit:"Unit",unitPh:"day, bag, m²…",lineAdded:"Line added ✓",
  actes:"Sale acts",newActe:"New sale act",acte:"Sale act",emptyA:"No sale act yet",
- acteSub:"Simple written proof for selling goods or a vehicle — not land or a house.",
+ acteSub:"Formal sale act for goods, a vehicle or a land parcel — template only, never title proof.",
  acteDisclaimer:"Template only: this is not a notary act, not legal advice and not proof of title/ownership. Check the identity of both people and that the seller really owns the item before paying. For land or a house, go to a notary / mairie.",
- acteNoId:"Do not write ID card numbers here — names and phone numbers are enough.",
+ acteNoId:"CNI is optional and sensitive — only with both people\u2019s agreement.",
  acteKind:"Type",acteGoods:"Goods / item",acteVehicle:"Vehicle",
  seller:"Seller",sellerName:"Seller name *",sellerPhone:"Seller phone",
  buyer:"Buyer",buyerName:"Buyer name *",buyerPhone:"Buyer WhatsApp",
@@ -17085,6 +17085,17 @@ en:{title:"Invoicing & Finance",sub:"Quotes and pro invoices for services, build
  actePriceLine:"Agreed price: {price}. Paid: {paid}. Balance: {bal}.",
  acteDoneAt:"Done at {place} on {date}, in two copies.",
  sigSeller:"Seller signature",sigBuyer:"Buyer signature",sigWitness:"Witness",
+ acteLand:"Land / parcel",sellerAddress:"Seller address (demeurant à)",buyerAddress:"Buyer address (demeurant à)",
+ cniOpt:"CNI / ID number (optional)",cniWarn:"Sensitive: only write a CNI if both people agree. It stays in your account, never public — but anyone you send the PDF/WhatsApp to will see it.",
+ parcelNo:"Parcel number",lotissement:"Lotissement / plan",surface:"Surface (e.g. 300 m²)",landLocation:"Land location (village / quarter)",
+ amountWords:"Amount in words",paidFull:"Paid in full",acteChecklist:"Before paying: check both identities, the seller's title/ownership papers, parcel number at mairie/notary, and keep the payment receipt.",
+ acteAck:"I understand: this template is not title proof. For land, I will verify the title at the mairie / notary before paying.",
+ needAck:"Tick the land warning box first",witnessCni:"Witness CNI (optional)",
+ acteFormal:"I, the undersigned {seller}{sellerAddr}{sellerCni}, certify that I have sold to {buyer}{buyerAddr}{buyerCni} the following:",
+ actePriceFormal:"for the sum of {price} ({words}){payWording}.",
+ actePaidFullWording:", paid in full",actePartWording:". Paid: {paid}. Balance remaining: {bal}",
+ acteWitnessLine:"Done in the presence of the witnesses below.",
+ acteFaith:"In witness whereof, this act is issued to serve as of right.",
  acteWaHello:"Hello {buyer}, here is the sale act {number} for: {item}."},
 fr:{title:"Facturation & Finance",sub:"Devis et factures pro pour services, bâtiment, freelance — la taxe est calculée pour vous. Le client vous paie directement ; Sama ne garde jamais l'argent.",
  quotes:"Devis",invoices:"Factures",projects:"Projets",newQuote:"Nouveau devis",newInvoice:"Nouvelle facture",newProject:"Nouveau projet",
@@ -17118,9 +17129,9 @@ fr:{title:"Facturation & Finance",sub:"Devis et factures pro pour services, bât
  templates:"Suggestions — touchez un métier, puis touchez les lignes à ajouter (vous mettez les prix)",
  addAllLines:"Tout ajouter",unit:"Unité",unitPh:"jour, sac, m²…",lineAdded:"Ligne ajoutée ✓",
  actes:"Actes de vente",newActe:"Nouvel acte de vente",acte:"Acte de vente",emptyA:"Aucun acte de vente",
- acteSub:"Preuve écrite simple pour vendre un bien ou un véhicule — pas un terrain ni une maison.",
+ acteSub:"Acte de vente formel pour un bien, un véhicule ou une parcelle — modèle seulement, jamais une preuve de titre.",
  acteDisclaimer:"Modèle seulement : ce n'est pas un acte notarié, pas un conseil juridique et pas une preuve de titre/propriété. Vérifiez l'identité des deux personnes et que le vendeur est bien propriétaire avant de payer. Pour un terrain ou une maison, allez chez un notaire / à la mairie.",
- acteNoId:"N'écrivez pas de numéro de pièce d'identité ici — les noms et téléphones suffisent.",
+ acteNoId:"La CNI est optionnelle et sensible — seulement avec l'accord des deux personnes.",
  acteKind:"Type",acteGoods:"Bien / article",acteVehicle:"Véhicule",
  seller:"Vendeur",sellerName:"Nom du vendeur *",sellerPhone:"Téléphone du vendeur",
  buyer:"Acheteur",buyerName:"Nom de l'acheteur *",buyerPhone:"WhatsApp de l'acheteur",
@@ -17137,6 +17148,17 @@ fr:{title:"Facturation & Finance",sub:"Devis et factures pro pour services, bât
  actePriceLine:"Prix convenu : {price}. Payé : {paid}. Reste : {bal}.",
  acteDoneAt:"Fait à {place} le {date}, en deux exemplaires.",
  sigSeller:"Signature du vendeur",sigBuyer:"Signature de l'acheteur",sigWitness:"Témoin",
+ acteLand:"Terrain / parcelle",sellerAddress:"Adresse du vendeur (demeurant à)",buyerAddress:"Adresse de l'acheteur (demeurant à)",
+ cniOpt:"N° CNI (optionnel)",cniWarn:"Sensible : n'écrivez une CNI que si les deux personnes sont d'accord. Elle reste dans votre compte, jamais publique — mais toute personne qui reçoit le PDF/WhatsApp la verra.",
+ parcelNo:"N° de parcelle",lotissement:"Lotissement / plan",surface:"Surface (ex. 300 m²)",landLocation:"Lieu du terrain (village / quartier)",
+ amountWords:"Montant en lettres",paidFull:"Payé intégralement",acteChecklist:"Avant de payer : vérifiez l'identité des deux personnes, les papiers de propriété/titre du vendeur, le n° de parcelle à la mairie/notaire, et gardez le reçu de paiement.",
+ acteAck:"Je comprends : ce modèle n'est pas une preuve de titre. Pour un terrain, je vérifierai le titre à la mairie / chez le notaire avant de payer.",
+ needAck:"Cochez d'abord la case d'avertissement terrain",witnessCni:"CNI du témoin (optionnel)",
+ acteFormal:"Je soussigné(e) {seller}{sellerAddr}{sellerCni}, certifie avoir vendu à {buyer}{buyerAddr}{buyerCni} le bien suivant :",
+ actePriceFormal:"pour une somme de {price} ({words}){payWording}.",
+ actePaidFullWording:", payée intégralement",actePartWording:". Payé : {paid}. Reste à payer : {bal}",
+ acteWitnessLine:"Cette vente a été effectuée en présence des témoins ci-après :",
+ acteFaith:"En foi de quoi, le présent acte est délivré pour servir et valoir ce que de droit.",
  acteWaHello:"Bonjour {buyer}, voici l'acte de vente {number} pour : {item}."},
 wo:{title:"Facturation & Finance",sub:"Devis ak factures pro ngir services, bâtiment, freelance — taxe bi dinañu ko calculer. Client bi dina la fay directement ; Sama du jàpp xaalis mukk.",
  quotes:"Devis yi",invoices:"Factures yi",projects:"Projets yi",newQuote:"Devis bu bees",newInvoice:"Facture bu bees",newProject:"Projet bu bees",
@@ -17170,9 +17192,9 @@ wo:{title:"Facturation & Finance",sub:"Devis ak factures pro ngir services, bât
  templates:"Suggestions — laal métier bi, laal lignes yi ngir yokk leen (yaay def prix yi)",
  addAllLines:"Yokk yépp",unit:"Unité",unitPh:"bés, saaku, m²…",lineAdded:"Ligne bi yokk na ✓",
  actes:"Actes de vente yi",newActe:"Acte de vente bu bees",acte:"Acte de vente",emptyA:"Amul acte de vente",
- acteSub:"Preuve bu bind ngir jaay bien walla véhicule — du terrain, du kër.",
+ acteSub:"Acte de vente formel ngir bien, véhicule walla parcelle — modèle rekk, du preuve titre mukk.",
  acteDisclaimer:"Modèle rekk la : du acte notaire, du conseil juridique, du preuve propriété. Seet identité ñaari nit ñi ak ndax vendeur bi mooy propriétaire bi laata nga fay. Ngir terrain walla kër, demal notaire / mairie.",
- acteNoId:"Bul bind numéro pièce d'identité fii — tur yi ak téléphone yi doy nañu.",
+ acteNoId:"CNI bi optionnel la te sensible — ak accord ñaari nit ñi rekk.",
  acteKind:"Type",acteGoods:"Bien / article",acteVehicle:"Véhicule",
  seller:"Vendeur",sellerName:"Turu vendeur bi *",sellerPhone:"Téléphone vendeur bi",
  buyer:"Acheteur",buyerName:"Turu acheteur bi *",buyerPhone:"WhatsApp acheteur bi",
@@ -17189,6 +17211,17 @@ wo:{title:"Facturation & Finance",sub:"Devis ak factures pro ngir services, bât
  actePriceLine:"Prix bi : {price}. Fey na : {paid}. Li des : {bal}.",
  acteDoneAt:"Def nañu ko {place} le {date}, ñaari exemplaires.",
  sigSeller:"Signature vendeur bi",sigBuyer:"Signature acheteur bi",sigWitness:"Témoin",
+ acteLand:"Terrain / parcelle",sellerAddress:"Adresse vendeur bi (demeurant à)",buyerAddress:"Adresse acheteur bi (demeurant à)",
+ cniOpt:"N° CNI (optionnel)",cniWarn:"Sensible la : bind CNI rekk su ñaari nit ñi nangu. Ci sa compte rekk lay des, du public — waaye ku jot PDF/WhatsApp bi dina ko gis.",
+ parcelNo:"N° parcelle",lotissement:"Lotissement / plan",surface:"Surface (ex. 300 m²)",landLocation:"Bérab terrain bi (village / quartier)",
+ amountWords:"Montant en lettres",paidFull:"Fey nañu ko yépp",acteChecklist:"Laata nga fay : seet identité ñaari nit ñi, papiers propriété vendeur bi, n° parcelle bi mairie/notaire, te jàpp reçu paiement bi.",
+ acteAck:"Xam naa : modèle bii du preuve titre. Ngir terrain, dinaa seet titre bi mairie / notaire laata ma fay.",
+ needAck:"Coche case avertissement terrain bi bu njëkk",witnessCni:"CNI témoin bi (optionnel)",
+ acteFormal:"Man {seller}{sellerAddr}{sellerCni}, certifie naa jaay naa {buyer}{buyerAddr}{buyerCni} bien bii :",
+ actePriceFormal:"ngir somme {price} ({words}){payWording}.",
+ actePaidFullWording:", fey nañu ko yépp",actePartWording:". Fey na : {paid}. Li des : {bal}",
+ acteWitnessLine:"Jaay bii am na ci kanamu témoins yi :",
+ acteFaith:"En foi de quoi, acte bii ñu joxe ko ngir mu servir ce que de droit.",
  acteWaHello:"Salaam {buyer}, lii mooy acte de vente {number} ngir : {item}."}
 };
 function finT(k){ var d=FIN_I18N[state.lang]||FIN_I18N.en; return d[k]!=null?d[k]:FIN_I18N.en[k]; }
@@ -17859,6 +17892,79 @@ function finTplAddAll(tplId){
 function finActes(){ ensureStickyState(); return state.saleActs; }
 function finActeById(id){ return finActes().filter(function(a){return a.id===id;})[0]||null; }
 function finActeBalance(a){ return Math.max(0,Math.round(a.price||0)-Math.round(a.paid||0)); }
+
+/* v98 French amount in words (major units). Pure, harness-tested. */
+function finWordsFr(n){
+  n=Math.floor(Math.abs(n||0));
+  if(n===0)return "zéro";
+  var u=["","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize","dix-sept","dix-huit","dix-neuf"];
+  var t=["","","vingt","trente","quarante","cinquante","soixante","soixante","quatre-vingt","quatre-vingt"];
+  function under100(x){
+    if(x<20)return u[x];
+    var d=Math.floor(x/10),r=x%10;
+    if(d===7||d===9){ var base=t[d],rr=10+r;
+      return base+(rr===11&&d===7?" et ":"-")+u[rr]; }
+    if(r===0)return t[d]+(d===8?"s":"");
+    if(r===1)return t[d]+(d===8?"-un":" et un");
+    return t[d]+"-"+u[r];
+  }
+  function under1000(x,followed){
+    var h=Math.floor(x/100),r=x%100,out="";
+    if(h>0)out=(h===1?"cent":u[h]+" cent"+(r===0&&!followed?"s":""));
+    if(r>0)out+=(out?" ":"")+under100(r);
+    return out;
+  }
+  var scales=[[1000000000,"milliard"],[1000000,"million"],[1000,"mille"]];
+  var out="";
+  scales.forEach(function(sc){
+    var q=Math.floor(n/sc[0]);
+    if(q>0){
+      if(sc[1]==="mille")out+=(out?" ":"")+(q===1?"mille":under1000(q,true)+" mille");
+      else out+=(out?" ":"")+under1000(q,true)+" "+sc[1]+(q>1?"s":"");
+      n=n%sc[0];
+    }
+  });
+  if(n>0)out+=(out?" ":"")+under1000(n);
+  return out;
+}
+function finActeAmountWords(a){
+  var minor=Math.round(a.price||0),whole=Math.floor(minor/100),cents=minor%100;
+  var unit=cur()==="XOF"?"francs CFA":"dalasis";
+  var w=finWordsFr(whole)+" "+unit;
+  if(cents)w+=" et "+finWordsFr(cents)+" centimes";
+  return w;
+}
+function finActeItemDesc(a){
+  var d=a.item||"";
+  if(a.kind==="land"){
+    var bits=[];
+    if(a.parcelNo)bits.push(finT("parcelNo")+" "+a.parcelNo);
+    if(a.lotissement)bits.push(finT("lotissement")+" "+a.lotissement);
+    if(a.surface)bits.push(a.surface);
+    if(a.landLocation)bits.push(a.landLocation);
+    if(bits.length)d+=" — "+bits.join(", ");
+  } else if(a.serial)d+=" — "+(a.kind==="vehicle"?finT("actePlate"):finT("acteSerial"))+": "+a.serial;
+  if(a.condition)d+=" ("+a.condition+")";
+  return d;
+}
+function finActeFormalLines(a){
+  var pay=finActeBalance(a)===0?finT("actePaidFullWording")
+    :finFill(finT("actePartWording"),{paid:fmt(a.paid||0),bal:fmt(finActeBalance(a))});
+  return [
+    finFill(finT("acteFormal"),{seller:a.sellerName,
+      sellerAddr:a.sellerAddress?", "+a.sellerAddress:"",
+      sellerCni:a.sellerCni?", CNI n° "+a.sellerCni:"",
+      buyer:a.buyerName,
+      buyerAddr:a.buyerAddress?", "+a.buyerAddress:"",
+      buyerCni:a.buyerCni?", CNI n° "+a.buyerCni:""}),
+    finActeItemDesc(a),
+    finFill(finT("actePriceFormal"),{price:fmt(a.price),words:finActeAmountWords(a),payWording:pay}),
+    finT("acteWitnessLine"),
+    "1. "+(a.witness1||"—")+(a.witness1Cni?", CNI n° "+a.witness1Cni:""),
+    "2. "+(a.witness2||"—")+(a.witness2Cni?", CNI n° "+a.witness2Cni:""),
+    finT("acteFaith"),
+    finFill(finT("acteDoneAt"),{place:a.place||"—",date:fmtDay(a.date||a.createdAt)})];
+}
 function finActeIsLand(text){
   var t=String(text||"").toLowerCase();
   return /(terrain|parcelle|maison|appartement|immeuble|land|plot|house|building)/.test(t);
@@ -17874,7 +17980,7 @@ function finActeListHtml(q){
   if(!acts.length)return '<div class="card empty"><p>'+finT("searchPh")+"</p></div>";
   return '<div class="list">'+acts.map(function(a){
     return '<button class="item" onclick="finActeDetail(\''+a.id+'\')">'+
-      '<span class="thumbini">'+(a.kind==="vehicle"?"🚗":"📦")+'</span><span class="grow"><span class="t">'+
+      '<span class="thumbini">'+(a.kind==="vehicle"?"🚗":a.kind==="land"?"🏞️":"📦")+'</span><span class="grow"><span class="t">'+
       esc(a.number)+" · "+esc(a.item)+"</span><br>"+
       '<span class="s">'+esc(a.sellerName)+" → "+esc(a.buyerName)+" · "+fmtDay(a.date||a.createdAt)+"</span></span>"+
       '<span style="text-align:right;flex:none"><span class="amt">'+fmt(a.price)+"</span><br>"+
@@ -17887,58 +17993,80 @@ function finActeForm(id){
   var a=id?finActeById(id):null;
   _finActeEditId=id||null;
   var sellerDefault=a?a.sellerName:(state.biz?state.biz.name:"");
+  function F(label,input){return '<label class="f"><span>'+label+'</span>'+input+'</label>';}
+  function IN(id2,v,ph,type){return '<input type="'+(type||"text")+'" id="'+id2+'" value="'+esc(v||"")+'"'+(ph?' placeholder="'+esc(ph)+'"':"")+'>';}
   openSheet("📜 "+(a?finT("editDoc")+" · "+esc(a.number):finT("newActe")),
     '<p class="small">'+finT("acteSub")+"</p>"+
-    '<p class="notice">⚠️ '+finT("acteDisclaimer")+"<br>"+finT("acteNoId")+"</p>"+
-    '<label class="f"><span>'+finT("acteKind")+'</span><select id="act_kind" onchange="finActeKindUi()">'+
+    '<p class="notice">⚠️ '+finT("acteDisclaimer")+"<br>"+finT("acteChecklist")+"</p>"+
+    F(finT("acteKind"),'<select id="act_kind" onchange="finActeKindUi()">'+
       '<option value="goods"'+(a&&a.kind==="goods"?" selected":"")+">📦 "+finT("acteGoods")+"</option>"+
-      '<option value="vehicle"'+(a&&a.kind==="vehicle"?" selected":"")+">🚗 "+finT("acteVehicle")+"</option></select></label>"+
-    '<div class="f2"><label class="f"><span>'+finT("sellerName")+'</span><input type="text" id="act_seller" value="'+
-      esc(sellerDefault)+'" autocomplete="name"></label>'+
-    '<label class="f"><span>'+finT("sellerPhone")+'</span><input type="tel" id="act_sellerphone" value="'+
-      esc(a?(a.sellerPhone||""):(state.biz?(state.biz.whatsapp||state.biz.phone||""):""))+'"></label></div>'+
-    '<div class="f2"><label class="f"><span>'+finT("buyerName")+'</span><input type="text" id="act_buyer" value="'+
-      esc(a?a.buyerName:"")+'" autocomplete="name"></label>'+
-    '<label class="f"><span>'+finT("buyerPhone")+" ("+activeCountry().dial+')</span><input type="tel" id="act_buyerphone" value="'+
-      esc(a?(a.buyerPhone||""):"")+'" placeholder="'+activeCountry().phoneExample+'"></label></div>'+
-    '<label class="f"><span>'+finT("acteItem")+'</span><input type="text" id="act_item" value="'+
-      esc(a?a.item:"")+'" placeholder="'+esc(finT("acteItemPh"))+'"></label>'+
-    '<div class="f2"><label class="f"><span id="act_serial_label">'+finT("acteSerial")+'</span><input type="text" id="act_serial" value="'+
-      esc(a?(a.serial||""):"")+'"></label>'+
-    '<label class="f"><span>'+finT("acteCondition")+'</span><input type="text" id="act_condition" value="'+
-      esc(a?(a.condition||""):"")+'" placeholder="'+esc(finT("acteConditionPh"))+'"></label></div>'+
-    '<div class="f2"><label class="f"><span>'+finT("actePrice")+" ("+cur()+')</span><input type="number" inputmode="decimal" min="0" step="any" id="act_price" value="'+
-      (a?moneyInput(a.price):"")+'" placeholder="0"></label>'+
-    '<label class="f"><span>'+finT("actePaid")+" ("+cur()+')</span><input type="number" inputmode="decimal" min="0" step="any" id="act_paid" value="'+
-      (a&&a.paid?moneyInput(a.paid):"")+'" placeholder="0"></label></div>'+
-    '<div class="f2"><label class="f"><span>'+finT("issueDate")+'</span><input type="date" id="act_date" value="'+
-      dateInputVal(a?(a.date||a.createdAt):Date.now())+'"></label>'+
-    '<label class="f"><span>'+finT("actePlace")+'</span><input type="text" id="act_place" value="'+
-      esc(a?(a.place||""):"")+'" placeholder="'+esc(finT("actePlacePh"))+'"></label></div>'+
-    '<div class="f2"><label class="f"><span>'+finT("witness1")+'</span><input type="text" id="act_w1" value="'+
-      esc(a?(a.witness1||""):"")+'"></label>'+
-    '<label class="f"><span>'+finT("witness2")+'</span><input type="text" id="act_w2" value="'+
-      esc(a?(a.witness2||""):"")+'"></label></div>'+
-    '<label class="f"><span>'+finT("notes")+'</span><input type="text" id="act_notes" value="'+
-      esc(a?(a.notes||""):"")+'"></label>'+
+      '<option value="vehicle"'+(a&&a.kind==="vehicle"?" selected":"")+">🚗 "+finT("acteVehicle")+"</option>"+
+      '<option value="land"'+(a&&a.kind==="land"?" selected":"")+">🏞️ "+finT("acteLand")+"</option></select>")+
+    '<div class="f2">'+F(finT("sellerName"),IN("act_seller",sellerDefault))+
+    F(finT("sellerPhone"),IN("act_sellerphone",a?(a.sellerPhone||""):(state.biz?(state.biz.whatsapp||state.biz.phone||""):""),"","tel"))+"</div>"+
+    '<div class="f2">'+F(finT("sellerAddress"),IN("act_selleraddr",a?a.sellerAddress:""))+
+    F(finT("cniOpt"),IN("act_sellercni",a?a.sellerCni:""))+"</div>"+
+    '<div class="f2">'+F(finT("buyerName"),IN("act_buyer",a?a.buyerName:""))+
+    F(finT("buyerPhone")+" ("+activeCountry().dial+")",IN("act_buyerphone",a?a.buyerPhone:"",activeCountry().phoneExample,"tel"))+"</div>"+
+    '<div class="f2">'+F(finT("buyerAddress"),IN("act_buyeraddr",a?a.buyerAddress:""))+
+    F(finT("cniOpt"),IN("act_buyercni",a?a.buyerCni:""))+"</div>"+
+    '<p class="small">🔒 '+finT("cniWarn")+"</p>"+
+    F(finT("acteItem"),IN("act_item",a?a.item:"",finT("acteItemPh")))+
+    '<div id="act_land_fields">'+
+    '<div class="f2">'+F(finT("parcelNo"),IN("act_parcel",a?a.parcelNo:""))+
+    F(finT("lotissement"),IN("act_lotissement",a?a.lotissement:""))+"</div>"+
+    '<div class="f2">'+F(finT("surface"),IN("act_surface",a?a.surface:""))+
+    F(finT("landLocation"),IN("act_landloc",a?a.landLocation:""))+"</div>"+
+    '<label class="f" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="act_landack"'+
+      (a&&a.landAck?" checked":"")+' style="margin-top:3px"><span>⚠️ '+finT("acteAck")+"</span></label></div>"+
+    '<div class="f2"><label class="f"><span id="act_serial_label">'+finT("acteSerial")+'</span>'+
+    IN("act_serial",a?a.serial:"")+"</label>"+
+    F(finT("acteCondition"),IN("act_condition",a?a.condition:"",finT("acteConditionPh")))+"</div>"+
+    '<div class="f2">'+F(finT("actePrice")+" ("+cur()+")",IN("act_price",a?moneyInput(a.price):"","0","number"))+
+    F(finT("actePaid")+" ("+cur()+")",IN("act_paid",a&&a.paid?moneyInput(a.paid):"","0","number"))+"</div>"+
+    '<p class="small" id="act_words"></p>'+
+    '<div class="f2">'+F(finT("issueDate"),'<input type="date" id="act_date" value="'+
+      dateInputVal(a?(a.date||a.createdAt):Date.now())+'">')+
+    F(finT("actePlace"),IN("act_place",a?a.place:"",finT("actePlacePh")))+"</div>"+
+    '<div class="f2">'+F(finT("witness1"),IN("act_w1",a?a.witness1:""))+
+    F(finT("witnessCni"),IN("act_w1cni",a?a.witness1Cni:""))+"</div>"+
+    '<div class="f2">'+F(finT("witness2"),IN("act_w2",a?a.witness2:""))+
+    F(finT("witnessCni"),IN("act_w2cni",a?a.witness2Cni:""))+"</div>"+
+    F(finT("notes"),IN("act_notes",a?a.notes:""))+
     '<button class="btn primary block mt" onclick="finSaveActe()">'+t("save")+"</button>");
-  finActeKindUi();
+  var pr=$("act_price");
+  if(pr)pr.addEventListener("input",finActeWordsUi);
+  finActeKindUi(); finActeWordsUi();
+}
+function finActeWordsUi(){
+  var el=$("act_words"); if(!el)return;
+  var price=parseMoney(val("act_price"));
+  el.textContent=price>0?finT("amountWords")+" : "+finActeAmountWords({price:price}):"";
 }
 function finActeKindUi(){
-  var k=val("act_kind"),lab=$("act_serial_label");
+  var k=val("act_kind"),lab=$("act_serial_label"),lf=$("act_land_fields");
   if(lab)lab.textContent=(k==="vehicle")?finT("actePlate"):finT("acteSerial");
+  if(lf)lf.style.display=(k==="land")?"":"none";
 }
 function finSaveActe(){
   ensureStickyState();
   var seller=val("act_seller"),buyer=val("act_buyer"),item=val("act_item");
   var price=parseMoney(val("act_price")),paid=parseMoney(val("act_paid"));
   if(!seller||!buyer||!item||price<=0){ toast(finT("needActe")); return; }
-  if(finActeIsLand(item)){ toast(finT("acteLandBlocked")); return; }
+  var kind=val("act_kind")||"goods";
+  if(kind!=="land"&&finActeIsLand(item)){ toast(finT("acteLandBlocked")); return; }
+  var landAck=!!($("act_landack")&&$("act_landack").checked);
+  if(kind==="land"&&!landAck){ toast(finT("needAck")); return; }
   if(paid>price){ toast(finT("actePaidTooMuch")); return; }
   var bphone=val("act_buyerphone"),sphone=val("act_sellerphone");
   if(bphone&&!checkPhoneField("act_buyerphone",bizCountryCode()))return;
   if(sphone&&!checkPhoneField("act_sellerphone",bizCountryCode()))return;
-  var fields={kind:val("act_kind")||"goods",sellerName:seller,
+  var fields={kind:kind,sellerName:seller,
+    sellerAddress:val("act_selleraddr"),sellerCni:val("act_sellercni"),
+    buyerAddress:val("act_buyeraddr"),buyerCni:val("act_buyercni"),
+    parcelNo:val("act_parcel"),lotissement:val("act_lotissement"),
+    surface:val("act_surface"),landLocation:val("act_landloc"),landAck:landAck,
+    witness1Cni:val("act_w1cni"),witness2Cni:val("act_w2cni"),
     sellerPhone:normalizePhone(sphone,bizCountryCode()),
     buyerName:buyer,buyerPhone:normalizePhone(bphone,bizCountryCode()),
     item:item,serial:val("act_serial"),condition:val("act_condition"),
@@ -17959,22 +18087,17 @@ function finSaveActe(){
   save(); ui.finTab="actes"; render(); finActeDetail(a.id); toast(finT("saved"));
 }
 function finActeTextLines(a){
-  var lines=[finFill(finT("acteWaHello"),{buyer:a.buyerName,number:a.number,item:a.item}),
-    finFill(finT("acteSellerLine"),{seller:a.sellerName,buyer:a.buyerName}),
-    "• "+a.item+(a.serial?" — "+(a.kind==="vehicle"?finT("actePlate"):finT("acteSerial"))+": "+a.serial:"")+
-      (a.condition?" ("+a.condition+")":""),
-    finFill(finT("actePriceLine"),{price:fmt(a.price),paid:fmt(a.paid||0),bal:fmt(finActeBalance(a))}),
-    finFill(finT("acteDoneAt"),{place:a.place||"—",date:fmtDay(a.date||a.createdAt)})];
-  if(a.witness1)lines.push(finT("sigWitness")+" 1: "+a.witness1);
-  if(a.witness2)lines.push(finT("sigWitness")+" 2: "+a.witness2);
+  var lines=[finFill(finT("acteWaHello"),{buyer:a.buyerName,number:a.number,item:a.item}),""]
+    .concat(finActeFormalLines(a));
   if(a.notes)lines.push(a.notes);
   lines.push("⚠️ "+finT("acteDisclaimer"));
+  lines.push("✔️ "+finT("acteChecklist"));
   return lines;
 }
 function finActeDetail(id){
   var a=finActeById(id); if(!a)return;
   var h='<div class="row between wrapflex"><div><b style="font-size:19px">'+
-    (a.kind==="vehicle"?"🚗 ":"📦 ")+esc(finT("acte"))+" "+esc(a.number)+"</b><br>"+
+    (a.kind==="vehicle"?"🚗 ":a.kind==="land"?"🏞️ ":"📦 ")+esc(finT("acte"))+" "+esc(a.number)+"</b><br>"+
     '<span class="small">'+fmtDay(a.date||a.createdAt)+(a.place?" · "+esc(a.place):"")+"</span></div></div>"+
     '<div class="card mt">'+
     '<div class="kv"><span>'+finT("seller")+"</span><b>"+esc(a.sellerName)+
@@ -17988,11 +18111,16 @@ function finActeDetail(id){
     '<div class="kv"><span>'+finT("actePrice").replace(" *","")+"</span><b>"+fmt(a.price)+"</b></div>"+
     '<div class="kv"><span>'+finT("paid")+"</span><b>"+fmt(a.paid||0)+"</b></div>"+
     '<div class="kv"><span>'+finT("balance")+"</span><b>"+fmt(finActeBalance(a))+"</b></div>"+
+    '<div class="kv"><span>'+finT("amountWords")+"</span><b>"+esc(finActeAmountWords(a))+"</b></div>"+
+    (a.sellerAddress?'<div class="kv"><span>'+finT("sellerAddress")+"</span><b>"+esc(a.sellerAddress)+"</b></div>":"")+
+    (a.buyerAddress?'<div class="kv"><span>'+finT("buyerAddress")+"</span><b>"+esc(a.buyerAddress)+"</b></div>":"")+
+    (a.kind==="land"?'<div class="kv"><span>'+finT("acteLand")+"</span><b>"+
+      esc([a.parcelNo?finT("parcelNo")+" "+a.parcelNo:"",a.lotissement,a.surface,a.landLocation].filter(Boolean).join(" · "))+"</b></div>":"")+
     (a.witness1?'<div class="kv"><span>'+finT("sigWitness")+" 1</span><b>"+esc(a.witness1)+"</b></div>":"")+
     (a.witness2?'<div class="kv"><span>'+finT("sigWitness")+" 2</span><b>"+esc(a.witness2)+"</b></div>":"")+
     "</div>"+
     (a.notes?'<p class="small mt8">'+esc(a.notes)+"</p>":"")+
-    '<p class="notice mt">⚠️ '+finT("acteDisclaimer")+"</p>"+
+    '<p class="notice mt">⚠️ '+finT("acteDisclaimer")+"<br>✔️ "+finT("acteChecklist")+"</p>"+
     '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
     '<button class="btn" onclick="finActeDownloadPdf(\''+a.id+'\')">'+icon("dl")+finT("downloadPdf")+"</button>"+
     '<button class="btn" onclick="finActePrintPdf(\''+a.id+'\')">'+icon("print")+finT("printPdf")+"</button>"+
@@ -18014,38 +18142,32 @@ function finActeCopy(id){
   else toast(txt);
 }
 function finActePdfBlob(a,logo){
+  var formal=finActeFormalLines(a);
   var lines=[
-    {t:state.biz?state.biz.name:"",size:17,bold:true,space:24},
-    {t:finT("acte")+" "+a.number,size:15,bold:true,space:22},
-    {rule:"blue",space:16},
-    {t:finFill(finT("acteSellerLine"),{seller:a.sellerName,buyer:a.buyerName}),size:12,space:20},
-    {t:a.item,size:13,bold:true,space:21}];
-  if(a.serial)lines.push({t:(a.kind==="vehicle"?finT("actePlate"):finT("acteSerial"))+": "+a.serial,size:11.5,space:19});
-  if(a.condition)lines.push({t:finT("acteCondition")+": "+a.condition,size:11.5,space:19});
-  lines.push({rule:"light",space:12});
-  lines.push({cols:[{t:finT("seller"),x:48,size:11.5},
-    {t:a.sellerName+(a.sellerPhone?" · "+a.sellerPhone:""),x:547,align:"right",size:11.5,bold:true}],space:19});
-  lines.push({cols:[{t:finT("buyer"),x:48,size:11.5},
-    {t:a.buyerName+(a.buyerPhone?" · "+a.buyerPhone:""),x:547,align:"right",size:11.5,bold:true}],space:19});
-  lines.push({cols:[{t:finT("actePrice").replace(" *",""),x:48,size:12.5,bold:true},
-    {t:fmt(a.price),x:547,align:"right",size:12.5,bold:true}],space:21});
-  lines.push({cols:[{t:finT("paid"),x:48,size:11.5},{t:fmt(a.paid||0),x:547,align:"right",size:11.5}],space:19});
-  lines.push({cols:[{t:finT("balance"),x:48,size:11.5,bold:true},
-    {t:fmt(finActeBalance(a)),x:547,align:"right",size:11.5,bold:true}],space:19});
-  if(a.notes)lines.push({t:a.notes,size:11,space:17});
-  lines.push({t:finFill(finT("acteDoneAt"),{place:a.place||"—",date:fmtDay(a.date||a.createdAt)}),size:11.5,space:26});
-  lines.push({cols:[{t:finT("sigSeller")+":",x:48,size:11.5},{t:finT("sigBuyer")+":",x:320,size:11.5}],space:44});
-  lines.push({cols:[{t:"________________________",x:48,size:11},{t:"________________________",x:320,size:11}],space:30});
-  if(a.witness1||a.witness2)
-    lines.push({cols:[{t:finT("sigWitness")+" 1: "+(a.witness1||""),x:48,size:11.5},
-      {t:finT("sigWitness")+" 2: "+(a.witness2||""),x:320,size:11.5}],space:44});
-  if(a.witness1||a.witness2)
-    lines.push({cols:[{t:"________________________",x:48,size:11},{t:"________________________",x:320,size:11}],space:30});
+    {t:finT("acte").toUpperCase(),size:19,bold:true,align:"center",space:26},
+    {t:a.number+" · "+fmtDay(a.date||a.createdAt)+(a.place?" · "+a.place:""),size:11,align:"center",space:20},
+    {rule:"blue",space:18},
+    {t:formal[0],size:12,space:20},
+    {t:formal[1],size:12.5,bold:true,space:21},
+    {t:formal[2],size:12,space:20},
+    {t:formal[3],size:12,space:20},
+    {t:formal[4],size:12,space:20},
+    {t:formal[5],size:12,space:20},
+    {t:formal[6],size:12,space:20},
+    {t:formal[7],size:12,space:28}];
+  if(a.notes)lines.push({t:a.notes,size:11,space:18});
+  lines.push({cols:[{t:finT("sigSeller")+": "+a.sellerName,x:48,size:11.5,bold:true},
+    {t:finT("sigBuyer")+": "+a.buyerName,x:320,size:11.5,bold:true}],space:46});
+  lines.push({cols:[{t:"________________________",x:48,size:11},{t:"________________________",x:320,size:11}],space:32});
+  lines.push({cols:[{t:finT("sigWitness")+" 1: "+(a.witness1||""),x:48,size:11.5,bold:true},
+    {t:finT("sigWitness")+" 2: "+(a.witness2||""),x:320,size:11.5,bold:true}],space:46});
+  lines.push({cols:[{t:"________________________",x:48,size:11},{t:"________________________",x:320,size:11}],space:32});
   lines.push({rule:"light",space:12});
   lines.push({t:"⚠️ "+finT("acteDisclaimer"),size:10,italic:true,space:16});
+  lines.push({t:"✔️ "+finT("acteChecklist"),size:10,italic:true,space:16});
   var powered=typeof showPoweredByFooter==="function"&&showPoweredByFooter();
   return buildPdf(finT("acte")+" "+a.number,lines,null,
-    {image:logo||null,indentLines:logo?2:0,brand:powered,footerText:powered?POWERED_BY_FOOTER:""});
+    {brand:powered,footerText:powered?POWERED_BY_FOOTER:""});
 }
 function finActeFileName(a){ return "sama-biz-"+String(a.number||a.id).toLowerCase()+".pdf"; }
 function finActeDownloadPdf(id){
