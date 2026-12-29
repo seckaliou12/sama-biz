@@ -3866,8 +3866,8 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v95"; /* v95 Facturation & Finance: devis/facture/projet, TVA auto */
-var SB_SCHEMA=6; /* v95 invoices/projects; older apps must not overwrite */
+var SB_VERSION="v96"; /* v96 facturation templates + acte de vente (goods/vehicle) */
+var SB_SCHEMA=7; /* v96 saleActs; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -7708,7 +7708,7 @@ function sbMergeStates(local,cloud){
      than losing a sale or resurrecting a settled bor. */
   if(!cloud||!cloud.biz) return local;
   var out=JSON.parse(JSON.stringify(cloud));
-  ["products","customers","orders","warranties","debts","payments","expenses","savingsAccounts","savingsTxns","invoices","projects"].forEach(function(k){
+  ["products","customers","orders","warranties","debts","payments","expenses","savingsAccounts","savingsTxns","invoices","projects","saleActs"].forEach(function(k){
     var map={};
     (cloud[k]||[]).forEach(function(x){ if(x&&x.id) map[x.id]=x; });
     (local[k]||[]).forEach(function(x){
@@ -7717,7 +7717,7 @@ function sbMergeStates(local,cloud){
       if(c&&k==="orders") x.amountPaid=Math.max(x.amountPaid||0,c.amountPaid||0);
       if(c&&(k==="orders"||k==="debts"))
         x.lastRemindedAt=Math.max(x.lastRemindedAt||0,c.lastRemindedAt||0)||undefined;
-      if(c&&(k==="invoices"||k==="projects")&&(c.updatedAt||0)>(x.updatedAt||0)){
+      if(c&&(k==="invoices"||k==="projects"||k==="saleActs")&&(c.updatedAt||0)>(x.updatedAt||0)){
         var _keepPay=x.payments; x=JSON.parse(JSON.stringify(c));
         if(k==="invoices"&&Array.isArray(_keepPay)){
           var _seen={}; x.payments=(x.payments||[]).concat(_keepPay).filter(function(pp){
@@ -7738,6 +7738,7 @@ function sbMergeStates(local,cloud){
   });
   out.invoiceSeq=Math.max(local.invoiceSeq||0,cloud.invoiceSeq||0);
   out.quoteSeq=Math.max(local.quoteSeq||0,cloud.quoteSeq||0);
+  out.saleActSeq=Math.max(local.saleActSeq||0,cloud.saleActSeq||0);
   out.biz=local.biz||cloud.biz; out.lang=local.lang||cloud.lang;
   out.cloud=local.cloud||cloud.cloud; out._ownerId=local._ownerId;
   out.schemaVersion=Math.max(sbSchemaOf(local),sbSchemaOf(cloud));
@@ -15881,6 +15882,8 @@ function ensureStickyState(){
   if(!Array.isArray(state.projects))state.projects=[];
   if(typeof state.invoiceSeq!=="number")state.invoiceSeq=0;
   if(typeof state.quoteSeq!=="number")state.quoteSeq=0;
+  if(!Array.isArray(state.saleActs))state.saleActs=[];
+  if(typeof state.saleActSeq!=="number")state.saleActSeq=0;
   state.purchases=pfDedupeById(state.purchases);
   state.expenses=pfDedupeById(state.expenses);
   state.stockMoves=pfDedupeById(state.stockMoves);
@@ -16723,7 +16726,30 @@ en:{title:"Invoicing & Finance",sub:"Quotes and pro invoices for services, build
  projDocs:"Documents",projEmpty:"No document in this project yet.",openDoc:"Open",
  all:"All",validUntil:"Valid until",freeNote:"Free — invoicing is never blocked by plan limits.",
  taxHint:"Leave 0 if no tax. Example: 18 for 18% VAT — HT, tax and TTC update automatically.",
- editDoc:"Edit",duplicate:"Duplicate",number:"Number",fromQuote:"From quote {n}",toInvoice:"Invoice {n}"},
+ editDoc:"Edit",duplicate:"Duplicate",number:"Number",fromQuote:"From quote {n}",toInvoice:"Invoice {n}",
+ templates:"Suggestions — tap a trade, then tap lines to add them (you set the prices)",
+ addAllLines:"Add all",unit:"Unit",unitPh:"day, bag, m²…",lineAdded:"Line added ✓",
+ actes:"Sale acts",newActe:"New sale act",acte:"Sale act",emptyA:"No sale act yet",
+ acteSub:"Simple written proof for selling goods or a vehicle — not land or a house.",
+ acteDisclaimer:"Template only: this is not a notary act, not legal advice and not proof of title/ownership. Check the identity of both people and that the seller really owns the item before paying. For land or a house, go to a notary / mairie.",
+ acteNoId:"Do not write ID card numbers here — names and phone numbers are enough.",
+ acteKind:"Type",acteGoods:"Goods / item",acteVehicle:"Vehicle",
+ seller:"Seller",sellerName:"Seller name *",sellerPhone:"Seller phone",
+ buyer:"Buyer",buyerName:"Buyer name *",buyerPhone:"Buyer WhatsApp",
+ acteItem:"Item sold *",acteItemPh:"e.g. Samsung phone, Yamaha moto, fridge…",
+ acteSerial:"Serial / chassis number (optional)",actePlate:"Plate number (optional)",
+ acteCondition:"Condition (optional)",acteConditionPh:"e.g. good condition, sold as seen",
+ actePrice:"Sale price *",actePaid:"Paid now",actePlace:"Place",actePlacePh:"e.g. Mbour, Dakar, Brikama",
+ witness1:"Witness 1 (name)",witness2:"Witness 2 (name)",
+ needActe:"Seller, buyer, item and price are required",
+ actePaidTooMuch:"Paid cannot be more than the price",
+ acteLandBlocked:"Land / house: do not use this template — go to a notary / mairie.",
+ acteDelete:"Delete this sale act?",
+ acteSellerLine:"I, the undersigned {seller}, sell to {buyer} the following item:",
+ actePriceLine:"Agreed price: {price}. Paid: {paid}. Balance: {bal}.",
+ acteDoneAt:"Done at {place} on {date}, in two copies.",
+ sigSeller:"Seller signature",sigBuyer:"Buyer signature",sigWitness:"Witness",
+ acteWaHello:"Hello {buyer}, here is the sale act {number} for: {item}."},
 fr:{title:"Facturation & Finance",sub:"Devis et factures pro pour services, bâtiment, freelance — la taxe est calculée pour vous. Le client vous paie directement ; Sama ne garde jamais l'argent.",
  quotes:"Devis",invoices:"Factures",projects:"Projets",newQuote:"Nouveau devis",newInvoice:"Nouvelle facture",newProject:"Nouveau projet",
  quote:"Devis",invoice:"Facture",project:"Projet",client:"Client",clientName:"Nom du client *",clientPhone:"WhatsApp du client",
@@ -16752,7 +16778,30 @@ fr:{title:"Facturation & Finance",sub:"Devis et factures pro pour services, bât
  projDocs:"Documents",projEmpty:"Aucun document dans ce projet.",openDoc:"Ouvrir",
  all:"Tout",validUntil:"Valable jusqu'au",freeNote:"Gratuit — la facturation n'est jamais bloquée par les limites du forfait.",
  taxHint:"Laissez 0 si pas de taxe. Exemple : 18 pour TVA 18% — HT, taxe et TTC se calculent automatiquement.",
- editDoc:"Modifier",duplicate:"Dupliquer",number:"Numéro",fromQuote:"Depuis le devis {n}",toInvoice:"Facture {n}"},
+ editDoc:"Modifier",duplicate:"Dupliquer",number:"Numéro",fromQuote:"Depuis le devis {n}",toInvoice:"Facture {n}",
+ templates:"Suggestions — touchez un métier, puis touchez les lignes à ajouter (vous mettez les prix)",
+ addAllLines:"Tout ajouter",unit:"Unité",unitPh:"jour, sac, m²…",lineAdded:"Ligne ajoutée ✓",
+ actes:"Actes de vente",newActe:"Nouvel acte de vente",acte:"Acte de vente",emptyA:"Aucun acte de vente",
+ acteSub:"Preuve écrite simple pour vendre un bien ou un véhicule — pas un terrain ni une maison.",
+ acteDisclaimer:"Modèle seulement : ce n'est pas un acte notarié, pas un conseil juridique et pas une preuve de titre/propriété. Vérifiez l'identité des deux personnes et que le vendeur est bien propriétaire avant de payer. Pour un terrain ou une maison, allez chez un notaire / à la mairie.",
+ acteNoId:"N'écrivez pas de numéro de pièce d'identité ici — les noms et téléphones suffisent.",
+ acteKind:"Type",acteGoods:"Bien / article",acteVehicle:"Véhicule",
+ seller:"Vendeur",sellerName:"Nom du vendeur *",sellerPhone:"Téléphone du vendeur",
+ buyer:"Acheteur",buyerName:"Nom de l'acheteur *",buyerPhone:"WhatsApp de l'acheteur",
+ acteItem:"Bien vendu *",acteItemPh:"ex. téléphone Samsung, moto Yamaha, frigo…",
+ acteSerial:"N° de série / châssis (optionnel)",actePlate:"Immatriculation (optionnel)",
+ acteCondition:"État (optionnel)",acteConditionPh:"ex. bon état, vendu en l'état",
+ actePrice:"Prix de vente *",actePaid:"Payé maintenant",actePlace:"Lieu",actePlacePh:"ex. Mbour, Dakar, Brikama",
+ witness1:"Témoin 1 (nom)",witness2:"Témoin 2 (nom)",
+ needActe:"Vendeur, acheteur, bien et prix sont obligatoires",
+ actePaidTooMuch:"Le payé ne peut pas dépasser le prix",
+ acteLandBlocked:"Terrain / maison : n'utilisez pas ce modèle — allez chez un notaire / à la mairie.",
+ acteDelete:"Supprimer cet acte de vente ?",
+ acteSellerLine:"Je soussigné(e) {seller}, vends à {buyer} le bien suivant :",
+ actePriceLine:"Prix convenu : {price}. Payé : {paid}. Reste : {bal}.",
+ acteDoneAt:"Fait à {place} le {date}, en deux exemplaires.",
+ sigSeller:"Signature du vendeur",sigBuyer:"Signature de l'acheteur",sigWitness:"Témoin",
+ acteWaHello:"Bonjour {buyer}, voici l'acte de vente {number} pour : {item}."},
 wo:{title:"Facturation & Finance",sub:"Devis ak factures pro ngir services, bâtiment, freelance — taxe bi dinañu ko calculer. Client bi dina la fay directement ; Sama du jàpp xaalis mukk.",
  quotes:"Devis yi",invoices:"Factures yi",projects:"Projets yi",newQuote:"Devis bu bees",newInvoice:"Facture bu bees",newProject:"Projet bu bees",
  quote:"Devis",invoice:"Facture",project:"Projet",client:"Client",clientName:"Turu client bi *",clientPhone:"WhatsApp client bi",
@@ -16781,7 +16830,30 @@ wo:{title:"Facturation & Finance",sub:"Devis ak factures pro ngir services, bât
  projDocs:"Documents yi",projEmpty:"Amul document ci projet bii.",openDoc:"Ubbi",
  all:"Yépp",validUntil:"Valable ba",freeNote:"Gratuit — facturation bi duñu ko bloquer mukk.",
  taxHint:"Bàyyi 0 su amul taxe. Exemple : 18 ngir TVA 18% — HT, taxe ak TTC dinañu calculer automatiquement.",
- editDoc:"Soppi",duplicate:"Dupliquer",number:"Numéro",fromQuote:"Ci devis {n}",toInvoice:"Facture {n}"}
+ editDoc:"Soppi",duplicate:"Dupliquer",number:"Numéro",fromQuote:"Ci devis {n}",toInvoice:"Facture {n}",
+ templates:"Suggestions — laal métier bi, laal lignes yi ngir yokk leen (yaay def prix yi)",
+ addAllLines:"Yokk yépp",unit:"Unité",unitPh:"bés, saaku, m²…",lineAdded:"Ligne bi yokk na ✓",
+ actes:"Actes de vente yi",newActe:"Acte de vente bu bees",acte:"Acte de vente",emptyA:"Amul acte de vente",
+ acteSub:"Preuve bu bind ngir jaay bien walla véhicule — du terrain, du kër.",
+ acteDisclaimer:"Modèle rekk la : du acte notaire, du conseil juridique, du preuve propriété. Seet identité ñaari nit ñi ak ndax vendeur bi mooy propriétaire bi laata nga fay. Ngir terrain walla kër, demal notaire / mairie.",
+ acteNoId:"Bul bind numéro pièce d'identité fii — tur yi ak téléphone yi doy nañu.",
+ acteKind:"Type",acteGoods:"Bien / article",acteVehicle:"Véhicule",
+ seller:"Vendeur",sellerName:"Turu vendeur bi *",sellerPhone:"Téléphone vendeur bi",
+ buyer:"Acheteur",buyerName:"Turu acheteur bi *",buyerPhone:"WhatsApp acheteur bi",
+ acteItem:"Bien bi ñu jaay *",acteItemPh:"ex. téléphone Samsung, moto Yamaha, frigo…",
+ acteSerial:"N° série / châssis (optionnel)",actePlate:"Immatriculation (optionnel)",
+ acteCondition:"État (optionnel)",acteConditionPh:"ex. bon état, jaay nañu ko ni mu mel",
+ actePrice:"Prix jaay bi *",actePaid:"Fey na léegi",actePlace:"Bérab",actePlacePh:"ex. Mbour, Dakar, Brikama",
+ witness1:"Témoin 1 (tur)",witness2:"Témoin 2 (tur)",
+ needActe:"Vendeur, acheteur, bien ak prix war nañu am",
+ actePaidTooMuch:"Li ñu fey mënul ëpp prix bi",
+ acteLandBlocked:"Terrain / kër : bul jëfandikoo modèle bii — demal notaire / mairie.",
+ acteDelete:"Far acte de vente bii ?",
+ acteSellerLine:"Man {seller}, jaay naa {buyer} bien bii :",
+ actePriceLine:"Prix bi : {price}. Fey na : {paid}. Li des : {bal}.",
+ acteDoneAt:"Def nañu ko {place} le {date}, ñaari exemplaires.",
+ sigSeller:"Signature vendeur bi",sigBuyer:"Signature acheteur bi",sigWitness:"Témoin",
+ acteWaHello:"Salaam {buyer}, lii mooy acte de vente {number} ngir : {item}."}
 };
 function finT(k){ var d=FIN_I18N[state.lang]||FIN_I18N.en; return d[k]!=null?d[k]:FIN_I18N.en[k]; }
 function finFill(s,map){ return String(s).replace(/\{(\w+)\}/g,function(m,k){return map[k]!=null?map[k]:m;}); }
@@ -16798,7 +16870,7 @@ function finCalc(doc){
   var items=(doc&&doc.items)||[];
   var lines=items.map(function(it){
     var qty=finParseQty(it.qty), unit=Math.round(it.unitPrice||0);
-    return {label:it.label||"",qty:qty,unitPrice:unit,total:Math.round(qty*unit)};
+    return {label:it.label||"",qty:qty,unit:it.unit||"",unitPrice:unit,total:Math.round(qty*unit)};
   });
   var ht=lines.reduce(function(s,l){return s+l.total;},0);
   var discPct=finParsePct(doc&&doc.discountPct), taxPct=finParsePct(doc&&doc.taxPct);
@@ -16855,13 +16927,14 @@ function viewInvoicing(){
     stat(finT("overdueAmt"),fmt(tot.overdue),finT("dueDate"),tot.overdue>0?"warn":"good")+
     stat(finT("paidTotal"),fmt(tot.paid),finT("payments"),"good")+"</div>";
   h+='<div class="row mt" style="gap:8px;flex-wrap:wrap">'+
-    [["quotes",finT("quotes")],["invoices",finT("invoices")],["projects",finT("projects")]].map(function(x){
+    [["quotes",finT("quotes")],["invoices",finT("invoices")],["projects",finT("projects")],["actes",finT("actes")]].map(function(x){
       return '<button class="btn'+(tab===x[0]?" primary":"")+'" onclick="ui.finTab=\''+x[0]+'\';render()">'+esc(x[1])+"</button>";
     }).join("")+"</div>";
   h+='<div class="row mt" style="gap:8px;flex-wrap:wrap">'+
     '<button class="btn primary" onclick="finDocForm(\'quote\')">'+icon("plus")+finT("newQuote")+"</button>"+
     '<button class="btn primary" onclick="finDocForm(\'invoice\')">'+icon("plus")+finT("newInvoice")+"</button>"+
-    '<button class="btn" onclick="finProjectForm()">'+icon("plus")+finT("newProject")+"</button></div>";
+    '<button class="btn" onclick="finProjectForm()">'+icon("plus")+finT("newProject")+"</button>"+
+    '<button class="btn" onclick="finActeForm()">'+icon("plus")+finT("newActe")+"</button></div>";
   h+='<div class="searchbar mt"><div class="search">'+icon("search")+
     '<input type="text" placeholder="'+esc(finT("searchPh"))+'" value="'+esc(ui.finQ||"")+
     '" oninput="ui.finQ=this.value;refreshFinList()"></div></div>';
@@ -16872,6 +16945,7 @@ function refreshFinList(){ var el=$("finlist"); if(el)el.innerHTML=finListHtml()
 function finMatch(q,parts){ return !q||parts.join(" ").toLowerCase().indexOf(q)>=0; }
 function finListHtml(){
   var tab=ui.finTab||"invoices", q=String(ui.finQ||"").toLowerCase();
+  if(tab==="actes")return finActeListHtml(q);
   if(tab==="projects"){
     var ps=finProjects().filter(function(p){return finMatch(q,[p.title,p.clientName]);});
     if(!finProjects().length)
@@ -16941,6 +17015,7 @@ function finDocForm(kind,id,preset){
     '<div id="fin_newproj"><div class="f2"><label class="f"><span>'+finT("projectTitle")+'</span><input type="text" id="fin_ptitle" value="'+
       esc(d?(d.projectTitle||""):(preset.projectTitle||""))+'" placeholder="Construction maison, Site web…"></label>'+
     '<label class="f"><span>'+finT("desc")+'</span><input type="text" id="fin_desc" value="'+esc(d?(d.desc||""):"")+'"></label></div></div>'+
+    '<div class="navsec">'+finT("templates")+'</div><div id="fin_tpl">'+finTemplatesHtml()+'</div>'+
     '<div class="navsec">'+finT("items")+'</div><div id="fin_items">'+
       items.map(function(it,i){return finItemRowHtml(it,i);}).join("")+"</div>"+
     '<button class="btn block mt8" onclick="finAddLine()">'+finT("addLine")+"</button>"+
@@ -16974,6 +17049,9 @@ function finItemRowHtml(it,i){
       '" placeholder="Main d\'œuvre, Ciment, Design logo…"></label>'+
     '<div class="f2"><label class="f"><span>'+finT("qty")+'</span><input type="number" inputmode="decimal" min="0" step="any" class="fin-qty" value="'+
       (it.qty!=null?it.qty:1)+'" oninput="finFormTotals()"></label>'+
+    '<label class="f"><span>'+finT("unit")+'</span><input type="text" class="fin-unitlabel" value="'+esc(it.unit||"")+
+      '" placeholder="'+esc(finT("unitPh"))+'"></label></div>'+
+    '<div class="f2">'+
     '<label class="f"><span>'+finT("unitPrice")+" ("+cur()+')</span><input type="number" inputmode="decimal" min="0" step="any" class="fin-unit" value="'+
       (it.unitPrice?moneyInput(it.unitPrice):"")+'" placeholder="0" oninput="finFormTotals()"></label></div>'+
     '<div class="row between"><span class="small">'+finT("lineTotal")+'</span><b class="fin-linetotal">—</b>'+
@@ -17000,7 +17078,7 @@ function finReadFormItems(){
     var label=r.querySelector(".fin-label").value.trim();
     var qty=finParseQty(r.querySelector(".fin-qty").value);
     var unit=parseMoney(r.querySelector(".fin-unit").value);
-    if(label||unit>0)items.push({label:label,qty:qty||1,unitPrice:unit});
+    if(label||unit>0)items.push({label:label,qty:qty||1,unit:(r.querySelector(".fin-unitlabel")||{}).value?r.querySelector(".fin-unitlabel").value.trim():"",unitPrice:unit});
   });
   return items;
 }
@@ -17068,7 +17146,7 @@ function finDocDetail(id){
     (d.dueDate?" · "+(d.kind==="quote"?finT("validUntil"):finT("dueDate"))+" "+fmtDay(d.dueDate):"")+
     (d.convertedFrom?" · "+finFill(finT("fromQuote"),{n:d.convertedFrom}):"")+"</p>";
   h+='<div class="card mt">'+c.lines.map(function(l){
-      return '<div class="row between"><span>'+esc(l.label||"—")+'<br><span class="small">'+fmtQty(l.qty)+" × "+fmt(l.unitPrice)+
+      return '<div class="row between"><span>'+esc(l.label||"—")+'<br><span class="small">'+fmtQty(l.qty)+(l.unit?" "+esc(l.unit):"")+" × "+fmt(l.unitPrice)+
         "</span></span><b>"+fmt(l.total)+"</b></div>"; }).join("")+
     '<hr style="border:none;border-top:1px solid var(--line);margin:10px 0">'+finTotalsHtml(c);
   if(c.paid>0)h+='<div class="row between"><span>'+finT("paid")+"</span><b>"+fmt(c.paid)+"</b></div>";
@@ -17184,7 +17262,7 @@ function finWaText(d){
   var c=finCalc(d), kindLabel=d.kind==="quote"?finT("quote"):finT("invoice");
   var lines=[finFill(finT("waHello"),{client:d.clientName,kind:kindLabel.toLowerCase(),number:d.number,biz:state.biz?state.biz.name:""})];
   if(d.projectTitle)lines.push(finFill(finT("waProject"),{p:d.projectTitle}));
-  c.lines.forEach(function(l){ lines.push("• "+(l.label||"—")+" — "+fmtQty(l.qty)+" × "+fmt(l.unitPrice)+" = "+fmt(l.total)); });
+  c.lines.forEach(function(l){ lines.push("• "+(l.label||"—")+" — "+fmtQty(l.qty)+(l.unit?" "+l.unit:"")+" × "+fmt(l.unitPrice)+" = "+fmt(l.total)); });
   if(c.discount>0)lines.push(finT("discount")+" ("+c.discountPct+"%): −"+fmt(c.discount));
   if(c.taxPct>0)lines.push(finT("subtotalHT")+": "+fmt(c.ht)+" · "+finT("tax")+" ("+c.taxPct+"%): "+fmt(c.tax));
   lines.push("*"+finFill(finT("waTotal"),{total:fmt(c.ttc)})+"*");
@@ -17219,7 +17297,7 @@ function finPdfBlob(d,logo){
   lines.push({rule:"light",space:12});
   c.lines.forEach(function(l){
     lines.push({cols:[{t:l.label||"—",x:48,size:11.5},
-      {t:fmtQty(l.qty)+" x "+fmt(l.unitPrice),x:430,align:"right",size:11},
+      {t:fmtQty(l.qty)+(l.unit?" "+l.unit:"")+" x "+fmt(l.unitPrice),x:430,align:"right",size:11},
       {t:fmt(l.total),x:547,align:"right",size:11.5,bold:true}],space:19});
   });
   lines.push({rule:"light",space:12});
@@ -17318,6 +17396,339 @@ function finDeleteProject(id){
     finDocs().forEach(function(d){ if(d.projectId===id){ d.projectId=null; d.updatedAt=Date.now(); } });
     state.projects=finProjects().filter(function(p){return p.id!==id;});
     save(); closeModal(); render(); toast(t("delete")+" ✓");
+  });
+}
+
+
+/* ---- v96 facturation templates / suggestions ----
+   Tap a trade, tap lines to add them. No invented prices:
+   every added line starts at price 0, merchant sets qty/price.
+   Labels FR/EN/Wolof-draft; unit is a hint, editable. */
+var FIN_TEMPLATES=[
+ {id:"construction",icon:"🏗️",name:{fr:"Construction",en:"Construction",wo:"Construction"},lines:[
+  {fr:"Main d'œuvre",en:"Labour",wo:"Liggéeykat",unit:{fr:"jour",en:"day",wo:"bés"}},
+  {fr:"Ciment",en:"Cement",wo:"Siman",unit:{fr:"sac",en:"bag",wo:"saaku"}},
+  {fr:"Sable",en:"Sand",wo:"Suuf",unit:{fr:"voyage",en:"load",wo:"voyage"}},
+  {fr:"Fer à béton",en:"Rebar / iron",wo:"Fer",unit:{fr:"barre",en:"bar",wo:"barre"}},
+  {fr:"Parpaings / briques",en:"Blocks / bricks",wo:"Briques",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Gravier",en:"Gravel",wo:"Gravier",unit:{fr:"voyage",en:"load",wo:"voyage"}},
+  {fr:"Peinture",en:"Painting",wo:"Peinture",unit:{fr:"m²",en:"m²",wo:"m²"}},
+  {fr:"Pose carrelage",en:"Tiling",wo:"Carrelage",unit:{fr:"m²",en:"m²",wo:"m²"}},
+  {fr:"Transport matériaux",en:"Materials transport",wo:"Transport matériaux",unit:{fr:"voyage",en:"trip",wo:"voyage"}},
+  {fr:"Échafaudage",en:"Scaffolding",wo:"Échafaudage",unit:{fr:"jour",en:"day",wo:"bés"}}]},
+ {id:"web",icon:"💻",name:{fr:"Site web / freelance",en:"Website / freelance",wo:"Site web / freelance"},lines:[
+  {fr:"Création site web",en:"Website creation",wo:"Defar site web",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Design logo",en:"Logo design",wo:"Design logo",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Page supplémentaire",en:"Extra page",wo:"Page bu yokk",unit:{fr:"page",en:"page",wo:"page"}},
+  {fr:"Hébergement",en:"Hosting",wo:"Hébergement",unit:{fr:"an",en:"year",wo:"at"}},
+  {fr:"Nom de domaine",en:"Domain name",wo:"Nom de domaine",unit:{fr:"an",en:"year",wo:"at"}},
+  {fr:"Maintenance",en:"Maintenance",wo:"Maintenance",unit:{fr:"mois",en:"month",wo:"weer"}},
+  {fr:"Rédaction contenu",en:"Content writing",wo:"Bind contenu",unit:{fr:"page",en:"page",wo:"page"}},
+  {fr:"Formation",en:"Training",wo:"Formation",unit:{fr:"heure",en:"hour",wo:"waxtu"}},
+  {fr:"Référencement (SEO)",en:"SEO",wo:"Référencement (SEO)",unit:{fr:"forfait",en:"flat",wo:"forfait"}}]},
+ {id:"plomberie",icon:"🔧",name:{fr:"Plomberie",en:"Plumbing",wo:"Plomberie"},lines:[
+  {fr:"Déplacement",en:"Call-out",wo:"Déplacement",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Recherche de fuite",en:"Leak search",wo:"Seet fuite",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Robinet / mitigeur",en:"Tap / mixer",wo:"Robinet",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Tuyau PVC",en:"PVC pipe",wo:"Tuyau PVC",unit:{fr:"mètre",en:"metre",wo:"mètre"}},
+  {fr:"Siphon",en:"Trap / siphon",wo:"Siphon",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Main d'œuvre",en:"Labour",wo:"Liggéeykat",unit:{fr:"heure",en:"hour",wo:"waxtu"}},
+  {fr:"Installation chauffe-eau",en:"Water heater install",wo:"Installation chauffe-eau",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Débouchage",en:"Unblocking",wo:"Débouchage",unit:{fr:"forfait",en:"flat",wo:"forfait"}}]},
+ {id:"electricite",icon:"⚡",name:{fr:"Électricité",en:"Electricity",wo:"Électricité"},lines:[
+  {fr:"Déplacement",en:"Call-out",wo:"Déplacement",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Prise / interrupteur",en:"Socket / switch",wo:"Prise / interrupteur",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Câble",en:"Cable",wo:"Câble",unit:{fr:"mètre",en:"metre",wo:"mètre"}},
+  {fr:"Disjoncteur",en:"Circuit breaker",wo:"Disjoncteur",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Lampe / ampoule",en:"Lamp / bulb",wo:"Lampe",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Main d'œuvre",en:"Labour",wo:"Liggéeykat",unit:{fr:"heure",en:"hour",wo:"waxtu"}},
+  {fr:"Tableau électrique",en:"Electrical panel",wo:"Tableau électrique",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Installation climatiseur",en:"Air-con install",wo:"Installation climatiseur",unit:{fr:"forfait",en:"flat",wo:"forfait"}}]},
+ {id:"couture",icon:"🧵",name:{fr:"Couture",en:"Tailoring",wo:"Ñaw"},lines:[
+  {fr:"Tissu",en:"Fabric",wo:"Tissu",unit:{fr:"mètre",en:"metre",wo:"mètre"}},
+  {fr:"Confection boubou",en:"Boubou making",wo:"Ñaw boubou",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Confection robe",en:"Dress making",wo:"Ñaw robe",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Retouche",en:"Alteration",wo:"Retouche",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Broderie",en:"Embroidery",wo:"Broderie",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Doublure",en:"Lining",wo:"Doublure",unit:{fr:"mètre",en:"metre",wo:"mètre"}},
+  {fr:"Boutons / fermeture",en:"Buttons / zip",wo:"Boutons / fermeture",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Livraison",en:"Delivery",wo:"Livraison",unit:{fr:"forfait",en:"flat",wo:"forfait"}}]},
+ {id:"transport",icon:"🚚",name:{fr:"Transport",en:"Transport",wo:"Transport"},lines:[
+  {fr:"Course / trajet",en:"Trip",wo:"Trajet",unit:{fr:"trajet",en:"trip",wo:"trajet"}},
+  {fr:"Carburant",en:"Fuel",wo:"Carburant",unit:{fr:"litre",en:"litre",wo:"litre"}},
+  {fr:"Location véhicule",en:"Vehicle hire",wo:"Location véhicule",unit:{fr:"jour",en:"day",wo:"bés"}},
+  {fr:"Chargement / déchargement",en:"Loading / unloading",wo:"Chargement",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Péage",en:"Toll",wo:"Péage",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Attente",en:"Waiting",wo:"Xaar",unit:{fr:"heure",en:"hour",wo:"waxtu"}},
+  {fr:"Livraison colis",en:"Parcel delivery",wo:"Livraison colis",unit:{fr:"colis",en:"parcel",wo:"colis"}}]},
+ {id:"mecanique",icon:"🛠️",name:{fr:"Mécanique",en:"Mechanics",wo:"Mécanique"},lines:[
+  {fr:"Diagnostic",en:"Diagnostic",wo:"Diagnostic",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Vidange",en:"Oil change",wo:"Vidange",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Huile moteur",en:"Engine oil",wo:"Huile moteur",unit:{fr:"litre",en:"litre",wo:"litre"}},
+  {fr:"Filtre",en:"Filter",wo:"Filtre",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Plaquettes de frein",en:"Brake pads",wo:"Plaquettes frein",unit:{fr:"jeu",en:"set",wo:"jeu"}},
+  {fr:"Batterie",en:"Battery",wo:"Batterie",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Main d'œuvre",en:"Labour",wo:"Liggéeykat",unit:{fr:"heure",en:"hour",wo:"waxtu"}},
+  {fr:"Pneu",en:"Tyre",wo:"Pneu",unit:{fr:"pièce",en:"piece",wo:"benn"}}]},
+ {id:"evenement",icon:"🎉",name:{fr:"Événement / traiteur",en:"Event / catering",wo:"Événement / traiteur"},lines:[
+  {fr:"Location chaises",en:"Chair hire",wo:"Location chaises",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Location tables",en:"Table hire",wo:"Location tables",unit:{fr:"pièce",en:"piece",wo:"benn"}},
+  {fr:"Sono / DJ",en:"Sound / DJ",wo:"Sono / DJ",unit:{fr:"jour",en:"day",wo:"bés"}},
+  {fr:"Repas",en:"Meals",wo:"Repas",unit:{fr:"personne",en:"person",wo:"nit"}},
+  {fr:"Boissons",en:"Drinks",wo:"Boissons",unit:{fr:"casier",en:"crate",wo:"casier"}},
+  {fr:"Décoration",en:"Decoration",wo:"Décoration",unit:{fr:"forfait",en:"flat",wo:"forfait"}},
+  {fr:"Tente / bâche",en:"Tent / canopy",wo:"Tente",unit:{fr:"jour",en:"day",wo:"bés"}},
+  {fr:"Serveurs",en:"Waiters",wo:"Serveurs",unit:{fr:"personne/jour",en:"person/day",wo:"nit/bés"}},
+  {fr:"Gâteau",en:"Cake",wo:"Gâteau",unit:{fr:"pièce",en:"piece",wo:"benn"}}]}
+];
+var _finTplOpen=null;
+function finTplName(o){ var l=state.lang||"fr"; return (o&&o[l])||(o&&o.fr)||""; }
+function finTemplatesHtml(){
+  var h='<div class="row" style="gap:8px;flex-wrap:wrap">'+FIN_TEMPLATES.map(function(tp){
+    return '<button class="btn'+(_finTplOpen===tp.id?" primary":"")+'" onclick="finTplToggle(\''+tp.id+'\')">'+
+      tp.icon+" "+esc(finTplName(tp.name))+"</button>"; }).join("")+"</div>";
+  var tp=FIN_TEMPLATES.filter(function(x){return x.id===_finTplOpen;})[0];
+  if(tp){
+    h+='<div class="row mt8" style="gap:8px;flex-wrap:wrap">'+tp.lines.map(function(l,i){
+      return '<button class="btn" onclick="finTplAdd(\''+tp.id+"',"+i+')">＋ '+
+        esc(finTplName(l))+' <span class="small">('+esc(finTplName(l.unit))+")</span></button>"; }).join("")+
+      '<button class="btn primary" onclick="finTplAddAll(\''+tp.id+'\')">'+finT("addAllLines")+"</button></div>";
+  }
+  return h;
+}
+function finTplToggle(id){
+  _finTplOpen=(_finTplOpen===id)?null:id;
+  var el=$("fin_tpl"); if(el)el.innerHTML=finTemplatesHtml();
+}
+function finTplLineItem(tp,i){
+  var l=tp.lines[i];
+  return {label:finTplName(l),qty:1,unit:finTplName(l.unit),unitPrice:0};
+}
+function finTplAdd(tplId,i){
+  var tp=FIN_TEMPLATES.filter(function(x){return x.id===tplId;})[0];
+  var box=$("fin_items"); if(!tp||!box)return;
+  /* drop the single empty starter row so template lines lead */
+  var rows=box.querySelectorAll(".fin-row");
+  if(rows.length===1&&!rows[0].querySelector(".fin-label").value.trim()&&
+     !parseMoney(rows[0].querySelector(".fin-unit").value))rows[0].remove();
+  box.insertAdjacentHTML("beforeend",finItemRowHtml(finTplLineItem(tp,i),box.children.length));
+  finFormTotals(); toast(finT("lineAdded"));
+}
+function finTplAddAll(tplId){
+  var tp=FIN_TEMPLATES.filter(function(x){return x.id===tplId;})[0];
+  if(!tp)return;
+  tp.lines.forEach(function(l,i){ finTplAdd(tplId,i); });
+}
+
+/* ---- v96 Acte de vente (goods / vehicle only) ----
+   Template only: not a notary act, not legal advice, not title
+   proof. Land/house blocked -> notary/mairie. No ID numbers are
+   asked or stored. Owner-only state, never published. */
+function finActes(){ ensureStickyState(); return state.saleActs; }
+function finActeById(id){ return finActes().filter(function(a){return a.id===id;})[0]||null; }
+function finActeBalance(a){ return Math.max(0,Math.round(a.price||0)-Math.round(a.paid||0)); }
+function finActeIsLand(text){
+  var t=String(text||"").toLowerCase();
+  return /(terrain|parcelle|maison|appartement|immeuble|land|plot|house|building)/.test(t);
+}
+function finActeListHtml(q){
+  var acts=finActes().filter(function(a){
+      return finMatch(q,[a.number,a.sellerName,a.buyerName,a.item]); })
+    .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+  if(!finActes().length)
+    return '<div class="card empty"><div class="big">📜</div><h3>'+finT("emptyA")+"</h3><p>"+
+      finT("acteSub")+'</p><button class="btn primary" onclick="finActeForm()">'+icon("plus")+
+      finT("newActe")+"</button></div>";
+  if(!acts.length)return '<div class="card empty"><p>'+finT("searchPh")+"</p></div>";
+  return '<div class="list">'+acts.map(function(a){
+    return '<button class="item" onclick="finActeDetail(\''+a.id+'\')">'+
+      '<span class="thumbini">'+(a.kind==="vehicle"?"🚗":"📦")+'</span><span class="grow"><span class="t">'+
+      esc(a.number)+" · "+esc(a.item)+"</span><br>"+
+      '<span class="s">'+esc(a.sellerName)+" → "+esc(a.buyerName)+" · "+fmtDay(a.date||a.createdAt)+"</span></span>"+
+      '<span style="text-align:right;flex:none"><span class="amt">'+fmt(a.price)+"</span><br>"+
+      '<span class="small">'+(finActeBalance(a)>0?finT("balance")+" "+fmt(finActeBalance(a)):finT("paid"))+
+      "</span></span></button>"; }).join("")+"</div>";
+}
+var _finActeEditId=null;
+function finActeForm(id){
+  ensureStickyState();
+  var a=id?finActeById(id):null;
+  _finActeEditId=id||null;
+  var sellerDefault=a?a.sellerName:(state.biz?state.biz.name:"");
+  openSheet("📜 "+(a?finT("editDoc")+" · "+esc(a.number):finT("newActe")),
+    '<p class="small">'+finT("acteSub")+"</p>"+
+    '<p class="notice">⚠️ '+finT("acteDisclaimer")+"<br>"+finT("acteNoId")+"</p>"+
+    '<label class="f"><span>'+finT("acteKind")+'</span><select id="act_kind" onchange="finActeKindUi()">'+
+      '<option value="goods"'+(a&&a.kind==="goods"?" selected":"")+">📦 "+finT("acteGoods")+"</option>"+
+      '<option value="vehicle"'+(a&&a.kind==="vehicle"?" selected":"")+">🚗 "+finT("acteVehicle")+"</option></select></label>"+
+    '<div class="f2"><label class="f"><span>'+finT("sellerName")+'</span><input type="text" id="act_seller" value="'+
+      esc(sellerDefault)+'" autocomplete="name"></label>'+
+    '<label class="f"><span>'+finT("sellerPhone")+'</span><input type="tel" id="act_sellerphone" value="'+
+      esc(a?(a.sellerPhone||""):(state.biz?(state.biz.whatsapp||state.biz.phone||""):""))+'"></label></div>'+
+    '<div class="f2"><label class="f"><span>'+finT("buyerName")+'</span><input type="text" id="act_buyer" value="'+
+      esc(a?a.buyerName:"")+'" autocomplete="name"></label>'+
+    '<label class="f"><span>'+finT("buyerPhone")+" ("+activeCountry().dial+')</span><input type="tel" id="act_buyerphone" value="'+
+      esc(a?(a.buyerPhone||""):"")+'" placeholder="'+activeCountry().phoneExample+'"></label></div>'+
+    '<label class="f"><span>'+finT("acteItem")+'</span><input type="text" id="act_item" value="'+
+      esc(a?a.item:"")+'" placeholder="'+esc(finT("acteItemPh"))+'"></label>'+
+    '<div class="f2"><label class="f"><span id="act_serial_label">'+finT("acteSerial")+'</span><input type="text" id="act_serial" value="'+
+      esc(a?(a.serial||""):"")+'"></label>'+
+    '<label class="f"><span>'+finT("acteCondition")+'</span><input type="text" id="act_condition" value="'+
+      esc(a?(a.condition||""):"")+'" placeholder="'+esc(finT("acteConditionPh"))+'"></label></div>'+
+    '<div class="f2"><label class="f"><span>'+finT("actePrice")+" ("+cur()+')</span><input type="number" inputmode="decimal" min="0" step="any" id="act_price" value="'+
+      (a?moneyInput(a.price):"")+'" placeholder="0"></label>'+
+    '<label class="f"><span>'+finT("actePaid")+" ("+cur()+')</span><input type="number" inputmode="decimal" min="0" step="any" id="act_paid" value="'+
+      (a&&a.paid?moneyInput(a.paid):"")+'" placeholder="0"></label></div>'+
+    '<div class="f2"><label class="f"><span>'+finT("issueDate")+'</span><input type="date" id="act_date" value="'+
+      dateInputVal(a?(a.date||a.createdAt):Date.now())+'"></label>'+
+    '<label class="f"><span>'+finT("actePlace")+'</span><input type="text" id="act_place" value="'+
+      esc(a?(a.place||""):"")+'" placeholder="'+esc(finT("actePlacePh"))+'"></label></div>'+
+    '<div class="f2"><label class="f"><span>'+finT("witness1")+'</span><input type="text" id="act_w1" value="'+
+      esc(a?(a.witness1||""):"")+'"></label>'+
+    '<label class="f"><span>'+finT("witness2")+'</span><input type="text" id="act_w2" value="'+
+      esc(a?(a.witness2||""):"")+'"></label></div>'+
+    '<label class="f"><span>'+finT("notes")+'</span><input type="text" id="act_notes" value="'+
+      esc(a?(a.notes||""):"")+'"></label>'+
+    '<button class="btn primary block mt" onclick="finSaveActe()">'+t("save")+"</button>");
+  finActeKindUi();
+}
+function finActeKindUi(){
+  var k=val("act_kind"),lab=$("act_serial_label");
+  if(lab)lab.textContent=(k==="vehicle")?finT("actePlate"):finT("acteSerial");
+}
+function finSaveActe(){
+  ensureStickyState();
+  var seller=val("act_seller"),buyer=val("act_buyer"),item=val("act_item");
+  var price=parseMoney(val("act_price")),paid=parseMoney(val("act_paid"));
+  if(!seller||!buyer||!item||price<=0){ toast(finT("needActe")); return; }
+  if(finActeIsLand(item)){ toast(finT("acteLandBlocked")); return; }
+  if(paid>price){ toast(finT("actePaidTooMuch")); return; }
+  var bphone=val("act_buyerphone"),sphone=val("act_sellerphone");
+  if(bphone&&!checkPhoneField("act_buyerphone",bizCountryCode()))return;
+  if(sphone&&!checkPhoneField("act_sellerphone",bizCountryCode()))return;
+  var fields={kind:val("act_kind")||"goods",sellerName:seller,
+    sellerPhone:normalizePhone(sphone,bizCountryCode()),
+    buyerName:buyer,buyerPhone:normalizePhone(bphone,bizCountryCode()),
+    item:item,serial:val("act_serial"),condition:val("act_condition"),
+    price:price,paid:paid,
+    date:val("act_date")?new Date(val("act_date")+"T12:00:00").getTime():Date.now(),
+    place:val("act_place"),witness1:val("act_w1"),witness2:val("act_w2"),
+    notes:val("act_notes"),updatedAt:Date.now()};
+  var a;
+  if(_finActeEditId){ a=finActeById(_finActeEditId); if(!a)return; Object.assign(a,fields); }
+  else{
+    state.saleActSeq=(state.saleActSeq||0)+1;
+    a=Object.assign({id:uid(),
+      number:"ACT-"+new Date().getFullYear()+"-"+String(state.saleActSeq).padStart(4,"0"),
+      createdAt:Date.now()},fields);
+    state.saleActs.unshift(a);
+  }
+  save(); ui.finTab="actes"; render(); finActeDetail(a.id); toast(finT("saved"));
+}
+function finActeTextLines(a){
+  var lines=[finFill(finT("acteWaHello"),{buyer:a.buyerName,number:a.number,item:a.item}),
+    finFill(finT("acteSellerLine"),{seller:a.sellerName,buyer:a.buyerName}),
+    "• "+a.item+(a.serial?" — "+(a.kind==="vehicle"?finT("actePlate"):finT("acteSerial"))+": "+a.serial:"")+
+      (a.condition?" ("+a.condition+")":""),
+    finFill(finT("actePriceLine"),{price:fmt(a.price),paid:fmt(a.paid||0),bal:fmt(finActeBalance(a))}),
+    finFill(finT("acteDoneAt"),{place:a.place||"—",date:fmtDay(a.date||a.createdAt)})];
+  if(a.witness1)lines.push(finT("sigWitness")+" 1: "+a.witness1);
+  if(a.witness2)lines.push(finT("sigWitness")+" 2: "+a.witness2);
+  if(a.notes)lines.push(a.notes);
+  lines.push("⚠️ "+finT("acteDisclaimer"));
+  return lines;
+}
+function finActeDetail(id){
+  var a=finActeById(id); if(!a)return;
+  var h='<div class="row between wrapflex"><div><b style="font-size:19px">'+
+    (a.kind==="vehicle"?"🚗 ":"📦 ")+esc(finT("acte"))+" "+esc(a.number)+"</b><br>"+
+    '<span class="small">'+fmtDay(a.date||a.createdAt)+(a.place?" · "+esc(a.place):"")+"</span></div></div>"+
+    '<div class="card mt">'+
+    '<div class="kv"><span>'+finT("seller")+"</span><b>"+esc(a.sellerName)+
+      (a.sellerPhone?" · "+esc(a.sellerPhone):"")+"</b></div>"+
+    '<div class="kv"><span>'+finT("buyer")+"</span><b>"+esc(a.buyerName)+
+      (a.buyerPhone?" · "+esc(a.buyerPhone):"")+"</b></div>"+
+    '<div class="kv"><span>'+finT("acteItem").replace(" *","")+"</span><b>"+esc(a.item)+"</b></div>"+
+    (a.serial?'<div class="kv"><span>'+(a.kind==="vehicle"?finT("actePlate"):finT("acteSerial"))+
+      "</span><b>"+esc(a.serial)+"</b></div>":"")+
+    (a.condition?'<div class="kv"><span>'+finT("acteCondition")+"</span><b>"+esc(a.condition)+"</b></div>":"")+
+    '<div class="kv"><span>'+finT("actePrice").replace(" *","")+"</span><b>"+fmt(a.price)+"</b></div>"+
+    '<div class="kv"><span>'+finT("paid")+"</span><b>"+fmt(a.paid||0)+"</b></div>"+
+    '<div class="kv"><span>'+finT("balance")+"</span><b>"+fmt(finActeBalance(a))+"</b></div>"+
+    (a.witness1?'<div class="kv"><span>'+finT("sigWitness")+" 1</span><b>"+esc(a.witness1)+"</b></div>":"")+
+    (a.witness2?'<div class="kv"><span>'+finT("sigWitness")+" 2</span><b>"+esc(a.witness2)+"</b></div>":"")+
+    "</div>"+
+    (a.notes?'<p class="small mt8">'+esc(a.notes)+"</p>":"")+
+    '<p class="notice mt">⚠️ '+finT("acteDisclaimer")+"</p>"+
+    '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+    '<button class="btn" onclick="finActeDownloadPdf(\''+a.id+'\')">'+icon("dl")+finT("downloadPdf")+"</button>"+
+    '<button class="btn" onclick="finActePrintPdf(\''+a.id+'\')">'+icon("print")+finT("printPdf")+"</button>"+
+    '<button class="btn" onclick="finActeCopy(\''+a.id+'\')">'+finT("copyText")+"</button>"+
+    '<button class="btn" onclick="finActeForm(\''+a.id+'\')">'+icon("gear")+finT("editDoc")+"</button></div>"+
+    '<a class="btn wa block mt" target="_blank" rel="noopener" href="'+
+      waLink(a.buyerPhone||"",finActeTextLines(a).join("\n"))+'">'+icon("wa")+finT("sendWa")+"</a>"+
+    '<button class="btn danger block mt" onclick="finDeleteActe(\''+a.id+'\')">'+t("delete")+"</button>";
+  openSheet("📜 "+finT("acte")+" "+a.number,h);
+}
+function finDeleteActe(id){
+  confirmSheet(t("delete"),finT("acteDelete"),t("delete"),function(){
+    state.saleActs=finActes().filter(function(x){return x.id!==id;});
+    save(); closeModal(); render(); toast(t("delete")+" ✓");
+  });
+}
+function finActeCopy(id){
+  var a=finActeById(id); if(!a)return;
+  var txt=finActeTextLines(a).join("\n");
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(function(){toast(finT("copied"));},function(){toast(txt);});
+  else toast(txt);
+}
+function finActePdfBlob(a,logo){
+  var lines=[
+    {t:state.biz?state.biz.name:"",size:17,bold:true,space:24},
+    {t:finT("acte")+" "+a.number,size:15,bold:true,space:22},
+    {rule:"blue",space:16},
+    {t:finFill(finT("acteSellerLine"),{seller:a.sellerName,buyer:a.buyerName}),size:12,space:20},
+    {t:a.item,size:13,bold:true,space:21}];
+  if(a.serial)lines.push({t:(a.kind==="vehicle"?finT("actePlate"):finT("acteSerial"))+": "+a.serial,size:11.5,space:19});
+  if(a.condition)lines.push({t:finT("acteCondition")+": "+a.condition,size:11.5,space:19});
+  lines.push({rule:"light",space:12});
+  lines.push({cols:[{t:finT("seller"),x:48,size:11.5},
+    {t:a.sellerName+(a.sellerPhone?" · "+a.sellerPhone:""),x:547,align:"right",size:11.5,bold:true}],space:19});
+  lines.push({cols:[{t:finT("buyer"),x:48,size:11.5},
+    {t:a.buyerName+(a.buyerPhone?" · "+a.buyerPhone:""),x:547,align:"right",size:11.5,bold:true}],space:19});
+  lines.push({cols:[{t:finT("actePrice").replace(" *",""),x:48,size:12.5,bold:true},
+    {t:fmt(a.price),x:547,align:"right",size:12.5,bold:true}],space:21});
+  lines.push({cols:[{t:finT("paid"),x:48,size:11.5},{t:fmt(a.paid||0),x:547,align:"right",size:11.5}],space:19});
+  lines.push({cols:[{t:finT("balance"),x:48,size:11.5,bold:true},
+    {t:fmt(finActeBalance(a)),x:547,align:"right",size:11.5,bold:true}],space:19});
+  if(a.notes)lines.push({t:a.notes,size:11,space:17});
+  lines.push({t:finFill(finT("acteDoneAt"),{place:a.place||"—",date:fmtDay(a.date||a.createdAt)}),size:11.5,space:26});
+  lines.push({cols:[{t:finT("sigSeller")+":",x:48,size:11.5},{t:finT("sigBuyer")+":",x:320,size:11.5}],space:44});
+  lines.push({cols:[{t:"________________________",x:48,size:11},{t:"________________________",x:320,size:11}],space:30});
+  if(a.witness1||a.witness2)
+    lines.push({cols:[{t:finT("sigWitness")+" 1: "+(a.witness1||""),x:48,size:11.5},
+      {t:finT("sigWitness")+" 2: "+(a.witness2||""),x:320,size:11.5}],space:44});
+  if(a.witness1||a.witness2)
+    lines.push({cols:[{t:"________________________",x:48,size:11},{t:"________________________",x:320,size:11}],space:30});
+  lines.push({rule:"light",space:12});
+  lines.push({t:"⚠️ "+finT("acteDisclaimer"),size:10,italic:true,space:16});
+  var powered=typeof showPoweredByFooter==="function"&&showPoweredByFooter();
+  return buildPdf(finT("acte")+" "+a.number,lines,null,
+    {image:logo||null,indentLines:logo?2:0,brand:powered,footerText:powered?POWERED_BY_FOOTER:""});
+}
+function finActeFileName(a){ return "sama-biz-"+String(a.number||a.id).toLowerCase()+".pdf"; }
+function finActeDownloadPdf(id){
+  var a=finActeById(id); if(!a)return;
+  prepareLogoPdf(function(logo){ downloadBlob(finActePdfBlob(a,logo),finActeFileName(a)); toast("PDF ✓"); });
+}
+function finActePrintPdf(id){
+  var a=finActeById(id); if(!a)return;
+  prepareLogoPdf(function(logo){
+    var url=URL.createObjectURL(finActePdfBlob(a,logo));
+    var w=window.open(url,"_blank");
+    if(!w){ downloadBlob(finActePdfBlob(a,logo),finActeFileName(a)); toast("PDF ✓"); }
+    setTimeout(function(){ try{URL.revokeObjectURL(url);}catch(e){} },60000);
   });
 }
 
