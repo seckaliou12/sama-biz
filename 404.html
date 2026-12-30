@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1557B0">
+<title>Sama Biz — Votre document PDF</title>
+<meta property="og:title" content="Sama Biz — Votre document PDF">
+<meta property="og:description" content="Ouvrez ou téléchargez votre document PDF Sama Biz. Lien valable 7 jours.">
+<meta property="og:image" content="https://getsamabiz.com/og-image.jpg">
+<link rel="icon" href="/icon-192.png">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:#eef3fa;color:#14213d;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{background:#fff;border-radius:20px;box-shadow:0 10px 34px rgba(21,87,176,.16);
+    max-width:420px;width:100%;padding:32px 26px;text-align:center}
+  .logo{width:72px;height:72px;border-radius:18px;background:#1557B0;color:#fff;
+    font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+  h1{font-size:22px;margin:0 0 8px}
+  p{color:#4a5a75;line-height:1.5;margin:0 0 14px}
+  .btn{display:block;width:100%;padding:16px;border-radius:14px;font-size:17px;font-weight:700;
+    text-decoration:none;margin-top:12px;border:2px solid #1557B0;cursor:pointer;background:#fff;color:#1557B0}
+  .btn.primary{background:#1557B0;color:#fff}
+  .small{font-size:13px;color:#7a879c;margin-top:18px}
+  .spin{width:40px;height:40px;border:4px solid #d7e4f5;border-top-color:#1557B0;border-radius:50%;
+    margin:10px auto 16px;animation:r 0.9s linear infinite}
+  @keyframes r{to{transform:rotate(360deg)}}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">SB</div>
+  <div id="loading">
+    <div class="spin" role="status" aria-label="Chargement"></div>
+    <h1>Votre document PDF</h1>
+    <p>Chargement…</p>
+  </div>
+  <div id="ok" class="hidden">
+    <h1>Votre document PDF</h1>
+    <p id="fname"></p>
+    <a id="open" class="btn primary" href="#" target="_blank" rel="noopener">Ouvrir le PDF</a>
+    <a id="dl" class="btn" href="#" rel="noopener">Télécharger le PDF</a>
+    <p class="small" id="expiry"></p>
+  </div>
+  <div id="expired" class="hidden">
+    <h1>Lien expiré</h1>
+    <p>Ce lien PDF n'est plus valable (7 jours). Demandez au commerçant de vous renvoyer le document.</p>
+    <p class="small">This PDF link has expired. Please ask the shop to send it again.</p>
+  </div>
+  <div id="notfound" class="hidden">
+    <h1>Document introuvable</h1>
+    <p>Ce lien ne correspond à aucun document, ou il a expiré. Demandez au commerçant de vous le renvoyer.</p>
+    <p class="small">Document not found, or the link has expired.</p>
+  </div>
+  <div id="error" class="hidden">
+    <h1>Connexion impossible</h1>
+    <p>Vérifiez votre connexion, puis réessayez.</p>
+    <button class="btn primary" onclick="location.reload()">Réessayer</button>
+  </div>
+  <div id="missing" class="hidden">
+    <h1>Page introuvable</h1>
+    <p>Cette page n'existe pas.</p>
+    <a class="btn primary" href="/">Aller à Sama Biz</a>
+  </div>
+  <p class="small">Sama Biz — getsamabiz.com</p>
+</div>
+<script>
+(function(){
+  var SB_URL="https://xehgqgilfbyhkigcqpor.supabase.co";
+  var SB_KEY="sb_publishable_zX--e-kNZglugusay4Kp2w_ELU8yuTa";
+  function show(id){
+    ["loading","ok","expired","notfound","error","missing"].forEach(function(x){
+      document.getElementById(x).classList.toggle("hidden",x!==id);
+    });
+  }
+  function codeFromUrl(){
+    var m=location.pathname.match(/^\/d\/([A-Za-z0-9]{12,32})\/?$/);
+    if(m)return m[1];
+    if(/^\/d\/?$/.test(location.pathname)){
+      var c=new URLSearchParams(location.search).get("c")||"";
+      if(/^[A-Za-z0-9]{12,32}$/.test(c))return c;
+      return "";
+    }
+    return null; /* not a document link: generic 404 */
+  }
+  var code=codeFromUrl();
+  if(code===null){show("missing");return;}
+  if(!code){show("notfound");return;}
+  var ctrl=null,timer=null;
+  if(window.AbortController){ctrl=new AbortController();
+    timer=setTimeout(function(){ctrl.abort();},20000);}
+  fetch(SB_URL+"/rest/v1/rpc/resolve_pdf_short_link",{
+    method:"POST",
+    headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,
+      "Content-Type":"application/json"},
+    body:JSON.stringify({p_code:code}),
+    cache:"no-store",signal:ctrl?ctrl.signal:undefined
+  }).then(function(r){
+    if(timer)clearTimeout(timer);
+    if(!r.ok)throw new Error("http "+r.status);
+    return r.json();
+  }).then(function(d){
+    if(d&&d.status==="ok"&&d.signed_url){
+      document.getElementById("open").href=d.signed_url;
+      var sep=d.signed_url.indexOf("?")>=0?"&":"?";
+      document.getElementById("dl").href=d.signed_url+sep+"download="+
+        encodeURIComponent(d.file_name||"sama-biz-document.pdf");
+      document.getElementById("fname").textContent=d.file_name||"";
+      if(d.expires_at){
+        var dt=new Date(d.expires_at);
+        document.getElementById("expiry").textContent=
+          "Lien valable jusqu'au "+dt.toLocaleDateString("fr-FR")+
+          " — téléchargez le PDF pour le garder.";
+      }
+      show("ok");
+    }else if(d&&d.status==="expired"){show("expired");}
+    else{show("notfound");}
+  }).catch(function(){
+    if(timer)clearTimeout(timer);
+    show("error");
+  });
+})();
+</script>
+</body>
+</html>

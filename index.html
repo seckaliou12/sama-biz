@@ -3914,7 +3914,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v102"; /* v102 fix: no blank pre-opened tab on WhatsApp client (iOS PWA); in-app loading sheet, then explicit Ouvrir WhatsApp anchor, receipt restored on return */
+var SB_VERSION="v103"; /* v103 branded short PDF link getsamabiz.com/d/<code> in WhatsApp message (short-code table/RPC, 7-day expiry, landing page Ouvrir/Telecharger); fallback to long signed link until SQL run; v102 no-blank kept */
 var SB_SCHEMA=10; /* v99 docStyle per document + merchant default; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -12206,6 +12206,43 @@ function pdfLinkRandomName(){
   }
   return hex+".pdf";
 }
+/* v103 branded short link: after signing, register a random
+   18-char base62 code (~107 bits) mapping to the signed URL and
+   put https://getsamabiz.com/d/<code> in the WhatsApp message
+   instead of the long Supabase URL. The landing page resolves
+   the exact code server-side (resolve_pdf_short_link RPC),
+   enforces the same 7-day expiry, and offers Ouvrir/Telecharger.
+   Setup: sama-biz-v103-short-pdf-links.sql. Until it is run — or
+   on any RPC failure — fall back to the long signed link so the
+   send never breaks. */
+function pdfShortCode(){
+  var chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  var out="";
+  try{
+    var buf=new Uint8Array(36);
+    (window.crypto||window.msCrypto).getRandomValues(buf);
+    for(var i=0;i<buf.length&&out.length<18;i++){
+      if(buf[i]<248) out+=chars.charAt(buf[i]%62); /* rejection: no modulo bias */
+    }
+  }catch(e){}
+  while(out.length<18) out+=chars.charAt(Math.floor(Math.random()*62));
+  return out;
+}
+function pdfShortenLink(sess,path,signedUrl,fileName,attempt){
+  attempt=attempt||0;
+  var code=pdfShortCode();
+  var expires=new Date(Date.now()+PDF_LINK_EXPIRY_SEC*1000).toISOString();
+  return sbFetch("/rest/v1/rpc/create_pdf_short_link",
+    {method:"POST",token:sess.access_token,
+     body:{p_code:code,p_path:path,p_signed_url:signedUrl,
+           p_file_name:fileName||"",p_expires_at:expires}})
+  .then(function(created){
+    if(created===code) return "https://getsamabiz.com/d/"+code;
+    /* null = code collision: retry with a fresh code (max 3). */
+    if(attempt<2) return pdfShortenLink(sess,path,signedUrl,fileName,attempt+1);
+    return null;
+  }).catch(function(){ return null; }); /* RPC not set up yet: fallback */
+}
 function pdfLinkIsSetupError(status,msg){
   var m=String(msg||"").toLowerCase();
   if(m.indexOf("bucket not found")>=0||m.indexOf("bucket_not_found")>=0) return true;
@@ -12333,7 +12370,10 @@ function pdfWaDirect(o){
           var rel=sd&&(sd.signedURL||sd.signedUrl||sd.signed_url);
           if(!rel) throw {pdfWa:"failed"};
           var url=rel.indexOf("http")===0?rel:SB_URL+"/storage/v1"+rel;
-          return {url:url,sess:sess};
+          /* v103: prefer the branded short link; signed URL is
+             the fallback until the short-link SQL is run. */
+          return pdfShortenLink(sess,path,url,o.fileName)
+            .then(function(short){ return {url:short||url,sess:sess}; });
         },function(e){
           var m2=String((e&&e.message)||"");
           throw {pdfWa:pdfLinkIsSetupError(e&&e.status,m2)?"setup":"failed"};
