@@ -121,6 +121,9 @@ nav.bottom .fab svg{width:22px;height:22px}
 .btn svg{width:19px;height:19px;flex:none}
 .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
 .btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+/* v100 PDF sending: one big primary button + honest note */
+.btn.pdfsend{min-height:56px;font-size:17px;font-weight:850}
+.pdfsendnote{margin:8px 2px 0;text-align:center}
 .btn.danger{color:var(--red);border-color:var(--red)}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--blue)}
 .btn.google{background:#fff;color:#1f1f1f;border-color:#dadce0;width:100%;min-height:50px;font-size:15.5px}
@@ -1324,6 +1327,8 @@ var I18N = {
     week:"Week",month:"Month",year:"Year",vsPrev:"vs previous period",prevPeriod:"Previous period",
     avgOrder:"Average order",newCustomers:"New customers",byPayment:"Collected by payment method",
     downloadPdf:"Download PDF",sharePdf:"Share PDF",waSummary:"WhatsApp summary",viewAll:"View all",
+    sendPdf:"Send the PDF",sendPdfNote:"WhatsApp cannot attach a PDF directly to a number. Tap Send the PDF, choose WhatsApp, then choose your client \u2014 the PDF will be attached.",
+    pdfAttachWa:"PDF downloaded \u2014 attach it in WhatsApp to your client",pdfAttachApp:"PDF downloaded \u2014 attach it in your email or app",waTextOnly:"WhatsApp (text only)",
     all:"All",archived:"Archived",inStock:"in stock",left:"left",sold:"sold",itemS:"item(s)",
     walkIn:"Walk-in customer",customer:"Customer",total:"Total",subtotal:"Subtotal",discount:"Discount",
     balance:"Balance",balanceDue:"Balance due",payment:"Payment",paymentMethod:"Payment method",
@@ -1408,6 +1413,8 @@ var I18N = {
     week:"Semaine",month:"Mois",year:"Année",vsPrev:"vs période précédente",prevPeriod:"Période précédente",
     avgOrder:"Commande moyenne",newCustomers:"Nouveaux clients",byPayment:"Encaissements par moyen de paiement",
     downloadPdf:"Télécharger le PDF",sharePdf:"Partager le PDF",waSummary:"Résumé WhatsApp",viewAll:"Tout voir",
+    sendPdf:"Envoyer le PDF",sendPdfNote:"WhatsApp ne peut pas joindre un PDF directement à un numéro. Touchez Envoyer le PDF, choisissez WhatsApp, puis votre client \u2014 le PDF sera joint.",
+    pdfAttachWa:"PDF téléchargé \u2014 joignez-le dans WhatsApp à votre client",pdfAttachApp:"PDF téléchargé \u2014 joignez-le dans votre e-mail ou application",waTextOnly:"WhatsApp (texte seul)",
     all:"Tout",archived:"Archivés",inStock:"en stock",left:"restant(s)",sold:"vendu(s)",itemS:"article(s)",
     walkIn:"Client de passage",customer:"Client",total:"Total",subtotal:"Sous-total",discount:"Remise",
     balance:"Reste",balanceDue:"Solde dû",payment:"Paiement",paymentMethod:"Moyen de paiement",
@@ -1491,6 +1498,8 @@ var I18N = {
     lowStock:"Stock bu néew",expiring:"Garanties yu jege jeex",welcome:"Dalal ak jàmm ci Sama Biz",
     week:"Ayubés",month:"Weer",year:"At",avgOrder:"Commande bu digg",newCustomers:"Clients yu bees",
     downloadPdf:"Yeb PDF bi",sharePdf:"Séddale PDF bi",viewAll:"Xool yépp",customer:"Client",
+    sendPdf:"Yónnee PDF bi",sendPdfNote:"WhatsApp mënul takk PDF directement ci numéro. Laal Yónnee PDF bi, tànn WhatsApp, tànn sa client \u2014 PDF bi dina takk.",
+    pdfAttachWa:"PDF bi yeb na \u2014 takk ko ci WhatsApp ngir sa client",pdfAttachApp:"PDF bi yeb na \u2014 takk ko ci sa e-mail walla application",waTextOnly:"WhatsApp (texte rekk)",
     total:"Total",discount:"Wàññi",balanceDue:"Li des a fey",payment:"Fey",cash:"Espèces",paidInFull:"Fey na yépp",partlyPaid:"Fey na xaaj (bor)",notPaidYet:"Feyagul (bor)",amountPaid:"Xaalis bu fey",
     invoice:"Facture",docType:"Type de document",issuedOn:"Émise le",dueOn:"Date d'échéance",billedTo:"Facturé à",
     unitPrice:"Prix unitaire",unitPriceShort:"PU",invoiceTerms:"Conditions de la facture",
@@ -3879,7 +3888,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v99"; /* v99 document styles: acte/devis/facture templates */
+var SB_VERSION="v100"; /* v100 PDF sending: primary Envoyer le PDF (share sheet) on receipt/devis/facture/acte */
 var SB_SCHEMA=10; /* v99 docStyle per document + merchant default; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -10765,6 +10774,7 @@ function orderDetail(id){
   var o=orderById(id); if(!o)return;
   var cust=customerById(o.customerId);
   var phone=cust?cust.phone:"";
+  warmReceiptImages(o); /* v100: PDF ready inside the tap for share */
   openSheet(t("orderWord")+" "+o.receiptNo,
     '<div class="row wrapflex">'+statusPill(o.status)+payPill(o)+
     '<span class="small">'+fmtDate(o.createdAt)+"</span></div>"+
@@ -10787,8 +10797,11 @@ function orderDetail(id){
       '<button class="btn primary block" onclick="openCollect(\''+o.id+'\')">'+icon("qr")+payT("collect")+" — "+fmt(orderBalance(o))+'</button>'+
       '<div class="row mt8"><input type="number" inputmode="decimal" min="0" step="any" id="od_addpay" placeholder="'+t("record")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+')" class="grow">'+
       '<button class="btn" onclick="recordPayment(\''+o.id+'\')">'+t("record")+'</button></div>':"")+
+    pdfSendPrimaryHtml("sendReceiptPdf('"+o.id+"')")+
     '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
     '<button class="btn primary" onclick="receiptDetail(\''+o.id+'\')">'+icon("receipt")+docLabel(o)+"</button>"+
+    '<button class="btn" onclick="shareReceiptPdf(\''+o.id+'\')">'+icon("share")+t("sharePdf")+"</button>"+
+    '<button class="btn" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
     (phone?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,orderConfirmText(o))+'">'+icon("wa")+t("confirmOrder")+"</a>":"")+
     (phone&&orderBalance(o)>0?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,paymentReminderText(o))+'">'+icon("wa")+t("payReminder")+"</a>":"")+
     '<button class="btn" onclick="warrantyForm(null,\''+o.id+'\')">'+icon("shield")+t("addWarranty")+"</button>"+
@@ -11600,11 +11613,11 @@ function receiptDetail(id,justCreated){
     controls+paper+
     (bal>0&&o.payStatus!=="refunded"?'<button class="btn primary block mt noprint" onclick="openCollect(\''+o.id+'\')">'+
       icon("qr")+payT("collect")+" — "+fmt(bal)+"</button>":"")+
+    pdfSendPrimaryHtml("sendReceiptPdf('"+o.id+"')")+
     '<div class="grid mt noprint" style="grid-template-columns:1fr 1fr">'+
-    (phone?'<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+t("waReceipt")+"</a>":
-      '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink("",receiptText(o))+'">'+icon("wa")+t("shareReceipt")+"</a>")+
-    '<button class="btn primary" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
+    '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+t("waTextOnly")+"</a>"+
     '<button class="btn" onclick="shareReceiptPdf(\''+o.id+'\')">'+icon("share")+t("sharePdf")+"</button>"+
+    '<button class="btn" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
     '<button class="btn" onclick="copyReceiptText(\''+o.id+'\')">'+icon("receipt")+t("copyText")+"</button>"+
     '<button class="btn" onclick="orderDetail(\''+o.id+'\')">'+t("orderDetails")+"</button>"+
     '<button class="btn" onclick="closeModal();newOrder()">'+icon("plus")+t("newSale")+"</button></div>");
@@ -11634,12 +11647,20 @@ function receiptText(o){
 
 /* ---- built-in PDF writer (no CDN) ---- */
 function pdfEsc(s){
+  /* v100: Helvetica/Times have no emoji glyphs (they printed as "??").
+     Map the markers we use to plain text and strip other symbols,
+     keeping Latin-1 accents (é à ç ñ…) that WinAnsi can print. */
   return String(s)
+    .replace(/\uFE0F/g,"")
+    .replace(/⚠/g,"(!)").replace(/[✔✓✅]/g,"OK")
+    .replace(/•/g,"-").replace(/→/g,"->").replace(/←/g,"<-")
+    .replace(/œ/g,"oe").replace(/Œ/g,"OE").replace(/ŋ/g,"ng").replace(/Ŋ/g,"NG")
     .replace(/[—–−]/g,"-").replace(/·/g,"-").replace(/×/g,"x")
     .replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,"...")
-    .replace(/[^\x20-\x7E]/g,function(ch){
-    var c=ch.charCodeAt(0); return (c>=160&&c<=255)?ch:"?";
-  }).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+    .replace(/[^\x20-\x7E\n]/g,function(ch){
+    var c=ch.charCodeAt(0); return (c>=160&&c<=255)?ch:"";
+  }).replace(/[ \t]{2,}/g," ")
+  .replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
 }
 /* Business logo prepared for PDF embedding: re-encoded as a small JPEG
    (white background, max 320px) so it can go in as a DCTDecode XObject.
@@ -12068,21 +12089,70 @@ function downloadReceiptPdf(id){
     toast("PDF downloaded ✓");
   });
 }
-function shareReceiptPdf(id){
-  var o=orderById(id);
-  prepareReceiptImages(o,function(imgs){
-    var blob=receiptPdfBlob(o,imgs);
-    var file=new File([blob],receiptFileName(o),{type:"application/pdf"});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      navigator.share({files:[file],title:docLabel(o)+" "+o.receiptNo,text:receiptText(o)}).catch(function(){});
-    }else{
-      downloadBlob(blob,file.name);
-      toast("PDF downloaded — attach it in WhatsApp");
-      var cust=customerById(o.customerId);
-      setTimeout(function(){window.open(waLink(cust?cust.phone:"",receiptText(o)),"_blank");},600);
+/* ---- v100 PDF sending ----
+   A wa.me link can only carry text: WhatsApp cannot attach a PDF
+   directly to a number. The honest path is the system share sheet
+   (navigator.share with the PDF file): the merchant taps the big
+   "Envoyer le PDF" button, chooses WhatsApp, then the client, and
+   the PDF arrives attached. "Partager le PDF" is the same file
+   share labelled generically, for email / other apps. Where file
+   sharing is unsupported (desktop, old browser) we download the
+   PDF and, if the client number is known, open WhatsApp text to
+   that number so the merchant can attach the downloaded PDF;
+   with no number we share/copy the short text instead. Cancelling
+   the share sheet (AbortError) is silent, never an error toast.
+   The short text carries shop, document, number and total only:
+   never cost, profit or other private data. */
+function pdfShareText(shop,doc,number,total){
+  return (shop?shop+" — ":"")+doc+" "+number+"\n"+t("total")+": "+total+"\n"+t("thankYou");
+}
+function pdfSendPrimaryHtml(onclick){
+  return '<button class="btn wa block pdfsend mt noprint" onclick="'+onclick+'">'+
+    icon("wa")+t("sendPdf")+"</button>"+
+    '<p class="small pdfsendnote noprint">'+esc(t("sendPdfNote"))+"</p>";
+}
+function sharePdfFile(o){
+  /* o: {blob,fileName,title,text,phone,mode:"wa"|"generic",onSent} */
+  var file=null;
+  try{ file=new File([o.blob],o.fileName,{type:"application/pdf"}); }catch(e){}
+  function done(){ if(o.onSent){ try{o.onSent();}catch(e){} } }
+  function fallback(){
+    downloadBlob(o.blob,o.fileName);
+    if(o.mode!=="generic"&&o.phone){
+      toast(t("pdfAttachWa"),4200); done();
+      setTimeout(function(){ window.open(waLink(o.phone,o.text),"_blank"); },600);
+      return;
     }
+    toast(t("pdfAttachApp"),4200);
+    if(navigator.share){
+      navigator.share({title:o.title,text:o.text}).then(done).catch(function(){});
+    }else if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(o.text).then(done).catch(function(){});
+    }
+  }
+  var canFiles=false;
+  try{ canFiles=!!(file&&navigator.share&&navigator.canShare&&
+    navigator.canShare({files:[file]})); }catch(e){ canFiles=false; }
+  if(canFiles){
+    navigator.share({files:[file],title:o.title,text:o.text}).then(done)
+      .catch(function(err){
+        if(err&&err.name==="AbortError")return; /* cancelled: silent */
+        fallback();
+      });
+  }else fallback();
+}
+function receiptPdfShare(id,mode){
+  var o=orderById(id); if(!o)return;
+  var cust=customerById(o.customerId);
+  prepareReceiptImages(o,function(imgs){
+    sharePdfFile({blob:receiptPdfBlob(o,imgs),fileName:receiptFileName(o),
+      title:docLabel(o)+" "+o.receiptNo,
+      text:pdfShareText(state.biz?state.biz.name:"",docLabel(o),o.receiptNo,fmt(orderTotal(o))),
+      phone:cust?(cust.phone||""):"",mode:mode});
   });
 }
+function sendReceiptPdf(id){ receiptPdfShare(id,"wa"); }
+function shareReceiptPdf(id){ receiptPdfShare(id,"generic"); }
 
 /* ---- warranties ---- */
 var CLAIM_STATUSES=["submitted","under review","approved","rejected","resolved"];
@@ -13915,6 +13985,7 @@ function payDoneHtml(){
   var o=_pay.doneOrderId?orderById(_pay.doneOrderId):null;
   var cust=o?customerById(o.customerId):null;
   var phone=(cust&&cust.phone)||_pay.customerPhone||"";
+  if(o)warmReceiptImages(o); /* v100: PDF ready inside the tap for share */
   return '<div class="card mt" style="max-width:560px;margin-left:auto;margin-right:auto;text-align:center">'+
     '<div class="paydone" aria-hidden="true">✅</div>'+
     "<h2>"+payT("doneTitle")+"</h2>"+
@@ -13925,11 +13996,12 @@ function payDoneHtml(){
         return '<div class="kv"><span>'+esc(payItemShort(i))+"<br>"+condBadgeHtml(i)+
           '</span><b>'+fmt(i.price*i.qty)+"</b></div>";
       }).join("")+"</div>":"")+
-    (o?'<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
-      '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+t("waReceipt")+"</a>"+
-      '<button class="btn primary" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
-      '<button class="btn" onclick="receiptDetail(\''+o.id+'\')">'+icon("receipt")+payT("viewReceipt")+" "+esc(o.receiptNo)+"</button>"+
-      '<button class="btn" onclick="shareReceiptPdf(\''+o.id+'\')">'+icon("share")+t("sharePdf")+"</button></div>":"")+
+    (o?pdfSendPrimaryHtml("sendReceiptPdf('"+o.id+"')")+
+      '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+      '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+t("waTextOnly")+"</a>"+
+      '<button class="btn" onclick="shareReceiptPdf(\''+o.id+'\')">'+icon("share")+t("sharePdf")+"</button>"+
+      '<button class="btn" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
+      '<button class="btn" onclick="receiptDetail(\''+o.id+'\')">'+icon("receipt")+payT("viewReceipt")+" "+esc(o.receiptNo)+"</button></div>":"")+
     '<button class="btn primary block mt" onclick="openCollect()">'+icon("qr")+payT("newCollection")+"</button>"+
     '<button class="btn ghost block mt8" onclick="go(\'home\')">'+payT("backHome")+"</button></div>";
 }
@@ -17619,6 +17691,7 @@ function finSaveDoc(){
 /* ---- document detail / actions ---- */
 function finDocDetail(id){
   var d=finDocById(id); if(!d)return;
+  warmLogoPdf(); /* v100: PDF ready inside the tap for share */
   var c=finCalc(d), st=finStatus(d), kindLabel=d.kind==="quote"?finT("quote"):finT("invoice");
   var h='<div class="row between wrapflex"><div><b style="font-size:19px">'+esc(kindLabel)+" "+esc(d.number)+"</b><br>"+
     '<span class="small">'+esc(d.clientName)+(d.clientPhone?" · "+esc(d.clientPhone):"")+"</span></div>"+finStatusPill(d)+"</div>";
@@ -17660,17 +17733,15 @@ function finDocDetail(id){
       }).join("")+"</div>":'<p class="small">'+finT("noPayments")+"</p>";
     if(c.balance>0)h+='<button class="btn primary block mt" onclick="finPaymentForm(\''+d.id+'\')">'+finT("addPayment")+"</button>";
   }
+  h+=pdfSendPrimaryHtml("finSendPdf('"+d.id+"')");
   h+='<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
-    '<button class="btn" onclick="finDownloadPdf(\''+d.id+'\')">'+icon("dl")+finT("downloadPdf")+"</button>"+
+    '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(d.clientPhone||"",finWaText(d))+
+      '" onclick="finMarkSentSoon(\''+d.id+'\')">'+icon("wa")+t("waTextOnly")+"</a>"+
+    '<button class="btn" onclick="finSharePdf(\''+d.id+'\')">'+icon("share")+t("sharePdf")+"</button>"+
+    '<button class="btn" onclick="finDownloadPdf(\''+d.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
     '<button class="btn" onclick="finPrintPdf(\''+d.id+'\')">'+icon("print")+finT("printPdf")+"</button>"+
     '<button class="btn" onclick="finCopyText(\''+d.id+'\')">'+finT("copyText")+"</button>"+
     '<button class="btn" onclick="finDocForm(\''+d.kind+'\',\''+d.id+'\')">'+icon("gear")+finT("editDoc")+"</button></div>";
-  if(d.clientPhone)
-    h+='<a class="btn wa block mt" target="_blank" rel="noopener" href="'+waLink(d.clientPhone,finWaText(d))+
-      '" onclick="finMarkSentSoon(\''+d.id+'\')">'+icon("wa")+finT("sendWa")+"</a>";
-  else
-    h+='<a class="btn wa block mt" target="_blank" rel="noopener" href="'+waLink("",finWaText(d))+
-      '" onclick="finMarkSentSoon(\''+d.id+'\')">'+icon("wa")+finT("sendWa")+"</a>";
   h+='<div class="row mt" style="gap:8px"><button class="btn grow" onclick="finDuplicate(\''+d.id+'\')">'+finT("duplicate")+"</button>"+
     '<button class="btn grow" onclick="audDisputeSheet(\'invoice\',\''+d.id+'\')">⚖️ '+audT("dispute")+"</button>"+
     '<button class="btn danger grow" onclick="finDeleteDoc(\''+d.id+'\')">🗑️ '+audT("archive")+"</button></div>"+
@@ -17805,6 +17876,19 @@ function finDownloadPdf(id){
   var d=finDocById(id); if(!d)return;
   prepareLogoPdf(function(logo){ downloadBlob(finPdfBlob(d,logo),finFileName(d)); toast("PDF ✓"); });
 }
+function finPdfShare(id,mode){
+  var d=finDocById(id); if(!d)return;
+  var kindLabel=d.kind==="quote"?finT("quote"):finT("invoice");
+  prepareLogoPdf(function(logo){
+    sharePdfFile({blob:finPdfBlob(d,logo),fileName:finFileName(d),
+      title:kindLabel+" "+d.number,
+      text:pdfShareText(state.biz?state.biz.name:"",kindLabel,d.number,fmt(finCalc(d).ttc)),
+      phone:d.clientPhone||"",mode:mode,
+      onSent:function(){ finMarkSentSoon(d.id); }});
+  });
+}
+function finSendPdf(id){ finPdfShare(id,"wa"); }
+function finSharePdf(id){ finPdfShare(id,"generic"); }
 function finPrintPdf(id){
   var d=finDocById(id); if(!d)return;
   prepareLogoPdf(function(logo){
@@ -18214,6 +18298,7 @@ function finActeTextLines(a){
 }
 function finActeDetail(id){
   var a=finActeById(id); if(!a)return;
+  warmLogoPdf(); /* v100: PDF ready inside the tap for share */
   var h='<div class="row between wrapflex"><div><b style="font-size:19px">'+
     (a.kind==="vehicle"?"🚗 ":a.kind==="land"?"🏞️ ":"📦 ")+esc(finT("acte"))+" "+esc(a.number)+"</b><br>"+
     '<span class="small">'+fmtDay(a.date||a.createdAt)+(a.place?" · "+esc(a.place):"")+"</span></div></div>"+
@@ -18241,13 +18326,16 @@ function finActeDetail(id){
     finStylePreviewHtml(a,finT("acte").toUpperCase(),a.number+" · "+a.sellerName+" → "+a.buyerName+" · "+fmt(a.price))+
     finStylePickerHtml(finDocStyleOf(a),null,"acte",a.id)+
     '<p class="notice mt">⚠️ '+finT("acteDisclaimer")+"<br>✔️ "+finT("acteChecklist")+"</p>"+
+    ((a.sellerCni||a.buyerCni)?'<p class="small mt8">⚠️ '+esc(finT("cniWarn"))+"</p>":"")+
+    pdfSendPrimaryHtml("finActeSendPdf('"+a.id+"')")+
     '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
-    '<button class="btn" onclick="finActeDownloadPdf(\''+a.id+'\')">'+icon("dl")+finT("downloadPdf")+"</button>"+
+    '<a class="btn wa" target="_blank" rel="noopener" href="'+
+      waLink(a.buyerPhone||"",finActeTextLines(a).join("\n"))+'">'+icon("wa")+t("waTextOnly")+"</a>"+
+    '<button class="btn" onclick="finActeSharePdf(\''+a.id+'\')">'+icon("share")+t("sharePdf")+"</button>"+
+    '<button class="btn" onclick="finActeDownloadPdf(\''+a.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
     '<button class="btn" onclick="finActePrintPdf(\''+a.id+'\')">'+icon("print")+finT("printPdf")+"</button>"+
     '<button class="btn" onclick="finActeCopy(\''+a.id+'\')">'+finT("copyText")+"</button>"+
     '<button class="btn" onclick="finActeForm(\''+a.id+'\')">'+icon("gear")+finT("editDoc")+"</button></div>"+
-    '<a class="btn wa block mt" target="_blank" rel="noopener" href="'+
-      waLink(a.buyerPhone||"",finActeTextLines(a).join("\n"))+'">'+icon("wa")+finT("sendWa")+"</a>"+
     '<button class="btn block mt" onclick="audDisputeSheet(\'acte\',\''+a.id+'\')">⚖️ '+audT("dispute")+"</button>"+
     '<button class="btn danger block mt" onclick="finDeleteActe(\''+a.id+'\')">🗑️ '+audT("archive")+"</button>"+
     audHistoryHtml("acte",a.id);
@@ -18295,6 +18383,17 @@ function finActeDownloadPdf(id){
   var a=finActeById(id); if(!a)return;
   prepareLogoPdf(function(logo){ downloadBlob(finActePdfBlob(a,logo),finActeFileName(a)); toast("PDF ✓"); });
 }
+function finActePdfShare(id,mode){
+  var a=finActeById(id); if(!a)return;
+  prepareLogoPdf(function(logo){
+    sharePdfFile({blob:finActePdfBlob(a,logo),fileName:finActeFileName(a),
+      title:finT("acte")+" "+a.number,
+      text:pdfShareText(state.biz?state.biz.name:a.sellerName,finT("acte"),a.number,fmt(a.price)),
+      phone:a.buyerPhone||"",mode:mode});
+  });
+}
+function finActeSendPdf(id){ finActePdfShare(id,"wa"); }
+function finActeSharePdf(id){ finActePdfShare(id,"generic"); }
 function finActePrintPdf(id){
   var a=finActeById(id); if(!a)return;
   prepareLogoPdf(function(logo){
