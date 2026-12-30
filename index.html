@@ -124,6 +124,8 @@ nav.bottom .fab svg{width:22px;height:22px}
 /* v100 PDF sending: one big primary button + honest note */
 .btn.pdfsend{min-height:56px;font-size:17px;font-weight:850}
 .pdfsendnote{margin:8px 2px 0;text-align:center}
+.pdfspin{width:42px;height:42px;margin:18px auto;border-radius:50%;border:5px solid var(--line,#dbe4f0);border-top-color:var(--wa,#1faa55);animation:pdfspin .8s linear infinite}
+@keyframes pdfspin{to{transform:rotate(360deg)}}
 .btn.danger{color:var(--red);border-color:var(--red)}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--blue)}
 .btn.google{background:#fff;color:#1f1f1f;border-color:#dadce0;width:100%;min-height:50px;font-size:15.5px}
@@ -3912,7 +3914,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v101"; /* v101 WhatsApp client direct PDF link (private bucket, 7-day signed URL) + v100 attachment route kept */
+var SB_VERSION="v102"; /* v102 fix: no blank pre-opened tab on WhatsApp client (iOS PWA); in-app loading sheet, then explicit Ouvrir WhatsApp anchor, receipt restored on return */
 var SB_SCHEMA=10; /* v99 docStyle per document + merchant default; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -12167,7 +12169,7 @@ function sharePdfFile(o){
       });
   }else fallback();
 }
-/* ---- v101 WhatsApp client (direct PDF link) ----
+/* ---- v101 WhatsApp client (direct PDF link), v102 no-blank-tab fix ----
    When the client number is known, the primary button uploads the
    PDF to a PRIVATE Supabase Storage bucket (sama-documents) under
    the merchant's own folder (<auth.uid()>/<128-bit random>.pdf),
@@ -12266,6 +12268,13 @@ function pdfWaCleanup(sess){
     }).catch(function(){});
   }catch(e){}
 }
+function pdfWaOpened(){
+  /* Anchor tap hands off to WhatsApp in a new context; restore the
+     document sheet behind it so returning lands back on the receipt. */
+  var o=window._pdfWaFallback;
+  if(o&&o.onSent&&!o._sentMarked){ o._sentMarked=true; try{o.onSent();}catch(e){} }
+  setTimeout(function(){ pdfWaReopen(); },350);
+}
 function pdfWaDirect(o){
   /* o: {blob,fileName,title,text,phone,shop,doc,number,total,
          hasCni,onSent,reopen} */
@@ -12283,15 +12292,18 @@ function pdfWaDirect(o){
     pdfWaFallbackSheet(o,t("waClientTooBig")); return;
   }
   if(!sbSession()){ pdfWaFallbackSheet(o,t("waClientSignIn")); return; }
-  /* Pre-open a tab inside the tap so slow uploads are not popup-
-     blocked; navigate it to WhatsApp when the link is ready. */
-  var win=null;
-  try{ win=window.open("about:blank","_blank"); }catch(e){}
-  if(win){ try{ win.document.write("<p style='font-family:sans-serif;padding:24px'>"+
-    esc(t("waClientPreparing"))+"</p>"); }catch(e2){} }
-  toast(t("waClientPreparing"),4200);
+  if(window._pdfWaBusy){ toast(t("waClientPreparing")); return; }
+  window._pdfWaBusy=true;
+  /* v102: NEVER pre-open a blank tab. On iOS PWA window.open(
+     "about:blank") replaced the app view with a blank
+     "Preparation du lien PDF" page the user had to close the app
+     to escape. Stay in-app: loading sheet + spinner while the
+     upload/sign runs, then an explicit Ouvrir WhatsApp anchor. */
+  openSheet(t("waClient"),
+    '<div class="pdfspin" role="status" aria-label="'+esc(t("waClientPreparing"))+'"></div>'+
+    '<p style="text-align:center">'+esc(t("waClientPreparing"))+"</p>");
   function fail(msg){
-    if(win&&!win.closed){ try{win.close();}catch(e){} }
+    window._pdfWaBusy=false;
     pdfWaFallbackSheet(o,msg);
   }
   sbEnsureSession().then(function(sess){
@@ -12329,23 +12341,18 @@ function pdfWaDirect(o){
       });
     },function(e){ if(timer)clearTimeout(timer); throw {pdfWa:"failed"}; });
   }).then(function(res){
+    window._pdfWaBusy=false;
     var wa=waLink(o.phone,pdfLinkWaText(o.shop,o.doc,o.number,o.total,res.url));
-    var opened=false;
-    if(win&&!win.closed){ try{ win.location.href=wa; opened=true; }catch(e){} }
-    if(!opened){
-      var w2=null; try{ w2=window.open(wa,"_blank"); }catch(e2){}
-      opened=!!w2;
-    }
-    if(o.onSent){ try{o.onSent();}catch(e3){} }
     pdfWaCleanup(res.sess);
-    if(!opened){
-      /* Popup blocked: one explicit tap opens WhatsApp. */
-      openSheet(t("waClient"),
-        '<p>'+esc(t("waClientReady"))+"</p>"+
-        '<a class="btn wa block pdfsend mt" target="_blank" rel="noopener" href="'+
-          esc(wa)+'">'+icon("wa")+t("waClientOpen")+"</a>"+
-        '<button class="btn block mt8" onclick="closeModal()">'+t("cancel")+"</button>");
-    }
+    /* Ready sheet: explicit anchor tap (real user gesture, never
+       popup-blocked, no blank tab). Cancel/back restores the
+       document sheet via pdfWaReopen. */
+    window._pdfWaFallback=o;
+    openSheet(t("waClient"),
+      '<p>'+esc(t("waClientReady"))+"</p>"+
+      '<a class="btn wa block pdfsend mt" target="_blank" rel="noopener" onclick="pdfWaOpened()" href="'+
+        esc(wa)+'">'+icon("wa")+t("waClientOpen")+"</a>"+
+      '<button class="btn block mt8" onclick="pdfWaReopen()">'+t("cancel")+"</button>");
   }).catch(function(e){
     if(e&&e.pdfWa==="setup") fail(t("waClientSetup"));
     else if(e&&e.pdfWa==="signin") fail(t("waClientSignIn"));
