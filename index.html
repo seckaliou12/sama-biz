@@ -1329,6 +1329,14 @@ var I18N = {
     downloadPdf:"Download PDF",sharePdf:"Share PDF",waSummary:"WhatsApp summary",viewAll:"View all",
     sendPdf:"Send the PDF",sendPdfNote:"WhatsApp cannot attach a PDF directly to a number. Tap Send the PDF, choose WhatsApp, then choose your client \u2014 the PDF will be attached.",
     pdfAttachWa:"PDF downloaded \u2014 attach it in WhatsApp to your client",pdfAttachApp:"PDF downloaded \u2014 attach it in your email or app",waTextOnly:"WhatsApp (text only)",
+    waClient:"WhatsApp client",waClientNote:"Direct to your client's WhatsApp with a private PDF link, valid 7 days. Anyone who gets the link can open the PDF until it expires; the file stays in your account until deleted (files older than 8 days are cleaned up when you send a new PDF).",
+    waClientPreparing:"Preparing your PDF link\u2026",waClientSetup:"The direct WhatsApp link is not set up yet (Sama Biz team: run sama-biz-v101-pdf-links.sql in Supabase). You can still send the PDF as an attachment:",
+    waClientSignIn:"Sign in to your Sama Biz account to use the direct WhatsApp link. You can still send the PDF as an attachment:",
+    waClientTooBig:"This PDF is too large for a link (2 MB max). You can still send it as an attachment:",
+    waClientFailed:"Could not create the PDF link (connection?). You can still send the PDF as an attachment:",
+    waClientExpiry:"PDF link valid 7 days \u2014 please download it before it expires.",
+    waClientOpen:"Open WhatsApp",waClientReady:"Your PDF link is ready \u2014 tap to open WhatsApp to your client. Anyone with the link can open the PDF for 7 days.",
+    cniLinkTitle:"Acte with a CNI number",cniLinkWarn:"This acte contains a CNI number. Anyone who receives the WhatsApp link can open the PDF for 7 days and will see the CNI. Only continue if both people agree.",cniLinkConfirm:"I understand \u2014 create the link",
     all:"All",archived:"Archived",inStock:"in stock",left:"left",sold:"sold",itemS:"item(s)",
     walkIn:"Walk-in customer",customer:"Customer",total:"Total",subtotal:"Subtotal",discount:"Discount",
     balance:"Balance",balanceDue:"Balance due",payment:"Payment",paymentMethod:"Payment method",
@@ -1415,6 +1423,14 @@ var I18N = {
     downloadPdf:"Télécharger le PDF",sharePdf:"Partager le PDF",waSummary:"Résumé WhatsApp",viewAll:"Tout voir",
     sendPdf:"Envoyer le PDF",sendPdfNote:"WhatsApp ne peut pas joindre un PDF directement à un numéro. Touchez Envoyer le PDF, choisissez WhatsApp, puis votre client \u2014 le PDF sera joint.",
     pdfAttachWa:"PDF téléchargé \u2014 joignez-le dans WhatsApp à votre client",pdfAttachApp:"PDF téléchargé \u2014 joignez-le dans votre e-mail ou application",waTextOnly:"WhatsApp (texte seul)",
+    waClient:"WhatsApp client",waClientNote:"Directement sur le WhatsApp de votre client, avec un lien PDF privé valable 7 jours. Toute personne qui reçoit le lien peut ouvrir le PDF jusqu'à expiration ; le fichier reste dans votre compte jusqu'à suppression (les fichiers de plus de 8 jours sont nettoyés quand vous envoyez un nouveau PDF).",
+    waClientPreparing:"Préparation du lien PDF\u2026",waClientSetup:"Le lien WhatsApp direct n'est pas encore activé (équipe Sama Biz : lancer sama-biz-v101-pdf-links.sql dans Supabase). Vous pouvez quand même envoyer le PDF en pièce jointe :",
+    waClientSignIn:"Connectez-vous à votre compte Sama Biz pour utiliser le lien WhatsApp direct. Vous pouvez quand même envoyer le PDF en pièce jointe :",
+    waClientTooBig:"Ce PDF est trop gros pour un lien (2 Mo max). Vous pouvez quand même l'envoyer en pièce jointe :",
+    waClientFailed:"Impossible de créer le lien PDF (connexion ?). Vous pouvez quand même envoyer le PDF en pièce jointe :",
+    waClientExpiry:"Lien PDF valable 7 jours \u2014 téléchargez-le avant expiration.",
+    waClientOpen:"Ouvrir WhatsApp",waClientReady:"Votre lien PDF est prêt \u2014 touchez pour ouvrir WhatsApp vers votre client. Toute personne avec le lien peut ouvrir le PDF pendant 7 jours.",
+    cniLinkTitle:"Acte avec un numéro CNI",cniLinkWarn:"Cet acte contient un numéro CNI. Toute personne qui reçoit le lien WhatsApp pourra ouvrir le PDF pendant 7 jours et verra la CNI. Continuez seulement si les deux personnes sont d'accord.",cniLinkConfirm:"Je comprends \u2014 créer le lien",
     all:"Tout",archived:"Archivés",inStock:"en stock",left:"restant(s)",sold:"vendu(s)",itemS:"article(s)",
     walkIn:"Client de passage",customer:"Client",total:"Total",subtotal:"Sous-total",discount:"Remise",
     balance:"Reste",balanceDue:"Solde dû",payment:"Paiement",paymentMethod:"Moyen de paiement",
@@ -1500,6 +1516,14 @@ var I18N = {
     downloadPdf:"Yeb PDF bi",sharePdf:"Séddale PDF bi",viewAll:"Xool yépp",customer:"Client",
     sendPdf:"Yónnee PDF bi",sendPdfNote:"WhatsApp mënul takk PDF directement ci numéro. Laal Yónnee PDF bi, tànn WhatsApp, tànn sa client \u2014 PDF bi dina takk.",
     pdfAttachWa:"PDF bi yeb na \u2014 takk ko ci WhatsApp ngir sa client",pdfAttachApp:"PDF bi yeb na \u2014 takk ko ci sa e-mail walla application",waTextOnly:"WhatsApp (texte rekk)",
+    waClient:"WhatsApp client",waClientNote:"Directement ci WhatsApp sa client, ak lien PDF bu privé bu am 7 fan. Ku jot lien bi mën na ubbi PDF bi ba mu jeex ; fichier bi des na ci sa compte ba ñu ko far (fichier yu ëpp 8 fan dañu leen far bu nga yónnee PDF bu bees).",
+    waClientPreparing:"Ñu ngi waajal lien PDF bi\u2026",waClientSetup:"Lien WhatsApp direct bi activéagul (équipe Sama Biz : lancer sama-biz-v101-pdf-links.sql ci Supabase). Mën nga yónnee PDF bi en pièce jointe :",
+    waClientSignIn:"Duggal ci sa compte Sama Biz ngir jëfandikoo lien WhatsApp direct bi. Mën nga yónnee PDF bi en pièce jointe :",
+    waClientTooBig:"PDF bii mag na lool ngir lien (2 Mo max). Mën nga ko yónnee en pièce jointe :",
+    waClientFailed:"Mënunu sos lien PDF bi (connexion ?). Mën nga yónnee PDF bi en pièce jointe :",
+    waClientExpiry:"Lien PDF bi am na 7 fan \u2014 yebal ko laata mu jeex.",
+    waClientOpen:"Ubbi WhatsApp",waClientReady:"Sa lien PDF pare na \u2014 laal ngir ubbi WhatsApp sa client. Ku am lien bi mën na ubbi PDF bi 7 fan.",
+    cniLinkTitle:"Acte bu am numéro CNI",cniLinkWarn:"Acte bii am na numéro CNI. Ku jot lien WhatsApp bi mën na ubbi PDF bi 7 fan te dina gis CNI bi. Wéyal rekk su ñaari nit ñi nangu.",cniLinkConfirm:"Dégg naa \u2014 sosal lien bi",
     total:"Total",discount:"Wàññi",balanceDue:"Li des a fey",payment:"Fey",cash:"Espèces",paidInFull:"Fey na yépp",partlyPaid:"Fey na xaaj (bor)",notPaidYet:"Feyagul (bor)",amountPaid:"Xaalis bu fey",
     invoice:"Facture",docType:"Type de document",issuedOn:"Émise le",dueOn:"Date d'échéance",billedTo:"Facturé à",
     unitPrice:"Prix unitaire",unitPriceShort:"PU",invoiceTerms:"Conditions de la facture",
@@ -3888,7 +3912,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v100"; /* v100 PDF sending: primary Envoyer le PDF (share sheet) on receipt/devis/facture/acte */
+var SB_VERSION="v101"; /* v101 WhatsApp client direct PDF link (private bucket, 7-day signed URL) + v100 attachment route kept */
 var SB_SCHEMA=10; /* v99 docStyle per document + merchant default; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -10797,8 +10821,9 @@ function orderDetail(id){
       '<button class="btn primary block" onclick="openCollect(\''+o.id+'\')">'+icon("qr")+payT("collect")+" — "+fmt(orderBalance(o))+'</button>'+
       '<div class="row mt8"><input type="number" inputmode="decimal" min="0" step="any" id="od_addpay" placeholder="'+t("record")+' ('+(cur()==="XOF"?"FCFA":"dalasi")+')" class="grow">'+
       '<button class="btn" onclick="recordPayment(\''+o.id+'\')">'+t("record")+'</button></div>':"")+
-    pdfSendPrimaryHtml("sendReceiptPdf('"+o.id+"')")+
+    pdfSendButtonsHtml("waReceiptPdf('"+o.id+"')","sendReceiptPdf('"+o.id+"')",phone)+
     '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+    pdfAttachBtnHtml("sendReceiptPdf('"+o.id+"')",phone)+
     '<button class="btn primary" onclick="receiptDetail(\''+o.id+'\')">'+icon("receipt")+docLabel(o)+"</button>"+
     '<button class="btn" onclick="shareReceiptPdf(\''+o.id+'\')">'+icon("share")+t("sharePdf")+"</button>"+
     '<button class="btn" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
@@ -11613,8 +11638,9 @@ function receiptDetail(id,justCreated){
     controls+paper+
     (bal>0&&o.payStatus!=="refunded"?'<button class="btn primary block mt noprint" onclick="openCollect(\''+o.id+'\')">'+
       icon("qr")+payT("collect")+" — "+fmt(bal)+"</button>":"")+
-    pdfSendPrimaryHtml("sendReceiptPdf('"+o.id+"')")+
+    pdfSendButtonsHtml("waReceiptPdf('"+o.id+"')","sendReceiptPdf('"+o.id+"')",phone)+
     '<div class="grid mt noprint" style="grid-template-columns:1fr 1fr">'+
+    pdfAttachBtnHtml("sendReceiptPdf('"+o.id+"')",phone)+
     '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+t("waTextOnly")+"</a>"+
     '<button class="btn" onclick="shareReceiptPdf(\''+o.id+'\')">'+icon("share")+t("sharePdf")+"</button>"+
     '<button class="btn" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
@@ -12141,6 +12167,200 @@ function sharePdfFile(o){
       });
   }else fallback();
 }
+/* ---- v101 WhatsApp client (direct PDF link) ----
+   When the client number is known, the primary button uploads the
+   PDF to a PRIVATE Supabase Storage bucket (sama-documents) under
+   the merchant's own folder (<auth.uid()>/<128-bit random>.pdf),
+   creates a signed URL valid 7 days, and opens wa.me to the client
+   with a short message + link. Anyone who gets the link can open
+   the PDF until it expires — the note under the button says so.
+   The file itself stays in the merchant's account until deleted;
+   files older than 8 days (their links already expired) are
+   cleaned up opportunistically on the next direct send.
+   Setup: sama-biz-v101-pdf-links.sql (bucket + owner-only RLS,
+   2 MB, application/pdf only). Until it is run — or when signed
+   out / offline / PDF too big — we fall back to the v100
+   attachment share with a clear note, never a dead end.
+   An acte carrying a CNI needs an explicit confirm first.
+   The WhatsApp message carries shop, document, number, total and
+   the link only: never cost, profit or CNI. */
+var PDF_LINK_BUCKET="sama-documents";
+var PDF_LINK_MAX_BYTES=2*1024*1024;
+var PDF_LINK_EXPIRY_SEC=7*24*3600;
+function pdfLinkWaText(shop,doc,number,total,url){
+  return (shop?shop+" — ":"")+doc+" "+number+"\n"+t("total")+": "+total+
+    "\nPDF: "+url+"\n"+t("waClientExpiry")+"\n"+t("thankYou");
+}
+function pdfLinkRandomName(){
+  var hex="";
+  try{
+    var buf=new Uint8Array(16);
+    (window.crypto||window.msCrypto).getRandomValues(buf);
+    for(var i=0;i<buf.length;i++) hex+=("0"+buf[i].toString(16)).slice(-2);
+  }catch(e){
+    hex="";
+    for(var j=0;j<32;j++) hex+="0123456789abcdef".charAt(Math.floor(Math.random()*16));
+    hex+=Date.now().toString(16);
+  }
+  return hex+".pdf";
+}
+function pdfLinkIsSetupError(status,msg){
+  var m=String(msg||"").toLowerCase();
+  if(m.indexOf("bucket not found")>=0||m.indexOf("bucket_not_found")>=0) return true;
+  if(m.indexOf("row-level security")>=0||m.indexOf("row level security")>=0) return true;
+  if(m.indexOf("violates")>=0&&m.indexOf("policy")>=0) return true;
+  if(status===404&&m.indexOf("not found")>=0) return true;
+  if(status===403&&(m.indexOf("policy")>=0||m.indexOf("unauthorized")>=0||m.indexOf("permission")>=0)) return true;
+  return false;
+}
+function pdfSendButtonsHtml(directOnclick,attachOnclick,phone){
+  if(phone){
+    return '<button class="btn wa block pdfsend mt noprint" onclick="'+directOnclick+'">'+
+      icon("wa")+t("waClient")+"</button>"+
+      '<p class="small pdfsendnote noprint">'+esc(t("waClientNote"))+"</p>";
+  }
+  return pdfSendPrimaryHtml(attachOnclick);
+}
+function pdfAttachBtnHtml(attachOnclick,phone){
+  /* Attachment route stays one tap away when direct is primary. */
+  return phone?'<button class="btn" onclick="'+attachOnclick+'">'+icon("wa")+t("sendPdf")+"</button>":"";
+}
+function pdfWaFallbackSheet(o,msg){
+  window._pdfWaFallback=o;
+  openSheet(t("waClient"),
+    '<p>⚠️ '+esc(msg)+"</p>"+
+    '<button class="btn wa block pdfsend mt" onclick="pdfWaFallbackGo()">'+icon("wa")+t("sendPdf")+"</button>"+
+    '<button class="btn block mt8" onclick="pdfWaReopen()">'+t("cancel")+"</button>");
+}
+function pdfWaReopen(){
+  var o=window._pdfWaFallback; window._pdfWaFallback=null;
+  closeModal();
+  if(o&&o.reopen){ try{o.reopen();}catch(e){} }
+}
+function pdfWaFallbackGo(){
+  var o=window._pdfWaFallback; window._pdfWaFallback=null;
+  closeModal();
+  if(!o)return;
+  sharePdfFile({blob:o.blob,fileName:o.fileName,title:o.title,text:o.text,
+    phone:o.phone,mode:"wa",onSent:o.onSent});
+  if(o.reopen){ try{o.reopen();}catch(e){} }
+}
+function pdfWaCleanup(sess){
+  /* Best-effort: delete own files older than 8 days. Their signed
+     links (7 days, created seconds after upload) are already
+     expired, so this can never break a live link. Silent. */
+  try{
+    var cutoff=Date.now()-8*24*3600*1000;
+    sbFetch("/storage/v1/object/list/"+PDF_LINK_BUCKET,
+      {method:"POST",token:sess.access_token,
+       body:{prefix:sess.user.id+"/",limit:100,offset:0,
+             sortBy:{column:"created_at",order:"asc"}}})
+    .then(function(rows){
+      var old=(rows||[]).filter(function(r){
+        var at=r.created_at?Date.parse(r.created_at):0;
+        return r.name&&/\.pdf$/i.test(r.name)&&at&&at<cutoff;
+      }).map(function(r){ return sess.user.id+"/"+r.name; });
+      if(!old.length)return;
+      return sbFetch("/storage/v1/object/"+PDF_LINK_BUCKET,
+        {method:"DELETE",token:sess.access_token,body:{prefixes:old}});
+    }).catch(function(){});
+  }catch(e){}
+}
+function pdfWaDirect(o){
+  /* o: {blob,fileName,title,text,phone,shop,doc,number,total,
+         hasCni,onSent,reopen} */
+  if(!o.phone){ sharePdfFile({blob:o.blob,fileName:o.fileName,title:o.title,
+    text:o.text,phone:"",mode:"wa",onSent:o.onSent}); return; }
+  if(o.hasCni&&!o._cniOk){
+    window._pdfWaFallback=o;
+    openSheet("⚠️ "+t("cniLinkTitle"),
+      '<p>'+esc(t("cniLinkWarn"))+"</p>"+
+      '<button class="btn danger block mt" onclick="pdfWaCniGo()">'+esc(t("cniLinkConfirm"))+"</button>"+
+      '<button class="btn block mt8" onclick="pdfWaReopen()">'+t("cancel")+"</button>");
+    return;
+  }
+  if(!o.blob||o.blob.size>PDF_LINK_MAX_BYTES){
+    pdfWaFallbackSheet(o,t("waClientTooBig")); return;
+  }
+  if(!sbSession()){ pdfWaFallbackSheet(o,t("waClientSignIn")); return; }
+  /* Pre-open a tab inside the tap so slow uploads are not popup-
+     blocked; navigate it to WhatsApp when the link is ready. */
+  var win=null;
+  try{ win=window.open("about:blank","_blank"); }catch(e){}
+  if(win){ try{ win.document.write("<p style='font-family:sans-serif;padding:24px'>"+
+    esc(t("waClientPreparing"))+"</p>"); }catch(e2){} }
+  toast(t("waClientPreparing"),4200);
+  function fail(msg){
+    if(win&&!win.closed){ try{win.close();}catch(e){} }
+    pdfWaFallbackSheet(o,msg);
+  }
+  sbEnsureSession().then(function(sess){
+    if(typeof _activeOwnerId!=="undefined"&&_activeOwnerId&&
+       _activeOwnerId!==sess.user.id) throw {pdfWa:"signin"};
+    var path=sess.user.id+"/"+pdfLinkRandomName();
+    var ctrl=null,timer=null;
+    if(window.AbortController){ ctrl=new AbortController();
+      timer=setTimeout(function(){ctrl.abort();},45000); }
+    return fetch(SB_URL+"/storage/v1/object/"+PDF_LINK_BUCKET+"/"+path,{
+      method:"POST",
+      headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sess.access_token,
+        "Content-Type":"application/pdf","x-upsert":"false"},
+      body:o.blob,cache:"no-store",signal:ctrl?ctrl.signal:undefined})
+    .then(function(r){
+      if(timer)clearTimeout(timer);
+      return r.text().then(function(txt){
+        var data=null; try{ data=txt?JSON.parse(txt):null; }catch(e){}
+        if(!r.ok){
+          var m=(data&&(data.message||data.error))||("HTTP "+r.status);
+          throw {pdfWa:pdfLinkIsSetupError(r.status,m)?"setup":"failed",msg:m};
+        }
+        return sbFetch("/storage/v1/object/sign/"+PDF_LINK_BUCKET+"/"+path,
+          {method:"POST",token:sess.access_token,
+           body:{expiresIn:PDF_LINK_EXPIRY_SEC}})
+        .then(function(sd){
+          var rel=sd&&(sd.signedURL||sd.signedUrl||sd.signed_url);
+          if(!rel) throw {pdfWa:"failed"};
+          var url=rel.indexOf("http")===0?rel:SB_URL+"/storage/v1"+rel;
+          return {url:url,sess:sess};
+        },function(e){
+          var m2=String((e&&e.message)||"");
+          throw {pdfWa:pdfLinkIsSetupError(e&&e.status,m2)?"setup":"failed"};
+        });
+      });
+    },function(e){ if(timer)clearTimeout(timer); throw {pdfWa:"failed"}; });
+  }).then(function(res){
+    var wa=waLink(o.phone,pdfLinkWaText(o.shop,o.doc,o.number,o.total,res.url));
+    var opened=false;
+    if(win&&!win.closed){ try{ win.location.href=wa; opened=true; }catch(e){} }
+    if(!opened){
+      var w2=null; try{ w2=window.open(wa,"_blank"); }catch(e2){}
+      opened=!!w2;
+    }
+    if(o.onSent){ try{o.onSent();}catch(e3){} }
+    pdfWaCleanup(res.sess);
+    if(!opened){
+      /* Popup blocked: one explicit tap opens WhatsApp. */
+      openSheet(t("waClient"),
+        '<p>'+esc(t("waClientReady"))+"</p>"+
+        '<a class="btn wa block pdfsend mt" target="_blank" rel="noopener" href="'+
+          esc(wa)+'">'+icon("wa")+t("waClientOpen")+"</a>"+
+        '<button class="btn block mt8" onclick="closeModal()">'+t("cancel")+"</button>");
+    }
+  }).catch(function(e){
+    if(e&&e.pdfWa==="setup") fail(t("waClientSetup"));
+    else if(e&&e.pdfWa==="signin") fail(t("waClientSignIn"));
+    else if(e&&/sign in|session|expired/i.test(String((e&&e.message)||"")))
+      fail(t("waClientSignIn"));
+    else fail(t("waClientFailed"));
+  });
+}
+function pdfWaCniGo(){
+  var o=window._pdfWaFallback; window._pdfWaFallback=null;
+  closeModal();
+  if(!o)return;
+  o._cniOk=true;
+  pdfWaDirect(o);
+}
 function receiptPdfShare(id,mode){
   var o=orderById(id); if(!o)return;
   var cust=customerById(o.customerId);
@@ -12152,6 +12372,19 @@ function receiptPdfShare(id,mode){
   });
 }
 function sendReceiptPdf(id){ receiptPdfShare(id,"wa"); }
+function waReceiptPdf(id,phoneOverride){
+  var o=orderById(id); if(!o)return;
+  var cust=customerById(o.customerId);
+  prepareReceiptImages(o,function(imgs){
+    pdfWaDirect({blob:receiptPdfBlob(o,imgs),fileName:receiptFileName(o),
+      title:docLabel(o)+" "+o.receiptNo,
+      text:pdfShareText(state.biz?state.biz.name:"",docLabel(o),o.receiptNo,fmt(orderTotal(o))),
+      phone:phoneOverride||(cust?(cust.phone||""):""),
+      shop:state.biz?state.biz.name:"",doc:docLabel(o),number:o.receiptNo,
+      total:fmt(orderTotal(o)),hasCni:false,
+      reopen:function(){ receiptDetail(id); }});
+  });
+}
 function shareReceiptPdf(id){ receiptPdfShare(id,"generic"); }
 
 /* ---- warranties ---- */
@@ -13996,8 +14229,9 @@ function payDoneHtml(){
         return '<div class="kv"><span>'+esc(payItemShort(i))+"<br>"+condBadgeHtml(i)+
           '</span><b>'+fmt(i.price*i.qty)+"</b></div>";
       }).join("")+"</div>":"")+
-    (o?pdfSendPrimaryHtml("sendReceiptPdf('"+o.id+"')")+
+    (o?pdfSendButtonsHtml("waReceiptPdf('"+o.id+"','"+String(phone).replace(/[^0-9+]/g,"")+"')","sendReceiptPdf('"+o.id+"')",phone)+
       '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+      pdfAttachBtnHtml("sendReceiptPdf('"+o.id+"')",phone)+
       '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(phone,receiptText(o))+'">'+icon("wa")+t("waTextOnly")+"</a>"+
       '<button class="btn" onclick="shareReceiptPdf(\''+o.id+'\')">'+icon("share")+t("sharePdf")+"</button>"+
       '<button class="btn" onclick="downloadReceiptPdf(\''+o.id+'\')">'+icon("dl")+t("downloadPdf")+"</button>"+
@@ -17733,8 +17967,9 @@ function finDocDetail(id){
       }).join("")+"</div>":'<p class="small">'+finT("noPayments")+"</p>";
     if(c.balance>0)h+='<button class="btn primary block mt" onclick="finPaymentForm(\''+d.id+'\')">'+finT("addPayment")+"</button>";
   }
-  h+=pdfSendPrimaryHtml("finSendPdf('"+d.id+"')");
+  h+=pdfSendButtonsHtml("finWaPdf('"+d.id+"')","finSendPdf('"+d.id+"')",d.clientPhone||"");
   h+='<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+    pdfAttachBtnHtml("finSendPdf('"+d.id+"')",d.clientPhone||"")+
     '<a class="btn wa" target="_blank" rel="noopener" href="'+waLink(d.clientPhone||"",finWaText(d))+
       '" onclick="finMarkSentSoon(\''+d.id+'\')">'+icon("wa")+t("waTextOnly")+"</a>"+
     '<button class="btn" onclick="finSharePdf(\''+d.id+'\')">'+icon("share")+t("sharePdf")+"</button>"+
@@ -17888,6 +18123,20 @@ function finPdfShare(id,mode){
   });
 }
 function finSendPdf(id){ finPdfShare(id,"wa"); }
+function finWaPdf(id){
+  var d=finDocById(id); if(!d)return;
+  var kindLabel=d.kind==="quote"?finT("quote"):finT("invoice");
+  prepareLogoPdf(function(logo){
+    pdfWaDirect({blob:finPdfBlob(d,logo),fileName:finFileName(d),
+      title:kindLabel+" "+d.number,
+      text:pdfShareText(state.biz?state.biz.name:"",kindLabel,d.number,fmt(finCalc(d).ttc)),
+      phone:d.clientPhone||"",
+      shop:state.biz?state.biz.name:"",doc:kindLabel,number:d.number,
+      total:fmt(finCalc(d).ttc),hasCni:false,
+      onSent:function(){ finMarkSentSoon(d.id); },
+      reopen:function(){ finDocDetail(id); }});
+  });
+}
 function finSharePdf(id){ finPdfShare(id,"generic"); }
 function finPrintPdf(id){
   var d=finDocById(id); if(!d)return;
@@ -18326,9 +18575,10 @@ function finActeDetail(id){
     finStylePreviewHtml(a,finT("acte").toUpperCase(),a.number+" · "+a.sellerName+" → "+a.buyerName+" · "+fmt(a.price))+
     finStylePickerHtml(finDocStyleOf(a),null,"acte",a.id)+
     '<p class="notice mt">⚠️ '+finT("acteDisclaimer")+"<br>✔️ "+finT("acteChecklist")+"</p>"+
-    ((a.sellerCni||a.buyerCni)?'<p class="small mt8">⚠️ '+esc(finT("cniWarn"))+"</p>":"")+
-    pdfSendPrimaryHtml("finActeSendPdf('"+a.id+"')")+
+    ((a.sellerCni||a.buyerCni||a.witness1Cni||a.witness2Cni)?'<p class="small mt8">⚠️ '+esc(finT("cniWarn"))+"</p>":"")+
+    pdfSendButtonsHtml("finActeWaPdf('"+a.id+"')","finActeSendPdf('"+a.id+"')",a.buyerPhone||"")+
     '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
+    pdfAttachBtnHtml("finActeSendPdf('"+a.id+"')",a.buyerPhone||"")+
     '<a class="btn wa" target="_blank" rel="noopener" href="'+
       waLink(a.buyerPhone||"",finActeTextLines(a).join("\n"))+'">'+icon("wa")+t("waTextOnly")+"</a>"+
     '<button class="btn" onclick="finActeSharePdf(\''+a.id+'\')">'+icon("share")+t("sharePdf")+"</button>"+
@@ -18393,6 +18643,19 @@ function finActePdfShare(id,mode){
   });
 }
 function finActeSendPdf(id){ finActePdfShare(id,"wa"); }
+function finActeWaPdf(id){
+  var a=finActeById(id); if(!a)return;
+  prepareLogoPdf(function(logo){
+    pdfWaDirect({blob:finActePdfBlob(a,logo),fileName:finActeFileName(a),
+      title:finT("acte")+" "+a.number,
+      text:pdfShareText(state.biz?state.biz.name:a.sellerName,finT("acte"),a.number,fmt(a.price)),
+      phone:a.buyerPhone||"",
+      shop:state.biz?state.biz.name:a.sellerName,doc:finT("acte"),number:a.number,
+      total:fmt(a.price),
+      hasCni:!!(a.sellerCni||a.buyerCni||a.witness1Cni||a.witness2Cni),
+      reopen:function(){ finActeDetail(id); }});
+  });
+}
 function finActeSharePdf(id){ finActePdfShare(id,"generic"); }
 function finActePrintPdf(id){
   var a=finActeById(id); if(!a)return;
