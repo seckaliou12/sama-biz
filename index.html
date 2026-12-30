@@ -131,6 +131,16 @@ nav.bottom .fab svg{width:22px;height:22px}
 .btn.block{width:100%}
 .btn:disabled{opacity:.55}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+/* v99 document styles picker (acte / devis / facture) */
+.docstyles{display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:8px}
+.docstyle{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px;cursor:pointer;text-align:center;color:var(--ink);font:inherit;min-height:44px}
+.docstyle.sel{border-color:var(--blue);box-shadow:0 0 0 2px rgba(20,90,180,.25)}
+.dspage{display:block;background:#fff;border:1px solid #d8dee8;border-radius:6px;padding:6px 5px 7px;min-height:66px;text-align:left}
+.dsbar{display:block;height:7px;border-radius:3px;margin-bottom:5px}
+.dsaa{display:block;font-size:15px;font-weight:800;line-height:1.1;margin-bottom:4px}
+.dsline{display:block;height:3.5px;background:#c9d2df;border-radius:2px;margin:4px 2px}
+.dsname{display:block;font-size:11.5px;font-weight:750;margin-top:5px;line-height:1.15}
+.docpreview{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;color:#14202e}
 .grid{display:grid;gap:12px}
 .grid.stats{grid-template-columns:repeat(2,1fr)}
 @media(min-width:760px){.grid.stats{grid-template-columns:repeat(4,1fr)}}
@@ -3869,8 +3879,8 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v97"; /* v97 dispute/audit: trash, audit log, dispute pack */
-var SB_SCHEMA=9; /* v98 acte pro fields; older apps must not overwrite */
+var SB_VERSION="v99"; /* v99 document styles: acte/devis/facture templates */
+var SB_SCHEMA=10; /* v99 docStyle per document + merchant default; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
   return '<footer class="welFooter"><nav aria-label="'+esc(welT("footerNav"))+'">'+
@@ -7759,6 +7769,10 @@ function sbMergeStates(local,cloud){
   out.saleActSeq=Math.max(local.saleActSeq||0,cloud.saleActSeq||0);
   out.savingsSeq=Math.max(local.savingsSeq||0,cloud.savingsSeq||0);
   out.biz=local.biz||cloud.biz; out.lang=local.lang||cloud.lang;
+  if((local.docStyleDefaultAt||0)>=(cloud.docStyleDefaultAt||0)){
+    out.docStyleDefault=local.docStyleDefault||cloud.docStyleDefault;
+    out.docStyleDefaultAt=local.docStyleDefaultAt||cloud.docStyleDefaultAt;
+  }
   out.cloud=local.cloud||cloud.cloud; out._ownerId=local._ownerId;
   out.schemaVersion=Math.max(sbSchemaOf(local),sbSchemaOf(cloud));
   out._syncAt=Date.now();
@@ -11758,8 +11772,10 @@ function buildPdf(title,lines,qrPayload,opts){
     }
     return w/1000*size*(bold?1.02:1);
   }
-  function text(str,x,yTop,size,bold,color,italic){
-    put("BT /"+(bold?"F2":italic?"F3":"F1")+" "+size+" Tf "+(color||"0.08 0.15 0.25")+" rg 1 0 0 1 "+
+  var theme=opts.theme||null;
+  function text(str,x,yTop,size,bold,color,italic,serif){
+    var f=serif?(bold?"F5":italic?"F6":"F4"):(bold?"F2":italic?"F3":"F1");
+    put("BT /"+f+" "+size+" Tf "+(color||(theme&&theme.ink)||"0.08 0.15 0.25")+" rg 1 0 0 1 "+
       x.toFixed(1)+" "+(PH-yTop).toFixed(1)+" Tm ("+pdfEsc(str)+") Tj ET");
   }
   function drawImage(img,name,boxX,boxYTop,boxW,boxH){
@@ -11773,10 +11789,17 @@ function buildPdf(title,lines,qrPayload,opts){
   function drawLogo(boxX,boxYTop,boxW,boxH){ drawImage(image,"Im1",boxX,boxYTop,boxW,boxH); }
   function header(){
     if(opts.brand===false) return;
-    put("0.08 0.34 0.69 rg 0 "+(PH-46)+" "+PW+" 46 re f");
-    text("Sama Biz",M,30,14,true,"1 1 1");
+    if(theme&&theme.header==="line"){
+      put((theme.accent||"0.08 0.34 0.69")+" rg 0 "+(PH-46)+" "+PW+" 2.4 re f");
+      text("Sama Biz",M,32,13,true,theme.accent||"0.08 0.34 0.69",false,theme.serif);
+      var tag2=t("tagline");
+      text(tag2,PW-M-tag2.length*4.6,32,9,false,"0.45 0.5 0.58",false,theme.serif);
+      return;
+    }
+    put(((theme&&theme.headerColor)||"0.08 0.34 0.69")+" rg 0 "+(PH-46)+" "+PW+" 46 re f");
+    text("Sama Biz",M,30,14,true,"1 1 1",false,theme&&theme.serif);
     var tag=t("tagline");
-    text(tag,PW-M-tag.length*4.6,30,9,false,"0.85 0.91 1");
+    text(tag,PW-M-tag.length*4.6,30,9,false,"0.88 0.92 0.97",false,theme&&theme.serif);
   }
   function newPage(){ pages.push([]); header(); y=opts.brand===false?72:86; }
   header();
@@ -11785,9 +11808,12 @@ function buildPdf(title,lines,qrPayload,opts){
     var size=ln.size||11.5, lead=ln.space||size*1.55;
     if(ln.rule){
       if(y>PH-70)newPage();
-      var rc=ln.rule==="blue"?"0.08 0.34 0.69":ln.rule==="strong"?"0.55 0.65 0.8":"0.88 0.92 0.97";
-      var rh=ln.rule==="blue"?2.4:ln.rule==="strong"?1.2:0.8;
+      var rc=ln.color||(ln.rule==="blue"||ln.rule==="accent"||ln.rule==="double"?
+        ((theme&&theme.accent)||"0.08 0.34 0.69"):
+        ln.rule==="strong"?"0.55 0.65 0.8":((theme&&theme.softRule)||"0.88 0.92 0.97"));
+      var rh=ln.ruleH||(ln.rule==="blue"||ln.rule==="accent"?2.4:ln.rule==="strong"?1.2:0.8);
       put(rc+" rg "+M+" "+(PH-y-rh).toFixed(1)+" "+W+" "+rh+" re f");
+      if(ln.rule==="double")put(rc+" rg "+M+" "+(PH-y-rh-3.4).toFixed(1)+" "+W+" 0.8 re f");
       y+=ln.space||12;
       if(ln.gap)y+=ln.gap;
       return;
@@ -11814,7 +11840,7 @@ function buildPdf(title,lines,qrPayload,opts){
         var cs=c.size||size, cx=c.x==null?M:c.x;
         if(c.align==="right")cx-=textWidth(c.t,cs,c.bold);
         else if(c.align==="center")cx-=textWidth(c.t,cs,c.bold)/2;
-        text(c.t,cx,y,cs,c.bold,c.color||ln.color,c.italic);
+        text(c.t,cx,y,cs,c.bold,c.color||ln.color,c.italic,c.serif!=null?c.serif:(ln.serif!=null?ln.serif:(theme&&theme.serif)));
       });
       y+=lead;
       if(ln.gap)y+=ln.gap;
@@ -11836,7 +11862,7 @@ function buildPdf(title,lines,qrPayload,opts){
         var tx=x;
         if(ln.align==="center")tx=(PW-textWidth(wl,size,ln.bold))/2;
         else if(ln.align==="right")tx=R-textWidth(wl,size,ln.bold);
-        text(wl,tx,y,size,ln.bold,ln.color,ln.italic);
+        text(wl,tx,y,size,ln.bold,ln.color,ln.italic,ln.serif!=null?ln.serif:(theme&&theme.serif));
       }
       y+=lead;
     });
@@ -11863,7 +11889,7 @@ function buildPdf(title,lines,qrPayload,opts){
   }
   if(opts.footerText){
     if(y+24>PH-44) newPage();
-    text(opts.footerText,(PW-textWidth(opts.footerText,10,true))/2,y+8,10,true,"0.08 0.34 0.69");
+    text(opts.footerText,(PW-textWidth(opts.footerText,10,true))/2,y+8,10,true,(theme&&theme.accent)||"0.08 0.34 0.69",false,theme&&theme.serif);
     y+=28;
   }
   var objs=[],offsets=[];
@@ -11871,6 +11897,9 @@ function buildPdf(title,lines,qrPayload,opts){
   var font1=obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   var font2=obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
   var font3=obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>");
+  var font4=obj("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>");
+  var font5=obj("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>");
+  var font6=obj("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Italic /Encoding /WinAnsiEncoding >>");
   function imageObj(img){
     var stream="";
     for(var ci=0;ci<img.bytes.length;ci+=8192)
@@ -11892,7 +11921,7 @@ function buildPdf(title,lines,qrPayload,opts){
   var pagesId=objs.length+pages.length+1;
   pages.forEach(function(pg,i){
     pageIds.push(obj("<< /Type /Page /Parent "+pagesId+" 0 R /MediaBox [0 0 "+PW+" "+PH+"] "+
-      "/Resources << /Font << /F1 "+font1+" 0 R /F2 "+font2+" 0 R /F3 "+font3+" 0 R >>"+
+      "/Resources << /Font << /F1 "+font1+" 0 R /F2 "+font2+" 0 R /F3 "+font3+" 0 R /F4 "+font4+" 0 R /F5 "+font5+" 0 R /F6 "+font6+" 0 R >>"+
       (xobjects.length?" /XObject << "+xobjects.join(" ")+" >>":"")+" >> /Contents "+contentIds[i]+" 0 R >>"));
   });
   obj("<< /Type /Pages /Kids ["+pageIds.map(function(i){return i+" 0 R";}).join(" ")+"] /Count "+pages.length+" >>");
@@ -15907,6 +15936,7 @@ function ensureStickyState(){
   if(!Array.isArray(state.saleActs))state.saleActs=[];
   if(typeof state.saleActSeq!=="number")state.saleActSeq=0;
   if(!Array.isArray(state.auditLog))state.auditLog=[];
+  if(typeof state.docStyleDefault!=="string")state.docStyleDefault="classique";
   state.purchases=pfDedupeById(state.purchases);
   state.expenses=pfDedupeById(state.expenses);
   state.stockMoves=pfDedupeById(state.stockMoves);
@@ -17096,7 +17126,7 @@ en:{title:"Invoicing & Finance",sub:"Quotes and pro invoices for services, build
  actePaidFullWording:", paid in full",actePartWording:". Paid: {paid}. Balance remaining: {bal}",
  acteWitnessLine:"Done in the presence of the witnesses below.",
  acteFaith:"In witness whereof, this act is issued to serve as of right.",
- acteWaHello:"Hello {buyer}, here is the sale act {number} for: {item}."},
+ docStyle:"Document style",styleHint:"Tap a style — it applies to the PDF/print and becomes your default.",acteWaHello:"Hello {buyer}, here is the sale act {number} for: {item}."},
 fr:{title:"Facturation & Finance",sub:"Devis et factures pro pour services, bâtiment, freelance — la taxe est calculée pour vous. Le client vous paie directement ; Sama ne garde jamais l'argent.",
  quotes:"Devis",invoices:"Factures",projects:"Projets",newQuote:"Nouveau devis",newInvoice:"Nouvelle facture",newProject:"Nouveau projet",
  quote:"Devis",invoice:"Facture",project:"Projet",client:"Client",clientName:"Nom du client *",clientPhone:"WhatsApp du client",
@@ -17159,7 +17189,7 @@ fr:{title:"Facturation & Finance",sub:"Devis et factures pro pour services, bât
  actePaidFullWording:", payée intégralement",actePartWording:". Payé : {paid}. Reste à payer : {bal}",
  acteWitnessLine:"Cette vente a été effectuée en présence des témoins ci-après :",
  acteFaith:"En foi de quoi, le présent acte est délivré pour servir et valoir ce que de droit.",
- acteWaHello:"Bonjour {buyer}, voici l'acte de vente {number} pour : {item}."},
+ docStyle:"Style du document",styleHint:"Touchez un style — il s'applique au PDF/impression et devient votre style par défaut.",acteWaHello:"Bonjour {buyer}, voici l'acte de vente {number} pour : {item}."},
 wo:{title:"Facturation & Finance",sub:"Devis ak factures pro ngir services, bâtiment, freelance — taxe bi dinañu ko calculer. Client bi dina la fay directement ; Sama du jàpp xaalis mukk.",
  quotes:"Devis yi",invoices:"Factures yi",projects:"Projets yi",newQuote:"Devis bu bees",newInvoice:"Facture bu bees",newProject:"Projet bu bees",
  quote:"Devis",invoice:"Facture",project:"Projet",client:"Client",clientName:"Turu client bi *",clientPhone:"WhatsApp client bi",
@@ -17222,10 +17252,88 @@ wo:{title:"Facturation & Finance",sub:"Devis ak factures pro ngir services, bât
  actePaidFullWording:", fey nañu ko yépp",actePartWording:". Fey na : {paid}. Li des : {bal}",
  acteWitnessLine:"Jaay bii am na ci kanamu témoins yi :",
  acteFaith:"En foi de quoi, acte bii ñu joxe ko ngir mu servir ce que de droit.",
- acteWaHello:"Salaam {buyer}, lii mooy acte de vente {number} ngir : {item}."}
+ docStyle:"Style document bi",styleHint:"Laal style bi — dina am ci PDF/impression te mooy sa style par défaut.",acteWaHello:"Salaam {buyer}, lii mooy acte de vente {number} ngir : {item}."}
 };
 function finT(k){ var d=FIN_I18N[state.lang]||FIN_I18N.en; return d[k]!=null?d[k]:FIN_I18N.en[k]; }
 function finFill(s,map){ return String(s).replace(/\{(\w+)\}/g,function(m,k){return map[k]!=null?map[k]:m;}); }
+/* ---- v99 document styles (acte / devis / facture) ----
+   Merchant chooses 1 of 5 looks; saved per document (docStyle)
+   and remembered as merchant default. Text, disclaimer,
+   signatures and amounts never change — only colours, layout
+   and typography. No seals/stamps. Colours stay dark enough
+   to read in black-and-white print. */
+var DOC_STYLES=[
+ {id:"classique",name:{fr:"Classique",en:"Classic",wo:"Classique"},
+  css:{accent:"#1c2733",soft:"#f4f1ea",serif:true,barH:2,align:"center"},
+  pdf:{accent:"0.11 0.15 0.20",soft:"0.96 0.94 0.92",softRule:"0.80 0.78 0.74",ink:"0.08 0.10 0.13",serif:true,header:"line",titleAlign:"center",rule:"double"}},
+ {id:"moderne",name:{fr:"Moderne bleu",en:"Modern blue",wo:"Moderne bleu"},
+  css:{accent:"#1457a8",soft:"#eaf2fd",serif:false,barH:7,align:"left"},
+  pdf:{accent:"0.08 0.34 0.69",soft:"0.92 0.95 1.00",softRule:"0.88 0.92 0.97",ink:"0.08 0.15 0.25",serif:false,headerColor:"0.08 0.34 0.69",titleAlign:"left",rule:"accent"}},
+ {id:"vert",name:{fr:"Vert",en:"Green",wo:"Vert"},
+  css:{accent:"#0b7a4b",soft:"#e8f6ee",serif:false,barH:7,align:"left"},
+  pdf:{accent:"0.04 0.48 0.29",soft:"0.91 0.97 0.93",softRule:"0.82 0.92 0.86",ink:"0.07 0.16 0.12",serif:false,headerColor:"0.04 0.48 0.29",titleAlign:"left",rule:"accent"}},
+ {id:"dore",name:{fr:"Doré",en:"Golden",wo:"Doré"},
+  css:{accent:"#9a7414",soft:"#faf3df",serif:true,barH:5,align:"center"},
+  pdf:{accent:"0.60 0.45 0.08",soft:"0.98 0.95 0.87",softRule:"0.90 0.84 0.68",ink:"0.16 0.13 0.07",serif:true,headerColor:"0.45 0.34 0.06",titleAlign:"center",rule:"double"}},
+ {id:"minimal",name:{fr:"Minimal",en:"Minimal",wo:"Minimal"},
+  css:{accent:"#3a4452",soft:"#ffffff",serif:false,barH:2,align:"left"},
+  pdf:{accent:"0.23 0.27 0.32",soft:"0.97 0.97 0.98",softRule:"0.88 0.89 0.91",ink:"0.10 0.12 0.15",serif:false,header:"line",titleAlign:"left",rule:"light"}}
+];
+function finStyleById(id){
+  for(var i=0;i<DOC_STYLES.length;i++)if(DOC_STYLES[i].id===id)return DOC_STYLES[i];
+  return DOC_STYLES[0];
+}
+function finStyleValid(id){ return DOC_STYLES.some(function(x){return x.id===id;}); }
+function finDefaultStyle(){ return finStyleValid(state.docStyleDefault)?state.docStyleDefault:"classique"; }
+function finDocStyleOf(doc){ return (doc&&finStyleValid(doc.docStyle))?doc.docStyle:finDefaultStyle(); }
+function finStyleName(st){ var l=state.lang||"fr"; return st.name[l]||st.name.fr; }
+function finRememberStyle(id){ if(finStyleValid(id)){ state.docStyleDefault=id; state.docStyleDefaultAt=Date.now(); } }
+function finStyleThumbHtml(st,sel,onclick){
+  var c=st.css;
+  return '<button type="button" class="docstyle'+(sel?" sel":"")+'" data-style="'+st.id+'" onclick="'+onclick+'" aria-pressed="'+(sel?"true":"false")+'">'+
+    '<span class="dspage" style="background:'+c.soft+'">'+
+    '<span class="dsbar" style="background:'+c.accent+';height:'+c.barH+'px"></span>'+
+    '<span class="dsaa" style="color:'+c.accent+';text-align:'+c.align+';font-family:'+(c.serif?"Georgia,'Times New Roman',serif":"inherit")+'">Aa</span>'+
+    '<span class="dsline" style="width:88%"></span><span class="dsline" style="width:72%"></span>'+
+    '<span class="dsline" style="width:80%"></span></span>'+
+    '<span class="dsname">'+esc(finStyleName(st))+"</span></button>";
+}
+function finStylePickerHtml(current,inputId,kind,docId){
+  var h='<div class="navsec">🎨 '+finT("docStyle")+'</div><p class="small">'+finT("styleHint")+"</p>";
+  if(inputId)h+='<input type="hidden" id="'+inputId+'" value="'+esc(current)+'">';
+  h+='<div class="docstyles mt8"'+(inputId?' id="'+inputId+'_box"':"")+">"+DOC_STYLES.map(function(st){
+    var oc=docId?("finSetDocStyle('"+kind+"','"+docId+"','"+st.id+"')")
+                :("finStylePick(this,'"+st.id+"','"+inputId+"')");
+    return finStyleThumbHtml(st,st.id===current,oc);
+  }).join("")+"</div>";
+  return h;
+}
+function finStylePick(el,styleId,inputId){
+  var inp=$(inputId); if(inp)inp.value=styleId;
+  var box=$(inputId+"_box"); if(!box)return;
+  box.querySelectorAll(".docstyle").forEach(function(b){
+    var on=b.getAttribute("data-style")===styleId;
+    b.classList.toggle("sel",on); b.setAttribute("aria-pressed",on?"true":"false");
+  });
+}
+function finStylePreviewHtml(doc,title,sub){
+  var st=finStyleById(finDocStyleOf(doc)),c=st.css;
+  return '<div class="docpreview mt" style="border-top:6px solid '+c.accent+';background:'+c.soft+'">'+
+    '<div style="text-align:'+c.align+';color:'+c.accent+';font-weight:800;font-size:16px;font-family:'+
+    (c.serif?"Georgia,'Times New Roman',serif":"inherit")+'">'+esc(title)+"</div>"+
+    (sub?'<div class="small" style="text-align:'+c.align+'">'+esc(sub)+"</div>":"")+"</div>";
+}
+function finSetDocStyle(kind,id,styleId){
+  ensureStickyState();
+  var doc=kind==="acte"?finActeById(id):finDocById(id);
+  if(!doc||!finStyleValid(styleId))return;
+  doc.docStyle=styleId; doc.updatedAt=Date.now();
+  finRememberStyle(styleId);
+  audLog("edited",kind==="acte"?"acte":"invoice",doc,audLabel(kind==="acte"?"acte":"invoice",doc));
+  save(); render();
+  if(kind==="acte")finActeDetail(id); else finDocDetail(id);
+  toast("🎨 "+finStyleName(finStyleById(styleId))+" ✓");
+}
 function finDocs(){ ensureStickyState(); return state.invoices; }
 function finProjects(){ ensureStickyState(); return state.projects; }
 function finDocById(id){ return finDocs().filter(function(d){return d.id===id;})[0]||null; }
@@ -17402,6 +17510,7 @@ function finDocForm(kind,id,preset){
     '<label class="f"><span>'+finT("payDetails")+'</span><input type="text" id="fin_pay" value="'+esc(payDefault)+
       '" placeholder="'+esc(finT("payDetailsPh"))+'"></label>'+
     '<label class="f"><span>'+finT("notes")+'</span><input type="text" id="fin_notes" value="'+esc(d?(d.notes||""):"")+'"></label>'+
+    finStylePickerHtml(d?finDocStyleOf(d):finDefaultStyle(),"fin_style")+
     '<button class="btn primary block mt" onclick="finSaveDoc()">'+t("save")+"</button>");
   finFormProj(); finFormTotals();
 }
@@ -17489,7 +17598,8 @@ function finSaveDoc(){
   var fields={clientName:client,clientPhone:phone,customerId:val("fin_cust")||null,
     projectId:projId,projectTitle:ptitle,desc:desc,items:items,
     discountPct:finParsePct(val("fin_disc")),taxPct:finParsePct(val("fin_tax")),
-    issueDate:issue,dueDate:due,payDetails:val("fin_pay"),notes:val("fin_notes"),updatedAt:Date.now()};
+    issueDate:issue,dueDate:due,payDetails:val("fin_pay"),notes:val("fin_notes"),
+    docStyle:finStyleById(val("fin_style")).id,updatedAt:Date.now()};
   var doc, _finNew=!_finEditId;
   if(_finEditId){
     doc=finDocById(_finEditId); if(!doc)return;
@@ -17501,6 +17611,7 @@ function finSaveDoc(){
     if(dep>0)doc.payments.push({id:uid(),amt:dep,method:"cash",at:Date.now(),note:finT("depositPaid")});
     state.invoices.unshift(doc);
   }
+  finRememberStyle(doc.docStyle);
   audLog(_finNew?"created":"edited","invoice",doc,audLabel("invoice",doc));
   save(); ui.finTab=doc.kind==="quote"?"quotes":"invoices";
   render(); finDocDetail(doc.id); toast(finT("saved"));
@@ -17511,6 +17622,8 @@ function finDocDetail(id){
   var c=finCalc(d), st=finStatus(d), kindLabel=d.kind==="quote"?finT("quote"):finT("invoice");
   var h='<div class="row between wrapflex"><div><b style="font-size:19px">'+esc(kindLabel)+" "+esc(d.number)+"</b><br>"+
     '<span class="small">'+esc(d.clientName)+(d.clientPhone?" · "+esc(d.clientPhone):"")+"</span></div>"+finStatusPill(d)+"</div>";
+  h+=finStylePreviewHtml(d,kindLabel+" "+d.number,(state.biz?state.biz.name+" · ":"")+d.clientName+" · "+fmt(c.ttc));
+  h+=finStylePickerHtml(finDocStyleOf(d),null,"invoice",d.id);
   if(d.projectTitle)h+='<p class="mt8">🏗️ <b>'+esc(d.projectTitle)+"</b>"+(d.desc?"<br><span class=\"small\">"+esc(d.desc)+"</span>":"")+"</p>";
   h+='<p class="small">'+finT("issueDate")+" "+fmtDay(d.issueDate||d.createdAt)+
     (d.dueDate?" · "+(d.kind==="quote"?finT("validUntil"):finT("dueDate"))+" "+fmtDay(d.dueDate):"")+
@@ -17581,7 +17694,7 @@ function finConvert(id){
     projectId:q.projectId,projectTitle:q.projectTitle,desc:q.desc,
     items:JSON.parse(JSON.stringify(q.items||[])),discountPct:q.discountPct||0,taxPct:q.taxPct||0,
     issueDate:Date.now(),dueDate:q.dueDate&&q.dueDate>Date.now()?q.dueDate:null,
-    payDetails:q.payDetails||"",notes:q.notes||"",payments:(q.payments||[]).slice(),
+    payDetails:q.payDetails||"",notes:q.notes||"",docStyle:finDocStyleOf(q),payments:(q.payments||[]).slice(),
     convertedFrom:q.number,createdAt:Date.now(),updatedAt:Date.now()};
   q.convertedTo=inv.id; q.convertedToNumber=inv.number; q.status="accepted"; q.updatedAt=Date.now();
   state.invoices.unshift(inv);
@@ -17647,10 +17760,11 @@ function finCopyText(id){
 }
 function finPdfBlob(d,logo){
   var c=finCalc(d), kindLabel=d.kind==="quote"?finT("quote"):finT("invoice");
+  var st=finStyleById(finDocStyleOf(d));
   var lines=[
-    {t:state.biz?state.biz.name:"",size:17,bold:true,space:24},
-    {t:kindLabel+" "+d.number,size:14,bold:true,space:20},
-    {rule:"blue",space:14},
+    {t:state.biz?state.biz.name:"",size:17,bold:true,space:24,color:st.pdf.accent,align:st.pdf.titleAlign},
+    {t:kindLabel+" "+d.number,size:14,bold:true,space:20,align:st.pdf.titleAlign},
+    {rule:st.pdf.rule,space:14},
     {cols:[{t:finT("pdfClient"),x:48,size:11.5},{t:d.clientName,x:547,align:"right",size:11.5,bold:true}],space:19}
   ];
   if(d.clientPhone)lines.push({cols:[{t:"WhatsApp",x:48,size:11.5},{t:d.clientPhone,x:547,align:"right",size:11.5}],space:19});
@@ -17671,10 +17785,12 @@ function finPdfBlob(d,logo){
     {t:"-"+fmt(c.discount),x:547,align:"right",size:11.5}],space:19});
   if(c.taxPct>0)lines.push({cols:[{t:finT("tax")+" ("+c.taxPct+"%)",x:48,size:11.5},
     {t:fmt(c.tax),x:547,align:"right",size:11.5}],space:19});
-  lines.push({cols:[{t:finT("totalTTC"),x:48,size:13,bold:true},{t:fmt(c.ttc),x:547,align:"right",size:13,bold:true}],space:22});
+  lines.push({cols:[{t:finT("totalTTC"),x:48,size:13,bold:true,color:st.pdf.accent},
+    {t:fmt(c.ttc),x:547,align:"right",size:13,bold:true,color:st.pdf.accent}],space:24,bg:st.pdf.soft,bgPad:8});
   if(c.paid>0)lines.push({cols:[{t:finT("paid"),x:48,size:11.5},{t:fmt(c.paid),x:547,align:"right",size:11.5}],space:19});
   if(d.kind==="invoice"&&c.balance>0)
-    lines.push({cols:[{t:finT("balance"),x:48,size:12.5,bold:true},{t:fmt(c.balance),x:547,align:"right",size:12.5,bold:true}],space:21});
+    lines.push({cols:[{t:finT("balance"),x:48,size:12.5,bold:true,color:st.pdf.accent},
+      {t:fmt(c.balance),x:547,align:"right",size:12.5,bold:true,color:st.pdf.accent}],space:21});
   if(d.payDetails){ lines.push({rule:"light",space:12});
     lines.push({t:finT("pdfPay")+": "+d.payDetails,size:11.5,bold:true,space:18}); }
   if(d.notes)lines.push({t:d.notes,size:11,space:17});
@@ -17682,7 +17798,7 @@ function finPdfBlob(d,logo){
   lines.push({t:finT("pdfThanks"),size:11,space:17});
   var powered=typeof showPoweredByFooter==="function"&&showPoweredByFooter();
   return buildPdf(kindLabel+" "+d.number,lines,null,
-    {image:logo||null,indentLines:logo?2:0,brand:powered,footerText:powered?POWERED_BY_FOOTER:""});
+    {image:logo||null,indentLines:logo?2:0,brand:powered,theme:st.pdf,footerText:powered?POWERED_BY_FOOTER:""});
 }
 function finFileName(d){ return "sama-biz-"+String(d.number||d.id).toLowerCase()+".pdf"; }
 function finDownloadPdf(id){
@@ -18033,6 +18149,7 @@ function finActeForm(id){
     '<div class="f2">'+F(finT("witness2"),IN("act_w2",a?a.witness2:""))+
     F(finT("witnessCni"),IN("act_w2cni",a?a.witness2Cni:""))+"</div>"+
     F(finT("notes"),IN("act_notes",a?a.notes:""))+
+    finStylePickerHtml(a?finDocStyleOf(a):finDefaultStyle(),"act_style")+
     '<button class="btn primary block mt" onclick="finSaveActe()">'+t("save")+"</button>");
   var pr=$("act_price");
   if(pr)pr.addEventListener("input",finActeWordsUi);
@@ -18073,7 +18190,7 @@ function finSaveActe(){
     price:price,paid:paid,
     date:val("act_date")?new Date(val("act_date")+"T12:00:00").getTime():Date.now(),
     place:val("act_place"),witness1:val("act_w1"),witness2:val("act_w2"),
-    notes:val("act_notes"),updatedAt:Date.now()};
+    notes:val("act_notes"),docStyle:finStyleById(val("act_style")).id,updatedAt:Date.now()};
   var a, _acteNew=!_finActeEditId;
   if(_finActeEditId){ a=finActeById(_finActeEditId); if(!a)return; Object.assign(a,fields); }
   else{
@@ -18083,6 +18200,7 @@ function finSaveActe(){
       createdAt:Date.now()},fields);
     state.saleActs.unshift(a);
   }
+  finRememberStyle(a.docStyle);
   audLog(_acteNew?"created":"edited","acte",a,audLabel("acte",a));
   save(); ui.finTab="actes"; render(); finActeDetail(a.id); toast(finT("saved"));
 }
@@ -18120,6 +18238,8 @@ function finActeDetail(id){
     (a.witness2?'<div class="kv"><span>'+finT("sigWitness")+" 2</span><b>"+esc(a.witness2)+"</b></div>":"")+
     "</div>"+
     (a.notes?'<p class="small mt8">'+esc(a.notes)+"</p>":"")+
+    finStylePreviewHtml(a,finT("acte").toUpperCase(),a.number+" · "+a.sellerName+" → "+a.buyerName+" · "+fmt(a.price))+
+    finStylePickerHtml(finDocStyleOf(a),null,"acte",a.id)+
     '<p class="notice mt">⚠️ '+finT("acteDisclaimer")+"<br>✔️ "+finT("acteChecklist")+"</p>"+
     '<div class="grid mt" style="grid-template-columns:1fr 1fr">'+
     '<button class="btn" onclick="finActeDownloadPdf(\''+a.id+'\')">'+icon("dl")+finT("downloadPdf")+"</button>"+
@@ -18143,10 +18263,11 @@ function finActeCopy(id){
 }
 function finActePdfBlob(a,logo){
   var formal=finActeFormalLines(a);
+  var st=finStyleById(finDocStyleOf(a));
   var lines=[
-    {t:finT("acte").toUpperCase(),size:19,bold:true,align:"center",space:26},
-    {t:a.number+" · "+fmtDay(a.date||a.createdAt)+(a.place?" · "+a.place:""),size:11,align:"center",space:20},
-    {rule:"blue",space:18},
+    {t:finT("acte").toUpperCase(),size:st.id==="minimal"?16:19,bold:true,align:st.pdf.titleAlign,space:26,color:st.pdf.accent},
+    {t:a.number+" · "+fmtDay(a.date||a.createdAt)+(a.place?" · "+a.place:""),size:11,align:st.pdf.titleAlign,space:20},
+    {rule:st.pdf.rule,space:18},
     {t:formal[0],size:12,space:20},
     {t:formal[1],size:12.5,bold:true,space:21},
     {t:formal[2],size:12,space:20},
@@ -18156,18 +18277,18 @@ function finActePdfBlob(a,logo){
     {t:formal[6],size:12,space:20},
     {t:formal[7],size:12,space:28}];
   if(a.notes)lines.push({t:a.notes,size:11,space:18});
-  lines.push({cols:[{t:finT("sigSeller")+": "+a.sellerName,x:48,size:11.5,bold:true},
-    {t:finT("sigBuyer")+": "+a.buyerName,x:320,size:11.5,bold:true}],space:46});
+  lines.push({cols:[{t:finT("sigSeller")+": "+a.sellerName,x:48,size:11.5,bold:true,color:st.pdf.accent},
+    {t:finT("sigBuyer")+": "+a.buyerName,x:320,size:11.5,bold:true,color:st.pdf.accent}],space:46});
   lines.push({cols:[{t:"________________________",x:48,size:11},{t:"________________________",x:320,size:11}],space:32});
-  lines.push({cols:[{t:finT("sigWitness")+" 1: "+(a.witness1||""),x:48,size:11.5,bold:true},
-    {t:finT("sigWitness")+" 2: "+(a.witness2||""),x:320,size:11.5,bold:true}],space:46});
+  lines.push({cols:[{t:finT("sigWitness")+" 1: "+(a.witness1||""),x:48,size:11.5,bold:true,color:st.pdf.accent},
+    {t:finT("sigWitness")+" 2: "+(a.witness2||""),x:320,size:11.5,bold:true,color:st.pdf.accent}],space:46});
   lines.push({cols:[{t:"________________________",x:48,size:11},{t:"________________________",x:320,size:11}],space:32});
   lines.push({rule:"light",space:12});
   lines.push({t:"⚠️ "+finT("acteDisclaimer"),size:10,italic:true,space:16});
   lines.push({t:"✔️ "+finT("acteChecklist"),size:10,italic:true,space:16});
   var powered=typeof showPoweredByFooter==="function"&&showPoweredByFooter();
   return buildPdf(finT("acte")+" "+a.number,lines,null,
-    {brand:powered,footerText:powered?POWERED_BY_FOOTER:""});
+    {brand:powered,theme:st.pdf,footerText:powered?POWERED_BY_FOOTER:""});
 }
 function finActeFileName(a){ return "sama-biz-"+String(a.number||a.id).toLowerCase()+".pdf"; }
 function finActeDownloadPdf(id){
