@@ -1157,6 +1157,22 @@ details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-he
 .mkhead p{color:#D9E9FF;margin:3px 0 10px;font-size:14px}
 .mkhead .mkheroactions{margin-top:0}
 .mkhead .mkheroactions .btn{flex:1 1 140px;min-height:48px}
+
+/* v104 merchant-first landing: hero first, marketplace below,
+   wider desktop product cards, fewer repeated CTAs */
+.v104eyebrow{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:850;margin-bottom:10px}
+.v104paths{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.v104paths span{background:var(--light);border:1.5px solid var(--line);color:var(--navy);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:850}
+.v89buy h2{font-size:21px;margin:0 0 2px;color:var(--navy)}
+@media(min-width:860px){
+  .v89strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:14px}
+  .v89card{flex:none;min-width:0}
+  .v89card .v89t{font-size:15px}
+  .prodgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .mkshopgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+}
+@media(min-width:1180px){.prodgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.prodcard .t,.shopgrid .prodcard .t{overflow-wrap:break-word}
 </style>
 </head>
 <body>
@@ -3914,7 +3930,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v103"; /* v103 branded short PDF link getsamabiz.com/d/<code> in WhatsApp message (short-code table/RPC, 7-day expiry, landing page Ouvrir/Telecharger); fallback to long signed link until SQL run; v102 no-blank kept */
+var SB_VERSION="v104"; /* v103 branded short PDF link getsamabiz.com/d/<code> in WhatsApp message (short-code table/RPC, 7-day expiry, landing page Ouvrir/Telecharger); fallback to long signed link until SQL run; v102 no-blank kept */
 var SB_SCHEMA=10; /* v99 docStyle per document + merchant default; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -4159,6 +4175,14 @@ function viewSetupOnly(sess){
   return h;
 }
 
+
+/* v104 merchant-first landing strings (Wolof draft, native check) */
+var V104_I18N={
+ en:{eyebrow:"🏪 For merchants — Senegal 🇸🇳 & The Gambia 🇬🇲",seeMarket:"🛍️ See the marketplace",merchPath:"🏪 Merchant: sales · stock · bor · receipts",shopPath:"🛍️ Shopper: real products below",trust:"🔒 Private by default · customers pay you directly — Sama Biz never holds your money, never asks your PIN."},
+ fr:{eyebrow:"🏪 Pour les commerçants — Sénégal 🇸🇳 & Gambie 🇬🇲",seeMarket:"🛍️ Voir le marketplace",merchPath:"🏪 Commerçant : ventes · stock · bor · reçus",shopPath:"🛍️ Client : produits réels ci-dessous",trust:"🔒 Privé par défaut · le client vous paie directement — Sama Biz ne garde jamais votre argent, ne demande jamais votre PIN."},
+ wo:{eyebrow:"🏪 Ngir commerçants yi — Sénégal 🇸🇳 ak Gambia 🇬🇲",seeMarket:"🛍️ Xool marché bi",merchPath:"🏪 Commerçant : jaay · stock · bor · reçus",shopPath:"🛍️ Client : produits yu dëgg ci suuf",trust:"🔒 Privé bu jëkk · client bi fey la directement — Sama Biz du aar sa xaalis, du laaj sa PIN mukk."}};
+function v104T(k){ var d=V104_I18N[state.lang]||V104_I18N.en; return d[k]||V104_I18N.en[k]||k; }
+
 /* v89: products visible first. Signed-out landing opens with
    Acheter/Vendre, search, categories and real products (local
    first, DEMO labelled after) instead of a merchant hero clients
@@ -4188,10 +4212,8 @@ function v89BuyHtml(){
     return sellerRank(a.shop)-sellerRank(b.shop);
   }).slice(0,12);
   var h='<section class="v89buy" aria-label="'+esc(v89T("title"))+'">'+
-    '<h1>'+esc(v89T("title"))+'</h1><p class="v89sub">'+esc(v89T("sub"))+'</p>'+
-    '<div class="v89roles">'+
-    '<button type="button" class="btn primary" onclick="v89OpenMarket(null,null)">'+esc(v89T("buy"))+'</button>'+
-    '<button type="button" class="btn" onclick="startFreeFlow()">'+esc(v89T("sell"))+'</button></div>'+
+    '<div class="v104paths"><span>'+esc(v104T("shopPath"))+'</span></div>'+
+    '<h2>'+esc(v89T("title"))+'</h2><p class="v89sub">'+esc(v89T("sub"))+'</p>'+
     '<div class="searchbar"><div class="search">'+icon("search")+
     '<input type="search" id="v89q" placeholder="'+esc(mkT("searchPh"))+'" aria-label="'+esc(mkT("searchPh"))+'" '+
     'onkeydown="if(event.key===\'Enter\'){event.preventDefault();v89SearchGo();}"></div>'+
@@ -4221,7 +4243,7 @@ function viewOnboarding(){
   var cfg=_ob.country?countryCfg(_ob.country):null;
   var _sess=sbSession();
   if(_sess) return viewSetupOnly(_sess);
-  var h=v89BuyHtml()+'<div class="hero"><div class="heroGrid"><div><h1>'+esc(welT("heroTitle"))+'</h1>'+
+  var h='<div class="hero"><div class="heroGrid"><div><span class="v104eyebrow">'+esc(v104T("eyebrow"))+'</span><h1>'+esc(welT("heroTitle"))+'</h1>'+
     '<p class="promise">'+esc(welT("heroSub"))+'</p>'+
     "<p>"+welT("heroWhat")+"</p>"+
     '<p class="heroPrivacy">'+esc(welT("privacyLine"))+"</p>"+
@@ -4236,20 +4258,15 @@ function viewOnboarding(){
         '<button type="button" class="btn onhero outline big" onclick="openAuth(\'signin\')"><span>'+sbT("signIn")+
           "</span></button></div>"+
         '<p class="heronote">'+sbT("welcomeCtaSub")+" "+sbT("guestNote")+"</p>")+
-    '<div class="authcta"><button type="button" class="btn onhero outline big" onclick="tryDemoFlow()">\u25B6 '+esc(welT("tryDemo"))+'</button></div>'+
+    '<div class="authcta"><button type="button" class="btn onhero outline big" onclick="openMarket()">'+esc(v104T("seeMarket"))+'</button>'+
+    '<button type="button" class="btn onhero outline big" onclick="tryDemoFlow()">\u25B6 '+esc(welT("tryDemo"))+'</button></div>'+
+    '<p class="heronote">'+esc(v104T("trust"))+'</p>'+
     '<p class="heronote">'+esc(welT("demoNote"))+'</p>'+
     a2hsProminentHtml()+
     '<button class="btn ghost heroshare" onclick="openShare(\'app\')">'+icon("share")+t("shareFriend")+"</button></div>"+
     heroPhoneHtml()+"</div></div>"+trustStripHtml();
-  /* v54 two-audience split directly under the hero, one language. */
-  h+='<div class="rolegrid heroRoles">'+
-    '<button type="button" class="rolebtn" onclick="startFreeFlow()"><span class="ric" aria-hidden="true">'+icon("bizOther")+'</span>'+
-      '<span><span class="rt">'+esc(welT("bizQ"))+'</span>'+
-      '<span class="rs">'+esc(welT("bizCta"))+'</span></span><span class="go" aria-hidden="true">→</span></button>'+
-    '<button type="button" class="rolebtn customer" onclick="openMarket()"><span class="ric" aria-hidden="true">'+icon("cart")+'</span>'+
-      '<span><span class="rt">'+esc(welT("shopQ"))+'</span>'+
-      '<span class="rs">'+esc(welT("shopCta"))+'</span></span><span class="go" aria-hidden="true">→</span></button>'+
-    "</div>";
+  /* v104: marketplace below merchant hero; rolegrid duplicate removed */
+  h+=v89BuyHtml();
   /* Step 1 — country first, before examples/pricing, so a Senegalese
      merchant never sees Dalasi and vice versa. */
   h+='<div class="card mt" id="ob_country"><h2>1 · '+t("whereBiz")+"</h2>"+
