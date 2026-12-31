@@ -655,6 +655,9 @@ button.item{font:inherit;color:inherit}
 .fdmeta{font-size:13px;color:var(--muted);overflow-wrap:break-word}
 .fdactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
 .fdactions .btn{flex:1 1 auto}
+/* v105 livreur registry */
+.lvchecks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.lvdue{color:var(--red);font-weight:700}
 .fdproj{display:grid;gap:7px}
 .fdproj .prow{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;font-size:13.5px}
 .fdproj .ptrack{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
@@ -3930,7 +3933,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v104"; /* v103 branded short PDF link getsamabiz.com/d/<code> in WhatsApp message (short-code table/RPC, 7-day expiry, landing page Ouvrir/Telecharger); fallback to long signed link until SQL run; v102 no-blank kept */
+var SB_VERSION="v105"; /* v105 founder livreur verification registry (checklist/decision/copies-deletion, no doc photo, no ID number; public approved list via RPC, phone only with consent; SQL sama-biz-v105-livreur-registry.sql, TEST fallback); v104 merchant-first landing; v103 branded short PDF link getsamabiz.com/d/<code> in WhatsApp message (short-code table/RPC, 7-day expiry, landing page Ouvrir/Telecharger); fallback to long signed link until SQL run; v102 no-blank kept */
 var SB_SCHEMA=10; /* v99 docStyle per document + merchant default; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -6960,7 +6963,7 @@ function sbResetAccountCaches(){
     _msg.blocks={}; _msg.openId=null; _msg.fetchedAt=0; _msg.status="idle"; }
   if(typeof _dv!=="undefined"){ _dv.requests=[]; _dv.provider=null;
     _dv.assigned=[]; _dv.loadedFor=""; }
-  if(typeof _fd!=="undefined"){ _fd.loaded=false; _fd.isAdmin=false; }
+  if(typeof _fd!=="undefined"){ _fd.loaded=false; _fd.isAdmin=false; _fd.lvRows=[]; _fd.lvQ=""; }
   if(typeof _gr!=="undefined"){ if(_gr.actTimer)clearTimeout(_gr.actTimer);
     _gr.actTimer=null; _gr.refCount=null; _gr.lastAct=0; }
   if(typeof _planSync!=="undefined"){ _planSync.at=0; _planSync.key=""; }
@@ -14683,7 +14686,7 @@ var _fd={tab:"overview",loading:false,loaded:false,error:"",isAdmin:false,
   expenses:[],expensesMissing:false,expLocal:false,reps:[],repsMissing:false,
   commissions:[],commissionsMissing:false,planConfig:null,planMissing:false,
   targets:null,targetsMissing:false,bizQ:"",expMonth:"",forecast:null,scenario:"realistic",
-  dvProviders:[],dvRequests:[],dvMissing:false,accountCounts:null,usage:null,usageMissing:false,usageError:"",usageFallback:false};
+  dvProviders:[],dvRequests:[],dvMissing:false,lvRows:[],lvMissing:false,lvError:"",lvQ:"",lvFilter:"all",accountCounts:null,usage:null,usageMissing:false,usageError:"",usageFallback:false};
 var FD_I18N={
  en:{founder:"Founder",founderSub:"Company dashboard — businesses, revenue, expenses, forecast",
   title:"👑 Founder Dashboard",sub:"Sama Biz company view · real Supabase data · times in Europe/Rome (Italy)",
@@ -14995,7 +14998,9 @@ function fdLoad(){
         .then(function(d){ return {ok:true,data:d||null}; })
         .catch(function(){ return {ok:false,data:null}; }),
       /* v83 usage evidence (counts only); v91 RPC + direct fallback */
-      fdUsageLoad(tk)
+      fdUsageLoad(tk),
+      /* v105 livreur registry (founder-only RLS); missing until SQL run */
+      fdReq(tk,"/rest/v1/livreur_verifications?select=*&order=created_at.desc&limit=500")
     ]);
   }).then(function(r){
     _fd.businesses=r[0].data; _fd.profiles=r[1].data; _fd.subs=r[2].data;
@@ -15021,6 +15026,8 @@ function fdLoad(){
     _fd.usageMissing=!(r[17]&&r[17].ok);
     _fd.usageError=(r[17]&&r[17].error)||"";
     _fd.usageFallback=!!(r[17]&&r[17].fallback);
+    _fd.lvRows=r[18]?r[18].data:[]; _fd.lvMissing=!!(r[18]&&r[18].missing);
+    _fd.lvError=(r[18]&&!r[18].ok&&!r[18].missing)?r[18].error:"";
     _fd.loaded=true; _fd.loading=false; _fd.lastLoaded=Date.now();
     render();
   }).catch(function(e){
@@ -19622,7 +19629,7 @@ var DV_I18N={
   nextStatus:"Move to next step",markFailed:"Mark failed",failedOk:"Marked as failed.",
   statusOk:"Status updated ✓",callRecipient:"WhatsApp recipient",
   loading:"Loading…",refresh:"↻ Refresh",loadError:"Could not load delivery data: {msg}",
-  trackTitle:"Delivery tracking",trackSub:"Live status of this Sama Biz Delivery.",
+  pubLvTitle:"🛵 Verified livreurs",pubLvSub:"Approved by Sama Biz after identity check. Phone shown only when the livreur agreed. Pay the livreur directly — Sama Biz never holds money.",pubLvBadge:"Verified",trackTitle:"Delivery tracking",trackSub:"Live status of this Sama Biz Delivery.",
   trackNotFound:"Tracking link not found. Check the link, or ask the shop to send it again.",
   trackBack:"Open Sama Biz",updated:"Last update",route:"Route"},
  fr:{title:"Sama Biz Delivery",navSub:"Demander un livreur · pilote Dakar / Grand Banjul",
@@ -19669,7 +19676,7 @@ var DV_I18N={
   nextStatus:"Passer à l'étape suivante",markFailed:"Marquer échouée",failedOk:"Marquée comme échouée.",
   statusOk:"Statut mis à jour ✓",callRecipient:"WhatsApp destinataire",
   loading:"Chargement…",refresh:"↻ Actualiser",loadError:"Impossible de charger les livraisons : {msg}",
-  trackTitle:"Suivi de livraison",trackSub:"Statut en direct de cette livraison Sama Biz Delivery.",
+  pubLvTitle:"🛵 Livreurs vérifiés",pubLvSub:"Approuvés par Sama Biz après vérification d’identité. Téléphone affiché seulement si le livreur a accepté. Payez le livreur directement — Sama Biz ne garde jamais l’argent.",pubLvBadge:"Vérifié",trackTitle:"Suivi de livraison",trackSub:"Statut en direct de cette livraison Sama Biz Delivery.",
   trackNotFound:"Lien de suivi introuvable. Vérifiez le lien, ou demandez à la boutique de le renvoyer.",
   trackBack:"Ouvrir Sama Biz",updated:"Dernière mise à jour",route:"Trajet"},
  wo:{title:"Sama Biz Delivery",navSub:"Laaj livreur · Dakar / Greater Banjul",
@@ -19716,13 +19723,13 @@ var DV_I18N={
   nextStatus:"Dem étape bu topp bi",markFailed:"Marquer échouée",failedOk:"Marquer na échouée.",
   statusOk:"Statut bi soppi na ✓",callRecipient:"WhatsApp destinataire",
   loading:"Chargement…",refresh:"↻ Actualiser",loadError:"Manuñu charger livraison yi : {msg}",
-  trackTitle:"Suivi livraison",trackSub:"Statut livraison Sama Biz Delivery bii ci direct.",
+  pubLvTitle:"🛵 Livreurs vérifiés",pubLvSub:"Sama Biz approuver na leen ginnaaw vérification identité. Téléphone bi feeñ na rekk su livreur bi nangu na. Fay livreur bi directement — Sama Biz du laal xaalis mukk.",pubLvBadge:"Vérifié",trackTitle:"Suivi livraison",trackSub:"Statut livraison Sama Biz Delivery bii ci direct.",
   trackNotFound:"Lien suivi bi gisuwuñu ko. Xoolal lien bi, walla laaj boutique bi mu yónnee ko wat.",
   trackBack:"Ubbi Sama Biz",updated:"Mise à jour bu mujj",route:"Trajet"}
 };
 function dvT(k){ var d=DV_I18N[state.lang]||DV_I18N.en; return d[k]!=null?d[k]:DV_I18N.en[k]||k; }
 var _dv={tab:"request",loading:false,loadedFor:"",missing:false,error:"",busy:false,
-  requests:[],provider:null,assigned:[],notice:"",
+  requests:[],provider:null,assigned:[],notice:"",pubLivreurs:null,pubLvLoading:false,
   track:{token:"",loading:false,row:null,error:"",done:false}};
 function dvLocal(){
   try{ var o=JSON.parse(localStorage.getItem(DV_LS)||"null");
@@ -19816,11 +19823,45 @@ function dvOptions(list,prefix,selected){
     return '<option value="'+v+'"'+(selected===v?" selected":"")+">"+esc(dvT(prefix+v))+"</option>";
   }).join("");
 }
+/* v105 public list of verified livreurs. The RPC returns ONLY approved
+   livreurs (name/city/badge; phone only with consent_public_phone).
+   Before the v105 SQL is run the RPC is missing and the section simply
+   stays hidden — no fake livreurs are ever shown. */
+function dvLoadPublicLivreurs(){
+  if(_dv.pubLivreurs!==null||_dv.pubLvLoading) return;
+  _dv.pubLvLoading=true;
+  sbFetch("/rest/v1/rpc/public_livreurs_verifies",{method:"POST",body:{}})
+    .then(function(rows){ _dv.pubLivreurs=Array.isArray(rows)?rows:[]; })
+    .catch(function(){ _dv.pubLivreurs=[]; })
+    .then(function(){
+      _dv.pubLvLoading=false;
+      if(ui.view==="delivery") render();
+    });
+}
+function dvPublicLivreursHtml(){
+  var rows=_dv.pubLivreurs;
+  if(!rows||!rows.length) return "";
+  return '<div class="card mt"><h3>'+dvT("pubLvTitle")+" ("+rows.length+")</h3>"+
+    '<p class="small">'+dvT("pubLvSub")+"</p>"+
+    rows.slice(0,20).map(function(r){
+      var showPhone=r.consent_public_phone===true&&r.phone;
+      return '<div class="kv" style="align-items:flex-start"><span><b>'+
+        esc(r.full_name)+'</b> <span class="pill green">✓ '+dvT("pubLvBadge")+"</span><br>"+
+        '<span class="small">'+(r.country_code==="GM"?"🇬🇲":"🇸🇳")+" "+esc(r.city)+
+        (showPhone?" · "+esc(r.phone):"")+"</span></span>"+
+        (showPhone
+          ?'<a class="btn wa sm" target="_blank" rel="noopener" href="'+
+            waLink(r.phone,"Bonjour, je vous contacte via Sama Biz Delivery.")+
+            '">WhatsApp</a>'
+          :"")+"</div>";
+    }).join("")+"</div>";
+}
 function viewDelivery(){
-  dvLoad(false);
+  dvLoad(false); dvLoadPublicLivreurs();
   var sess=sbSession(), code=dvCountry(), cur=dvCurrency(code);
   var h='<h1><span class="hic" aria-hidden="true">'+icon("moto")+'</span>'+dvT("title")+'</h1><p class="small">'+dvT("sub")+"</p>"+
     '<p class="notice mt">'+dvT("pilot")+"</p>";
+  h+=dvPublicLivreursHtml();
   if(!sess)
     h+='<p class="notice amber mt">'+dvT("signInFirst")+
       ' <button class="btn sm primary" onclick="openAuth(\'signin\')">'+dvT("signIn")+"</button></p>";
@@ -20120,8 +20161,9 @@ function fdDvProviderById(id){
   return (_fd.dvProviders||[]).filter(function(p){ return p.id===id; })[0]||null;
 }
 function fdDeliveryHtml(){
+  var lvHtml=fdLvHtml();
   if(_fd.dvMissing)
-    return '<p class="notice amber mt">⚠️ Run <b>sama-biz-delivery.sql</b> in Supabase '+
+    return lvHtml+'<p class="notice amber mt">⚠️ Run <b>sama-biz-delivery.sql</b> in Supabase '+
       'SQL Editor, then Refresh. Until then no delivery request or deliverer '+
       'registration reaches the server (phones save locally only).</p>';
   var provs=(_fd.dvProviders||[]).slice().sort(function(a,b){
@@ -20206,7 +20248,411 @@ function fdDeliveryHtml(){
     }).join(""):'<p class="small">No delivery request yet.</p>')+"</div>"+
     '<p class="small mt">Peer-to-peer only: merchant/customer pays the deliverer directly. '+
     'Sama Biz never holds delivery money. Assignment is manual in Phase 1.</p>';
+  return lvHtml+h;
+}
+/* ---- v105 Founder: registre de verification des livreurs ----
+   Founder-only queue (Founder -> Delivery). Records name/city/phone/
+   source/date, a recu/manquant checklist (CNI recto/verso, selfie,
+   plaque, consentement), a manual decision, the copies-deletion date
+   and public-phone consent. NO document photo is uploaded or stored
+   and there is NO ID-number field: the checklist only says the founder
+   saw each item (in person or on WhatsApp). Name/city/source reject
+   long digit sequences so an ID number cannot be pasted into them.
+   The badge exists only after manual approval with a complete
+   checklist (also enforced by a SQL check constraint). Server table
+   public.livreur_verifications is founder-only under RLS
+   (sama-biz-v105-livreur-registry.sql); until that SQL is run, a
+   setup notice plus a labelled TEST card (local only, cannot be
+   approved, never public, never counted) is shown instead.
+   French message previews are copy / WhatsApp-link only after a tap:
+   nothing is ever auto-sent. */
+var LV_CHECKS=[["cni_recto_received","CNI recto"],["cni_verso_received","CNI verso"],
+  ["selfie_received","Selfie"],["plaque_received","Plaque"],
+  ["consent_received","Consentement"]];
+var LV_DECISIONS=[["en_attente","En attente"],["approuve","Approuvé"],
+  ["refuse","Refusé"],["info_manquante","Info manquante"]];
+function lvDecisionLabel(d){
+  var m={en_attente:"En attente",approuve:"Approuvé",refuse:"Refusé",
+    info_manquante:"Info manquante"};
+  return m[d]||d||"En attente";
+}
+function lvMissingChecks(r){
+  return LV_CHECKS.filter(function(c){ return !r[c[0]]; })
+    .map(function(c){ return c[1]; });
+}
+function lvHasLongDigits(s){
+  return String(s||"").replace(/\D/g,"").length>=6;
+}
+function lvTestRow(){
+  var d=new Date(Date.now()+7*86400000);
+  return {id:"test-local",is_test:true,
+    full_name:"TEST — Exemple livreur (local uniquement)",
+    city:"Dakar (TEST)",country_code:"SN",phone:"+221 70 000 00 00",
+    source:"TEST local — pas un vrai livreur",
+    cni_recto_received:true,cni_verso_received:false,selfie_received:true,
+    plaque_received:false,consent_received:false,consent_public_phone:false,
+    decision:"en_attente",copies_deletion_date:d.toISOString().slice(0,10),
+    copies_deleted_at:null,created_at:new Date().toISOString()};
+}
+function lvRows(){
+  return _fd.lvMissing?[lvTestRow()]:(_fd.lvRows||[]);
+}
+function lvById(id){
+  return lvRows().filter(function(r){ return String(r.id)===String(id); })[0]||null;
+}
+function lvCopiesDue(r){
+  return !r.copies_deleted_at&&r.copies_deletion_date&&
+    String(r.copies_deletion_date).slice(0,10)<=new Date().toISOString().slice(0,10);
+}
+function fdLvHtml(){
+  var real=_fd.lvMissing?[]:(_fd.lvRows||[]);
+  var nAtt=real.filter(function(r){return r.decision==="en_attente";}).length;
+  var nApp=real.filter(function(r){return r.decision==="approuve";}).length;
+  var nInfo=real.filter(function(r){return r.decision==="info_manquante";}).length;
+  var nCopies=real.filter(lvCopiesDue).length;
+  var h='<div class="card mt fdcard"><h3>🛵 Registre de vérification des livreurs</h3>'+
+    '<p class="small">Fondateur uniquement. Aucune photo de document n\u2019est envoyée ni gardée ici, '+
+    'et il n\u2019y a aucun champ numéro de pièce : la liste dit seulement ce que vous avez vu '+
+    '(en personne ou sur WhatsApp). Le badge ✓ n\u2019existe qu\u2019après votre approbation manuelle, '+
+    'avec la liste complète. Liste publique : livreurs approuvés seulement (nom, ville, badge ; '+
+    'téléphone seulement si le livreur a consenti).</p>';
+  if(_fd.lvMissing)
+    h+='<p class="notice amber mt">⚠️ Registre pas encore activé — exécutez '+
+      '<b>sama-biz-v105-livreur-registry.sql</b> dans Supabase (SQL Editor), puis touchez Actualiser. '+
+      'En attendant, la carte <b>TEST</b> ci-dessous est locale uniquement : ce n\u2019est pas un vrai '+
+      'livreur, elle ne peut pas être approuvée, n\u2019est pas comptée et n\u2019apparaît jamais en public.</p>';
+  else if(_fd.lvError)
+    h+='<p class="notice amber mt">⚠️ Registre livreurs : '+esc(_fd.lvError)+
+      ' <button class="btn sm" onclick="fdLoad()">Réessayer</button></p>';
+  h+='<div class="grid stats">'+
+    stat("En attente",nAtt,"à vérifier",nAtt?"warn":"")+
+    stat("✓ Approuvés",nApp,"badge public","good")+
+    stat("Info manquante",nInfo,"en attente du livreur",nInfo?"warn":"")+
+    stat("🗑 Copies à supprimer",nCopies,"date atteinte, non marquées",nCopies?"warn":"")+
+    "</div>"+
+    '<div class="f2"><label class="f"><span>Rechercher (nom, ville, téléphone, source)</span>'+
+    '<input type="text" placeholder="Ex. Dakar, WhatsApp…" value="'+esc(_fd.lvQ||"")+
+    '" oninput="_fd.lvQ=this.value;var e=document.getElementById(\'lvlist\');'+
+    'if(e)e.innerHTML=fdLvListHtml()"></label>'+
+    '<label class="f"><span>Filtrer</span><select onchange="_fd.lvFilter=this.value;'+
+    'var e=document.getElementById(\'lvlist\');if(e)e.innerHTML=fdLvListHtml()">'+
+    [["all","Tous"],["en_attente","En attente"],["approuve","Approuvés ✓"],
+     ["refuse","Refusés"],["info_manquante","Info manquante"],
+     ["copies","🗑 Copies à supprimer"]].map(function(o){
+       return '<option value="'+o[0]+'"'+((_fd.lvFilter||"all")===o[0]?" selected":"")+
+         ">"+esc(o[1])+"</option>";
+     }).join("")+"</select></label></div>"+
+    '<button class="btn primary" onclick="fdLvForm(\'\')"'+
+    (_fd.lvMissing?' disabled title="Exécutez d\u2019abord le SQL v105"':"")+
+    '>＋ Ajouter un livreur</button>'+
+    '<div id="lvlist" class="fdlist mt">'+fdLvListHtml()+"</div></div>";
   return h;
+}
+function fdLvListHtml(){
+  var q=String(_fd.lvQ||"").toLowerCase(), f=_fd.lvFilter||"all";
+  var rows=lvRows().filter(function(r){
+    if(f==="copies"){ if(!lvCopiesDue(r)) return false; }
+    else if(f!=="all"&&r.decision!==f) return false;
+    if(!q) return true;
+    return (String(r.full_name||"")+" "+String(r.city||"")+" "+
+      String(r.phone||"")+" "+String(r.source||"")).toLowerCase().indexOf(q)>=0;
+  }).sort(function(a,b){
+    var rank={en_attente:0,info_manquante:1,approuve:2,refuse:3};
+    return ((rank[a.decision]||0)-(rank[b.decision]||0))||
+      String(b.created_at||"").localeCompare(String(a.created_at||""));
+  });
+  if(!rows.length)
+    return '<p class="small">'+(_fd.lvMissing
+      ?"Aucune carte TEST pour ce filtre."
+      :"Aucun livreur dans le registre pour ce filtre. La liste reste vide jusqu\u2019au premier vrai livreur — aucun faux livreur.")+"</p>";
+  return rows.map(fdLvCardHtml).join("");
+}
+function fdLvCardHtml(r){
+  var missing=lvMissingChecks(r), test=!!r.is_test;
+  var pillCls=r.decision==="approuve"?"green":
+    r.decision==="refuse"?"red":"amber";
+  var h='<div class="fdrowcard"><div class="row between wrapflex"><span class="fdtitle">'+
+    esc(r.full_name)+
+    (r.decision==="approuve"?' <span class="pill green">✓ Vérifié Sama Biz</span>':"")+
+    (test?' <span class="pill amber">TEST local</span>':"")+
+    '</span><span class="pill '+pillCls+'">'+esc(lvDecisionLabel(r.decision))+"</span></div>"+
+    '<p class="fdmeta">'+(r.country_code==="GM"?"🇬🇲":"🇸🇳")+" "+esc(r.city)+
+    " · "+esc(r.phone)+"<br>Source : "+esc(r.source||"—")+
+    " · Ajouté le "+esc(fdDay(r.created_at))+
+    "<br>📞 Téléphone public : "+(r.consent_public_phone
+      ?"oui (consentement reçu)":"non")+"</p>"+
+    '<div class="lvchecks">'+LV_CHECKS.map(function(c){
+      return r[c[0]]
+        ?'<span class="pill green">✓ '+esc(c[1])+" reçu</span>"
+        :'<span class="pill red">✕ '+esc(c[1])+" manquant</span>";
+    }).join("")+"</div>";
+  if(r.copies_deleted_at)
+    h+='<p class="fdmeta">🗑 Copies des documents supprimées le '+
+      esc(fdDay(r.copies_deleted_at))+".</p>";
+  else if(r.copies_deletion_date)
+    h+='<p class="fdmeta'+(lvCopiesDue(r)?" lvdue":"")+'">🗑 Supprimer les copies des documents avant le '+
+      esc(fdDay(r.copies_deletion_date))+(lvCopiesDue(r)?" — <b>date atteinte</b>":"")+".</p>";
+  else
+    h+='<p class="fdmeta">🗑 Date de suppression des copies : non définie (Modifier pour la fixer).</p>';
+  if(test)
+    h+='<p class="notice amber mt8">TEST local uniquement — pas un vrai livreur. '+
+      "Approbation impossible tant que le SQL v105 n\u2019est pas exécuté.</p>";
+  h+='<div class="fdactions">'+
+    '<button class="btn sm" onclick="fdLvForm(\''+esc(r.id)+'\')"'+(test?" disabled":"")+
+    ">✏️ Modifier</button>"+
+    '<button class="btn sm" onclick="fdLvMessage(\''+esc(r.id)+'\')">💬 Message</button>'+
+    (r.decision!=="approuve"
+      ?'<button class="btn sm primary" onclick="fdLvSetDecision(\''+esc(r.id)+
+        '\',\'approuve\')"'+((test||missing.length)?" disabled":"")+
+        ">✓ Approuver</button>":"")+
+    (r.decision!=="info_manquante"
+      ?'<button class="btn sm" onclick="fdLvSetDecision(\''+esc(r.id)+
+        '\',\'info_manquante\')"'+(test?" disabled":"")+">Info manquante</button>":"")+
+    (r.decision!=="en_attente"
+      ?'<button class="btn sm" onclick="fdLvSetDecision(\''+esc(r.id)+
+        '\',\'en_attente\')"'+(test?" disabled":"")+">Remettre en attente</button>":"")+
+    (r.decision!=="refuse"
+      ?'<button class="btn sm danger" onclick="fdLvSetDecision(\''+esc(r.id)+
+        '\',\'refuse\')"'+(test?" disabled":"")+">Refuser</button>":"")+
+    (!r.copies_deleted_at
+      ?'<button class="btn sm" onclick="fdLvMarkCopiesDeleted(\''+esc(r.id)+
+        '\')"'+(test?" disabled":"")+">🗑 Marquer copies supprimées</button>":"")+
+    '<button class="btn sm danger" onclick="fdLvDelete(\''+esc(r.id)+'\')"'+
+    (test?" disabled":"")+">Supprimer</button></div>";
+  if(!test&&r.decision!=="approuve"&&missing.length)
+    h+='<p class="fdmeta mt8">Approbation bloquée — manquant : '+esc(missing.join(", "))+".</p>";
+  return h+"</div>";
+}
+function fdLvForm(id){
+  if(_fd.lvMissing){ toast("Exécutez d\u2019abord sama-biz-v105-livreur-registry.sql"); return; }
+  var r=id?lvById(id):null;
+  if(id&&!r) return;
+  var dec=r?r.decision:"en_attente";
+  openSheet(r?"Modifier le livreur":"Ajouter un livreur",
+    '<p class="small">Aucune photo de document, aucun numéro de pièce ici. '+
+    "Cochez seulement ce que vous avez vu (en personne ou sur WhatsApp).</p>"+
+    '<label class="f"><span>Nom complet *</span><input type="text" id="lv_name" value="'+
+    esc(r?r.full_name:"")+'"></label>'+
+    '<div class="f2"><label class="f"><span>Ville *</span><input type="text" id="lv_city" value="'+
+    esc(r?r.city:"")+'"></label>'+
+    '<label class="f"><span>Pays</span><select id="lv_country">'+
+    [["SN","🇸🇳 Sénégal"],["GM","🇬🇲 Gambie"]].map(function(o){
+      return '<option value="'+o[0]+'"'+(((r?r.country_code:"SN")===o[0])?" selected":"")+
+        ">"+o[1]+"</option>";
+    }).join("")+"</select></label></div>"+
+    '<div class="f2"><label class="f"><span>Téléphone / WhatsApp *</span>'+
+    '<input type="tel" id="lv_phone" value="'+esc(r?r.phone:"")+'"></label>'+
+    '<label class="f"><span>Source *</span><input type="text" id="lv_source" list="lv_sources" value="'+
+    esc(r?r.source:"WhatsApp")+'"><datalist id="lv_sources">'+
+    "<option>WhatsApp</option><option>En personne</option>"+
+    "<option>Recommandation</option><option>App Sama Biz</option><option>Autre</option>"+
+    "</datalist></label></div>"+
+    '<p class="fdmeta" style="margin:10px 0 4px"><b>Liste de vérification — reçu / manquant</b></p>'+
+    LV_CHECKS.map(function(c){
+      return '<label class="f" style="display:flex;gap:10px;align-items:center">'+
+        '<input type="checkbox" id="lv_chk_'+c[0]+'" style="width:22px;height:22px;flex:none"'+
+        (r&&r[c[0]]?" checked":"")+'><span>'+esc(c[1])+" reçu / vu</span></label>";
+    }).join("")+
+    '<label class="f" style="display:flex;gap:10px;align-items:center">'+
+    '<input type="checkbox" id="lv_consent_phone" style="width:22px;height:22px;flex:none"'+
+    (r&&r.consent_public_phone?" checked":"")+
+    "><span>Consentement : afficher son téléphone dans la liste publique</span></label>"+
+    '<div class="f2"><label class="f"><span>Décision</span><select id="lv_decision">'+
+    LV_DECISIONS.map(function(o){
+      return '<option value="'+o[0]+'"'+(dec===o[0]?" selected":"")+">"+esc(o[1])+"</option>";
+    }).join("")+"</select></label>"+
+    '<label class="f"><span>Supprimer les copies avant le</span>'+
+    '<input type="date" id="lv_copies_date" value="'+
+    esc(r&&r.copies_deletion_date?String(r.copies_deletion_date).slice(0,10):"")+
+    '"></label></div>'+
+    '<p class="small">Approuvé = badge ✓ public, seulement si la liste est complète. '+
+    "Le téléphone n\u2019est public qu\u2019avec le consentement ci-dessus.</p>"+
+    '<div class="row mt"><button class="btn grow" onclick="closeModal()">Annuler</button>'+
+    '<button class="btn primary grow" onclick="fdLvSave(\''+esc(id||"")+
+    '\')">Enregistrer</button></div>');
+}
+function fdLvSave(id){
+  var name=val("lv_name"),city=val("lv_city"),phone=val("lv_phone"),
+      source=val("lv_source"),country=val("lv_country")||"SN",
+      decision=val("lv_decision")||"en_attente";
+  if(!name||!city||!phone||!source){
+    toast("Remplissez nom, ville, téléphone et source"); return;
+  }
+  if(lvHasLongDigits(name)||lvHasLongDigits(city)||lvHasLongDigits(source)){
+    toast("Refusé : longue suite de chiffres détectée. N\u2019écrivez jamais un numéro de pièce ici.");
+    return;
+  }
+  if(!checkPhoneField("lv_phone",country)) return;
+  var body={full_name:name,city:city,country_code:country,
+    phone:normalizePhone(phone,country),source:source,decision:decision,
+    consent_public_phone:!!($("lv_consent_phone")&&$("lv_consent_phone").checked),
+    copies_deletion_date:val("lv_copies_date")||null};
+  LV_CHECKS.forEach(function(c){
+    var el=$("lv_chk_"+c[0]); body[c[0]]=!!(el&&el.checked);
+  });
+  if(decision==="approuve"){
+    var miss=lvMissingChecks(body);
+    if(miss.length){
+      toast("Approbation impossible — manquant : "+miss.join(", ")); return;
+    }
+  }
+  var old=id?lvById(id):null;
+  sbEnsureSession().then(function(s){
+    if(!old||old.decision!==decision){
+      body.decided_by=decision==="en_attente"?null:s.user.id;
+      body.decided_at=decision==="en_attente"?null:new Date().toISOString();
+    }
+    if(id)
+      return sbFetch("/rest/v1/livreur_verifications?id=eq."+encodeURIComponent(id),
+        {method:"PATCH",token:s.access_token,prefer:"return=representation",body:body});
+    return sbFetch("/rest/v1/livreur_verifications",
+      {method:"POST",token:s.access_token,prefer:"return=representation",body:body});
+  }).then(function(rows){
+    var saved=rows&&rows[0];
+    if(saved){
+      if(id)_fd.lvRows=(_fd.lvRows||[]).map(function(r){
+        return String(r.id)===String(id)?saved:r; });
+      else _fd.lvRows=[saved].concat(_fd.lvRows||[]);
+    }
+    fdAudit(id?"founder.livreur_update":"founder.livreur_create",
+      "livreur_verification",saved?saved.id:id||null,null,{decision:decision});
+    if(typeof _dv!=="undefined")_dv.pubLivreurs=null; /* public list refresh */
+    closeModal(); toast("Livreur enregistré ✓"); render();
+  }).catch(function(e){
+    if(fdIsMissing(e)){ _fd.lvMissing=true; closeModal(); render(); }
+    toast(sbT("failed").replace("{msg}",e.message));
+  });
+}
+function fdLvPatch(id,body,okMsg,auditAction){
+  return sbEnsureSession().then(function(s){
+    return sbFetch("/rest/v1/livreur_verifications?id=eq."+encodeURIComponent(id),
+      {method:"PATCH",token:s.access_token,prefer:"return=representation",body:body});
+  }).then(function(rows){
+    var saved=rows&&rows[0];
+    if(saved)_fd.lvRows=(_fd.lvRows||[]).map(function(r){
+      return String(r.id)===String(id)?saved:r; });
+    if(auditAction)fdAudit(auditAction,"livreur_verification",id,null,{});
+    if(typeof _dv!=="undefined")_dv.pubLivreurs=null;
+    toast(saved?okMsg:"Aucun changement — actualisez et réessayez");
+    render();
+    return saved;
+  }).catch(function(e){
+    if(fdIsMissing(e)){ _fd.lvMissing=true; render(); }
+    toast(sbT("failed").replace("{msg}",e.message));
+    return null;
+  });
+}
+function fdLvSetDecision(id,decision){
+  var r=lvById(id); if(!r||r.is_test) return;
+  if(decision==="approuve"){
+    var miss=lvMissingChecks(r);
+    if(miss.length){
+      toast("Approbation impossible — manquant : "+miss.join(", ")); return;
+    }
+  }
+  var titles={approuve:"Approuver ce livreur ?",refuse:"Refuser ce livreur ?",
+    info_manquante:"Marquer info manquante ?",en_attente:"Remettre en attente ?"};
+  var msgs={
+    approuve:r.full_name+" ("+r.city+") aura le badge ✓ Vérifié Sama Biz dans la liste publique"+
+      (r.consent_public_phone?", avec son téléphone (consentement reçu).":", sans téléphone public."),
+    refuse:r.full_name+" ne sera pas approuvé et n\u2019apparaîtra pas en public.",
+    info_manquante:"La décision passe à « Info manquante ». Utilisez Message pour lui demander ce qui manque.",
+    en_attente:"La décision repasse à « En attente »"+(r.decision==="approuve"?" et le badge public disparaît.":".")};
+  confirmSheet(titles[decision]||"Décision",msgs[decision]||"",
+    lvDecisionLabel(decision),function(){
+      sbEnsureSession().then(function(s){
+        return fdLvPatch(id,{decision:decision,
+          decided_by:decision==="en_attente"?null:s.user.id,
+          decided_at:decision==="en_attente"?null:new Date().toISOString()},
+          "Décision : "+lvDecisionLabel(decision)+" ✓",
+          "founder.livreur_decision_"+decision);
+      }).catch(function(e){ toast(sbT("failed").replace("{msg}",e.message)); });
+    });
+}
+function fdLvMarkCopiesDeleted(id){
+  var r=lvById(id); if(!r||r.is_test) return;
+  confirmSheet("Copies supprimées ?",
+    "Confirmez que les copies des documents de "+r.full_name+
+    " (WhatsApp / téléphone) sont bien supprimées. La date du jour sera enregistrée.",
+    "Oui, supprimées",function(){
+      fdLvPatch(id,{copies_deleted_at:new Date().toISOString()},
+        "🗑 Copies marquées supprimées ✓","founder.livreur_copies_deleted");
+    });
+}
+function fdLvDelete(id){
+  var r=lvById(id); if(!r||r.is_test) return;
+  confirmSheet("Supprimer ce livreur du registre ?",
+    r.full_name+" ("+r.city+") sera supprimé du registre de vérification. "+
+    "Pensez aussi à supprimer les copies de ses documents.",
+    "Supprimer",function(){
+      sbEnsureSession().then(function(s){
+        return sbFetch("/rest/v1/livreur_verifications?id=eq."+encodeURIComponent(id),
+          {method:"DELETE",token:s.access_token,prefer:"return=representation"});
+      }).then(function(rows){
+        if(rows&&rows.length)
+          _fd.lvRows=(_fd.lvRows||[]).filter(function(x){
+            return String(x.id)!==String(id); });
+        fdAudit("founder.livreur_delete","livreur_verification",id,null,{});
+        if(typeof _dv!=="undefined")_dv.pubLivreurs=null;
+        toast(rows&&rows.length?"Livreur supprimé ✓":"Aucun changement — actualisez");
+        render();
+      }).catch(function(e){ toast(sbT("failed").replace("{msg}",e.message)); });
+    });
+}
+function lvMessageText(r){
+  var first=String(r.full_name||"").replace(/^TEST — /,"").split(" ")[0]||"";
+  var miss=lvMissingChecks(r);
+  var copies=r.copies_deleted_at
+    ?"\nLes copies de vos documents ont été supprimées."
+    :(r.copies_deletion_date
+      ?"\nLes copies de vos documents seront supprimées avant le "+
+        fdDay(r.copies_deletion_date)+"."
+      :"");
+  if(r.decision==="approuve")
+    return "Bonjour "+first+", félicitations ! Vous êtes maintenant livreur vérifié "+
+      "Sama Biz ✓ ("+r.city+"). Votre nom et votre ville apparaissent dans la liste "+
+      "des livreurs vérifiés"+(r.consent_public_phone
+        ?", avec votre numéro, comme vous l\u2019avez accepté."
+        :", sans votre numéro.")+
+      "\nNous vous contacterons pour les livraisons près de "+r.city+
+      ". Le paiement se fait directement avec le commerçant ou le client — "+
+      "Sama Biz ne garde jamais l\u2019argent."+copies+"\nMerci et bonne route ! 🛵";
+  if(r.decision==="refuse")
+    return "Bonjour "+first+", merci pour votre candidature comme livreur Sama Biz. "+
+      "Après vérification, nous ne pouvons pas l\u2019accepter pour le moment. "+
+      "Cela peut changer plus tard, nous garderons votre contact."+copies+
+      "\nMerci de votre compréhension.";
+  if(miss.length)
+    return "Bonjour "+first+", merci pour votre candidature comme livreur Sama Biz ("+
+      r.city+"). Pour terminer la vérification, il nous manque encore :\n"+
+      miss.map(function(m){ return "• "+m; }).join("\n")+
+      "\nEnvoyez-les moi ici sur WhatsApp, s\u2019il vous plaît. Les photos ne sont pas "+
+      "gardées dans l\u2019application : elles servent seulement à vérifier, puis les "+
+      "copies sont supprimées."+copies+
+      "\nNe partagez jamais votre code PIN avec qui que ce soit. Merci !";
+  return "Bonjour "+first+", merci ! Votre dossier de livreur Sama Biz ("+r.city+
+    ") est complet et en cours de vérification. Nous vous répondrons très bientôt ici."+
+    copies+"\nMerci de votre patience ! 🛵";
+}
+function fdLvMessage(id){
+  var r=lvById(id); if(!r) return;
+  var msg=lvMessageText(r);
+  window._lvMsg=msg;
+  openSheet("Message au livreur — aperçu",
+    '<p class="small">Aperçu seulement : <b>rien n\u2019est envoyé automatiquement</b>. '+
+    "Relisez, puis copiez le texte ou touchez WhatsApp et appuyez sur Envoyer dans WhatsApp.</p>"+
+    '<label class="f"><span>Message en français pour '+esc(r.full_name)+"</span>"+
+    '<textarea id="lv_msg" rows="10" readonly>'+esc(msg)+"</textarea></label>"+
+    '<div class="row mt"><button class="btn grow" onclick="fdLvCopyMsg()">📋 Copier le message</button>'+
+    (r.is_test
+      ?'<button class="btn wa grow" disabled>WhatsApp (TEST)</button>'
+      :'<a class="btn wa grow" target="_blank" rel="noopener" href="'+
+        waLink(r.phone,msg)+'">WhatsApp</a>')+
+    "</div>"+
+    '<button class="btn block mt" onclick="closeModal()">Fermer</button>');
+}
+function fdLvCopyMsg(){
+  copyText(window._lvMsg||"","Message copié ✓");
 }
 function fdDvSetProvider(id,status){
   var p=fdDvProviderById(id); if(!p) return;
