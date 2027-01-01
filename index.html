@@ -3940,7 +3940,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v107"; /* v107 real-badge removed everywhere (no Verified replacement); v106 pricing honesty, marketplace cleanup, Mbour proof removed; */ /* v105 founder livreur verification registry (checklist/decision/copies-deletion, no doc photo, no ID number; public approved list via RPC, phone only with consent; SQL sama-biz-v105-livreur-registry.sql, TEST fallback); v104 merchant-first landing; v103 branded short PDF link getsamabiz.com/d/<code> in WhatsApp message (short-code table/RPC, 7-day expiry, landing page Ouvrir/Telecharger); fallback to long signed link until SQL run; v102 no-blank kept */
+var SB_VERSION="v108"; /* v108 grocery publish enum fix (grocery->other, ui_category preserved); v107 real-badge removed everywhere (no Verified replacement); v106 pricing honesty, marketplace cleanup, Mbour proof removed; */ /* v105 founder livreur verification registry (checklist/decision/copies-deletion, no doc photo, no ID number; public approved list via RPC, phone only with consent; SQL sama-biz-v105-livreur-registry.sql, TEST fallback); v104 merchant-first landing; v103 branded short PDF link getsamabiz.com/d/<code> in WhatsApp message (short-code table/RPC, 7-day expiry, landing page Ouvrir/Telecharger); fallback to long signed link until SQL run; v102 no-blank kept */
 var SB_SCHEMA=10; /* v99 docStyle per document + merchant default; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -5949,7 +5949,7 @@ function loadServerShop(id){
     ui.shop={ok:true,preview:false,serverId:id,data:{
       biz:String(b.name||"Sama Biz seller").slice(0,100),
       town:sbTownFrom(b.address),addr:String(b.address||"").slice(0,140),
-      cat:catLabel(catMap[b.category]||"other"),
+      cat:catLabel((b.social_links&&b.social_links.ui_category)||catMap[b.category]||"other"),
       desc:String(b.description||"").slice(0,220),
       wa:sbPublicWa(b),cur:b.currency_code==="XOF"?"XOF":"GMD",
       lang:["en","fr","wo"].indexOf(b.locale)>=0?b.locale:state.lang,
@@ -6782,7 +6782,7 @@ var CLOUD_I18N={
   welcome:"Welcome ✓ You are signed in.",signedOut:"Signed out. Your shop data stays on this phone.",
   resetSent:"Password reset email sent — check your inbox.",
   enterEmail:"Enter your email first",enterBoth:"Enter your email and password",
-  badLogin:"Email or password is wrong. Check and try again.",
+  badLogin:"Email or password is wrong. Check and try again.",categoryRetry:"Publishing hit a category problem — please tap Publish again. Your shop data is safe.",
   alreadyReg:"This email already has an account — tap Sign in.",
   weakPass:"Password too short — use at least 6 characters.",
   notConfirmed:"Please confirm your email first (check your inbox), then sign in.",
@@ -6830,7 +6830,7 @@ var CLOUD_I18N={
   welcome:"Bienvenue ✓ Vous êtes connecté.",signedOut:"Déconnecté. Les données de votre boutique restent sur ce téléphone.",
   resetSent:"E-mail de réinitialisation envoyé — vérifiez votre boîte de réception.",
   enterEmail:"Saisissez d'abord votre e-mail",enterBoth:"Saisissez votre e-mail et votre mot de passe",
-  badLogin:"E-mail ou mot de passe incorrect. Vérifiez et réessayez.",
+  badLogin:"E-mail ou mot de passe incorrect. Vérifiez et réessayez.",categoryRetry:"La publication a rencontré un problème de catégorie — touchez à nouveau Publier. Vos données sont en sécurité.",
   alreadyReg:"Cet e-mail a déjà un compte — touchez Se connecter.",
   weakPass:"Mot de passe trop court — au moins 6 caractères.",
   notConfirmed:"Confirmez d'abord votre e-mail (vérifiez votre boîte de réception), puis connectez-vous.",
@@ -6878,7 +6878,7 @@ var CLOUD_I18N={
   welcome:"Dalal ak jàmm ✓ Dugg nga.",signedOut:"Génn nga. Sa données boutique des nañu ci telefon bii.",
   resetSent:"E-mail réinitialisation yónnee nañu ko — xoolal sa boîte de réception.",
   enterEmail:"Bindal sa e-mail bu jëkk",enterBoth:"Bindal sa e-mail ak sa mot de passe",
-  badLogin:"E-mail walla mot de passe bi baaxul. Xoolal te jéemaat.",
+  badLogin:"E-mail walla mot de passe bi baaxul. Xoolal te jéemaat.",categoryRetry:"Publication bi am na problème catégorie — touche Publier beneen yoon. Sa données am nañu kaaraange.",
   alreadyReg:"E-mail bii am na compte ba noppi — tëral Dugg.",
   weakPass:"Mot de passe bi gàtt na — au moins 6 caractères.",
   notConfirmed:"Confirmer sa e-mail bu jëkk (xoolal sa boîte de réception), ginnaaw bi dugg.",
@@ -7018,6 +7018,7 @@ function sbUnbindAccount(){
 function sbErrMsg(data,status){
   var m=(data&&(data.msg||data.message||data.error_description||data.error))||("HTTP "+status);
   var low=String(m).toLowerCase();
+  if(low.indexOf("invalid input value for enum")>=0) return sbT("categoryRetry");
   if(low.indexOf("invalid login")>=0) return sbT("badLogin");
   if(low.indexOf("already registered")>=0||low.indexOf("already exists")>=0) return sbT("alreadyReg");
   if(low.indexOf("password")>=0&&(low.indexOf("least")>=0||low.indexOf("short")>=0||low.indexOf("weak")>=0)) return sbT("weakPass");
@@ -7390,7 +7391,7 @@ function sbThumbData(photo,maxDim,quality){
 }
 function sbBizPayload(isPublic,logoThumb){
   var b=state.biz;
-  var catMap={electronics:"electronics",clothing:"clothing_fashion",beauty:"beauty_cosmetics",grocery:"grocery",other:"other"};
+  var catMap={electronics:"electronics",clothing:"clothing_fashion",beauty:"beauty_cosmetics",grocery:"other",other:"other"};
   return {name:b.name,category:catMap[b.category]||"other",status:"active",
     phone:b.publicPhone?(b.phone||null):null,
     whatsapp:b.publicPhone?(b.whatsapp||b.phone||null):null,
@@ -7402,7 +7403,7 @@ function sbBizPayload(isPublic,logoThumb){
     target_country:bizCountryCode(),
     shipping_note:b.sellerType==="diaspora"?(String(b.shippingNote||"").slice(0,300)||null):null,
     receipt_footer:b.footer||null,
-    social_links:b.social?{social:b.social}:{},is_public:!!isPublic};
+    social_links:Object.assign(b.social?{social:b.social}:{}, {ui_category:b.category||"other"}),is_public:!!isPublic};
 }
 function sbProductPayload(p,bizId,photoThumb){
   return {business_id:bizId,name:p.name,description:p.description||null,
@@ -8018,7 +8019,7 @@ function sbSyncFallbackLoad(sess){
         var catRev={electronics:"electronics",clothing_fashion:"clothing",
           beauty_cosmetics:"beauty",other:"other"};
         var cur=b.currency_code==="XOF"?"XOF":"GMD";
-        var data={biz:{name:b.name,category:catRev[b.category]||"other",
+        var data={biz:{name:b.name,category:(b.social_links&&b.social_links.ui_category)||catRev[b.category]||"other",
             country:cur==="XOF"?"SN":"GM",phone:b.phone||"",whatsapp:b.whatsapp||b.phone||"",
             address:b.address||"",description:b.description||"",currency:cur,
             footer:b.receipt_footer||"",logo:b.logo_url||"",
@@ -8287,7 +8288,7 @@ function sbCatOf(product,biz){
   if(bc==="electronics") return "electronics";
   return "other";
 }
-var SB_CAT_ICON={electronics:"bizElectronics",accessories:"headphones",clothing:"bizClothing",beauty:"bizBeauty",food:"grocery",drinks:"basket",fruits:"basket",vegetables:"basket",rice:"grocery",dairy:"basket",grocery:"grocery",meat:"basket",furniture:"sofa",other:"bag"};
+var SB_CAT_ICON={electronics:"bizElectronics",accessories:"headphones",clothing:"bizClothing",beauty:"bizBeauty",food:"grocery",drinks:"basket",fruits:"basket",vegetables:"basket",rice:"grocery",dairy:"basket",grocery:"other",meat:"basket",furniture:"sofa",other:"bag"};
 function sbLoadMarket(force){
   if(_mkReal.status==="loading"||_mkReal.refreshing) return;
   if(_mkReal.status==="idle"&&typeof fastMarketCacheLoad==="function")
