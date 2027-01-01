@@ -458,8 +458,6 @@ button.item{font:inherit;color:inherit}
 .cartgroup .ghead{display:flex;gap:11px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .cartgroup .ghead .grow{min-width:160px}
 .pill.demo{background:var(--amberbg);color:var(--amber)}
-.pill.real{background:var(--greenbg);color:var(--green)}
-.realbadge{position:absolute;top:10px;left:10px;background:var(--green);color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:900;letter-spacing:.06em;z-index:2}
 .mkthumb img.mkphoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mkshopcard img.bizavatar{object-fit:cover}
 /* v72 demo imagery: generated generic illustrations, no downloads */
@@ -3942,7 +3940,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v106"; /* v106 pricing honesty, marketplace cleanup, Mbour proof removed; */ /* v105 founder livreur verification registry (checklist/decision/copies-deletion, no doc photo, no ID number; public approved list via RPC, phone only with consent; SQL sama-biz-v105-livreur-registry.sql, TEST fallback); v104 merchant-first landing; v103 branded short PDF link getsamabiz.com/d/<code> in WhatsApp message (short-code table/RPC, 7-day expiry, landing page Ouvrir/Telecharger); fallback to long signed link until SQL run; v102 no-blank kept */
+var SB_VERSION="v107"; /* v107 real-badge removed everywhere (no Verified replacement); v106 pricing honesty, marketplace cleanup, Mbour proof removed; */ /* v105 founder livreur verification registry (checklist/decision/copies-deletion, no doc photo, no ID number; public approved list via RPC, phone only with consent; SQL sama-biz-v105-livreur-registry.sql, TEST fallback); v104 merchant-first landing; v103 branded short PDF link getsamabiz.com/d/<code> in WhatsApp message (short-code table/RPC, 7-day expiry, landing page Ouvrir/Telecharger); fallback to long signed link until SQL run; v102 no-blank kept */
 var SB_SCHEMA=10; /* v99 docStyle per document + merchant default; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -9301,7 +9299,7 @@ function msgShopContactHtml(it){
    Amazon-style entry for customers (not business owners): search,
    category + country filters, product detail, cart grouped by shop,
    WhatsApp order per shop. Real published shops (Supabase public
-   read) come first with a green REAL badge and order straight to
+   read) come first (no real/verified badge) and order straight to
    the merchant's WhatsApp; DEMO shops follow, clearly labelled,
    with no WhatsApp number, so their checkout opens WhatsApp's
    picker (wa.me/?text=…) for a test order. If the network fails,
@@ -9313,11 +9311,11 @@ var MARKET_I18N={
    shopAsCustomer:"Shop as a customer",shopNow:"Shop now →",
    dashMarketSub:"Enter the platform as a customer: browse products, add to cart, order on WhatsApp.",
    heroTitle:"🛒 Sama Biz Marketplace",heroSub:"Products from shops in Senegal 🇸🇳 and The Gambia 🇬🇲 — search, add to cart, order on WhatsApp.",
-   demoNote:"Real published shops appear first with a green REAL badge — order goes straight to the shop on WhatsApp. Amber DEMO shops are examples with test orders only.",
-   real:"REAL",realShops:"Real shops on Sama Biz",cat_other:"Other",
-   loadingReal:"Loading real shops…",
-   realEmpty:"No real shop has published yet. Merchants: tap Create free account above, set up your business, then publish your shop. Demo shops below show how it will look.",
-   realError:"Could not load real shops — check your connection. Demo shops are shown below.",retry:"Retry",
+   demoNote:"Published shops appear first — order goes straight to the shop on WhatsApp. Amber DEMO shops are examples with test orders only.",
+   realShops:"Shops on Sama Biz",cat_other:"Other",
+   loadingReal:"Loading shops…",
+   realEmpty:"No shop has published yet. Merchants: tap Create free account above, set up your business, then publish your shop. Demo shops below show how it will look.",
+   realError:"Could not load shops — check your connection. Demo shops are shown below.",retry:"Retry",
    viaReal:"via Sama Biz Marketplace",
    realCheckoutNote:"Your order goes directly to the shop on WhatsApp. Confirm availability, payment and delivery with the shop — no payment inside this page.",
    searchPh:"Search rice, milk, phones, wax, a shop, a town…",all:"All",allCountries:"🇬🇲🇸🇳 Both countries",
@@ -9344,11 +9342,11 @@ var MARKET_I18N={
    shopAsCustomer:"Acheter comme un client",shopNow:"Acheter →",
    dashMarketSub:"Entrez sur la plateforme comme un client : parcourez les produits, ajoutez au panier, commandez sur WhatsApp.",
    heroTitle:"🛒 Marché Sama Biz",heroSub:"Des produits de boutiques du Sénégal 🇸🇳 et de Gambie 🇬🇲 — recherchez, ajoutez au panier, commandez sur WhatsApp.",
-   demoNote:"Les vraies boutiques publiées apparaissent en premier avec un badge vert RÉEL — la commande va directement à la boutique sur WhatsApp. Les boutiques DÉMO (badge orange) sont des exemples, commandes test uniquement.",
-   real:"RÉEL",realShops:"Vraies boutiques sur Sama Biz",cat_other:"Autre",
-   loadingReal:"Chargement des vraies boutiques…",
-   realEmpty:"Aucune vraie boutique n'a encore publié. Commerçants : touchez Créer un compte gratuit ci-dessus, configurez votre commerce, puis publiez votre boutique. Les boutiques démo ci-dessous montrent le résultat.",
-   realError:"Impossible de charger les vraies boutiques — vérifiez votre connexion. Les boutiques démo sont affichées ci-dessous.",retry:"Réessayer",
+   demoNote:"Les boutiques publiées apparaissent en premier — la commande va directement à la boutique sur WhatsApp. Les boutiques DÉMO (badge orange) sont des exemples, commandes test uniquement.",
+   realShops:"Boutiques sur Sama Biz",cat_other:"Autre",
+   loadingReal:"Chargement des boutiques…",
+   realEmpty:"Aucune boutique n'a encore publié. Commerçants : touchez Créer un compte gratuit ci-dessus, configurez votre commerce, puis publiez votre boutique. Les boutiques démo ci-dessous montrent le résultat.",
+   realError:"Impossible de charger les boutiques — vérifiez votre connexion. Les boutiques démo sont affichées ci-dessous.",retry:"Réessayer",
    viaReal:"via le Marché Sama Biz",
    realCheckoutNote:"Votre commande va directement à la boutique sur WhatsApp. Confirmez disponibilité, paiement et livraison avec la boutique — aucun paiement sur cette page.",
    searchPh:"Rechercher riz, lait, téléphones, wax, une boutique…",all:"Tout",allCountries:"🇬🇲🇸🇳 Les deux pays",
@@ -9375,11 +9373,11 @@ var MARKET_I18N={
    shopAsCustomer:"Jënd ni client bi",shopNow:"Jënd léegi →",
    dashMarketSub:"Dugg ci plateforme bi ni client: xool produits yi, yokk ci panier bi, commande ci WhatsApp.",
    heroTitle:"🛒 Marché Sama Biz",heroSub:"Produits yu boutiques Sénégal 🇸🇳 ak Gambia 🇬🇲 — seet, yokk ci panier bi, commande ci WhatsApp.",
-   demoNote:"Boutiques yu dëgg yu publier ñoo jëkk ak badge vert DËGG — commande bi dem na directement ci boutique bi ci WhatsApp. Boutiques DÉMO (badge orange) misaal lañu, commandes test rekk.",
-   real:"DËGG",realShops:"Boutiques yu dëgg ci Sama Biz",cat_other:"Yeneen",
-   loadingReal:"Ñu ngi yeb boutiques yu dëgg…",
-   realEmpty:"Amul boutique bu dëgg bu publier ba léegi. Commerçants: tëralleen Sos compte gratuit ci kaw, tegal seen biz, ginnaaw bi publier seen boutique. Boutiques démo yi ci suuf won nañu ni dina mel.",
-   realError:"Mënunu yeb boutiques yu dëgg — xoolal sa connexion. Boutiques démo yi won nañu leen ci suuf.",retry:"Jéemaat",
+   demoNote:"Boutiques yu publier ñoo jëkk — commande bi dem na directement ci boutique bi ci WhatsApp. Boutiques DÉMO (badge orange) misaal lañu, commandes test rekk.",
+   realShops:"Boutiques ci Sama Biz",cat_other:"Yeneen",
+   loadingReal:"Ñu ngi yeb boutiques yi…",
+   realEmpty:"Amul boutique bu publier ba léegi. Commerçants: tëralleen Sos compte gratuit ci kaw, tegal seen biz, ginnaaw bi publier seen boutique. Boutiques démo yi ci suuf won nañu ni dina mel.",
+   realError:"Mënunu yeb boutiques yi — xoolal sa connexion. Boutiques démo yi won nañu leen ci suuf.",retry:"Jéemaat",
    viaReal:"ci Marché Sama Biz",
    realCheckoutNote:"Sa commande dem na directement ci boutique bi ci WhatsApp. Confirmer disponibilité, paiement ak livraison ak boutique bi — amul paiement ci page bi.",
    searchPh:"Seet téléphones, wax, beauté, boutique, dëkk…",all:"Yépp",allCountries:"🇬🇲🇸🇳 Réew yépp",
@@ -9630,8 +9628,7 @@ function demoArtHtml(it,uid){
 function mkThumbHtml(x){
   var grads=MK_GRADS[x.item.cat]||MK_GRADS.electronics;
   var seed=0; for(var i=0;i<x.key.length;i++) seed+=x.key.charCodeAt(i);
-  var badge=x.shop.real
-    ? '<span class="realbadge">✓ '+mkT("real")+"</span>"
+  var badge=x.shop.real ? "" /* v107: no real badge */
     : '<span class="demobadge">'+mkT("demo")+"</span>";
   if(x.item.photo)
     return '<span class="mkthumb">'+badge+
@@ -9644,7 +9641,7 @@ function mkThumbHtml(x){
     '<span class="ini2" aria-hidden="true">'+esc(initials(x.item.n))+"</span></span>";
 }
 function mkShopBadge(s){
-  return (s.real?'<span class="pill real">✓ '+mkT("real")+"</span>"
+  return (s.real?""
                :'<span class="pill demo">'+mkT("demo")+"</span>")+
     diasporaBadgeHtml(s,state.lang);
 }
@@ -10034,7 +10031,7 @@ function viewMarket(){
   /* v89: products first — compact head, search, categories, then
      the product grid. Shops, steps and banners move below. */
   var h='<div class="mkhead"><h1>'+mkT("heroTitle")+
-    (realN?' <span class="pill real" style="vertical-align:middle">✓ '+realN+" × "+mkT("real")+"</span>"
+    (realN?""
           :' <span class="pill demo" style="vertical-align:middle">'+mkT("demo")+"</span>")+"</h1>"+
     "<p>"+mkT("heroSub")+"</p>"+
     '<div class="mkheroactions">'+
@@ -10072,7 +10069,7 @@ function viewMarket(){
       ? '<p class="notice amber">ℹ️ '+mkT("realEmpty")+"</p>" : "")+
     '<div id="mkgrid">'+mkGridHtml()+"</div>";
   if(realN){
-    h+='<div class="secttl"><h2>✓ '+mkT("realShops")+"</h2>"+
+    h+='<div class="secttl"><h2>'+mkT("realShops")+"</h2>"+
       '<button class="btn ghost sm" onclick="sbLoadMarket(true)">↻</button></div>'+
       mkShopCardsHtml(_mkReal.shops.filter(function(s){return !sbIsTestName(s.name);}).slice().sort(localFirstSort)); /* v92/v106 local first */
   }
