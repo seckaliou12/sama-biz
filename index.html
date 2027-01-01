@@ -1179,7 +1179,7 @@ details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-he
 </style>
 </head>
 <body>
-<a class="skipLink" href="#view">Skip to content · Aller au contenu</a>
+<a class="skipLink" href="#view">Skip to content</a>
 <header class="top">
   <div class="topin">
     <button class="logo" onclick="go('home')" aria-label="Sama Biz home">
@@ -1221,14 +1221,13 @@ details.qdetails>summary{cursor:pointer;font-weight:850;color:var(--blue);min-he
 <p>Jaay tey : 25 000 FCFA · Lu dugg : 18 500 FCFA · Bor bu des : 6 500 FCFA. Misaal rekk la.</p></div>
 <h2>Start in 3 simple steps</h2>
 <ol><li><strong>Add your product</strong> — photo, price and stock.</li><li><strong>Make a sale</strong> — Cash, Wave or Leb.</li><li><strong>Send the receipt</strong> — professional WhatsApp receipt with warranty.</li></ol>
-<p><strong>A real sale, a real receipt:</strong> on 21 December 2026 in Mbour, Senegambia électrique sold 2 iPhone XR for 190,000 FCFA, paid in full by Wave, and created the receipt with Sama Biz (shared with permission, customer and numbers hidden; Wave payment went directly to the merchant).</p>
 <p><strong>For merchants:</strong> publish your shop, receive saved orders, keep sales/leb/profit private. <strong>For customers:</strong> browse real shops, see prices, order and message without showing your number.</p>
 <h2>What Sama Biz does</h2>
 <ul>
 <li><strong>Customer credit (leb):</strong> every debt recorded with the customer's name, amount and repayments — know exactly who owes you, even weeks later.</li>
 <li><strong>Sales, stock and profit:</strong> quantities, colours and sizes, low-stock warnings, purchase prices, expenses and real profit per product.</li>
-<li><strong>Receipts and invoices:</strong> professional WhatsApp receipts with your shop name, logo, warranty dates and QR proof.</li>
-<li><strong>Online shop and marketplace:</strong> publish your products; customers order on WhatsApp and the order is saved in your Commandes even if they never press Send.</li>
+<li><strong>Receipts and invoices:</strong> professional WhatsApp receipts with your shop name, logo, warranty dates and QR check.</li>
+<li><strong>Online shop and marketplace:</strong> publish your products; customers order on WhatsApp and the order is saved in your Orders even if they never press Send.</li>
 <li><strong>Messages and notifications:</strong> customers can message your shop in the app, and order/message alerts can reach your phone.</li>
 <li><strong>Delivery:</strong> request a deliverer or register as one, in Senegal and The Gambia.</li>
 </ul>
@@ -2305,14 +2304,24 @@ function isDiasporaShop(shop){
   return !!(shop&&(shop.sellerType==="diaspora"||shop.seller_type==="diaspora"));
 }
 function diasporaBadgeText(shop,lang){
-  if(!isDiasporaShop(shop)) return "";
-  var from=shop.sellerCountry||shop.seller_country||"";
+  if(!isDiasporaShop(shop)&&!inferredDiasporaCountry(shop)) return "";
+  var from=shop.sellerCountry||shop.seller_country||inferredDiasporaCountry(shop)||"";
   var to=shop.targetCountry||shop.target_country||shop.country||"SN";
   return "🌍 Diaspora · "+sellerCountryName(from,lang)+" → "+
     targetCountryName(to,lang);
 }
 /* Local shops before diaspora shops (stable within each group). */
-function sellerRank(shop){ return isDiasporaShop(shop)?1:0; }
+function inferredDiasporaCountry(shop){
+  if(!shop||isDiasporaShop(shop)) return "";
+  var a=String((shop.town||"")+" "+(shop.address||"")).toLowerCase();
+  if(/italy|italia|reggio|milano|milan|roma|torino/.test(a)) return "IT";
+  if(/germany|deutschland|hamburg|berlin|munich|münchen|frankfurt|köln|cologne/.test(a)) return "DE";
+  if(/france|paris|marseille|lyon/.test(a)) return "FR";
+  if(/spain|españa|madrid|barcelona/.test(a)) return "ES";
+  if(/united states|usa|new york/.test(a)) return "US";
+  return "";
+}
+function sellerRank(shop){ return (isDiasporaShop(shop)||inferredDiasporaCountry(shop))?1:0; }
 function localFirstSort(a,b){ return sellerRank(a)-sellerRank(b); }
 /*DIASPORA-PURE-END*/
 var DIASPORA_I18N={
@@ -2861,12 +2870,12 @@ var UX_I18N={
   ordersThisMonth:"order(s) recorded this month",freeLimit:"Free: unlimited sales & receipts · up to 30 active products · up to 25 active credit customers · 1 owner.",
   popular:"Popular",upgradeTo:"Upgrade to {plan}",switchFree:"Switch to Free",
   limitFree:"Free limits: 30 products · 25 active credit customers · 1 owner · unlimited sales & receipts",
-  limitStarter:"No product or credit-customer limit · no receipt footer",limitBusiness:"No product or credit-customer limit · reports & warranties",
-  limitPremium:"Everything unlimited + priority support",
+  limitStarter:"No product or credit-customer limit · no receipt footer",limitBusiness:"Same features as Starter today · supports the project",
+  limitPremium:"Same features as Starter today · strongest support",
   featFree:["Unlimited sales & receipts","Up to 30 active products","Up to 25 active credit customers","1 owner account","“Powered by Sama Biz” footer on receipts","Business profile, catalogue & marketplace publishing"],
-  featStarter:["Everything in Free","Unlimited products","Unlimited active credit customers","No “Powered by Sama Biz” footer on receipts","Digital receipts & invoices with QR proof"],
-  featBusiness:["Everything in Starter","Warranty management & claims","Sales reports (week / month / year)","Encaisser: collect by mobile money QR"],
-  featPremium:["Everything in Business","Multiple staff accounts (coming)","Advanced reporting","Priority support"],
+  featStarter:["Everything in Free","Unlimited products","Unlimited active credit customers","No “Powered by Sama Biz” footer on receipts","Digital receipts & invoices with QR check"],
+  featBusiness:["Same features as Starter today","Unlimited products & credit customers","No receipt footer","Higher price supports development"],
+  featPremium:["Same features as Starter today","Unlimited products & credit customers","No receipt footer","Strongest support for the project"],
   otherCountryPrice:"{price} in the other country",
   aggTitle:"💳 Pay inside the app — coming soon",
   aggSub:"Automatic payment through a payment aggregator ({providers}) is being prepared. It is not connected yet: nothing can be charged here, and no plan activates without verified payment confirmation.",
@@ -2907,12 +2916,12 @@ var UX_I18N={
   ordersThisMonth:"commande(s) enregistrée(s) ce mois-ci",freeLimit:"Gratuit : ventes & reçus illimités · jusqu'à 30 produits actifs · jusqu'à 25 clients en crédit actifs · 1 propriétaire.",
   popular:"Populaire",upgradeTo:"Passer à {plan}",switchFree:"Revenir à Gratuit",
   limitFree:"Limites Gratuites : 30 produits · 25 clients en crédit actifs · 1 propriétaire · ventes & reçus illimités",
-  limitStarter:"Aucune limite produits ou clients en crédit · aucun pied de reçu",limitBusiness:"Aucune limite produits ou clients en crédit · rapports & garanties",
-  limitPremium:"Tout illimité + support prioritaire",
+  limitStarter:"Aucune limite produits ou clients en crédit · aucun pied de reçu",limitBusiness:"Mêmes fonctions que Starter aujourd'hui · soutient le projet",
+  limitPremium:"Mêmes fonctions que Starter aujourd'hui · soutien le plus fort",
   featFree:["Ventes & reçus illimités","Jusqu'à 30 produits actifs","Jusqu'à 25 clients en crédit actifs","1 compte propriétaire","Pied « Powered by Sama Biz » sur les reçus","Profil, catalogue & publication sur le marché"],
-  featStarter:["Tout Gratuit","Produits illimités","Clients en crédit actifs illimités","Aucun pied « Powered by Sama Biz » sur les reçus","Reçus & factures numériques avec QR de preuve"],
-  featBusiness:["Tout Starter","Gestion des garanties & réclamations","Rapports de ventes (semaine / mois / année)","Encaisser : paiement par QR mobile money"],
-  featPremium:["Tout Business","Plusieurs comptes employés (à venir)","Rapports avancés","Support prioritaire"],
+  featStarter:["Tout Gratuit","Produits illimités","Clients en crédit actifs illimités","Aucun pied « Powered by Sama Biz » sur les reçus","Reçus & factures numériques avec QR de vérification"],
+  featBusiness:["Mêmes fonctions que Starter aujourd'hui","Produits & clients en crédit illimités","Aucun pied de reçu","Le prix plus élevé soutient le développement"],
+  featPremium:["Mêmes fonctions que Starter aujourd'hui","Produits & clients en crédit illimités","Aucun pied de reçu","Soutien le plus fort au projet"],
   otherCountryPrice:"{price} dans l'autre pays",
   aggTitle:"💳 Payer dans l'app — bientôt",
   aggSub:"Le paiement automatique via un agrégateur de paiement ({providers}) est en préparation. Il n'est pas encore connecté : rien ne peut être débité ici, et aucune formule ne s'active sans confirmation de paiement vérifiée.",
@@ -2953,12 +2962,12 @@ var UX_I18N={
   ordersThisMonth:"commande(s) ci weer wii",freeLimit:"Gratuit : jaay & reçus amul limite · ba 30 produits yu actif · ba 25 clients yu am bor yu actif · 1 propriétaire.",
   popular:"Populaire",upgradeTo:"Dem ci {plan}",switchFree:"Dellu ci Gratuit",
   limitFree:"Limites Gratuit : 30 produits · 25 clients yu am bor · 1 propriétaire · jaay & reçus amul limite",
-  limitStarter:"Amul limite produits walla clients yu am bor · amul pied reçu",limitBusiness:"Amul limite produits walla clients yu am bor · rapports & garanties",
-  limitPremium:"Lépp amul limite + support prioritaire",
+  limitStarter:"Amul limite produits walla clients yu am bor · amul pied reçu",limitBusiness:"Fonctions yu mel ni Starter tey · dimbali projet bi",
+  limitPremium:"Fonctions yu mel ni Starter tey · dimbali bu gëna mag",
   featFree:["Jaay & reçus amul limite","Ba 30 produits yu actif","Ba 25 clients yu am bor yu actif","1 compte propriétaire","« Powered by Sama Biz » ci reçus yi","Profil, catalogue & publication ci marché bi"],
-  featStarter:["Lépp ci Gratuit","Produits amul limite","Clients yu am bor amul limite","Amul « Powered by Sama Biz » ci reçus yi","Reçus & factures numériques ak QR preuve"],
-  featBusiness:["Lépp ci Starter","Gestion garanties & réclamations","Rapports jaay (ayubés / weer / at)","Encaisser : fey ci QR mobile money"],
-  featPremium:["Lépp ci Business","Comptes employés yu bari (dina ñëw)","Rapports avancés","Support prioritaire"],
+  featStarter:["Lépp ci Gratuit","Produits amul limite","Clients yu am bor amul limite","Amul « Powered by Sama Biz » ci reçus yi","Reçus & factures numériques ak QR vérification"],
+  featBusiness:["Fonctions yu mel ni Starter tey","Produits ak clients yu am bor amul limite","Amul pied reçu","Prix bu ëpp dina dimbali développement bi"],
+  featPremium:["Fonctions yu mel ni Starter tey","Produits ak clients yu am bor amul limite","Amul pied reçu","Dimbali bu gëna mag ngir projet bi"],
   otherCountryPrice:"{price} ci beneen réew bi",
   aggTitle:"💳 Fey ci app bi — dina ñëw",
   aggSub:"Paiement automatique ci agrégateur ({providers}) ñu ngi ko waajal. Connecté gul léegi : amul dara lu ñu mën a jël fii, te amul formule bu activer su paiement bi ñu xooluñu ko.",
@@ -3933,7 +3942,7 @@ var WELCOME_I18N={
   footerNote:"Sama Biz 🇬🇲🇸🇳 · Ngir commerçants Gambia ak Sénégal",footerTrust:"Support ci page Contact bi · Formules yu ñu fey, ñu activer leen ci loxo — amul carte bancaire, amul prélèvement automatique · Sama Biz du jàpp sa xaalis mukk, du laaj sa PIN."}
 };
 function welT(k){ var d=WELCOME_I18N[state.lang]||WELCOME_I18N.en; return d[k]!=null?d[k]:WELCOME_I18N.en[k]; }
-var SB_VERSION="v105"; /* v105 founder livreur verification registry (checklist/decision/copies-deletion, no doc photo, no ID number; public approved list via RPC, phone only with consent; SQL sama-biz-v105-livreur-registry.sql, TEST fallback); v104 merchant-first landing; v103 branded short PDF link getsamabiz.com/d/<code> in WhatsApp message (short-code table/RPC, 7-day expiry, landing page Ouvrir/Telecharger); fallback to long signed link until SQL run; v102 no-blank kept */
+var SB_VERSION="v106"; /* v106 pricing honesty, marketplace cleanup, Mbour proof removed; */ /* v105 founder livreur verification registry (checklist/decision/copies-deletion, no doc photo, no ID number; public approved list via RPC, phone only with consent; SQL sama-biz-v105-livreur-registry.sql, TEST fallback); v104 merchant-first landing; v103 branded short PDF link getsamabiz.com/d/<code> in WhatsApp message (short-code table/RPC, 7-day expiry, landing page Ouvrir/Telecharger); fallback to long signed link until SQL run; v102 no-blank kept */
 var SB_SCHEMA=10; /* v99 docStyle per document + merchant default; older apps must not overwrite */
 function sbVersionHtml(){ return ""; } /* v54: version not public; tiny line in Settings only */
 function appFooterHtml(){
@@ -3957,24 +3966,17 @@ var V75_I18N={
   badge:"EXAMPLE DATA",caps:["Your shop dashboard","Your products & stock","Quick sale: Cash, Wave or Leb","Customer credit — who owes you","Receipt ready for WhatsApp"],
   alts:["Sama Biz dashboard screen with example data","Sama Biz products and stock screen with example data","Sama Biz quick sale screen with Cash, Wave and Leb buttons, example data","Sama Biz customer credit screen showing who owes money, example data","Sama Biz receipt screen ready to send on WhatsApp, example data"],
   msgTitle:"Message the shop without showing your number",msgBody:"Customers can message the shop in Sama Biz without showing their phone number or email. One-tap ready messages — “Is this still available?”, “I want to order this” — help people who find typing hard. The merchant chooses which channels customers see: in-app messages, WhatsApp, phone call (off by default) or email. Conversations are never public. They are not end-to-end encrypted.",
-  delTitle:"Sama Biz Delivery — early testing",delBody:"Available today: a merchant can request delivery in the app, deliverers register and wait for verification, and Sama Biz assigns an approved deliverer manually in the same country (Senegal or The Gambia, no cross-border delivery). You follow the status with a tracking link, and the deliverer is paid directly. Not available yet: automatic matching, live GPS, delivery prices in the app or guaranteed times. Availability depends on verified deliverers in your area.",
-  proofTitle:"A real sale, a real receipt",proofBody:"On 21 December 2026 in Mbour, Senegambia électrique sold 2 iPhone XR for 190,000 FCFA, paid in full by Wave — and created the receipt with Sama Biz. The merchant allowed us to share this receipt with the customer and numbers hidden. Sama Biz made the receipt and record; the Wave payment went directly to the merchant.",
-  proofAlt:"Redacted Sama Biz receipt: 2 iPhone XR, 190,000 FCFA, paid in full by Wave, customer and numbers hidden"},
+  delTitle:"Sama Biz Delivery — early testing",delBody:"Available today: a merchant can request delivery in the app, deliverers register and wait for verification, and Sama Biz assigns an approved deliverer manually in the same country (Senegal or The Gambia, no cross-border delivery). You follow the status with a tracking link, and the deliverer is paid directly. Not available yet: automatic matching, live GPS, delivery prices in the app or guaranteed times. Availability depends on verified deliverers in your area."},
  fr:{shotsTitle:"Voyez la vraie application",shotsSub:"De vrais écrans Sama Biz avec des données d'exemple — aucun vrai client ici.",
   badge:"DONNÉES D'EXEMPLE",caps:["Le tableau de bord de votre boutique","Vos produits & stock","Vente rapide : Espèces, Wave ou Leb","Crédits clients — qui vous doit combien","Reçu prêt pour WhatsApp"],
   alts:["Écran tableau de bord Sama Biz, données d'exemple","Écran produits et stock Sama Biz, données d'exemple","Écran vente rapide Sama Biz avec boutons Espèces, Wave et Leb, données d'exemple","Écran crédits clients Sama Biz montrant qui doit de l'argent, données d'exemple","Écran reçu Sama Biz prêt à envoyer sur WhatsApp, données d'exemple"],
   msgTitle:"Écrivez à la boutique, sans montrer votre numéro",msgBody:"Dans Sama Biz, le client peut envoyer un message à la boutique sans afficher son téléphone ni son email. Des boutons prêts à toucher — « Ce produit est-il encore disponible ? », « Je veux commander ceci » — permettent d'écrire sans taper. C'est le commerçant qui choisit les canaux visibles : messages dans l'app, WhatsApp, appel téléphonique (désactivé par défaut) ou email. Les conversations ne sont jamais publiques. Elles ne sont pas chiffrées de bout en bout.",
-  delTitle:"Sama Biz Delivery — premiers tests",delBody:"Disponible aujourd'hui : le commerçant peut demander une livraison dans l'app, les livreurs s'inscrivent et attendent la vérification, et Sama Biz attribue manuellement un livreur approuvé dans le même pays (Sénégal ou Gambie, pas de livraison transfrontalière). Vous suivez le statut avec un lien, et le livreur est payé directement. Pas encore disponible : attribution automatique, GPS en direct, prix de livraison dans l'app ou délais garantis. La disponibilité dépend des livreurs vérifiés dans votre zone.",
-  proofTitle:"Une vraie vente, un vrai reçu",proofBody:"Le 21 décembre 2026 à Mbour, Senegambia électrique a vendu 2 iPhone XR pour 190 000 FCFA, payés intégralement par Wave — et a créé le reçu avec Sama Biz. Le commerçant nous a autorisés à partager ce reçu, client et numéros masqués. Sama Biz a fait le reçu et l'enregistrement ; le paiement Wave est allé directement au commerçant.",
-  proofAlt:"Reçu Sama Biz masqué : 2 iPhone XR, 190 000 FCFA, payés intégralement par Wave, client et numéros cachés"},
+  delTitle:"Sama Biz Delivery — premiers tests",delBody:"Disponible aujourd'hui : le commerçant peut demander une livraison dans l'app, les livreurs s'inscrivent et attendent la vérification, et Sama Biz attribue manuellement un livreur approuvé dans le même pays (Sénégal ou Gambie, pas de livraison transfrontalière). Vous suivez le statut avec un lien, et le livreur est payé directement. Pas encore disponible : attribution automatique, GPS en direct, prix de livraison dans l'app ou délais garantis. La disponibilité dépend des livreurs vérifiés dans votre zone."},
  wo:{shotsTitle:"Gis application bu dëgg bi",shotsSub:"Écrans Sama Biz yu dëgg ak données misaal — amul client bu dëgg fii.",
   badge:"MISAAL",caps:["Tableau de bord sa boutique","Sa produits ak stock","Jaay bu gaaw : Espèces, Wave walla Leb","Bor clients yi — ku la yorél bor","Reçu bu pare ngir WhatsApp"],
   alts:["Écran tableau de bord Sama Biz, misaal","Écran produits ak stock Sama Biz, misaal","Écran jaay bu gaaw Sama Biz ak boutons Espèces, Wave ak Leb, misaal","Écran bor clients Sama Biz, misaal","Écran reçu Sama Biz bu pare ngir WhatsApp, misaal"],
   msgTitle:"Bindal boutique bi, te wonul sa numéro",msgBody:"Ci Sama Biz, client bi mën na yónnee message boutique bi te wonul sa telefon walla email. Boutons yu ñu bës rekk — « Produit bi am na ba léegi ? », « Dama bëgg commande lii » — dinañu jàppale ñi am jafe-jafe ci bind. Commerçant bi moo tànn canaux yi : messages ci app bi, WhatsApp, woo (téye nañu ko bu jëkk) walla email. Conversations yi duñu public mukk. Chiffrées de bout en bout lañuul.",
-  delTitle:"Sama Biz Delivery — tests yu jëkk",delBody:"Li am tey : commerçant bi mën na laaj livraison ci app bi, livreurs yi bindu te xaar vérification, te Sama Biz dina tànn ci loxo livreur bu ñu approuver ci réew mu nekk (Sénégal walla Gambia, amul livraison diggante réew yi). Danga topp statut bi ak lien, te livreur bi ñu fey ko directement. Li amagul : attribution automatique, GPS, prix livraison ci app bi walla délais yu ñu garanti. Disponibilité bi aju na ci livreurs yu ñu vérifier ci sa zone.",
-  proofTitle:"Jaay bu dëgg, reçu bu dëgg",proofBody:"Le 21 décembre 2026 ci Mbour, Senegambia électrique jaay na 2 iPhone XR ngir 190 000 FCFA, ñu fey ko lépp ci Wave — te sos na reçu bi ak Sama Biz. Commerçant bi may nañu nu partager reçu bii, client ak numéros yi nëbb nañu leen. Sama Biz def na reçu bi ak enregistrement bi ; paiement Wave bi dem na directement ci commerçant bi.",
-  proofAlt:"Reçu Sama Biz bu ñu nëbb : 2 iPhone XR, 190 000 FCFA, ñu fey ko lépp ci Wave"}
-};
+  delTitle:"Sama Biz Delivery — tests yu jëkk",delBody:"Li am tey : commerçant bi mën na laaj livraison ci app bi, livreurs yi bindu te xaar vérification, te Sama Biz dina tànn ci loxo livreur bu ñu approuver ci réew mu nekk (Sénégal walla Gambia, amul livraison diggante réew yi). Danga topp statut bi ak lien, te livreur bi ñu fey ko directement. Li amagul : attribution automatique, GPS, prix livraison ci app bi walla délais yu ñu garanti. Disponibilité bi aju na ci livreurs yu ñu vérifier ci sa zone."}};
 function v75T(k){ var d=V75_I18N[state.lang]||V75_I18N.en; return d[k]!=null?d[k]:V75_I18N.en[k]; }
 function v75ShotsHtml(){
   var fr=state.lang!=="en";
@@ -4030,9 +4032,7 @@ function v76Play(btn,lang){
     var v=box.querySelector("video"); if(v&&v.play) v.play().catch(function(){});
   }).catch(function(){ btn.disabled=false; if(lbl) lbl.textContent=v76T("videoErr"); });
 }
-function v76ProofHtml(){
-  return '<div class="card mt"><h2>✅ '+esc(v75T("proofTitle"))+'</h2><div class="proofGrid"><img src="/img/djibel-receipt.svg" srcset="/img/djibel-receipt-320.svg 320w, /img/djibel-receipt.svg 640w" sizes="(min-width:760px) 320px, 90vw" width="640" height="656" loading="lazy" decoding="async" fetchpriority="low" alt="'+esc(v75T("proofAlt"))+'"><p>'+esc(v75T("proofBody"))+"</p></div></div>";
-}
+function v76ProofHtml(){ return ""; }
 function v76MarketHtml(){
   return '<div class="card mt"><h2>'+esc(v76T("marketTitle"))+'</h2><div class="v76split">'+
    '<div class="v76step"><h3>'+esc(v76T("merchTitle"))+'</h3><p>'+esc(v76T("merchBody"))+'</p></div>'+
@@ -4045,7 +4045,7 @@ function welcomeSectionsHtml(){
   var h=v75ShotsHtml();
   h+=v76StepsHtml();
   h+=v76VideoHtml();
-  h+=v76ProofHtml();
+  /* v106: Mbour receipt proof removed from marketing */
   h+='<div class="card mt"><h2>'+esc(welT("whoTitle"))+'</h2><div class="whoChips">'+
     welT("who").map(function(w){return "<span>"+icon(w[0])+esc(w[1])+"</span>";}).join("")+"</div></div>";
   /* v67: duplicate EXAMPLE dashboard preview removed — the hero
@@ -4075,7 +4075,7 @@ function welcomePricingTrustHtml(){
     '<div class="priceCards">'+
     card(welT("free"),amt("D0","0 FCFA"),welT("freeDesc"),false)+
     card("Starter",amt("D50","500 FCFA")+pm,welT("starterDesc"),false)+
-    card("Business",amt("D100","1 000 FCFA")+pm,welT("businessDesc"),true)+
+    card("Business",amt("D100","1 000 FCFA")+pm,welT("businessDesc"),false)+
     card("Premium",amt("D200","2 000 FCFA")+pm,welT("premiumDesc"),false)+
     "</div>"+
     '<p class="notice mt8"><span class="nic" aria-hidden="true">'+icon("card")+'</span>'+esc(welT("manualNote"))+'</p>'+
@@ -4204,9 +4204,17 @@ function v89SearchGo(){
   var el=$("v89q"); v89OpenMarket(el?el.value:"",null);
 }
 function v89Product(key){ openMarket(); mkDetail(key); }
+function mkPresentCats(cats){
+  var present={};
+  mkAllItems().forEach(function(x){ if(x.shop.real&&!sbIsTestName(x.item.n)&&!sbIsTestName(x.shop.name)) present[x.item.cat]=1; });
+  /* before real data loads, keep list; after load hide empties */
+  if(_mkReal.status!=="ok") return cats;
+  var out=cats.filter(function(c){return present[c];});
+  return out.length?out:cats.filter(function(c){return present[c];});
+}
 function v89BuyHtml(){
   if(_mkReal.status==="idle") sbLoadMarket(false);
-  var cats=["electronics","accessories","clothing","beauty","furniture","food","drinks","fruits","vegetables","rice","dairy","grocery","meat"];
+  var cats=mkPresentCats(["electronics","accessories","clothing","beauty","furniture","food","drinks","fruits","vegetables","rice","dairy","grocery","meat","other"]);
   var items=mkAllItems().filter(function(x){
     return x.shop.real&&!sbIsTestName(x.item.n)&&!sbIsTestName(x.shop.name); /* v92 real strip only */
   }).sort(function(a,b){
@@ -9673,8 +9681,8 @@ function mkFiltered(){
   return mkAllItems().filter(function(x){
     if(sbHideFromGrid(x)) return false; /* v92 */
     if(_mk.country!=="all"&&x.shop.country!==_mk.country) return false;
-    if(_mk.seller==="local"&&isDiasporaShop(x.shop)) return false;
-    if(_mk.seller==="diaspora"&&!isDiasporaShop(x.shop)) return false;
+    if(_mk.seller==="local"&&sellerRank(x.shop)) return false;
+    if(_mk.seller==="diaspora"&&!sellerRank(x.shop)) return false;
     if(_mk.shopId&&x.shop.id!==_mk.shopId) return false;
     if(_mk.cat&&x.item.cat!==_mk.cat) return false;
     if(_mk.cond&&normCondition(x.item).condition!==_mk.cond) return false;
@@ -10020,8 +10028,7 @@ function viewMarket(){
       '<div id="mkcartwrap" class="mt">'+mkCartHtml()+"</div>"+
       '<p class="small mt" style="text-align:center">Sama Biz Marketplace 🇬🇲🇸🇳 · getsamabiz.com</p>';
   }
-  var cats=["food","drinks","fruits","vegetables","rice","dairy","grocery","meat","electronics","accessories","clothing","beauty","furniture"];
-  if(mkAllItems().some(function(x){return x.item.cat==="other";})) cats.push("other");
+  var cats=mkPresentCats(["food","drinks","fruits","vegetables","rice","dairy","grocery","meat","electronics","accessories","clothing","beauty","furniture","other"]);
   var realN=_mkReal.shops.length;
   var _sess=sbSession();
   /* v89: products first — compact head, search, categories, then
@@ -10067,7 +10074,7 @@ function viewMarket(){
   if(realN){
     h+='<div class="secttl"><h2>✓ '+mkT("realShops")+"</h2>"+
       '<button class="btn ghost sm" onclick="sbLoadMarket(true)">↻</button></div>'+
-      mkShopCardsHtml(_mkReal.shops.filter(function(s){return !sbIsTestName(s.name);})); /* v92 */
+      mkShopCardsHtml(_mkReal.shops.filter(function(s){return !sbIsTestName(s.name);}).slice().sort(localFirstSort)); /* v92/v106 local first */
   }
   h+='<div class="secttl"><h2>'+mkT("demoShops")+"</h2></div>"+
     mkShopCardsHtml(MK_SHOPS)+
@@ -11417,7 +11424,7 @@ function shareReportPdf(){
 
 /* ---- receipts & invoices ----
    Every sale is a document: a receipt (Reçu) by default, or an invoice
-   (Facture) when the merchant chooses it — same number, same QR proof,
+   (Facture) when the merchant chooses it — same number, same QR check,
    plus issued/due dates, a prominent balance due and invoice terms.
    docType / dueDate / biz.invoiceTerms are optional fields, so orders
    and businesses saved before this feature keep working unchanged. */
@@ -11482,7 +11489,7 @@ function receiptListHtml(){
 function receiptWarranty(o){
   return state.warranties.filter(function(w){return w.orderId===o.id&&!w.archivedAt;})[0]||null;
 }
-/* Receipt QR proof (v46): the QR MUST encode a full https URL.
+/* Receipt QR check (v46): the QR MUST encode a full https URL.
    Before v46 it encoded plain receipt text, so stock phone cameras
    treated the scan as a Google search instead of opening Sama Biz.
    The link carries a compact copy of the receipt in the #r= fragment
@@ -11641,7 +11648,7 @@ function receiptDetail(id,justCreated){
       '<span><b>'+t("warranty")+' — '+esc(b.name)+':</b> '+esc(w.productName)+
       (w.serial?" · S/N "+esc(w.serial):"")+"<br>"+t("validUntil")+" <b>"+fmtDay(w.expiry)+"</b> ("+w.months+" "+t("months")+"). "+t("keepReceipt")+"</span></div>":"")+
     (inv&&invoiceTerms()?'<p class="terms">'+esc(invoiceTerms())+"</p>":"")+
-    '<div class="dashed"></div><div class="qrbox">'+qrSvg(payload,docLabel(o)+" QR proof")+"</div>"+
+    '<div class="dashed"></div><div class="qrbox">'+qrSvg(payload,docLabel(o)+" QR check")+"</div>"+
     '<p class="small muted" style="text-align:center">'+t("scanVerify")+' '+esc(o.receiptNo)+"<br>getsamabiz.com<br>"+esc(b.footer||t("thankYou"))+
     (showPoweredByFooter()?'<br><span class="poweredby">'+esc(POWERED_BY_FOOTER)+"</span>":"")+"</p></div>";
   var controls='<div class="doccontrols noprint">'+
@@ -11815,7 +11822,7 @@ function buildPdf(title,lines,qrPayload,opts){
      again small beside any line flagged logoThumb (the warranty);
      images are extra embedded pictures (product photos, /Im2, ...).
      brand:false removes the Sama Biz page header (paid/demo receipts);
-     footerText is centred after the QR proof (Free receipt footer). */
+     footerText is centred after the QR check (Free receipt footer). */
   opts=opts||{};
   var image=opts.image||null, extraImages=opts.images||[];
   var indentLines=image?(opts.indentLines||0):0;
@@ -12807,7 +12814,7 @@ function accountDangerHtml(){
 var PLANS=[
  {id:"free",name:"Free"},
  {id:"starter",name:"Starter"},
- {id:"business",name:"Business",pop:true},
+ {id:"business",name:"Business"},
  {id:"premium",name:"Premium"}
 ];
 function planName(id){
@@ -14594,7 +14601,7 @@ function qrSvg(payload, label){
 }
 
 /* SHA-256: Web Crypto when available, pure-JS fallback (same digest)
-   so the QR proof also works in older/in-app browsers. */
+   so the QR check also works in older/in-app browsers. */
 function sha256BytesSync(bytes){
   var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
     0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
